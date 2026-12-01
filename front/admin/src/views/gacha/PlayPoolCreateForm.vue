@@ -343,29 +343,52 @@
     <a-modal
       v-model:open="chestListOpen"
       title="宝箱列表"
-      width="760px"
+      width="1080px"
+      :style="{ maxWidth: '96vw' }"
       :footer="null"
       :mask-closable="false"
+      :body-style="{ maxHeight: 'calc(100vh - 160px)', overflowY: 'auto' }"
     >
       <div class="chest-list-toolbar">
-        <span class="chest-list-hint">选择宝箱加入无限赏奖池</span>
-        <a-button type="primary" ghost size="small" @click="openChestCreate">新建宝箱</a-button>
+        <a-input v-model:value="chestKeyword" class="chest-search" placeholder="搜索宝箱名称 / ID" allow-clear />
+        <div class="chest-toolbar-actions">
+          <span class="chest-list-hint">选择宝箱加入无限赏奖池</span>
+          <a-button @click="loadChests">刷新</a-button>
+          <a-button type="primary" ghost @click="openChestCreate">新建宝箱</a-button>
+        </div>
       </div>
       <a-table
-        :data-source="chests"
+        :data-source="filteredChests"
         :loading="chestLoading"
         :pagination="false"
         :row-key="(row: InfiniteBoxTemplate) => String(row.id)"
         size="small"
-        :scroll="{ x: 620 }"
+        :scroll="{ x: 980, y: 440 }"
       >
         <a-table-column title="ID" data-index="id" width="80" align="center" />
-        <a-table-column title="宝箱名称" data-index="name" min-width="220" align="center" />
+        <a-table-column title="封面" width="80" align="center">
+          <template #default="{ record }">
+            <a-image v-if="record.imageUrl" :src="record.imageUrl" :width="42" :height="42" :preview="false" />
+            <span v-else>-</span>
+          </template>
+        </a-table-column>
+        <a-table-column title="宝箱名称" data-index="name" min-width="200" align="center" />
+        <a-table-column title="描述" min-width="220" align="center">
+          <template #default="{ record }">{{ record.description || '-' }}</template>
+        </a-table-column>
         <a-table-column title="掉落数" width="80" align="center">
           <template #default="{ record }">{{ record.dropItems?.length ?? 0 }}</template>
         </a-table-column>
-        <a-table-column title="每日上限" width="100" align="center">
+        <a-table-column title="每日上限" width="90" align="center">
           <template #default="{ record }">{{ record.dailyOpenLimit || '不限' }}</template>
+        </a-table-column>
+        <a-table-column title="有效期" width="90" align="center">
+          <template #default="{ record }">{{ record.expiresDays ? `${record.expiresDays} 天` : '永久' }}</template>
+        </a-table-column>
+        <a-table-column title="状态" width="80" align="center">
+          <template #default="{ record }">
+            <a-tag :color="record.status === 1 ? 'green' : 'default'">{{ record.status === 1 ? '启用' : '停用' }}</a-tag>
+          </template>
         </a-table-column>
         <a-table-column title="操作" width="90" align="center">
           <template #default="{ record }">
@@ -373,6 +396,7 @@
           </template>
         </a-table-column>
       </a-table>
+      <div class="chest-list-total">共 {{ filteredChests.length }} 个宝箱</div>
     </a-modal>
 
     <a-modal
@@ -827,6 +851,14 @@ interface ChestDropRow {
 const chests = ref<InfiniteBoxTemplate[]>([])
 const chestLoading = ref(false)
 const chestListOpen = ref(false)
+const chestKeyword = ref('')
+const filteredChests = computed(() => {
+  const keyword = chestKeyword.value.trim().toLowerCase()
+  if (!keyword) return chests.value
+  return chests.value.filter((item) =>
+    String(item.id).includes(keyword) || (item.name || '').toLowerCase().includes(keyword),
+  )
+})
 const chestCreateOpen = ref(false)
 const chestSaving = ref(false)
 const chestProducts = ref<AdminProductItem[]>([])
@@ -2426,12 +2458,30 @@ onMounted(loadOptions)
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
+}
+
+.chest-search {
+  width: 260px;
+}
+
+.chest-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .chest-list-hint {
   font-size: 12px;
   color: #909399;
+}
+
+.chest-list-total {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #909399;
+  text-align: right;
 }
 
 .chest-tip {
