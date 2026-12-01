@@ -147,6 +147,16 @@
 			}
 		},
 		{
+			"path": "pages/warehouse-open/index",
+			"style": {
+				"navigationBarTitleText": "开启宝箱",
+				"navigationBarBackgroundColor": "#050706",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050706",
+				"backgroundTextStyle": "light"
+			}
+		},
+		{
 			"path": "pages/boxes/index",
 			"style": {
 				"navigationStyle": "custom",

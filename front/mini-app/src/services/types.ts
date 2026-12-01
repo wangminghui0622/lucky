@@ -184,6 +184,17 @@ export interface RecordsListResponse {
 }
 
 // 与后端 WarehouseItem 对齐
+export interface WarehouseDropItem {
+  itemNo: number
+  skuId: number
+  name: string
+  imageUrl?: string
+  weight: number
+  probability: string
+  quantity: number
+  remaining: number
+}
+
 export interface WarehouseItem {
   itemId: number
   recordId: number
@@ -191,6 +202,22 @@ export interface WarehouseItem {
   boxName: string
   itemName: string
   createdAt: number
+  itemType?: number
+  boxTemplateId?: number
+  status?: number
+  imageUrl?: string
+  quantity?: number
+  expiresAt?: number
+  dropItems?: WarehouseDropItem[]
+}
+
+export interface WarehouseItemResponse {
+  item: WarehouseItem
+}
+
+export interface OpenBoxResponse {
+  box: WarehouseItem
+  item: WarehouseItem
 }
 
 // 与后端 WarehouseListResp 对齐

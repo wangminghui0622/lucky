@@ -6,6 +6,7 @@ import type {
   BoxQuoteResponse,
   BuyBoxResponse,
   DrawRecordItem,
+  OpenBoxResponse,
   RecordsListResponse,
   WarehouseItem,
   WarehouseListResponse,
@@ -97,12 +98,29 @@ interface ApiInfiniteRecordList {
   nextPageToken: string
 }
 
+interface ApiWarehouseDropItem {
+  itemNo: number
+  skuId: number
+  name: string
+  imageUrl?: string
+  weight: number
+  probability: string
+  quantity: number
+  remaining: number
+}
+
 interface ApiWarehouseItem {
   id: number
+  itemType: number
   poolId: number
   boxTemplateId: number
   name: string
+  imageUrl?: string
+  quantity: number
+  status: number
+  expiresAt: number
   createdAt: number
+  dropItems?: ApiWarehouseDropItem[]
 }
 
 interface ApiWarehouseList {
@@ -241,15 +259,47 @@ export function listRecords(page: number, pageSize: number): Promise<RecordsList
 }
 
 /** 吉仓列表（/warehouse） */
+function mapWarehouseItem(item: ApiWarehouseItem): WarehouseItem {
+  return {
+    itemId: item.id,
+    recordId: 0,
+    boxId: item.boxTemplateId || item.poolId,
+    boxName: item.name,
+    itemName: item.name,
+    createdAt: item.createdAt,
+    itemType: item.itemType,
+    boxTemplateId: item.boxTemplateId,
+    status: item.status,
+    imageUrl: item.imageUrl,
+    quantity: item.quantity,
+    expiresAt: item.expiresAt,
+    dropItems: (item.dropItems ?? []).map((drop) => ({
+      itemNo: drop.itemNo,
+      skuId: drop.skuId,
+      name: drop.name,
+      imageUrl: drop.imageUrl,
+      weight: drop.weight,
+      probability: drop.probability,
+      quantity: drop.quantity,
+      remaining: drop.remaining,
+    })),
+  }
+}
+
 export function listWarehouse(): Promise<WarehouseListResponse> {
   return get<ApiWarehouseList>('/warehouse', { page: 1, pageSize: 100 }).then((res) => ({
-    list: (res.list ?? []).map((item): WarehouseItem => ({
-      itemId: item.id,
-      recordId: 0,
-      boxId: item.boxTemplateId || item.poolId,
-      boxName: item.name,
-      itemName: item.name,
-      createdAt: item.createdAt,
-    })),
+    list: (res.list ?? []).map(mapWarehouseItem),
   }))
+}
+
+export function getWarehouseItem(itemId: number): Promise<WarehouseItem> {
+  return get<{ item: ApiWarehouseItem }>(`/warehouse/${itemId}`).then((res) => mapWarehouseItem(res.item))
+}
+
+export function openWarehouseItem(itemId: number, idempotencyKey: string): Promise<OpenBoxResponse> {
+  return post<{ box: ApiWarehouseItem; item: ApiWarehouseItem }>(
+    `/warehouse/${itemId}/open`,
+    {},
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  ).then((res) => ({ box: mapWarehouseItem(res.box), item: mapWarehouseItem(res.item) }))
 }

@@ -19,8 +19,11 @@ interface GradeMeta {
 
 interface WarehouseGroup {
   key: string
+  itemId: number
   itemIds: number[]
   itemName: string
+  itemType: number
+  boxTemplateId: number
   boxId: number
   boxName: string
   image: string
@@ -128,8 +131,11 @@ const groups = computed<WarehouseGroup[]>(() => {
     const box = boxMap.value.get(item.boxId)
     map.set(key, {
       key,
+      itemId: item.itemId,
       itemIds: [item.itemId],
       itemName: item.itemName,
+      itemType: item.itemType ?? 1,
+      boxTemplateId: item.boxTemplateId ?? 0,
       boxId: item.boxId,
       boxName: box?.boxName || item.boxName || '',
       image: boxImage(item.boxId),
@@ -178,6 +184,14 @@ function toggleSelect(key: string) {
   } else {
     selectedKeys.value.push(key)
   }
+}
+
+function onCardTap(group: WarehouseGroup) {
+  if (group.itemType === 2) {
+    uni.navigateTo({ url: `/pages/warehouse-open/index?itemId=${group.itemId}` })
+    return
+  }
+  toggleSelect(group.key)
 }
 
 function onTabTap(key: TabKey) {
@@ -317,12 +331,12 @@ function goDraw() {
         :key="group.key"
         class="prize-card"
         :class="{ selected: isSelected(group.key), presale: group.isPresale }"
-        @click="toggleSelect(group.key)"
+        @click="onCardTap(group)"
       >
         <view class="prize-art-wrap">
           <image class="prize-art" :src="group.image" mode="aspectFill" />
           <view v-if="group.quantity > 1" class="qty-badge">×{{ group.quantity }}</view>
-          <view class="stock-badge">{{ group.isPresale ? t('warehouse.presale') : t('warehouse.spot') }}</view>
+          <view class="stock-badge">{{ group.itemType === 2 ? '可开箱' : group.isPresale ? t('warehouse.presale') : t('warehouse.spot') }}</view>
           <view class="grade-ribbon" :class="group.grade.cls">{{ group.grade.label }}</view>
           <view v-if="isSelected(group.key)" class="selected-mask">
             <view class="selected-check">✓</view>
