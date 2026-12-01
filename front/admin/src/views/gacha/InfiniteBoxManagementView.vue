@@ -2,84 +2,57 @@
   <div class="box-page console-list-page">
     <div class="box-toolbar">
       <a-input
-        v-model:value="filters.keyword"
+        v-model:value="keyword"
         class="filter-keyword"
-        placeholder="主题名称 / 宝箱ID"
+        placeholder="主题名称 / 奖池ID"
         allow-clear
         @press-enter="search"
       />
-      <a-button class="btn-query" type="primary" :loading="loading" @click="search">查 询</a-button>
+      <a-button class="btn-query" type="primary" :loading="loading" @click="search">查询</a-button>
       <a-button class="btn-plain" :loading="loading" @click="load">刷新</a-button>
       <a-button v-if="canCreate" class="btn-plain" @click="openCreate">创建无限赏</a-button>
+      <a-button class="btn-plain" @click="router.push('/gacha/box-templates')">宝箱管理</a-button>
+      <a-button class="btn-plain" @click="router.push('/gacha')">返回赏池管理</a-button>
     </div>
 
     <a-table
-      :data-source="items"
+      :data-source="pageItems"
       :loading="loading"
       :pagination="false"
-      :row-key="(record: BoxPoolSummary) => String(record.poolId ?? '')"
+      :row-key="(record: InfinitePool) => String(record.poolId)"
       size="middle"
-      :scroll="{ x: 1500 }"
+      :scroll="{ x: 1200 }"
     >
-      <a-table-column title="宝箱ID" data-index="poolId" width="150" align="center" />
-      <a-table-column title="主题名称" data-index="boxName" min-width="240" align="center" />
+      <a-table-column title="奖池ID" data-index="poolId" width="110" align="center" />
+      <a-table-column title="主题名称" data-index="name" min-width="260" align="center" />
       <a-table-column title="价格" width="100" align="center">
-        <template #default="{ record }">{{ formatPrice(record.price) }}</template>
+        <template #default="{ record }">{{ formatPrice(record.priceFen) }}</template>
       </a-table-column>
-      <a-table-column title="期数" width="80" align="center">
-        <template #default="{ record }">{{ Number(record.periods ?? 0) }}</template>
+      <a-table-column title="奖品数" width="90" align="center">
+        <template #default="{ record }">{{ record.prizes?.length ?? 0 }}</template>
       </a-table-column>
-      <a-table-column title="活动时间" width="330" align="center">
-        <template #default="{ record }">{{ formatRange(record.startAt, record.endAt) }}</template>
+      <a-table-column title="奖池内容" min-width="300" align="center">
+        <template #default="{ record }">
+          <div class="prize-summary">{{ prizeSummary(record) }}</div>
+        </template>
       </a-table-column>
-      <a-table-column title="折扣" width="80" align="center">
-        <template #default="{ record }">{{ Number(record.discount ?? 0) }}%</template>
+      <a-table-column title="状态" width="100" align="center">
+        <template #default="{ record }">
+          <a-tag :color="statusColor(record.status)">{{ statusText(record.status) }}</a-tag>
+        </template>
       </a-table-column>
       <a-table-column title="版本" width="80" align="center">
         <template #default="{ record }">v{{ record.version }}</template>
       </a-table-column>
-      <a-table-column title="状态" width="100" align="center">
-        <template #default="{ record }">
-          <a-tag :color="record.status === 'POOL_STATUS_PUBLISHED' ? 'green' : 'blue'">
-            {{ record.status === 'POOL_STATUS_PUBLISHED' ? '已发布' : '草稿' }}
-          </a-tag>
-        </template>
+      <a-table-column title="发布时间" width="170" align="center">
+        <template #default="{ record }">{{ formatTime(record.publishedAt) }}</template>
       </a-table-column>
-      <a-table-column title="排序权重" width="100" align="center">
-        <template #default="{ record }">{{ Number(record.sortWeight ?? 0) }}</template>
-      </a-table-column>
-      <a-table-column title="更新时间" width="170" align="center">
-        <template #default="{ record }">{{ formatTime(record.updatedAtUnixMillis) }}</template>
-      </a-table-column>
-      <a-table-column title="操作" width="300" align="center" fixed="right">
+      <a-table-column title="操作" width="260" align="center" fixed="right">
         <template #default="{ record }">
           <a-space :size="4">
-            <a-button v-if="canWrite" size="small" @click="openEdit(record)">编辑</a-button>
-            <a-button
-              v-if="canRequest"
-              size="small"
-              :disabled="record.status === 'POOL_STATUS_PUBLISHED'"
-              @click="requestPublication(record)"
-            >
-              申请发布
-            </a-button>
-            <a-button
-              v-if="canApprove"
-              size="small"
-              :disabled="record.status === 'POOL_STATUS_PUBLISHED'"
-              @click="approvePublication(record)"
-            >
-              审核通过
-            </a-button>
-            <a-button
-              v-if="canPublish"
-              size="small"
-              type="primary"
-              :disabled="record.status === 'POOL_STATUS_PUBLISHED'"
-              @click="publish(record)"
-            >
-              发布
-            </a-button>
+            <a-button v-if="record.status === 'DRAFT'" size="small" @click="openEdit(record)">编辑</a-button>
+            <a-button v-if="record.status === 'DRAFT'" size="small" type="primary" @click="publish(record)">发布</a-button>
+            <a-button v-if="record.status === 'LIVE'" size="small" @click="offline(record)">下线</a-button>
           </a-space>
         </template>
       </a-table-column>
@@ -87,15 +60,13 @@
 
     <div class="box-footer console-list-footer">
       <a-pagination
-        :current="page"
-        :page-size="pageSize"
-        :total="total"
+        v-model:current="page"
+        v-model:page-size="pageSize"
+        :total="filteredItems.length"
         :page-size-options="pageSizeOptions"
         :locale="{ items_per_page: '条/页' }"
         show-size-changer
         show-less-items
-        @change="onPageChange"
-        @show-size-change="onPageSizeChange"
       />
     </div>
 
@@ -104,7 +75,7 @@
       v-model:open="formOpen"
       centered
       width="96vw"
-      :style="{ maxWidth: '1800px', top: '24px' }"
+      :style="{ maxWidth: '1700px', top: '24px' }"
       :footer="null"
       :destroy-on-close="true"
       :body-style="{ maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }"
@@ -112,171 +83,116 @@
       <template #title>
         <div class="form-title">{{ formInitial?.poolId ? '编辑无限赏' : '创建无限赏' }}</div>
       </template>
-      <PlayPoolCreateForm
-        :key="formKey"
-        :initial="formInitial"
-        lock-mode="box"
-        @success="onFormSuccess"
-        @cancel="formOpen = false"
-      />
+      <InfinitePoolForm :initial="formInitial" @success="onFormSuccess" @cancel="formOpen = false" />
     </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
+import { useRouter } from 'vue-router'
 
 import { allows } from '@/access/grants'
-import { poolClient, type BoxDraft, type BoxPoolSummary } from '@/api/pool'
-import type { PlayPoolCreateInitial, PlayPoolPrize } from '@/api/playPool'
 import { useSessionStore } from '@/stores/session'
-import PlayPoolCreateForm from '@/views/gacha/PlayPoolCreateForm.vue'
+import { infiniteClient, type InfinitePool } from '@/api/infinite'
+import InfinitePoolForm from '@/views/gacha/InfinitePoolForm.vue'
 
 const session = useSessionStore()
+const router = useRouter()
 
 const canCreate = computed(() => allows(session.permissionNodes, 'gacha.pool', 'create'))
-const canWrite = computed(() => allows(session.permissionNodes, 'gacha.pool', 'write'))
-const canRequest = computed(() => allows(session.permissionNodes, 'gacha.pool', 'request_publication'))
-const canApprove = computed(() => allows(session.permissionNodes, 'gacha.pool', 'approve_publication'))
-const canPublish = computed(() => allows(session.permissionNodes, 'gacha.pool', 'publish'))
-
-const filters = reactive({ keyword: '' })
-const items = ref<BoxPoolSummary[]>([])
+const keyword = ref('')
+const searchKeyword = ref('')
+const items = ref<InfinitePool[]>([])
 const page = ref(1)
 const pageSize = ref(20)
 const pageSizeOptions = ['10', '20', '50', '100']
-const total = ref(0)
 const loading = ref(false)
-
 const formOpen = ref(false)
-const formKey = ref(0)
-const formInitial = ref<PlayPoolCreateInitial | null>(null)
+const formInitial = ref<InfinitePool | null>(null)
+
+const filteredItems = computed(() => {
+  const key = searchKeyword.value.trim().toLowerCase()
+  if (!key) return items.value
+  return items.value.filter((item) => String(item.poolId).includes(key) || (item.name || '').toLowerCase().includes(key))
+})
+const pageItems = computed(() => {
+  const start = (page.value - 1) * pageSize.value
+  return filteredItems.value.slice(start, start + pageSize.value)
+})
+
+function statusText(status: string): string {
+  switch (status) {
+    case 'LIVE': return '进行中'
+    case 'OFFLINE': return '已下线'
+    case 'VOID': return '已作废'
+    default: return '草稿'
+  }
+}
+
+function statusColor(status: string): string {
+  switch (status) {
+    case 'LIVE': return 'green'
+    case 'OFFLINE': return 'orange'
+    case 'VOID': return 'default'
+    default: return 'blue'
+  }
+}
+
+function formatPrice(value?: number): string {
+  return `¥${(Number(value ?? 0) / 100).toFixed(2)}`
+}
+
+function formatTime(value?: number): string {
+  if (!value) return '-'
+  return new Date(value * 1000).toLocaleString('zh-CN', { hour12: false })
+}
+
+function prizeSummary(pool: InfinitePool): string {
+  const prizes = pool.prizes || []
+  if (prizes.length === 0) return '-'
+  return prizes
+    .slice(0, 3)
+    .map((prize) => {
+      if (prize.prizeKind === 5) return `宝箱·${prize.name}`
+      if (prize.prizeKind === 4) return `商品·${prize.name}`
+      if (prize.prizeKind === 1) return `现金·${(prize.cashFen / 100).toFixed(2)}元`
+      if (prize.prizeKind === 2) return `积分·${prize.pointsAmount}`
+      if (prize.prizeKind === 3) return `券·${prize.couponTemplateNo}`
+      return '谢谢参与'
+    })
+    .join(' / ') + (prizes.length > 3 ? ' ...' : '')
+}
 
 async function load() {
   loading.value = true
   try {
-    const reply = await poolClient().ListBoxPools({
-      page: page.value,
-      pageSize: pageSize.value,
-      keyword: filters.keyword.trim(),
-    })
-    items.value = reply.items ?? []
-    total.value = Number(reply.total ?? 0)
+    const reply = await infiniteClient.ListPools({ page: 1, pageSize: 100 })
+    items.value = reply.list || []
   } catch {
     items.value = []
-    total.value = 0
   } finally {
     loading.value = false
   }
 }
 
 function search() {
+  searchKeyword.value = keyword.value
   page.value = 1
-  void load()
-}
-
-function onPageChange(nextPage: number) {
-  page.value = nextPage
-  void load()
-}
-
-function onPageSizeChange(_current: number, nextPageSize: number) {
-  pageSize.value = nextPageSize
-  page.value = 1
-  void load()
-}
-
-function formatPrice(value?: string) {
-  return `¥${(Number(value ?? 0) / 100).toFixed(2)}`
-}
-
-function formatTime(value?: string) {
-  const n = Number(value ?? 0)
-  if (!n) return '-'
-  return new Date(n).toLocaleString('zh-CN', { hour12: false })
-}
-
-function formatRange(startAt?: string, endAt?: string) {
-  const start = startAt || '-'
-  const end = endAt || '-'
-  return `${start} ~ ${end}`
 }
 
 function openCreate() {
-  formInitial.value = { mode: 'box', name: '' }
-  formKey.value += 1
+  formInitial.value = null
   formOpen.value = true
 }
 
-async function openEdit(record: BoxPoolSummary) {
-  if (!record.poolId || !record.version) return
-  loading.value = true
+async function openEdit(record: InfinitePool) {
   try {
-    const box = await poolClient().Get({ poolId: String(record.poolId), version: String(record.version) })
-    formInitial.value = boxToInitial(box)
-    formKey.value += 1
+    formInitial.value = await infiniteClient.GetPool(record.poolId)
     formOpen.value = true
-  } finally {
-    loading.value = false
-  }
-}
-
-function boxToInitial(box: BoxDraft): PlayPoolCreateInitial {
-  const flags = {
-    isOnSale: box.isOnSale !== false,
-    isNew: Boolean(box.isNew),
-    isRecommended: Boolean(box.isRecommended),
-    isBargain: Boolean(box.isBargain),
-    isPresale: Boolean(box.isPresale),
-    isMiniapp: Boolean(box.isMiniapp),
-    isWelfare: Boolean(box.isWelfare),
-    excludeTask: Boolean(box.excludeTask),
-    allowBoxInBox: Boolean(box.allowBoxInBox),
-  }
-  const tags: string[] = []
-  if (flags.isOnSale) tags.push('展示')
-  if (flags.isNew) tags.push('新品')
-  if (flags.isRecommended) tags.push('推荐')
-  if (flags.isBargain) tags.push('捡漏')
-  if (flags.isPresale) tags.push('预售')
-  const prizes: PlayPoolPrize[] = (box.entries ?? []).map((entry, index) => ({
-    prizeIndex: index,
-    prizeGrade: entry.prizeGrade ?? '',
-    prizeType: Number(entry.prizeType ?? 0),
-    name: entry.name ?? '',
-    skuId: Number(entry.skuId ?? 0),
-    weight: Number(entry.weight ?? 1),
-    quantity: Number(entry.quantity ?? 1),
-    remaining: Number(entry.quantity ?? 1),
-    isPrize: entry.isPrize !== false,
-    costFen: Number(entry.costFen ?? 0),
-    imageUrl: entry.imageUrl ?? '',
-  }))
-  let coupons: PlayPoolCreateInitial['coupons'] = []
-  try {
-    const parsed = JSON.parse(box.couponsJson || '[]') as unknown
-    if (Array.isArray(parsed)) coupons = parsed as NonNullable<PlayPoolCreateInitial['coupons']>
   } catch {
-    coupons = []
-  }
-  return {
-    poolId: String(box.poolId ?? ''),
-    mode: 'box',
-    name: box.boxName ?? '',
-    priceYuan: Number(box.price ?? 0) / 100,
-    ipId: box.ipId ? String(box.ipId) : undefined,
-    periods: Number(box.periods ?? 1),
-    weight: Number(box.sortWeight ?? 0),
-    prizes,
-    coverImage: box.coverImage ?? '',
-    coverThumb: box.coverThumb ?? '',
-    startAt: box.startAt ?? '',
-    endAt: box.endAt ?? '',
-    discount: Number(box.discount ?? 0),
-    tags,
-    coupons,
-    ...flags,
+    message.error('奖池详情加载失败')
   }
 }
 
@@ -286,62 +202,29 @@ function onFormSuccess() {
   void load()
 }
 
-async function fetchBox(record: BoxPoolSummary): Promise<BoxDraft> {
-  return poolClient().Get({ poolId: String(record.poolId), version: String(record.version) })
-}
-
-function requestPublication(record: BoxPoolSummary) {
-  Modal.confirm({
-    title: '申请发布',
-    content: `确认提交「${record.boxName || record.poolId}」的发布申请？`,
-    okText: '确认',
-    cancelText: '取消',
-    onOk: async () => {
-      const box = await fetchBox(record)
-      await poolClient().RequestPublication({
-        poolId: String(record.poolId),
-        version: String(record.version),
-        expectedConfigHash: box.configHash ?? '',
-      })
-      message.success('已提交发布申请')
-      void load()
-    },
-  })
-}
-
-function approvePublication(record: BoxPoolSummary) {
-  Modal.confirm({
-    title: '审核通过',
-    content: `确认审核通过「${record.boxName || record.poolId}」？审批人不能与申请人相同。`,
-    okText: '通过',
-    cancelText: '取消',
-    onOk: async () => {
-      const box = await fetchBox(record)
-      await poolClient().ApprovePublication({
-        poolId: String(record.poolId),
-        version: String(record.version),
-        expectedConfigHash: box.configHash ?? '',
-      })
-      message.success('已审核通过')
-      void load()
-    },
-  })
-}
-
-function publish(record: BoxPoolSummary) {
+function publish(record: InfinitePool) {
   Modal.confirm({
     title: '发布无限赏',
-    content: `确认发布「${record.boxName || record.poolId}」？发布后将物化到线上宝箱。`,
+    content: `确认发布「${record.name}」？`,
     okText: '发布',
     cancelText: '取消',
     onOk: async () => {
-      const box = await fetchBox(record)
-      await poolClient().Publish({
-        poolId: String(record.poolId),
-        version: String(record.version),
-        expectedConfigHash: box.configHash ?? '',
-      })
+      await infiniteClient.PublishPool(record.poolId)
       message.success('已发布')
+      void load()
+    },
+  })
+}
+
+function offline(record: InfinitePool) {
+  Modal.confirm({
+    title: '下线无限赏',
+    content: `确认下线「${record.name}」？`,
+    okText: '下线',
+    cancelText: '取消',
+    onOk: async () => {
+      await infiniteClient.OfflinePool(record.poolId)
+      message.success('已下线')
       void load()
     },
   })
@@ -383,6 +266,12 @@ onMounted(load)
 .btn-plain {
   background: #fff;
   border-color: #d9d9d9;
+}
+
+.prize-summary {
+  color: #606266;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .box-footer {
