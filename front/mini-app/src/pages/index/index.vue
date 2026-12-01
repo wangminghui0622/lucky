@@ -84,19 +84,11 @@ const categories = computed(() => [
   { key: 'hot' as const, label: t('home.categories.hot') },
   { key: 'lucky' as const, label: t('home.categories.lucky') },
   { key: 'infinite' as const, label: t('home.categories.infinite') },
-  { key: 'match' as const, label: t('home.categories.match') },
-  { key: 'arena' as const, label: t('home.categories.arena') },
-  { key: 'combo' as const, label: t('home.categories.combo') },
-  { key: 'dig' as const, label: t('home.categories.dig') },
-  { key: 'group' as const, label: t('home.categories.group') },
 ])
 
 const quickEntries = computed(() => [
-  { key: 'dig', emoji: '🥚', label: t('home.quick.dig'), bg: 'linear-gradient(145deg, #eaff7a, #9be22f)' },
   { key: 'codex', emoji: '📖', label: t('home.quick.codex'), bg: 'linear-gradient(145deg, #ffd85a, #ff9f1a)' },
   { key: 'community', emoji: '💬', label: t('home.quick.community'), bg: 'linear-gradient(145deg, #8dff9d, #24c46a)' },
-  { key: 'exchange', emoji: '🎁', label: t('home.quick.exchange'), bg: 'linear-gradient(145deg, #ffcf6a, #ff7a3c)' },
-  { key: 'benefits', emoji: '🎉', label: t('home.quick.benefits'), bg: 'linear-gradient(145deg, #fff07a, #ffbf00)' },
 ])
 
 const heroArts = ['/static/art/hero-1.png', '/static/art/hero-2.png', '/static/art/hero-3.png']
@@ -229,18 +221,6 @@ onPullDownRefresh(async () => {
 })
 
 function onCategoryTap(key: string) {
-  const routes: Record<string, string> = {
-    match: '/pages/memory-match/list',
-    arena: '/pages/full-car/index',
-    combo: '/pages/combo-chain/index',
-    dig: '/pages/dig/index',
-    group: '/pages/group-buy/index',
-  }
-  const route = routes[key]
-  if (route) {
-    uni.navigateTo({ url: route })
-    return
-  }
   activeCategory.value = key as CategoryKey
 }
 
@@ -786,7 +766,8 @@ page {
   position: relative;
   z-index: 2;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 56rpx;
   padding: 26rpx 30rpx 8rpx;
 }
 
@@ -795,7 +776,7 @@ page {
   flex-direction: column;
   align-items: center;
   gap: 10rpx;
-  width: 20%;
+  min-width: 20%;
 }
 
 .quick-icon {

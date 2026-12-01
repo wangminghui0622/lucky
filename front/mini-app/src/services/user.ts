@@ -1,7 +1,6 @@
 import { get, post } from './api'
 import type {
   AuthResponse,
-  BalanceResponse,
   LoginRequest,
   PhoneCodeRequest,
   PhoneCodeResponse,
@@ -15,7 +14,23 @@ import type {
   WeChatLoginRequest,
 } from './types'
 
-// 用户域服务：端点与后端 .api 定义一致（/user/*，规范 05-api-layer 第 6 条）
+// 用户域服务：直接使用 lucky 网关的 /user/*。
+
+interface ApiProfile {
+  userId: number
+  publicUserId?: string
+  username: string
+  nickname: string
+  balanceFen: number
+}
+
+interface ApiBalance {
+  balanceFen: number
+}
+
+function yuan(fen: number): string {
+  return (fen / 100).toFixed(2)
+}
 
 /** 用户注册（公开） */
 export function register(data: RegisterRequest): Promise<{ userId: number; publicUserId?: string }> {
@@ -44,19 +59,25 @@ export function wechatLogin(data: WeChatLoginRequest): Promise<AuthResponse> {
 
 /** 当前用户信息（含余额） */
 export function getProfile(): Promise<UserProfile> {
-  return get<UserProfile>('/user/profile')
+  return get<ApiProfile>('/user/profile').then((profile) => ({
+    userId: profile.userId,
+    publicUserId: profile.publicUserId,
+    username: profile.username,
+    nickname: profile.nickname,
+    balance: yuan(profile.balanceFen),
+  }))
 }
 
 /** 查询余额 */
 export function getBalance(): Promise<string> {
-  return get<BalanceResponse>('/user/balance').then((r) => r.balance)
+  return get<ApiBalance>('/user/balance').then((r) => yuan(r.balanceFen))
 }
 
-/** 充值（mock，直接加款）；Idempotency-Key 头保证重试只生效一次 */
+/** 充值（mock，直接加款）；金额从元转分提交 */
 export function recharge(amount: string, idempotencyKey: string): Promise<RechargeResponse> {
-  return post<RechargeResponse>('/user/recharge', { amount }, {
+  return post<ApiBalance>('/user/recharge', { amountFen: Math.round(Number(amount) * 100) }, {
     headers: { 'Idempotency-Key': idempotencyKey },
-  })
+  }).then((res) => ({ balance: yuan(res.balanceFen) }))
 }
 
 // ── 邀请关系 ──

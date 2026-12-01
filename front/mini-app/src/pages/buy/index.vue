@@ -81,10 +81,7 @@ async function loadQuote() {
   quoteLoading.value = true
   quoteError.value = ''
   try {
-    quote.value = await drawApi.getQuote(boxId.value, {
-      userCouponId: selectedCouponId.value || undefined,
-      useLoyaltyOffset: useLoyalty.value,
-    })
+    quote.value = await drawApi.getQuote(boxId.value)
   } catch (err) {
     quoteError.value = (err as Error).message
     quote.value = null
@@ -188,10 +185,7 @@ async function buy() {
   if (!detail.value) return
   phase.value = 'submitting'
   try {
-    const res = await drawApi.buyBox(boxId.value, idempotencyKey, {
-      userCouponId: selectedCouponId.value || undefined,
-      useLoyaltyOffset: useLoyalty.value,
-    })
+    const res = await drawApi.buyBox(boxId.value, idempotencyKey)
     // status=pending：SAGA 已提交异步开奖；success：同 Key 重试命中已有单号
     if (res.orderNo) orderNo.value = res.orderNo
     if (res.status === 'success') {

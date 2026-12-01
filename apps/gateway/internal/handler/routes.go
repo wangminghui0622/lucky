@@ -44,36 +44,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/infinite/pools/:poolId/stats",
 				Handler: gacha.InfinitePoolStatsHandler(serverCtx),
 			},
-			{
-				// C 端玩法池列表（front/mini-app 兼容）
-				Method:  http.MethodGet,
-				Path:    "/play-pools",
-				Handler: gacha.CompatPlayPoolsHandler(serverCtx),
-			},
-			{
-				// C 端扭蛋详情（兼容）
-				Method:  http.MethodGet,
-				Path:    "/gashapon/:configId",
-				Handler: gacha.CompatGashaponDetailHandler(serverCtx),
-			},
-			{
-				// C 端无限赏宝箱列表（兼容）
-				Method:  http.MethodGet,
-				Path:    "/boxes",
-				Handler: gacha.CompatBoxListHandler(serverCtx),
-			},
-			{
-				// C 端无限赏宝箱详情（兼容）
-				Method:  http.MethodGet,
-				Path:    "/boxes/:boxId",
-				Handler: gacha.CompatBoxDetailHandler(serverCtx),
-			},
-			{
-				// 最近中奖滚动条（兼容占位）
-				Method:  http.MethodGet,
-				Path:    "/rolling-draw/recent-wins",
-				Handler: gacha.CompatRecentWinsHandler(serverCtx),
-			},
 		},
 		rest.WithPrefix("/gacha/api/v1"),
 	)
@@ -100,36 +70,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/records",
 					Handler: gacha.RecordsHandler(serverCtx),
 				},
-				{
-					// 扭蛋购买（mini-app 兼容）
-					Method:  http.MethodPost,
-					Path:    "/gashapon/:configId/buy",
-					Handler: gacha.CompatGashaponBuyHandler(serverCtx),
-				},
-				{
-					// 宝箱购买（mini-app 兼容）
-					Method:  http.MethodPost,
-					Path:    "/box/buy",
-					Handler: gacha.CompatBoxBuyHandler(serverCtx),
-				},
-				{
-					// 宝箱报价（mini-app 兼容）
-					Method:  http.MethodGet,
-					Path:    "/box/quote",
-					Handler: gacha.CompatQuoteHandler(serverCtx),
-				},
-				{
-					// 抽赏记录（mini-app 兼容）
-					Method:  http.MethodGet,
-					Path:    "/draw/records",
-					Handler: gacha.CompatDrawRecordsHandler(serverCtx),
-				},
-				{
-					// 扭蛋记录（mini-app 兼容）
-					Method:  http.MethodGet,
-					Path:    "/gashapon/records",
-					Handler: gacha.CompatGashaponRecordsHandler(serverCtx),
-				},
+
 				{
 					Method:  http.MethodGet,
 					Path:    "/infinite/records",

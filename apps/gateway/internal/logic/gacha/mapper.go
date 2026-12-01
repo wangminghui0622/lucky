@@ -223,13 +223,8 @@ func toWarehouseItem(item *gacha.WarehouseItem) types.WarehouseItem {
 	if item == nil {
 		return types.WarehouseItem{}
 	}
-	boxID := item.BoxTemplateId
-	if boxID == 0 {
-		boxID = item.PoolId
-	}
 	out := types.WarehouseItem{
-		Id: item.Id, ItemId: item.Id, BoxId: boxID, BoxName: item.Name, ItemName: item.Name,
-		UserId: item.UserId, ItemType: int32(item.ItemType),
+		Id: item.Id, UserId: item.UserId, ItemType: int32(item.ItemType),
 		SourceType: item.SourceType, SourceRequestId: item.SourceRequestId,
 		PoolId: item.PoolId, PrizeIndex: item.PrizeIndex, BoxTemplateId: item.BoxTemplateId,
 		SkuId: item.SkuId, Name: item.Name, ImageUrl: item.ImageUrl, Quantity: item.Quantity,
@@ -256,6 +251,7 @@ func toRecord(o *gacha.Order) types.RecordItem {
 		RequestId:   o.RequestId,
 		PoolId:      o.PoolId,
 		Count:       o.Count,
+		AmountFen:   o.AmountFen,
 		BucketNo:    o.BucketNo,
 		TicketStart: o.TicketStart,
 		TicketEnd:   o.TicketEnd,

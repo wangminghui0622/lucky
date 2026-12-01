@@ -167,6 +167,7 @@ type RecordItem struct {
 	RequestId   string        `json:"requestId"`
 	PoolId      int64         `json:"poolId"`
 	Count       int32         `json:"count"`
+	AmountFen   int64         `json:"amountFen"`
 	BucketNo    int32         `json:"bucketNo"`
 	TicketStart int64         `json:"ticketStart"`
 	TicketEnd   int64         `json:"ticketEnd"`
@@ -200,8 +201,6 @@ type UserProfile struct {
 	Username     string `json:"username"`
 	Nickname     string `json:"nickname"`
 	BalanceFen   int64  `json:"balanceFen"`
-	// C 端兼容：mini-app 直接读 balance（元，两位小数字符串）
-	Balance string `json:"balance"`
 }
 
 type BoxDropItem struct {
@@ -216,13 +215,7 @@ type BoxDropItem struct {
 }
 
 type WarehouseItem struct {
-	Id int64 `json:"id"`
-	// C 端兼容字段（front/mini-app 吉仓页使用）
-	ItemId          int64         `json:"itemId"`
-	RecordId        int64         `json:"recordId"`
-	BoxId           int64         `json:"boxId"`
-	BoxName         string        `json:"boxName"`
-	ItemName        string        `json:"itemName"`
+	Id              int64         `json:"id"`
 	UserId          int64         `json:"userId"`
 	ItemType        int32         `json:"itemType"`
 	SourceType      string        `json:"sourceType"`

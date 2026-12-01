@@ -1,18 +1,11 @@
-import { get } from './api'
-
 import type { RollingRecentWinsResponse } from './types'
 
-// 滚动中奖 feed（首页 marquee；公开端点）
-
-/** 最近中奖列表（marqueeOnly=true 只回高档/限量，过滤普通中奖） */
-export function listRecentWins(options?: {
+// 当前 lucky 网关没有公开的实时中奖 feed；首页滚动条保持空列表，
+// 后续可在 /records 基础上增加公开只读投影端点。
+export function listRecentWins(_options?: {
   marqueeOnly?: boolean
   limit?: number
   boxId?: number
 }): Promise<RollingRecentWinsResponse> {
-  return get<RollingRecentWinsResponse>('/rolling-draw/recent-wins', {
-    marqueeOnly: options?.marqueeOnly ?? true,
-    limit: options?.limit,
-    boxId: options?.boxId,
-  })
+  return Promise.resolve({ wins: [], highValueThresholdFen: 0 })
 }
