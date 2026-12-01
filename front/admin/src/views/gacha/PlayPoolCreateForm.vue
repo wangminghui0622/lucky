@@ -10,7 +10,10 @@
           <a-select v-model:value="form.ipId" :options="ipOptions" placeholder="IP" show-search option-filter-prop="label" />
         </a-form-item>
         <a-form-item label="玩法类型" required>
-          <a-select v-model:value="form.mode" :options="modeOptions" :disabled="!!lockMode" />
+          <div class="mode-row">
+            <a-select v-model:value="form.mode" :options="modeOptions" :disabled="!!lockMode" style="flex: 1" />
+            <a-button v-if="isBoxMode" class="btn-chest" @click="openChestList">宝箱</a-button>
+          </div>
         </a-form-item>
 
         <MemoryMatchConfigFields v-if="form.mode === 'memorymatch'" v-model="mmConfig" />
@@ -77,27 +80,6 @@
           </div>
         </a-form-item>
       </a-form>
-
-      <div v-if="isBoxMode" class="chest-panel">
-        <div class="chest-panel-header">
-          <span class="chest-panel-title">宝箱列表</span>
-          <a-button size="small" type="link" @click="openChestCreate">+ 新建宝箱</a-button>
-        </div>
-        <a-spin :spinning="chestLoading">
-          <div class="chest-list">
-            <div v-for="chest in chests" :key="chest.id" class="chest-item">
-              <div class="chest-info">
-                <div class="chest-name">{{ chest.name }}</div>
-                <div class="chest-meta">
-                  {{ chest.dropItems?.length || 0 }} 个掉落 · {{ chest.dailyOpenLimit ? `每日 ${chest.dailyOpenLimit} 次` : '每日不限' }}
-                </div>
-              </div>
-              <a-button size="small" type="primary" ghost @click="addChestPrize(chest)">添加</a-button>
-            </div>
-            <div v-if="!chestLoading && chests.length === 0" class="chest-empty">暂无宝箱，请先新建</div>
-          </div>
-        </a-spin>
-      </div>
 
       <div class="switch-panel">
         <div class="switch-panel-title">其他设置</div>
@@ -356,6 +338,41 @@
           <a-button class="sku-cancel-btn" @click="cancelSkuPicker">取消</a-button>
         </div>
       </div>
+    </a-modal>
+
+    <a-modal
+      v-model:open="chestListOpen"
+      title="宝箱列表"
+      width="760px"
+      :footer="null"
+      :mask-closable="false"
+    >
+      <div class="chest-list-toolbar">
+        <span class="chest-list-hint">选择宝箱加入无限赏奖池</span>
+        <a-button type="primary" ghost size="small" @click="openChestCreate">新建宝箱</a-button>
+      </div>
+      <a-table
+        :data-source="chests"
+        :loading="chestLoading"
+        :pagination="false"
+        :row-key="(row: InfiniteBoxTemplate) => String(row.id)"
+        size="small"
+        :scroll="{ x: 620 }"
+      >
+        <a-table-column title="ID" data-index="id" width="80" align="center" />
+        <a-table-column title="宝箱名称" data-index="name" min-width="220" align="center" />
+        <a-table-column title="掉落数" width="80" align="center">
+          <template #default="{ record }">{{ record.dropItems?.length ?? 0 }}</template>
+        </a-table-column>
+        <a-table-column title="每日上限" width="100" align="center">
+          <template #default="{ record }">{{ record.dailyOpenLimit || '不限' }}</template>
+        </a-table-column>
+        <a-table-column title="操作" width="90" align="center">
+          <template #default="{ record }">
+            <a-button size="small" type="primary" ghost @click="addChestPrize(record)">添加</a-button>
+          </template>
+        </a-table-column>
+      </a-table>
     </a-modal>
 
     <a-modal
@@ -809,6 +826,7 @@ interface ChestDropRow {
 
 const chests = ref<InfiniteBoxTemplate[]>([])
 const chestLoading = ref(false)
+const chestListOpen = ref(false)
 const chestCreateOpen = ref(false)
 const chestSaving = ref(false)
 const chestProducts = ref<AdminProductItem[]>([])
@@ -897,6 +915,11 @@ async function loadChestProducts() {
   }
 }
 
+function openChestList() {
+  chestListOpen.value = true
+  void loadChests()
+}
+
 function openChestCreate() {
   chestForm.name = ''
   chestForm.dropItems = []
@@ -929,6 +952,7 @@ function addChestPrize(chest: InfiniteBoxTemplate) {
     extraJson: '{}',
   })
   reindexPrizes()
+  chestListOpen.value = false
   message.success(`已添加宝箱：${chest.name}`)
 }
 
@@ -1095,7 +1119,6 @@ function addSpecialPrize() {
 watch(
   () => form.mode,
   (mode, oldMode) => {
-    if (mode === 'box') void loadChests()
     if (mode !== 'gashapon') prizeDraft.specialKind = ''
     if (mode === 'gashapon') prizeDraft.prizeType = 2
     if (mode === 'memorymatch') {
@@ -2035,10 +2058,7 @@ async function submit() {
   }
 }
 
-onMounted(async () => {
-  await loadOptions()
-  if (isBoxMode.value) void loadChests()
-})
+onMounted(loadOptions)
 </script>
 
 <style scoped lang="scss">
@@ -2392,60 +2412,26 @@ onMounted(async () => {
   border-color: #36a374 !important;
 }
 
-.chest-panel {
-  margin-top: 8px;
-  padding: 8px 10px;
-  background: #fafafa;
-  border: 1px solid #ebeef5;
-  border-radius: 4px;
-}
-
-.chest-panel-header {
+.mode-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-
-.chest-panel-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: #303133;
-}
-
-.chest-list {
-  max-height: 190px;
-  margin-top: 6px;
-  overflow-y: auto;
-}
-
-.chest-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px dashed #ebeef5;
 }
 
-.chest-item:last-child {
-  border-bottom: none;
+.btn-chest {
+  min-width: 64px;
 }
 
-.chest-name {
-  font-size: 13px;
-  color: #303133;
+.chest-list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
 
-.chest-meta {
-  font-size: 11px;
-  color: #909399;
-}
-
-.chest-empty {
-  padding: 14px 0;
+.chest-list-hint {
   font-size: 12px;
   color: #909399;
-  text-align: center;
 }
 
 .chest-tip {
