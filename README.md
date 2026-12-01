@@ -29,7 +29,7 @@ Redis 6+
 
 | 服务 | 职责 |
 |---|---|
-| gateway | 玩家 HTTP、WebSocket/SSE、鉴权、路由 |
+| gateway | 玩家 HTTP、鉴权、路由（WebSocket/SSE 可选） |
 | admin-gateway | 管理后台 |
 | identity-rpc | 账号、登录、手机号、三方绑定 |
 | catalog-rpc | 商品、SKU、目录 |
@@ -53,7 +53,7 @@ Redis 6+
 
 3. 支付状态机
    钱包同步 hold/capture；外部支付回调/查单后确认
-   支付成功后立即抽奖，WebSocket/轮询出结果
+   支付成功后立即抽奖；首期用 HTTP 轮询出结果，WebSocket 可选
 
 4. 不用 DTM
    本地事务 + 幂等键 + outbox + 对账

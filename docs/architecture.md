@@ -265,6 +265,8 @@ WS 独立端口，避免 go-zero rest 超时中间件
   -> 断线后轮询订单接口兜底
 ```
 
+首期前端不使用 WebSocket（M1/M2），结果通过 HTTP 订单查询 + 轮询获取；`pkg/ws` 仅保留为后续可选能力。
+
 多副本时每个 gateway 都订阅 `lucky:ws`，只推给本机持有的 session；不要求 sticky session。
 
 Redis Pub/Sub 是 at-most-once、不持久化，只做通知加速：

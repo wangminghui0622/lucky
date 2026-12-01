@@ -617,6 +617,54 @@ Redis Pub/Sub 只是通知加速器
 轮询是最终兜底
 ```
 
+### 8.6 首期决策：不上 WebSocket，用 HTTP 轮询
+
+前端同事不想引入 WebSocket，首期直接取消前端 WS：
+
+```text
+M1/M2 不接 WebSocket
+钱包购买：HTTP 响应直接返回结果
+外部支付：支付返回后查订单 + 1s 轮询
+pkg/ws 保留为可选能力，不接 gateway
+```
+
+订单查询接口：
+
+```http
+GET /api/v1/gacha/orders/{requestId}
+```
+
+要求：
+
+```text
+- request_id 唯一索引
+- Redis 缓存最终结果 5 分钟
+- 同一 requestId 用 singleflight 合并查询
+- DRAWN/EXPIRED/REFUNDED 为终态，直接返回
+- PAYING 返回当前状态 + retryAfterMs
+```
+
+客户端轮询策略：
+
+```text
+支付返回/下单后立即查一次
+PAYING:
+  前 10 秒 1 秒一次
+  之后 2 秒、3 秒、5 秒退避
+  最长 60 秒
+  加 20% 随机抖动，避免 1000 人同一秒打满
+```
+
+容量：
+
+```text
+1000 个 pending 订单 × 1 QPS = 1000 QPS
+订单查询走 Redis + 唯一索引，MySQL 压力可控
+钱包路径不需要轮询，直接返回结果
+```
+
+如果以后前端愿意接 WS，再加回 `pkg/ws`，订单查询接口不变；WS 只做加速，不做事实源。
+
 ---
 
 ## 9. 并发与容量
