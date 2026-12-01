@@ -17,6 +17,7 @@ func TestEtcsConfigsLoad(t *testing.T) {
 	t.Setenv("REDIS_PORT", "6379")
 	t.Setenv("REDIS_PASSWORD", "")
 	t.Setenv("ETCD_ENDPOINTS", "127.0.0.1:2379")
+	t.Setenv("ADMIN_TOKEN", "test-admin")
 
 	files, err := filepath.Glob("../etcs/*.yaml")
 	if err != nil {

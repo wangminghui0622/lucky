@@ -12,6 +12,7 @@ import (
 	catalog "lucky/apps/admin-gateway/internal/handler/catalog"
 	eligibility "lucky/apps/admin-gateway/internal/handler/eligibility"
 	gacha "lucky/apps/admin-gateway/internal/handler/gacha"
+	infinite "lucky/apps/admin-gateway/internal/handler/infinite"
 	promotion "lucky/apps/admin-gateway/internal/handler/promotion"
 	risk "lucky/apps/admin-gateway/internal/handler/risk"
 	session "lucky/apps/admin-gateway/internal/handler/session"
@@ -424,6 +425,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: system.HealthHandler(serverCtx),
 			},
 		},
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuth, serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{Method: http.MethodGet, Path: "/infinite/pools", Handler: infinite.ListPoolsHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/infinite/pools/:poolId", Handler: infinite.GetPoolHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/infinite/pools", Handler: infinite.CreatePoolHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/infinite/pools/:poolId", Handler: infinite.UpdatePoolHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/infinite/pools/:poolId/publish", Handler: infinite.PublishPoolHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/infinite/pools/:poolId/offline", Handler: infinite.OfflinePoolHandler(serverCtx)},
+			}...,
+		),
 		rest.WithPrefix("/console/v2/api"),
 	)
 }

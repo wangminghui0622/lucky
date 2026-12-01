@@ -1,6 +1,16 @@
 Name: admin-gateway-api
 Host: 0.0.0.0
 Port: 9321
+Timeout: 30000
+CpuThreshold: 995
+AdminToken: ${ADMIN_TOKEN}
+
+GachaRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: gacha.rpc
 
 Log:
   ServiceName: admin-gateway-api

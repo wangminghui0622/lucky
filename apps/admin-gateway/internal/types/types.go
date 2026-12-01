@@ -507,3 +507,68 @@ type VoidPoolReq struct {
 	PoolId int64  `path:"poolId" validate:"gte=1"`
 	Reason string `json:"reason,optional" validate:"omitempty,max=255"`
 }
+
+type InfinitePrizeGroup struct {
+	GroupCode string `json:"groupCode" validate:"required,max=64"`
+	Name      string `json:"name" validate:"required,max=64"`
+	Weight    int32  `json:"weight" validate:"gte=0"`
+	SortOrder int32  `json:"sortOrder,optional"`
+}
+
+type InfinitePrize struct {
+	PrizeIndex       int32  `json:"prizeIndex" validate:"gte=1"`
+	Name             string `json:"name" validate:"required,max=128"`
+	Grade            string `json:"grade,optional,max=32"`
+	Weight           int32  `json:"weight" validate:"gte=0"`
+	StockMode        int32  `json:"stockMode" validate:"oneof=1 2"`
+	Quantity         int32  `json:"quantity"`
+	Remaining        int32  `json:"remaining"`
+	IsPrize          bool   `json:"isPrize"`
+	PrizeKind        int32  `json:"prizeKind" validate:"oneof=0 1 2 3 4 5"`
+	CashFen          int64  `json:"cashFen,optional"`
+	PointsAmount     int64  `json:"pointsAmount,optional"`
+	CouponTemplateNo string `json:"couponTemplateNo,optional,max=64"`
+	SkuId            int64  `json:"skuId,optional"`
+	BoxTemplateId    int64  `json:"boxTemplateId,optional"`
+	GroupCode        string `json:"groupCode,optional,max=64"`
+}
+
+type InfinitePoolItem struct {
+	PoolId      int64                `json:"poolId"`
+	Name        string               `json:"name"`
+	Status      string               `json:"status"`
+	PriceFen    int64                `json:"priceFen"`
+	ConfigJson  string               `json:"configJson"`
+	Version     int32                `json:"version"`
+	PublishedAt int64                `json:"publishedAt"`
+	Groups      []InfinitePrizeGroup `json:"groups"`
+	Prizes      []InfinitePrize      `json:"prizes"`
+}
+
+type InfinitePoolListResp struct {
+	List          []InfinitePoolItem `json:"list"`
+	NextPageToken string             `json:"nextPageToken"`
+}
+
+type InfinitePoolReq struct {
+	PoolId int64 `path:"poolId" validate:"gte=1"`
+}
+
+type CreateInfinitePoolReq struct {
+	RequestId  string               `json:"requestId" validate:"required,max=64"`
+	Name       string               `json:"name" validate:"required,max=64"`
+	PriceFen   int64                `json:"priceFen" validate:"gt=0"`
+	ConfigJson string               `json:"configJson,optional"`
+	Groups     []InfinitePrizeGroup `json:"groups,optional"`
+	Prizes     []InfinitePrize      `json:"prizes" validate:"required,min=1,dive"`
+}
+
+type UpdateInfinitePoolReq struct {
+	PoolId     int64                `path:"poolId" validate:"gte=1"`
+	RequestId  string               `json:"requestId" validate:"required,max=64"`
+	Name       string               `json:"name,optional,max=64"`
+	PriceFen   int64                `json:"priceFen,optional"`
+	ConfigJson string               `json:"configJson,optional"`
+	Groups     []InfinitePrizeGroup `json:"groups,optional"`
+	Prizes     []InfinitePrize      `json:"prizes,optional"`
+}

@@ -566,8 +566,9 @@ func (s *Server) setStatus(ctx context.Context, poolID int64, from, to int32) (*
 	if err != nil {
 		return nil, err
 	}
-	res := s.db.WithContext(ctx).Exec(`UPDATE infinite_pools SET status=?, version=version+1, updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND status=?`, to, tenant, poolID, from)
+	res := s.db.WithContext(ctx).Exec(`UPDATE infinite_pools
+		SET status=?, version=version+1, published_at=IF(?=1, NOW(), published_at), updated_at=NOW()
+		WHERE tenant_id=? AND id=? AND status=?`, to, to, tenant, poolID, from)
 	if res.Error != nil {
 		return nil, res.Error
 	}
