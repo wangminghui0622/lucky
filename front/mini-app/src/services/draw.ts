@@ -323,7 +323,10 @@ export function listRecords(page: number, pageSize: number): Promise<RecordsList
       ...(gashapon.list ?? []).map(mapDrawRecord),
       ...(infinite.list ?? []).map(mapInfiniteRecord),
     ].sort((a, b) => b.createdAt - a.createdAt)
-    return { list, total: list.length }
+    // 无限赏接口没有 total；有下一页 token 时至少还有一条，用下界驱动上拉加载。
+    const gashaponTotal = Math.max(0, Number(gashapon.total ?? 0))
+    const infiniteTotal = (infinite.list?.length ?? 0) + (infinite.nextPageToken ? 1 : 0)
+    return { list, total: Math.max(list.length, gashaponTotal + infiniteTotal) }
   })
 }
 

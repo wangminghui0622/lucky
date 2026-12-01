@@ -38,6 +38,7 @@ const (
 	Match_PublishPool_FullMethodName         = "/match.Match/PublishPool"
 	Match_OfflinePool_FullMethodName         = "/match.Match/OfflinePool"
 	Match_ListAdminPools_FullMethodName      = "/match.Match/ListAdminPools"
+	Match_ListRecords_FullMethodName         = "/match.Match/ListRecords"
 )
 
 // MatchClient is the client API for Match service.
@@ -63,6 +64,7 @@ type MatchClient interface {
 	PublishPool(ctx context.Context, in *PoolKeyRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	OfflinePool(ctx context.Context, in *PoolKeyRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	ListAdminPools(ctx context.Context, in *ListAdminPoolsRequest, opts ...grpc.CallOption) (*ListAdminPoolsResponse, error)
+	ListRecords(ctx context.Context, in *ListRecordsRequest, opts ...grpc.CallOption) (*ListRecordsResponse, error)
 }
 
 type matchClient struct {
@@ -244,6 +246,15 @@ func (c *matchClient) ListAdminPools(ctx context.Context, in *ListAdminPoolsRequ
 	return out, nil
 }
 
+func (c *matchClient) ListRecords(ctx context.Context, in *ListRecordsRequest, opts ...grpc.CallOption) (*ListRecordsResponse, error) {
+	out := new(ListRecordsResponse)
+	err := c.cc.Invoke(ctx, Match_ListRecords_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MatchServer is the server API for Match service.
 // All implementations must embed UnimplementedMatchServer
 // for forward compatibility
@@ -267,6 +278,7 @@ type MatchServer interface {
 	PublishPool(context.Context, *PoolKeyRequest) (*PoolResponse, error)
 	OfflinePool(context.Context, *PoolKeyRequest) (*PoolResponse, error)
 	ListAdminPools(context.Context, *ListAdminPoolsRequest) (*ListAdminPoolsResponse, error)
+	ListRecords(context.Context, *ListRecordsRequest) (*ListRecordsResponse, error)
 	mustEmbedUnimplementedMatchServer()
 }
 
@@ -330,6 +342,9 @@ func (UnimplementedMatchServer) OfflinePool(context.Context, *PoolKeyRequest) (*
 }
 func (UnimplementedMatchServer) ListAdminPools(context.Context, *ListAdminPoolsRequest) (*ListAdminPoolsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListAdminPools not implemented")
+}
+func (UnimplementedMatchServer) ListRecords(context.Context, *ListRecordsRequest) (*ListRecordsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRecords not implemented")
 }
 func (UnimplementedMatchServer) mustEmbedUnimplementedMatchServer() {}
 
@@ -686,6 +701,24 @@ func _Match_ListAdminPools_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Match_ListRecords_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRecordsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).ListRecords(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_ListRecords_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).ListRecords(ctx, req.(*ListRecordsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Match_ServiceDesc is the grpc.ServiceDesc for Match service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -768,6 +801,10 @@ var Match_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAdminPools",
 			Handler:    _Match_ListAdminPools_Handler,
+		},
+		{
+			MethodName: "ListRecords",
+			Handler:    _Match_ListRecords_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

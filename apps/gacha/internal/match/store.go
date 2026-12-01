@@ -764,6 +764,71 @@ func (s *Server) setPoolStatus(ctx context.Context, poolID int64, from, to int32
 	return s.GetPool(ctx, &matchpb.GetPoolRequest{PoolId: poolID})
 }
 
+func (s *Server) ListRecords(ctx context.Context, in *matchpb.ListRecordsRequest) (*matchpb.ListRecordsResponse, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if in.UserId <= 0 {
+		return nil, errInvalid
+	}
+	limit := int(in.PageSize)
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	offset := parseOffset(in.PageToken)
+	var total int64
+	if err := s.db.WithContext(ctx).Raw(`SELECT COUNT(*) FROM match_records
+		WHERE tenant_id=? AND user_id=?`, tenant, in.UserId).Scan(&total).Error; err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		ID              int64  `gorm:"column:id"`
+		RequestID       string `gorm:"column:request_id"`
+		PoolID          int64  `gorm:"column:pool_id"`
+		PoolName        string `gorm:"column:pool_name"`
+		PurchasedRounds int32  `gorm:"column:purchased_rounds"`
+		TotalPairCount  int32  `gorm:"column:total_pair_count"`
+		Status          int32  `gorm:"column:status"`
+		PriceFen        int64  `gorm:"column:price_fen"`
+		CreatedAt       int64  `gorm:"column:created_at"`
+	}
+	if err := s.db.WithContext(ctx).Raw(`SELECT r.id, r.request_id, r.pool_id, COALESCE(p.name, '') AS pool_name,
+		r.purchased_rounds, r.total_pair_count, r.status,
+		COALESCE(s.price_fen, 0) AS price_fen, UNIX_TIMESTAMP(r.created_at) AS created_at
+		FROM match_records r
+		LEFT JOIN match_pools p ON p.tenant_id=r.tenant_id AND p.id=r.pool_id
+		LEFT JOIN match_sessions s ON s.tenant_id=r.tenant_id AND s.request_id=r.request_id
+		WHERE r.tenant_id=? AND r.user_id=?
+		ORDER BY r.id DESC LIMIT ? OFFSET ?`, tenant, in.UserId, limit, offset).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := &matchpb.ListRecordsResponse{Total: total}
+	for _, row := range rows {
+		record := &matchpb.Record{
+			Id: row.ID, RequestId: row.RequestID, PoolId: row.PoolID, PoolName: row.PoolName,
+			PurchasedRounds: row.PurchasedRounds, TotalPairCount: row.TotalPairCount,
+			Status: row.Status, PriceFen: row.PriceFen, CreatedAt: row.CreatedAt,
+		}
+		awards, err := s.loadAwards(ctx, tenant, row.RequestID, in.UserId)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range awards {
+			record.Awards = append(record.Awards, &matchpb.Award{
+				PrizeIndex: a.PrizeIndex, Unit: a.Unit, Name: a.Name, Grade: a.Grade,
+				PrizeKind: matchpb.PrizeKind(a.PrizeKind), CashFen: a.CashFen,
+				PointsAmount: a.PointsAmount, CouponTemplateNo: a.CouponTemplateNo, SkuId: a.SkuID,
+			})
+		}
+		out.Records = append(out.Records, record)
+	}
+	if len(rows) == limit {
+		out.NextPageToken = fmt.Sprintf("%d", offset+limit)
+	}
+	return out, nil
+}
+
 func (s *Server) GetPool(ctx context.Context, in *matchpb.GetPoolRequest) (*matchpb.PoolResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {

@@ -217,3 +217,38 @@ type MatchSetAppearanceReq struct {
 	FacePresetId int64 `json:"facePresetId,optional"`
 	BackPresetId int64 `json:"backPresetId,optional"`
 }
+
+type MatchRecordListReq struct {
+	Page     int32 `form:"page,optional"`
+	PageSize int32 `form:"pageSize,optional"`
+}
+
+type MatchAwardItem struct {
+	PrizeIndex       int32  `json:"prizeIndex"`
+	Unit             int32  `json:"unit"`
+	Name             string `json:"name"`
+	Grade            string `json:"grade"`
+	PrizeKind        int32  `json:"prizeKind"`
+	CashFen          int64  `json:"cashFen"`
+	PointsAmount     int64  `json:"pointsAmount"`
+	CouponTemplateNo string `json:"couponTemplateNo"`
+	SkuId            int64  `json:"skuId"`
+}
+
+type MatchRecordItem struct {
+	RecordId       int64            `json:"recordId"`
+	RequestId      string           `json:"requestId"`
+	PoolId         int64            `json:"poolId"`
+	PoolName       string           `json:"poolName"`
+	Count          int32            `json:"count"`
+	TotalPairCount int32            `json:"totalPairCount"`
+	Status         string           `json:"status"`
+	AmountFen      int64            `json:"amountFen"`
+	CreatedAt      int64            `json:"createdAt"`
+	Awards         []MatchAwardItem `json:"awards"`
+}
+
+type MatchRecordListResp struct {
+	List  []MatchRecordItem `json:"list"`
+	Total int64             `json:"total"`
+}

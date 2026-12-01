@@ -206,6 +206,23 @@ func SkipHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	}
 }
 
+func RecordsHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req types.MatchRecordListReq
+		if err := httpx.Parse(r, &req); err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		l := matchlogic.NewMatchLogic(r.Context(), svcCtx)
+		resp, err := l.ListRecords(&req)
+		if err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		httpx.OkJsonCtx(r.Context(), w, resp)
+	}
+}
+
 func GetAppearanceHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req types.MatchPoolReq

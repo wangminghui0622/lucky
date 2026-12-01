@@ -118,6 +118,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: match.PurchaseHandler(serverCtx),
 				},
 				{
+					// 对对碰记录
+					Method:  http.MethodGet,
+					Path:    "/memory-match/records",
+					Handler: match.RecordsHandler(serverCtx),
+				},
+				{
 					// 对对碰会话
 					Method:  http.MethodGet,
 					Path:    "/memory-match/sessions/:sessionId",

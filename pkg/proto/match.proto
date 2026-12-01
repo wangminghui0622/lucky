@@ -250,6 +250,31 @@ message ListAdminPoolsResponse {
   string        next_page_token = 2;
 }
 
+message Record {
+  int64         id                = 1;
+  string        request_id        = 2;
+  int64         pool_id           = 3;
+  string        pool_name         = 4;
+  int32         purchased_rounds  = 5;
+  int32         total_pair_count  = 6;
+  int32         status            = 7;
+  int64         price_fen         = 8;
+  int64         created_at        = 9;
+  repeated Award awards           = 10;
+}
+
+message ListRecordsRequest {
+  int64  user_id    = 1;
+  int32  page_size  = 2;
+  string page_token = 3;
+}
+
+message ListRecordsResponse {
+  repeated Record records         = 1;
+  string          next_page_token = 2;
+  int64           total           = 3;
+}
+
 service Match {
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
   rpc ListPools(ListPoolsRequest) returns (ListPoolsResponse);
@@ -271,4 +296,5 @@ service Match {
   rpc PublishPool(PoolKeyRequest) returns (PoolResponse);
   rpc OfflinePool(PoolKeyRequest) returns (PoolResponse);
   rpc ListAdminPools(ListAdminPoolsRequest) returns (ListAdminPoolsResponse);
+  rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
 }

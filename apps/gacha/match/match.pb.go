@@ -2271,6 +2271,242 @@ func (x *ListAdminPoolsResponse) GetNextPageToken() string {
 	return ""
 }
 
+type Record struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	RequestId       string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	PoolId          int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	PoolName        string                 `protobuf:"bytes,4,opt,name=pool_name,json=poolName,proto3" json:"pool_name,omitempty"`
+	PurchasedRounds int32                  `protobuf:"varint,5,opt,name=purchased_rounds,json=purchasedRounds,proto3" json:"purchased_rounds,omitempty"`
+	TotalPairCount  int32                  `protobuf:"varint,6,opt,name=total_pair_count,json=totalPairCount,proto3" json:"total_pair_count,omitempty"`
+	Status          int32                  `protobuf:"varint,7,opt,name=status,proto3" json:"status,omitempty"`
+	PriceFen        int64                  `protobuf:"varint,8,opt,name=price_fen,json=priceFen,proto3" json:"price_fen,omitempty"`
+	CreatedAt       int64                  `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Awards          []*Award               `protobuf:"bytes,10,rep,name=awards,proto3" json:"awards,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *Record) Reset() {
+	*x = Record{}
+	mi := &file_match_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Record) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Record) ProtoMessage() {}
+
+func (x *Record) ProtoReflect() protoreflect.Message {
+	mi := &file_match_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Record.ProtoReflect.Descriptor instead.
+func (*Record) Descriptor() ([]byte, []int) {
+	return file_match_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *Record) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Record) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *Record) GetPoolId() int64 {
+	if x != nil {
+		return x.PoolId
+	}
+	return 0
+}
+
+func (x *Record) GetPoolName() string {
+	if x != nil {
+		return x.PoolName
+	}
+	return ""
+}
+
+func (x *Record) GetPurchasedRounds() int32 {
+	if x != nil {
+		return x.PurchasedRounds
+	}
+	return 0
+}
+
+func (x *Record) GetTotalPairCount() int32 {
+	if x != nil {
+		return x.TotalPairCount
+	}
+	return 0
+}
+
+func (x *Record) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *Record) GetPriceFen() int64 {
+	if x != nil {
+		return x.PriceFen
+	}
+	return 0
+}
+
+func (x *Record) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+func (x *Record) GetAwards() []*Award {
+	if x != nil {
+		return x.Awards
+	}
+	return nil
+}
+
+type ListRecordsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRecordsRequest) Reset() {
+	*x = ListRecordsRequest{}
+	mi := &file_match_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRecordsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRecordsRequest) ProtoMessage() {}
+
+func (x *ListRecordsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_match_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRecordsRequest.ProtoReflect.Descriptor instead.
+func (*ListRecordsRequest) Descriptor() ([]byte, []int) {
+	return file_match_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ListRecordsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ListRecordsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListRecordsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListRecordsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Records       []*Record              `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	Total         int64                  `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRecordsResponse) Reset() {
+	*x = ListRecordsResponse{}
+	mi := &file_match_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRecordsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRecordsResponse) ProtoMessage() {}
+
+func (x *ListRecordsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_match_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRecordsResponse.ProtoReflect.Descriptor instead.
+func (*ListRecordsResponse) Descriptor() ([]byte, []int) {
+	return file_match_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *ListRecordsResponse) GetRecords() []*Record {
+	if x != nil {
+		return x.Records
+	}
+	return nil
+}
+
+func (x *ListRecordsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *ListRecordsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 var File_match_proto protoreflect.FileDescriptor
 
 const file_match_proto_rawDesc = "" +
@@ -2458,7 +2694,30 @@ const file_match_proto_rawDesc = "" +
 	"\x06status\x18\x03 \x01(\x0e2\x11.match.PoolStatusR\x06status\"c\n" +
 	"\x16ListAdminPoolsResponse\x12!\n" +
 	"\x05pools\x18\x01 \x03(\v2\v.match.PoolR\x05pools\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*\x85\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xbc\x02\n" +
+	"\x06Record\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x17\n" +
+	"\apool_id\x18\x03 \x01(\x03R\x06poolId\x12\x1b\n" +
+	"\tpool_name\x18\x04 \x01(\tR\bpoolName\x12)\n" +
+	"\x10purchased_rounds\x18\x05 \x01(\x05R\x0fpurchasedRounds\x12(\n" +
+	"\x10total_pair_count\x18\x06 \x01(\x05R\x0etotalPairCount\x12\x16\n" +
+	"\x06status\x18\a \x01(\x05R\x06status\x12\x1b\n" +
+	"\tprice_fen\x18\b \x01(\x03R\bpriceFen\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\t \x01(\x03R\tcreatedAt\x12$\n" +
+	"\x06awards\x18\n" +
+	" \x03(\v2\f.match.AwardR\x06awards\"i\n" +
+	"\x12ListRecordsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\"|\n" +
+	"\x13ListRecordsResponse\x12'\n" +
+	"\arecords\x18\x01 \x03(\v2\r.match.RecordR\arecords\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x14\n" +
+	"\x05total\x18\x03 \x01(\x03R\x05total*\x85\x01\n" +
 	"\n" +
 	"PoolStatus\x12\x1b\n" +
 	"\x17POOL_STATUS_UNSPECIFIED\x10\x00\x12\x15\n" +
@@ -2486,7 +2745,8 @@ const file_match_proto_rawDesc = "" +
 	"\x0fPRIZE_KIND_CASH\x10\x01\x12\x15\n" +
 	"\x11PRIZE_KIND_POINTS\x10\x02\x12\x15\n" +
 	"\x11PRIZE_KIND_COUPON\x10\x03\x12\x14\n" +
-	"\x10PRIZE_KIND_GOODS\x10\x042\xfb\t\n" +
+	"\x10PRIZE_KIND_GOODS\x10\x042\xc1\n" +
+	"\n" +
 	"\x05Match\x125\n" +
 	"\aGetPool\x12\x15.match.GetPoolRequest\x1a\x13.match.PoolResponse\x12>\n" +
 	"\tListPools\x12\x17.match.ListPoolsRequest\x1a\x18.match.ListPoolsResponse\x12B\n" +
@@ -2509,7 +2769,8 @@ const file_match_proto_rawDesc = "" +
 	"UpdatePool\x12\x18.match.UpdatePoolRequest\x1a\x13.match.PoolResponse\x129\n" +
 	"\vPublishPool\x12\x15.match.PoolKeyRequest\x1a\x13.match.PoolResponse\x129\n" +
 	"\vOfflinePool\x12\x15.match.PoolKeyRequest\x1a\x13.match.PoolResponse\x12M\n" +
-	"\x0eListAdminPools\x12\x1c.match.ListAdminPoolsRequest\x1a\x1d.match.ListAdminPoolsResponseB\x18Z\x16lucky/apps/gacha/matchb\x06proto3"
+	"\x0eListAdminPools\x12\x1c.match.ListAdminPoolsRequest\x1a\x1d.match.ListAdminPoolsResponse\x12D\n" +
+	"\vListRecords\x12\x19.match.ListRecordsRequest\x1a\x1a.match.ListRecordsResponseB\x18Z\x16lucky/apps/gacha/matchb\x06proto3"
 
 var (
 	file_match_proto_rawDescOnce sync.Once
@@ -2524,7 +2785,7 @@ func file_match_proto_rawDescGZIP() []byte {
 }
 
 var file_match_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_match_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_match_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_match_proto_goTypes = []any{
 	(PoolStatus)(0),                    // 0: match.PoolStatus
 	(SessionState)(0),                  // 1: match.SessionState
@@ -2560,6 +2821,9 @@ var file_match_proto_goTypes = []any{
 	(*PoolKeyRequest)(nil),             // 31: match.PoolKeyRequest
 	(*ListAdminPoolsRequest)(nil),      // 32: match.ListAdminPoolsRequest
 	(*ListAdminPoolsResponse)(nil),     // 33: match.ListAdminPoolsResponse
+	(*Record)(nil),                     // 34: match.Record
+	(*ListRecordsRequest)(nil),         // 35: match.ListRecordsRequest
+	(*ListRecordsResponse)(nil),        // 36: match.ListRecordsResponse
 }
 var file_match_proto_depIdxs = []int32{
 	3,  // 0: match.Prize.prize_kind:type_name -> match.PrizeKind
@@ -2579,49 +2843,53 @@ var file_match_proto_depIdxs = []int32{
 	4,  // 14: match.UpdatePoolRequest.prizes:type_name -> match.Prize
 	0,  // 15: match.ListAdminPoolsRequest.status:type_name -> match.PoolStatus
 	5,  // 16: match.ListAdminPoolsResponse.pools:type_name -> match.Pool
-	11, // 17: match.Match.GetPool:input_type -> match.GetPoolRequest
-	12, // 18: match.Match.ListPools:input_type -> match.ListPoolsRequest
-	15, // 19: match.Match.StartSession:input_type -> match.StartSessionRequest
-	17, // 20: match.Match.GetSession:input_type -> match.GetSessionRequest
-	18, // 21: match.Match.GetSessionByRequest:input_type -> match.GetSessionByRequestRequest
-	19, // 22: match.Match.SelectDestiny:input_type -> match.SelectDestinyRequest
-	19, // 23: match.Match.SelectSecondDestiny:input_type -> match.SelectDestinyRequest
-	20, // 24: match.Match.GetRound:input_type -> match.GetRoundRequest
-	22, // 25: match.Match.ApplyPair:input_type -> match.ApplyPairRequest
-	23, // 26: match.Match.ApplyDestinyDraw:input_type -> match.ApplyDestinyDrawRequest
-	24, // 27: match.Match.CompleteRound:input_type -> match.CompleteRoundRequest
-	25, // 28: match.Match.SkipMatch:input_type -> match.SkipMatchRequest
-	26, // 29: match.Match.GetAppearance:input_type -> match.GetAppearanceRequest
-	28, // 30: match.Match.SetAppearance:input_type -> match.SetAppearanceRequest
-	29, // 31: match.Match.CreatePool:input_type -> match.CreatePoolRequest
-	30, // 32: match.Match.UpdatePool:input_type -> match.UpdatePoolRequest
-	31, // 33: match.Match.PublishPool:input_type -> match.PoolKeyRequest
-	31, // 34: match.Match.OfflinePool:input_type -> match.PoolKeyRequest
-	32, // 35: match.Match.ListAdminPools:input_type -> match.ListAdminPoolsRequest
-	13, // 36: match.Match.GetPool:output_type -> match.PoolResponse
-	14, // 37: match.Match.ListPools:output_type -> match.ListPoolsResponse
-	16, // 38: match.Match.StartSession:output_type -> match.SessionResponse
-	16, // 39: match.Match.GetSession:output_type -> match.SessionResponse
-	16, // 40: match.Match.GetSessionByRequest:output_type -> match.SessionResponse
-	16, // 41: match.Match.SelectDestiny:output_type -> match.SessionResponse
-	16, // 42: match.Match.SelectSecondDestiny:output_type -> match.SessionResponse
-	21, // 43: match.Match.GetRound:output_type -> match.RoundResponse
-	21, // 44: match.Match.ApplyPair:output_type -> match.RoundResponse
-	21, // 45: match.Match.ApplyDestinyDraw:output_type -> match.RoundResponse
-	16, // 46: match.Match.CompleteRound:output_type -> match.SessionResponse
-	16, // 47: match.Match.SkipMatch:output_type -> match.SessionResponse
-	27, // 48: match.Match.GetAppearance:output_type -> match.AppearanceResponse
-	27, // 49: match.Match.SetAppearance:output_type -> match.AppearanceResponse
-	13, // 50: match.Match.CreatePool:output_type -> match.PoolResponse
-	13, // 51: match.Match.UpdatePool:output_type -> match.PoolResponse
-	13, // 52: match.Match.PublishPool:output_type -> match.PoolResponse
-	13, // 53: match.Match.OfflinePool:output_type -> match.PoolResponse
-	33, // 54: match.Match.ListAdminPools:output_type -> match.ListAdminPoolsResponse
-	36, // [36:55] is the sub-list for method output_type
-	17, // [17:36] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	8,  // 17: match.Record.awards:type_name -> match.Award
+	34, // 18: match.ListRecordsResponse.records:type_name -> match.Record
+	11, // 19: match.Match.GetPool:input_type -> match.GetPoolRequest
+	12, // 20: match.Match.ListPools:input_type -> match.ListPoolsRequest
+	15, // 21: match.Match.StartSession:input_type -> match.StartSessionRequest
+	17, // 22: match.Match.GetSession:input_type -> match.GetSessionRequest
+	18, // 23: match.Match.GetSessionByRequest:input_type -> match.GetSessionByRequestRequest
+	19, // 24: match.Match.SelectDestiny:input_type -> match.SelectDestinyRequest
+	19, // 25: match.Match.SelectSecondDestiny:input_type -> match.SelectDestinyRequest
+	20, // 26: match.Match.GetRound:input_type -> match.GetRoundRequest
+	22, // 27: match.Match.ApplyPair:input_type -> match.ApplyPairRequest
+	23, // 28: match.Match.ApplyDestinyDraw:input_type -> match.ApplyDestinyDrawRequest
+	24, // 29: match.Match.CompleteRound:input_type -> match.CompleteRoundRequest
+	25, // 30: match.Match.SkipMatch:input_type -> match.SkipMatchRequest
+	26, // 31: match.Match.GetAppearance:input_type -> match.GetAppearanceRequest
+	28, // 32: match.Match.SetAppearance:input_type -> match.SetAppearanceRequest
+	29, // 33: match.Match.CreatePool:input_type -> match.CreatePoolRequest
+	30, // 34: match.Match.UpdatePool:input_type -> match.UpdatePoolRequest
+	31, // 35: match.Match.PublishPool:input_type -> match.PoolKeyRequest
+	31, // 36: match.Match.OfflinePool:input_type -> match.PoolKeyRequest
+	32, // 37: match.Match.ListAdminPools:input_type -> match.ListAdminPoolsRequest
+	35, // 38: match.Match.ListRecords:input_type -> match.ListRecordsRequest
+	13, // 39: match.Match.GetPool:output_type -> match.PoolResponse
+	14, // 40: match.Match.ListPools:output_type -> match.ListPoolsResponse
+	16, // 41: match.Match.StartSession:output_type -> match.SessionResponse
+	16, // 42: match.Match.GetSession:output_type -> match.SessionResponse
+	16, // 43: match.Match.GetSessionByRequest:output_type -> match.SessionResponse
+	16, // 44: match.Match.SelectDestiny:output_type -> match.SessionResponse
+	16, // 45: match.Match.SelectSecondDestiny:output_type -> match.SessionResponse
+	21, // 46: match.Match.GetRound:output_type -> match.RoundResponse
+	21, // 47: match.Match.ApplyPair:output_type -> match.RoundResponse
+	21, // 48: match.Match.ApplyDestinyDraw:output_type -> match.RoundResponse
+	16, // 49: match.Match.CompleteRound:output_type -> match.SessionResponse
+	16, // 50: match.Match.SkipMatch:output_type -> match.SessionResponse
+	27, // 51: match.Match.GetAppearance:output_type -> match.AppearanceResponse
+	27, // 52: match.Match.SetAppearance:output_type -> match.AppearanceResponse
+	13, // 53: match.Match.CreatePool:output_type -> match.PoolResponse
+	13, // 54: match.Match.UpdatePool:output_type -> match.PoolResponse
+	13, // 55: match.Match.PublishPool:output_type -> match.PoolResponse
+	13, // 56: match.Match.OfflinePool:output_type -> match.PoolResponse
+	33, // 57: match.Match.ListAdminPools:output_type -> match.ListAdminPoolsResponse
+	36, // 58: match.Match.ListRecords:output_type -> match.ListRecordsResponse
+	39, // [39:59] is the sub-list for method output_type
+	19, // [19:39] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_match_proto_init() }
@@ -2635,7 +2903,7 @@ func file_match_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_match_proto_rawDesc), len(file_match_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   30,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

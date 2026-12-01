@@ -456,6 +456,70 @@ func (l *MatchLogic) Skip(sessionID int64) (*types.MatchSkipResp, error) {
 	}, nil
 }
 
+func (l *MatchLogic) ListRecords(req *types.MatchRecordListReq) (*types.MatchRecordListResp, error) {
+	userID, err := matchUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	pageSize := req.PageSize
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	page := req.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageToken := ""
+	if page > 1 {
+		pageToken = fmt.Sprintf("%d", int(page-1)*int(pageSize))
+	}
+	resp, err := l.svcCtx.MatchRpc.ListRecords(l.ctx, &matchpb.ListRecordsRequest{
+		UserId:    userID,
+		PageSize:  pageSize,
+		PageToken: pageToken,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &types.MatchRecordListResp{List: make([]types.MatchRecordItem, 0, len(resp.Records)), Total: resp.Total}
+	for _, record := range resp.Records {
+		statusText := "pending"
+		switch record.Status {
+		case 1:
+			statusText = "success"
+		case 2:
+			statusText = "failed"
+		}
+		item := types.MatchRecordItem{
+			RecordId:       record.Id,
+			RequestId:      record.RequestId,
+			PoolId:         record.PoolId,
+			PoolName:       record.PoolName,
+			Count:          record.PurchasedRounds,
+			TotalPairCount: record.TotalPairCount,
+			Status:         statusText,
+			AmountFen:      record.PriceFen,
+			CreatedAt:      record.CreatedAt,
+			Awards:         make([]types.MatchAwardItem, 0, len(record.Awards)),
+		}
+		for _, award := range record.Awards {
+			item.Awards = append(item.Awards, types.MatchAwardItem{
+				PrizeIndex:       award.PrizeIndex,
+				Unit:             award.Unit,
+				Name:             award.Name,
+				Grade:            award.Grade,
+				PrizeKind:        int32(award.PrizeKind),
+				CashFen:          award.CashFen,
+				PointsAmount:     award.PointsAmount,
+				CouponTemplateNo: award.CouponTemplateNo,
+				SkuId:            award.SkuId,
+			})
+		}
+		out.List = append(out.List, item)
+	}
+	return out, nil
+}
+
 func (l *MatchLogic) GetAppearance(poolID int64) (*types.MatchAppearance, error) {
 	userID, err := matchUser(l.ctx)
 	if err != nil {
