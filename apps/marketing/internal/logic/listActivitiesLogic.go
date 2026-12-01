@@ -7,6 +7,8 @@ import (
 	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type ListActivitiesLogic struct {
@@ -16,16 +18,22 @@ type ListActivitiesLogic struct {
 }
 
 func NewListActivitiesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListActivitiesLogic {
-	return &ListActivitiesLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &ListActivitiesLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// ── 活动列表 ──
 func (l *ListActivitiesLogic) ListActivities(in *marketing.ListActivitiesRequest) (*marketing.ListActivitiesReply, error) {
-	// todo: add your logic here and delete this line
-
-	return &marketing.ListActivitiesReply{}, nil
+	tenant := int64(in.TenantId)
+	if tenant <= 0 {
+		tenant = currentTenant(l.ctx)
+	}
+	page, size := pageParams(in.Page, in.PageSize)
+	rows, total, err := l.svcCtx.Content.ListActivities(l.ctx, uint64(tenant), in.Keyword, page, size)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	reply := &marketing.ListActivitiesReply{Total: uint64(total)}
+	for i := range rows {
+		reply.Items = append(reply.Items, activityToProto(&rows[i]))
+	}
+	return reply, nil
 }

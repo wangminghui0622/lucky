@@ -8,11 +8,12 @@ import (
 
 type Config struct {
 	baseconfig.GatewayConfig
-	AdminToken string `json:",default=dev-admin-token"`
-	GachaRpc   zrpc.RpcClientConf
-	OpsRpc     zrpc.RpcClientConf
-	CatalogRpc zrpc.RpcClientConf
-	Console    ConsoleConf
+	AdminToken   string `json:",default=dev-admin-token"`
+	GachaRpc     zrpc.RpcClientConf
+	OpsRpc       zrpc.RpcClientConf
+	CatalogRpc   zrpc.RpcClientConf
+	MarketingRpc zrpc.RpcClientConf
+	Console      ConsoleConf
 }
 
 // ConsoleConf 控制台 JWT 本地验签配置；公钥与 ops-rpc 的 Console.PrivateKeyBase64 配对。

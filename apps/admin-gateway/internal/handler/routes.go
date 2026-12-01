@@ -10,6 +10,7 @@ import (
 	authorization "lucky/apps/admin-gateway/internal/handler/authorization"
 	campaign "lucky/apps/admin-gateway/internal/handler/campaign"
 	catalog "lucky/apps/admin-gateway/internal/handler/catalog"
+	content "lucky/apps/admin-gateway/internal/handler/content"
 	eligibility "lucky/apps/admin-gateway/internal/handler/eligibility"
 	gacha "lucky/apps/admin-gateway/internal/handler/gacha"
 	infinite "lucky/apps/admin-gateway/internal/handler/infinite"
@@ -240,6 +241,31 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/catalog/products/:productId/variant-revision",
 					Handler: catalog.SaveProductVariantRevisionHandler(serverCtx),
 				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{Method: http.MethodGet, Path: "/activities", Handler: content.ListActivitiesHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/activities", Handler: content.UpsertActivityHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/activities/:id", Handler: content.GetActivityHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/activities/:id", Handler: content.UpsertActivityHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/announcements", Handler: content.ListAnnouncementsHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/announcements", Handler: content.UpsertAnnouncementHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/announcements/:id", Handler: content.GetAnnouncementHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/announcements/:id", Handler: content.UpsertAnnouncementHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/banners", Handler: content.ListBannersHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/banners", Handler: content.UpsertBannerHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/banners/:id", Handler: content.GetBannerHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/banners/:id", Handler: content.UpsertBannerHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/popups", Handler: content.ListPopupsHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/popups", Handler: content.UpsertPopupHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/popups/:id", Handler: content.GetPopupHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/popups/:id", Handler: content.UpsertPopupHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

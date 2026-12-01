@@ -5,6 +5,7 @@ import (
 	"lucky/apps/admin-gateway/internal/middleware"
 	catalogclient "lucky/apps/catalog/catalogClient"
 	gachaclient "lucky/apps/gacha/gachaClient"
+	marketingclient "lucky/apps/marketing/marketingClient"
 	opsclient "lucky/apps/ops/opsClient"
 	"lucky/pkg/utils/tenantctx"
 
@@ -20,6 +21,7 @@ type ServiceContext struct {
 	GachaRpc         gachaclient.Gacha
 	OpsRpc           opsclient.Ops
 	CatalogRpc       catalogclient.Catalog
+	MarketingRpc     marketingclient.Marketing
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -33,5 +35,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		GachaRpc:         gachaclient.NewGacha(zrpc.MustNewClient(c.GachaRpc, interceptor)),
 		OpsRpc:           opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc)),
 		CatalogRpc:       catalogclient.NewCatalog(zrpc.MustNewClient(c.CatalogRpc, interceptor)),
+		MarketingRpc:     marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
 	}
 }

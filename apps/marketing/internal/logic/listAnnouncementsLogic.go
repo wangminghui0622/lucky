@@ -7,6 +7,8 @@ import (
 	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type ListAnnouncementsLogic struct {
@@ -16,16 +18,35 @@ type ListAnnouncementsLogic struct {
 }
 
 func NewListAnnouncementsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListAnnouncementsLogic {
-	return &ListAnnouncementsLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &ListAnnouncementsLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// ── 公告列表 ──
 func (l *ListAnnouncementsLogic) ListAnnouncements(in *marketing.ListAnnouncementsRequest) (*marketing.ListAnnouncementsReply, error) {
-	// todo: add your logic here and delete this line
+	tenant := int64(in.TenantId)
+	if tenant <= 0 {
+		tenant = currentTenant(l.ctx)
+	}
+	page, size := pageParams(in.Page, in.PageSize)
+	rows, total, err := l.svcCtx.Content.ListAnnouncements(l.ctx, uint64(tenant), page, size)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	reply := &marketing.ListAnnouncementsReply{Total: uint64(total)}
+	for i := range rows {
+		reply.Items = append(reply.Items, announcementToProto(&rows[i]))
+	}
+	return reply, nil
+}
 
-	return &marketing.ListAnnouncementsReply{}, nil
+func pageParams(page, size uint32) (uint32, uint32) {
+	if page == 0 {
+		page = 1
+	}
+	if size == 0 {
+		size = 15
+	}
+	if size > 100 {
+		size = 100
+	}
+	return page, size
 }
