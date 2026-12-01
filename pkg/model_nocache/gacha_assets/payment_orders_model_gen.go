@@ -19,8 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*PaymentOrders, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]PaymentOrders, int64, error)
-		FindOneByOrderNo(ctx context.Context, orderNo string) (*PaymentOrders, error)
-		FindOneByPaymentNo(ctx context.Context, paymentNo string) (*PaymentOrders, error)
+		FindOneByRequestId(ctx context.Context, requestId string) (*PaymentOrders, error)
 		Update(ctx context.Context, tx *gorm.DB, data *PaymentOrders) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []PaymentOrders) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []PaymentOrders) error
@@ -34,19 +33,19 @@ type (
 	}
 
 	PaymentOrders struct {
-		Id                 int64     `gorm:"column:id;primary_key"`       // 自增主键
-		PaymentNo          string    `gorm:"column:payment_no"`           // 支付单号：由请求单号确定性派生（"P"+requestId）
-		OrderNo            string    `gorm:"column:order_no"`             // 业务订单号（= DTM 全局事务 gid）
-		UserId             int64     `gorm:"column:user_id"`              // 用户ID
-		BoxId              int64     `gorm:"column:box_id"`               // 宝箱ID
-		Status             int64     `gorm:"column:status"`               // 状态：1 CREATED 2 AWAITING_PAYMENT 3 PAID 4 REFUNDING 5 REFUNDED 6 CANCELED
-		GrossAmount        int64     `gorm:"column:gross_amount"`         // 订单总额（分）
-		CashAmount         int64     `gorm:"column:cash_amount"`          // 现金部分（分）
-		LoyaltyAmount      int64     `gorm:"column:loyalty_amount"`       // 积分抵现部分（分，M10 起用）
-		LoyaltyPointsDebit int64     `gorm:"column:loyalty_points_debit"` // 抵扣积分数（M10 起用）
-		Currency           string    `gorm:"column:currency"`             // 币种
-		CreatedAt          time.Time `gorm:"column:created_at"`           // 创建时间
-		UpdatedAt          time.Time `gorm:"column:updated_at"`           // 更新时间
+		Id              int64      `gorm:"column:id;primary_key"`    // 自增主键
+		RequestId       string     `gorm:"column:request_id"`        // 业务请求ID（幂等键）
+		UserId          int64      `gorm:"column:user_id"`           // 用户ID
+		AmountFen       int64      `gorm:"column:amount_fen"`        // 支付金额（分）
+		Method          int64      `gorm:"column:method"`            // 支付方式：1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD
+		Provider        string     `gorm:"column:provider"`          // 渠道标识
+		ProviderOrderId string     `gorm:"column:provider_order_id"` // 渠道订单号
+		Status          int64      `gorm:"column:status"`            // 状态：0 CREATED 1 PAYING 2 PAID 3 FAILED 4 CLOSED 5 REFUNDING 6 REFUNDED
+		PayUrl          string     `gorm:"column:pay_url"`           // 支付跳转/二维码参数
+		ExpireAt        time.Time  `gorm:"column:expire_at"`         // 支付过期时间
+		PaidAt          *time.Time `gorm:"column:paid_at"`           // 支付完成时间
+		CreatedAt       time.Time  `gorm:"column:created_at"`        // 创建时间
+		UpdatedAt       time.Time  `gorm:"column:updated_at"`        // 更新时间
 	}
 )
 
@@ -105,22 +104,9 @@ func (m *defaultPaymentOrdersModel) FindPageList(ctx context.Context, page *page
 	return res, total, err
 }
 
-func (m *defaultPaymentOrdersModel) FindOneByOrderNo(ctx context.Context, orderNo string) (*PaymentOrders, error) {
+func (m *defaultPaymentOrdersModel) FindOneByRequestId(ctx context.Context, requestId string) (*PaymentOrders, error) {
 	var resp PaymentOrders
-	err := m.conn.WithContext(ctx).Model(&PaymentOrders{}).Where("`order_no` = ?", orderNo).Take(&resp).Error
-	switch err {
-	case nil:
-		return &resp, nil
-	case gormc.ErrNotFound:
-		return nil, ErrNotFound
-	default:
-		return nil, err
-	}
-}
-
-func (m *defaultPaymentOrdersModel) FindOneByPaymentNo(ctx context.Context, paymentNo string) (*PaymentOrders, error) {
-	var resp PaymentOrders
-	err := m.conn.WithContext(ctx).Model(&PaymentOrders{}).Where("`payment_no` = ?", paymentNo).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&PaymentOrders{}).Where("`request_id` = ?", requestId).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # lucky 代码生成脚本
-# 用法：在项目根目录执行 bash script/goctl.sh <all|identity|base|marketing|gacha|task|catalog|integration|ops|assets|draw|gateway|admin-gateway>
+# 用法：在项目根目录执行 bash script/goctl.sh <all|identity|base|marketing|gacha|task|catalog|integration|ops|assets|gateway|admin-gateway>
 #
 # 映射：
 #   assets      -> pkg/proto/money.proto
 #   gacha       -> pkg/proto/play.proto
 #   integration -> pkg/proto/thirdparty.proto
-#   draw        -> pkg/proto/draw.proto
 #
 # 生成文件禁止手改；业务实现写在 apps/<svc>/internal。
 set -eu
@@ -83,9 +82,8 @@ case "${1:-}" in
     assets) gen_rpc assets money ;;
     gacha) gen_rpc gacha play ;;
     integration) gen_rpc integration thirdparty ;;
-    draw) gen_rpc draw draw ;;
     *)
-        echo "用法：bash script/goctl.sh <all|identity|base|marketing|gacha|task|catalog|integration|ops|assets|draw|gateway|admin-gateway>"
+        echo "用法：bash script/goctl.sh <all|identity|base|marketing|gacha|task|catalog|integration|ops|assets|gateway|admin-gateway>"
         exit 1
         ;;
 esac

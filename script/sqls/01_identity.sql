@@ -1,7 +1,6 @@
 -- ============================================================
--- 表结构 = 本机 MySQL 终态导出；种子 = 历史里程碑脚本按序归并（幂等，可重复执行）。
--- 本文件由 script/split_sql.go 从旧仓 script/split/ 拆库生成。
--- 执行方式：mysql -u root < script/split/02_gacha_identity.sql
+-- gacha_identity - 账号域
+-- identity-rpc 唯一写入方。
 -- ============================================================
 
 SET NAMES utf8mb4;
@@ -69,24 +68,7 @@ CREATE TABLE IF NOT EXISTS `user_users` (
   UNIQUE KEY `uk_public_id` (`public_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1000001 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户表';
 
--- 增量升级（已有库）：补 public_id 列与唯一索引；历史值由 identity-rpc 启动时回填
-DROP PROCEDURE IF EXISTS `__upgrade_user_public_id`;
-
-DELIMITER $$
-CREATE PROCEDURE `__upgrade_user_public_id`()
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='gacha_identity' AND TABLE_NAME='user_users' AND COLUMN_NAME='public_id') THEN
-    ALTER TABLE `user_users`
-      ADD COLUMN `public_id` varchar(32) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT '对外字符串用户ID（u+Base62，唯一；NULL=待回填）' AFTER `id`;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='gacha_identity' AND TABLE_NAME='user_users' AND INDEX_NAME='uk_public_id') THEN
-    ALTER TABLE `user_users` ADD UNIQUE KEY `uk_public_id` (`public_id`);
-  END IF;
-END$$
-DELIMITER ;
-
-CALL `__upgrade_user_public_id`();
-DROP PROCEDURE `__upgrade_user_public_id`;
+-- 新建库直接包含 public_id 列与唯一索引，无需增量升级过程。
 
 
 -- ============================================================

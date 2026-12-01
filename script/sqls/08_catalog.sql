@@ -1,8 +1,6 @@
 -- ============================================================
--- 08_gacha_catalog.sql - 商品目录域（SPU/SKU/修订/发布快照）（gacha_catalog 库终态快照）
--- 表结构 = 本机 MySQL 终态导出（mysqldump --no-data，2026-10-26）；
--- 种子 = 历史里程碑编号脚本按序归并（幂等，可重复执行）。
--- 执行方式：mysql -u root < script/split/08_gacha_catalog.sql
+-- gacha_catalog - 商品目录域
+-- catalog-rpc 唯一写入方。
 -- ============================================================
 
 SET NAMES utf8mb4;

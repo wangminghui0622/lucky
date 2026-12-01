@@ -1,8 +1,6 @@
 -- ============================================================
--- 10_gacha_thirdparty.sql - 第三方域（provider 指标/腾讯广告点击）（gacha_thirdparty 库终态快照）
--- 表结构 = 本机 MySQL 终态导出（mysqldump --no-data，2026-10-26）；
--- 种子 = 历史里程碑编号脚本按序归并（幂等，可重复执行）。
--- 执行方式：mysql -u root < script/split/10_gacha_thirdparty.sql
+-- gacha_thirdparty - 第三方集成域
+-- integration-rpc 唯一写入方。
 -- ============================================================
 
 SET NAMES utf8mb4;

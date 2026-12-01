@@ -34,11 +34,12 @@ type (
 
 	WalletAccounts struct {
 		Id         int64     `gorm:"column:id;primary_key"` // 自增主键
-		UserId     int64     `gorm:"column:user_id"`        // 用户ID（关联 user_users.id）
-		WalletKind int64     `gorm:"column:wallet_kind"`    // 钱包类型：1 CASH 2 BONUS 3 REDEEM_POINT 4 LOYALTY_POINT
-		Currency   string    `gorm:"column:currency"`       // 币种（CASH 用 CNY，积分用 POINT）
-		Available  int64     `gorm:"column:available"`      // 可用余额（单位：分）
-		Held       int64     `gorm:"column:held"`           // 冻结余额（单位：分）
+		UserId     int64     `gorm:"column:user_id"`        // 用户ID
+		WalletKind int64     `gorm:"column:wallet_kind"`    // 钱包类型：1 CASH 2 BONUS 3 POINTS
+		Currency   string    `gorm:"column:currency"`       // 币种
+		Available  int64     `gorm:"column:available"`      // 可用金额（分）
+		Held       int64     `gorm:"column:held"`           // 冻结金额（分）
+		Version    int64     `gorm:"column:version"`        // 乐观锁版本
 		CreatedAt  time.Time `gorm:"column:created_at"`     // 创建时间
 		UpdatedAt  time.Time `gorm:"column:updated_at"`     // 更新时间
 	}

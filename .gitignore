@@ -33,3 +33,7 @@ test/tmp/
 # temp
 tmp/
 *.log
+
+# local database backups
+test/backup/*.sql
+test/backup/*.sql.gz

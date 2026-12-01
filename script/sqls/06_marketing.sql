@@ -1,7 +1,6 @@
 -- ============================================================
--- 表结构 = 本机 MySQL 终态导出；种子 = 历史里程碑脚本按序归并（幂等，可重复执行）。
--- 本文件由 script/split_sql.go 从旧仓 script/split/ 拆库生成。
--- 执行方式：mysql -u root < script/split/06_gacha_marketing.sql
+-- gacha_marketing - 营销域
+-- marketing-rpc 唯一写入方。
 -- ============================================================
 
 SET NAMES utf8mb4;

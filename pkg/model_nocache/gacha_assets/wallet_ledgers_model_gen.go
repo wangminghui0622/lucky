@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*WalletLedgers, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]WalletLedgers, int64, error)
-		FindOneByLogNo(ctx context.Context, logNo string) (*WalletLedgers, error)
+		FindOneByLedgerNo(ctx context.Context, ledgerNo string) (*WalletLedgers, error)
 		Update(ctx context.Context, tx *gorm.DB, data *WalletLedgers) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []WalletLedgers) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []WalletLedgers) error
@@ -33,16 +33,17 @@ type (
 	}
 
 	WalletLedgers struct {
-		Id         int64     `gorm:"column:id;primary_key"` // 自增主键
-		LogNo      string    `gorm:"column:log_no"`         // 流水号：由业务单号确定性派生，重试幂等
-		UserId     int64     `gorm:"column:user_id"`        // 用户ID
-		WalletKind int64     `gorm:"column:wallet_kind"`    // 钱包类型
-		Amount     int64     `gorm:"column:amount"`         // 变动金额（分）：正=可用余额增加，负=减少
-		BizType    string    `gorm:"column:biz_type"`       // 业务类型：recharge credit freeze unfreeze deduct
-		BizId      string    `gorm:"column:biz_id"`         // 关联业务单号
-		HoldNo     string    `gorm:"column:hold_no"`        // 关联冻结单号（非冻结流水为空）
-		Status     string    `gorm:"column:status"`         // 状态：success=成功 refunded=已退款（deduct 被补偿）
-		CreatedAt  time.Time `gorm:"column:created_at"`     // 创建时间
+		Id           int64     `gorm:"column:id;primary_key"` // 自增主键
+		LedgerNo     string    `gorm:"column:ledger_no"`      // 流水号（唯一）
+		RequestId    string    `gorm:"column:request_id"`     // 业务请求ID
+		UserId       int64     `gorm:"column:user_id"`        // 用户ID
+		WalletKind   int64     `gorm:"column:wallet_kind"`    // 钱包类型
+		AmountFen    int64     `gorm:"column:amount_fen"`     // 变动金额（分，正负号表示方向）
+		Direction    int64     `gorm:"column:direction"`      // 方向：1 CREDIT 2 DEBIT 3 HOLD 4 RELEASE 5 CAPTURE
+		BalanceAfter int64     `gorm:"column:balance_after"`  // 变动后可用余额（分）
+		BizType      string    `gorm:"column:biz_type"`       // 业务类型
+		BizId        string    `gorm:"column:biz_id"`         // 业务单号
+		CreatedAt    time.Time `gorm:"column:created_at"`     // 创建时间
 	}
 )
 
@@ -101,9 +102,9 @@ func (m *defaultWalletLedgersModel) FindPageList(ctx context.Context, page *page
 	return res, total, err
 }
 
-func (m *defaultWalletLedgersModel) FindOneByLogNo(ctx context.Context, logNo string) (*WalletLedgers, error) {
+func (m *defaultWalletLedgersModel) FindOneByLedgerNo(ctx context.Context, ledgerNo string) (*WalletLedgers, error) {
 	var resp WalletLedgers
-	err := m.conn.WithContext(ctx).Model(&WalletLedgers{}).Where("`log_no` = ?", logNo).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&WalletLedgers{}).Where("`ledger_no` = ?", ledgerNo).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

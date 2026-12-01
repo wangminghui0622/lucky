@@ -268,7 +268,9 @@ CREATED -> RESERVED -> PAYING -> PAID -> DRAWN -> GRANTED -> CLOSED
 
 ## 6. 数据模型
 
-### 6.1 gacha 库
+> 字段与约束以 `script/sqls` 为准；本节为关键字段摘要。
+
+### 6.1 gacha 库（gacha_play）
 
 ```sql
 gacha_pools
@@ -283,7 +285,7 @@ gacha_prizes
 
 gacha_buckets
   pool_id, bucket_no, remaining, total,
-  PRIMARY KEY (pool_id, bucket_no)
+  UNIQUE KEY (pool_id, bucket_no)
 
 gacha_sequences
   pool_id, next_ticket,
@@ -300,7 +302,7 @@ gacha_participations
 
 gacha_participants
   pool_id, user_id, count,
-  PRIMARY KEY (pool_id, user_id)
+  UNIQUE KEY (pool_id, user_id)
 
 gacha_records
   id, request_id UNIQUE, pool_id, user_id, count,
@@ -317,7 +319,7 @@ outbox_events
   status, attempts, next_at, created_at
 ```
 
-### 6.2 trade 库
+### 6.2 trade 库（gacha_trade）
 
 ```sql
 orders
@@ -333,7 +335,7 @@ outbox_events
   status, attempts, next_at, created_at
 ```
 
-### 6.3 assets 库
+### 6.3 assets 库（gacha_assets）
 
 ```sql
 wallet_accounts
@@ -600,7 +602,7 @@ count <= 100
 gacha_orders.request_id UNIQUE
 gacha_participations.request_id UNIQUE
 payment_orders.request_id UNIQUE
-gacha_participants (pool_id,user_id) PRIMARY KEY
+gacha_participants (pool_id,user_id) UNIQUE KEY
 bucket remaining >= 0
 sequence next_ticket > 0
 ```

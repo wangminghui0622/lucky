@@ -7,6 +7,7 @@ test/
   *.sh        端到端场景脚本
   sql/        仅测试环境使用的数据脚本
   tools/      Go 辅助工具
+  backup/     本地数据库备份（不提交）
 ```
 
 约定：
@@ -18,6 +19,28 @@ test/
 4. 场景脚本按 lucky 的网关地址和接口适配
 5. 不把测试 SQL 放进正式建库目录
 ```
+
+M1 测试池：
+
+```powershell
+$env:LUCKY_DB_DSN = "root:***@tcp(192.168.197.128:3306)/?charset=utf8mb4&parseTime=true&multiStatements=true"
+go run ./test/tools/sqlcli -f test/sql/seed_m1_pool.sql
+```
+
+SQL 工具：
+
+```powershell
+# 列表
+go run ./test/tools/sqlcli -list
+
+# 看表
+go run ./test/tools/sqlcli -tables gacha_play
+
+# 执行查询
+go run ./test/tools/sqlcli -q "SELECT * FROM gacha_play.gacha_pools"
+```
+
+连接串从 `LUCKY_DB_DSN` 读取，也可用 `-dsn` 覆盖。
 
 常用：
 

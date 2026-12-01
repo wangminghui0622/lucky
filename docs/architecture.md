@@ -134,8 +134,10 @@ gacha_buckets
   remaining
   total
 
-PRIMARY KEY (pool_id, bucket_no)
+UNIQUE KEY uk_pool_bucket (pool_id, bucket_no)
 ```
+
+热点扣减只走唯一索引，不额外引入自增主键。
 
 预占容量：
 

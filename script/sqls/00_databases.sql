@@ -8,10 +8,10 @@ SET NAMES utf8mb4;
 
 CREATE DATABASE IF NOT EXISTS `gacha_identity`    DEFAULT CHARACTER SET utf8mb4; -- identity-rpc
 CREATE DATABASE IF NOT EXISTS `gacha_assets`      DEFAULT CHARACTER SET utf8mb4; -- assets-rpc
-CREATE DATABASE IF NOT EXISTS `gacha_draw`        DEFAULT CHARACTER SET utf8mb4; -- draw engine
+CREATE DATABASE IF NOT EXISTS `gacha_trade`       DEFAULT CHARACTER SET utf8mb4; -- trade-rpc
+CREATE DATABASE IF NOT EXISTS `gacha_play`        DEFAULT CHARACTER SET utf8mb4; -- gacha-rpc
 CREATE DATABASE IF NOT EXISTS `gacha_base`        DEFAULT CHARACTER SET utf8mb4; -- base-rpc
 CREATE DATABASE IF NOT EXISTS `gacha_marketing`   DEFAULT CHARACTER SET utf8mb4; -- marketing-rpc
-CREATE DATABASE IF NOT EXISTS `gacha_play`        DEFAULT CHARACTER SET utf8mb4; -- gacha-rpc
 CREATE DATABASE IF NOT EXISTS `gacha_task`        DEFAULT CHARACTER SET utf8mb4; -- task-rpc
 CREATE DATABASE IF NOT EXISTS `gacha_catalog`     DEFAULT CHARACTER SET utf8mb4; -- catalog-rpc
 CREATE DATABASE IF NOT EXISTS `gacha_thirdparty`  DEFAULT CHARACTER SET utf8mb4; -- integration-rpc

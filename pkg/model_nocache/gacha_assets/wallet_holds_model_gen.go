@@ -19,8 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*WalletHolds, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]WalletHolds, int64, error)
-		FindOneByBizTypeBizId(ctx context.Context, bizType string, bizId string) (*WalletHolds, error)
-		FindOneByHoldNo(ctx context.Context, holdNo string) (*WalletHolds, error)
+		FindOneByRequestId(ctx context.Context, requestId string) (*WalletHolds, error)
 		Update(ctx context.Context, tx *gorm.DB, data *WalletHolds) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []WalletHolds) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []WalletHolds) error
@@ -35,14 +34,14 @@ type (
 
 	WalletHolds struct {
 		Id         int64      `gorm:"column:id;primary_key"` // 自增主键
-		HoldNo     string     `gorm:"column:hold_no"`        // 冻结单号：由业务单号确定性派生（"h_"+biz_id）
+		RequestId  string     `gorm:"column:request_id"`     // 业务请求ID（幂等键）
 		UserId     int64      `gorm:"column:user_id"`        // 用户ID
-		WalletKind int64      `gorm:"column:wallet_kind"`    // 钱包类型（同 wallet_accounts）
-		Amount     int64      `gorm:"column:amount"`         // 冻结金额（分）
-		Status     int64      `gorm:"column:status"`         // 状态：1 PENDING 2 POSTED 3 VOIDED 4 EXPIRED
-		BizType    string     `gorm:"column:biz_type"`       // 业务类型（如 payment_leg）
-		BizId      string     `gorm:"column:biz_id"`         // 业务单号（冻结请求幂等键）
-		ExpiresAt  *time.Time `gorm:"column:expires_at"`     // 过期时间（NULL=不过期）
+		WalletKind int64      `gorm:"column:wallet_kind"`    // 钱包类型
+		AmountFen  int64      `gorm:"column:amount_fen"`     // 冻结金额（分）
+		Status     int64      `gorm:"column:status"`         // 状态：1 HELD 2 CAPTURED 3 RELEASED 4 EXPIRED
+		BizType    string     `gorm:"column:biz_type"`       // 业务类型
+		BizId      string     `gorm:"column:biz_id"`         // 业务单号
+		ExpiresAt  *time.Time `gorm:"column:expires_at"`     // 过期时间
 		CreatedAt  time.Time  `gorm:"column:created_at"`     // 创建时间
 		UpdatedAt  time.Time  `gorm:"column:updated_at"`     // 更新时间
 	}
@@ -103,22 +102,9 @@ func (m *defaultWalletHoldsModel) FindPageList(ctx context.Context, page *pagex.
 	return res, total, err
 }
 
-func (m *defaultWalletHoldsModel) FindOneByBizTypeBizId(ctx context.Context, bizType string, bizId string) (*WalletHolds, error) {
+func (m *defaultWalletHoldsModel) FindOneByRequestId(ctx context.Context, requestId string) (*WalletHolds, error) {
 	var resp WalletHolds
-	err := m.conn.WithContext(ctx).Model(&WalletHolds{}).Where("`biz_type` = ? and `biz_id` = ?", bizType, bizId).Take(&resp).Error
-	switch err {
-	case nil:
-		return &resp, nil
-	case gormc.ErrNotFound:
-		return nil, ErrNotFound
-	default:
-		return nil, err
-	}
-}
-
-func (m *defaultWalletHoldsModel) FindOneByHoldNo(ctx context.Context, holdNo string) (*WalletHolds, error) {
-	var resp WalletHolds
-	err := m.conn.WithContext(ctx).Model(&WalletHolds{}).Where("`hold_no` = ?", holdNo).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&WalletHolds{}).Where("`request_id` = ?", requestId).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil
