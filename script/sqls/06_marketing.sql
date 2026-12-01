@@ -21,8 +21,10 @@ CREATE TABLE IF NOT EXISTS `campaign_box_entitlements` (
   `granted_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '资格发放时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_entitlement_no` (`entitlement_no`),
+  UNIQUE KEY `uk_entitlement_no` (`tenant_id`, `entitlement_no`),
   KEY `idx_user_status` (`user_id`,`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='活动宝箱资格表';
 
@@ -35,8 +37,10 @@ CREATE TABLE IF NOT EXISTS `campaign_participations` (
   `kind` tinyint NOT NULL COMMENT '活动类型（冗余，便于查询）',
   `result_json` text NOT NULL COMMENT '参与结果 JSON（重放原样返回）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_idem_key` (`idem_key`),
+  UNIQUE KEY `uk_idem_key` (`tenant_id`, `idem_key`),
   KEY `idx_user_created` (`user_id`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='活动参与幂等表';
 
@@ -56,8 +60,10 @@ CREATE TABLE IF NOT EXISTS `campaign_prize_grants` (
   `granted_at` datetime DEFAULT NULL COMMENT '发放完成时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_grant_no` (`grant_no`),
+  UNIQUE KEY `uk_grant_no` (`tenant_id`, `grant_no`),
   KEY `idx_participation` (`participation_id`),
   KEY `idx_user_status` (`user_id`,`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='活动奖品发放流水表';
@@ -74,8 +80,10 @@ CREATE TABLE IF NOT EXISTS `campaign_redemption_codes` (
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态：1 启用 0 停用',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_code` (`code`),
+  UNIQUE KEY `uk_code` (`tenant_id`, `code`),
   KEY `idx_campaign` (`campaign_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='兑换码表';
 
@@ -88,8 +96,10 @@ CREATE TABLE IF NOT EXISTS `campaign_redemption_users` (
   `times` int NOT NULL DEFAULT '0' COMMENT '该用户已兑换次数',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_campaign_code_user` (`campaign_id`,`code`,`user_id`)
+  UNIQUE KEY `uk_campaign_code_user` (`tenant_id`, `campaign_id`,`code`,`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='兑换用户计数表';
 
 
@@ -102,8 +112,10 @@ CREATE TABLE IF NOT EXISTS `campaign_sign_ins` (
   `last_signed_on` date DEFAULT NULL COMMENT '最近签到日期',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_campaign_user` (`campaign_id`,`user_id`)
+  UNIQUE KEY `uk_campaign_user` (`tenant_id`, `campaign_id`,`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='签到状态表';
 
 
@@ -118,8 +130,10 @@ CREATE TABLE IF NOT EXISTS `campaign_versions` (
   `start_at` datetime NOT NULL COMMENT '开始时间',
   `end_at` datetime NOT NULL COMMENT '结束时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_campaign_version` (`campaign_id`,`version`)
+  UNIQUE KEY `uk_campaign_version` (`tenant_id`, `campaign_id`,`version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='活动版本表（console 草稿/发布）';
 
 
@@ -131,8 +145,10 @@ CREATE TABLE IF NOT EXISTS `campaign_wheel_daily` (
   `spin_count` int NOT NULL DEFAULT '0' COMMENT '当日已抽次数',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_campaign_user_date` (`campaign_id`,`user_id`,`spin_date`)
+  UNIQUE KEY `uk_campaign_user_date` (`tenant_id`, `campaign_id`,`user_id`,`spin_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='转盘日计数表';
 
 
@@ -153,8 +169,10 @@ CREATE TABLE IF NOT EXISTS `campaign_wheel_slots` (
   `daily_stock_date` date DEFAULT NULL COMMENT '日库存计数所属日期（跨日重置依据）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_campaign_slot` (`campaign_id`,`slot_index`)
+  UNIQUE KEY `uk_campaign_slot` (`tenant_id`, `campaign_id`,`slot_index`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='转盘槽位表';
 
 
@@ -170,8 +188,10 @@ CREATE TABLE IF NOT EXISTS `campaigns` (
   `published_version` int unsigned NOT NULL DEFAULT '0' COMMENT '已发布版本（0=未发布；发布后指向 campaign_versions.version）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_campaign_key` (`campaign_key`)
+  UNIQUE KEY `uk_campaign_key` (`tenant_id`, `campaign_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='活动配置表';
 
 
@@ -180,6 +200,8 @@ CREATE TABLE IF NOT EXISTS `coupon_template_heads` (
   `next_version` int unsigned NOT NULL DEFAULT '1' COMMENT '下一个版本号',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`template_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='券模板头表（不可变版本指针）';
 
@@ -207,9 +229,11 @@ CREATE TABLE IF NOT EXISTS `coupon_template_versions` (
   `validity_days` int unsigned NOT NULL DEFAULT '0' COMMENT '发券后有效天数，0=无期限',
   `request_id` varchar(64) NOT NULL COMMENT '发布请求号（幂等键）',
   `published_at` datetime NOT NULL COMMENT '发布时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_template_version` (`template_id`,`version`),
-  UNIQUE KEY `uk_request_id` (`request_id`)
+  UNIQUE KEY `uk_template_version` (`tenant_id`, `template_id`,`version`),
+  UNIQUE KEY `uk_request_id` (`tenant_id`, `request_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='券模板版本表（不可变，发布即生效）';
 
 
@@ -223,6 +247,8 @@ CREATE TABLE IF NOT EXISTS `coupon_pool_entries` (
   `enabled` tinyint NOT NULL DEFAULT '1' COMMENT '是否启用：1=启用 0=禁用',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
   KEY `idx_template_id` (`template_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='券池记录表（创建优惠券，独立于券模板版本）';
@@ -244,6 +270,8 @@ CREATE TABLE IF NOT EXISTS `coupon_ledger` (
   `order_id` varchar(64) NOT NULL DEFAULT '' COMMENT '订单号/报价令牌',
   `remark` varchar(255) NOT NULL DEFAULT '' COMMENT '备注',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
   KEY `idx_entry_id` (`entry_id`,`id`),
   KEY `idx_user_coupon_id` (`user_coupon_id`,`id`),
@@ -263,8 +291,10 @@ CREATE TABLE IF NOT EXISTS `coupon_templates` (
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态：0 草稿 1 已发布 2 已停用',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_template_no` (`template_no`)
+  UNIQUE KEY `uk_template_no` (`tenant_id`, `template_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='券模板表';
 
 
@@ -277,6 +307,8 @@ CREATE TABLE IF NOT EXISTS `loyalty_offset_config` (
   `max_ratio_bps` int NOT NULL DEFAULT '7000' COMMENT '最高抵扣比例 bps（7000=订单原价 70%）',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态：1 启用 0 停用',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='积分抵扣配置表';
 
@@ -299,9 +331,11 @@ CREATE TABLE IF NOT EXISTS `quote_locks` (
   `expires_at` datetime NOT NULL COMMENT '报价过期时间（创建+15 分钟）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_quote_token` (`quote_token`),
-  UNIQUE KEY `uk_request_id` (`request_id`)
+  UNIQUE KEY `uk_quote_token` (`tenant_id`, `quote_token`),
+  UNIQUE KEY `uk_request_id` (`tenant_id`, `request_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='报价锁表';
 
 
@@ -317,8 +351,10 @@ CREATE TABLE IF NOT EXISTS `user_coupons` (
   `expires_at` datetime DEFAULT NULL COMMENT '过期时间（NULL=无期限）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '领取时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_coupon_no` (`coupon_no`),
+  UNIQUE KEY `uk_coupon_no` (`tenant_id`, `coupon_no`),
   KEY `idx_user_status` (`user_id`,`status`),
   KEY `idx_pool_entry` (`pool_entry_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户券表';
@@ -369,6 +405,8 @@ CREATE TABLE IF NOT EXISTS `fortune_rewards` (
   `enabled` tinyint NOT NULL DEFAULT '1' COMMENT '是否开启',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
   KEY `idx_enabled` (`enabled`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥值奖励配置';
@@ -390,8 +428,10 @@ CREATE TABLE IF NOT EXISTS `activities` (
   `params_json` text NOT NULL COMMENT '活动参数Map JSON',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_activity_key` (`activity_key`),
+  UNIQUE KEY `uk_activity_key` (`tenant_id`, `activity_key`),
   KEY `idx_enabled` (`enabled`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='活动列表';
 
@@ -407,6 +447,8 @@ CREATE TABLE IF NOT EXISTS `announcements` (
   `content` mediumtext NOT NULL COMMENT '公告内容 HTML',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
   KEY `idx_visible_publish` (`visible`,`publish_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='公告列表';
@@ -426,6 +468,8 @@ CREATE TABLE IF NOT EXISTS `banners` (
   `popup_content` mediumtext NOT NULL COMMENT '弹窗内容 HTML',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
   KEY `idx_position` (`position`),
   KEY `idx_visible` (`visible`)
@@ -446,6 +490,8 @@ CREATE TABLE IF NOT EXISTS `popups` (
   `content` mediumtext NOT NULL COMMENT '弹窗内容 HTML',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
   KEY `idx_sort_order` (`sort_order`),
   KEY `idx_status` (`status`)

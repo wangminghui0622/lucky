@@ -22,8 +22,10 @@ CREATE TABLE IF NOT EXISTS `eligibility_decision_logs` (
   `matched_rule_id` bigint NOT NULL DEFAULT '0' COMMENT '拒绝时命中的规则ID',
   `reason` varchar(512) NOT NULL DEFAULT '' COMMENT '拒绝原因（中文，可透出）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_decision_no` (`decision_no`),
+  UNIQUE KEY `uk_decision_no` (`tenant_id`, `decision_no`),
   KEY `idx_user` (`user_id`),
   KEY `idx_scene_result` (`scene`,`result`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='资格决策日志表（只追加不撤销）';
@@ -36,8 +38,10 @@ CREATE TABLE IF NOT EXISTS `eligibility_policies` (
   `latest_version` bigint unsigned NOT NULL DEFAULT '0' COMMENT '最新版本号',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_policy_code` (`policy_code`),
+  UNIQUE KEY `uk_policy_code` (`tenant_id`, `policy_code`),
   KEY `idx_current_scene` (`current_version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='条件政策头表';
 
@@ -49,8 +53,10 @@ CREATE TABLE IF NOT EXISTS `eligibility_policy_rules` (
   `expression` text NOT NULL COMMENT 'CEL 表达式（facts.xxx）',
   `failure_code` varchar(64) NOT NULL COMMENT '失败原因码（拒绝时透出）',
   `sort_order` int NOT NULL DEFAULT '0' COMMENT '规则顺序',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_policy_version_rule` (`policy_id`,`policy_version`,`rule_id`)
+  UNIQUE KEY `uk_policy_version_rule` (`tenant_id`, `policy_id`,`policy_version`,`rule_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='条件政策规则表（CEL）';
 
 CREATE TABLE IF NOT EXISTS `eligibility_policy_versions` (
@@ -64,9 +70,11 @@ CREATE TABLE IF NOT EXISTS `eligibility_policy_versions` (
   `config_hash` binary(32) NOT NULL COMMENT '内容哈希（发布 CAS 依据）',
   `published_at` datetime DEFAULT NULL COMMENT '发布时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_policy_version` (`policy_id`,`version`),
-  UNIQUE KEY `uk_policy_hash` (`policy_id`,`config_hash`),
+  UNIQUE KEY `uk_policy_version` (`tenant_id`, `policy_id`,`version`),
+  UNIQUE KEY `uk_policy_hash` (`tenant_id`, `policy_id`,`config_hash`),
   KEY `idx_scene_status` (`scene`,`status`,`policy_id`,`version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='条件政策版本表';
 
@@ -79,6 +87,8 @@ CREATE TABLE IF NOT EXISTS `risk_case_events` (
   `actor_id` bigint unsigned NOT NULL COMMENT '操作员ID',
   `resolution_code` varchar(64) NOT NULL DEFAULT '' COMMENT '处置码（RESOLVED/DISMISSED 事件）',
   `occurred_at` datetime NOT NULL COMMENT '发生时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`event_id`),
   KEY `idx_case` (`case_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控案件迁移事件表（幂等重放）';
@@ -101,8 +111,10 @@ CREATE TABLE IF NOT EXISTS `risk_cases` (
   `resolution` varchar(512) NOT NULL DEFAULT '' COMMENT '处置备注',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_case_no` (`case_no`),
+  UNIQUE KEY `uk_case_no` (`tenant_id`, `case_no`),
   KEY `idx_status` (`status`),
   KEY `idx_user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控案例表（只增不改，人工处置走 Claim/Resolve）';
@@ -118,8 +130,10 @@ CREATE TABLE IF NOT EXISTS `risk_rules` (
   `enabled` tinyint NOT NULL DEFAULT '1' COMMENT '是否启用：1 是 0 否',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_rule_no` (`rule_no`),
+  UNIQUE KEY `uk_rule_no` (`tenant_id`, `rule_no`),
   KEY `idx_scene_enabled` (`scene`,`enabled`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控规则表';
 

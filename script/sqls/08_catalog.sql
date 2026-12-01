@@ -14,8 +14,10 @@ CREATE TABLE IF NOT EXISTS `option_values` (
   `option_id` bigint unsigned NOT NULL COMMENT '所属选项ID',
   `value` varchar(128) NOT NULL COMMENT '值',
   `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_catalog_option_value` (`option_id`,`value`),
+  UNIQUE KEY `uk_catalog_option_value` (`tenant_id`, `option_id`,`value`),
   KEY `idx_catalog_value_option_sort` (`option_id`,`sort_order`,`id`),
   CONSTRAINT `fk_catalog_value_option` FOREIGN KEY (`option_id`) REFERENCES `product_options` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品选项值表';
@@ -25,8 +27,10 @@ CREATE TABLE IF NOT EXISTS `product_options` (
   `product_id` bigint unsigned NOT NULL COMMENT '所属商品ID',
   `name` varchar(64) NOT NULL COMMENT '选项名',
   `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_catalog_option_name` (`product_id`,`name`),
+  UNIQUE KEY `uk_catalog_option_name` (`tenant_id`, `product_id`,`name`),
   KEY `idx_catalog_option_product_sort` (`product_id`,`sort_order`,`id`),
   CONSTRAINT `fk_catalog_option_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品规格选项表';
@@ -36,6 +40,8 @@ CREATE TABLE IF NOT EXISTS `product_published_snapshots` (
   `version` bigint unsigned NOT NULL COMMENT '快照版本',
   `snapshot_json` json NOT NULL COMMENT '完整商品快照（protojson）',
   `published_at` datetime(3) NOT NULL COMMENT '发布时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`product_id`,`version`),
   KEY `idx_catalog_snapshot_published` (`published_at`,`product_id`,`version`),
   CONSTRAINT `fk_catalog_snapshot_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
@@ -48,6 +54,8 @@ CREATE TABLE IF NOT EXISTS `product_revision_drafts` (
   `draft_json` json NOT NULL COMMENT '完整草稿（protojson）',
   `created_at` datetime(3) NOT NULL COMMENT '创建时间',
   `updated_at` datetime(3) NOT NULL COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`product_id`),
   CONSTRAINT `fk_catalog_revision_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`),
   CONSTRAINT `chk_catalog_revision_version` CHECK ((`target_version` = (`base_version` + 1)))
@@ -70,8 +78,10 @@ CREATE TABLE IF NOT EXISTS `products` (
   `admin_json` mediumtext NOT NULL DEFAULT ('{}') COMMENT '后台商品扩展字段 JSON',
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_catalog_product_code` (`product_code`),
+  UNIQUE KEY `uk_catalog_product_code` (`tenant_id`, `product_code`),
   KEY `idx_catalog_product_status_updated` (`status`,`updated_at`,`id`),
   KEY `idx_catalog_product_ip` (`ip_id`),
   KEY `idx_catalog_product_brand` (`brand_id`),
@@ -86,8 +96,10 @@ CREATE TABLE IF NOT EXISTS `catalog_ips` (
   `sort_weight` int NOT NULL DEFAULT '0' COMMENT '排序权重（越大越靠前）',
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_catalog_ip_name` (`name`),
+  UNIQUE KEY `uk_catalog_ip_name` (`tenant_id`, `name`),
   KEY `idx_catalog_ip_sort` (`sort_weight`,`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=30001 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='IP 列表';
 
@@ -98,8 +110,10 @@ CREATE TABLE IF NOT EXISTS `catalog_brands` (
   `logo` varchar(512) NOT NULL DEFAULT '' COMMENT 'Logo 图片地址',
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_catalog_brand_name` (`name`)
+  UNIQUE KEY `uk_catalog_brand_name` (`tenant_id`, `name`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1001 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='品牌列表';
 
 -- 系列 ID 从 6000001 开始，按 1 递增
@@ -110,8 +124,10 @@ CREATE TABLE IF NOT EXISTS `catalog_series` (
   `sort_weight` int NOT NULL DEFAULT '0' COMMENT '排序权重（越大越靠前）',
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_catalog_series_brand_name` (`brand_id`,`name`),
+  UNIQUE KEY `uk_catalog_series_brand_name` (`tenant_id`, `brand_id`,`name`),
   KEY `idx_catalog_series_sort` (`sort_weight`,`id`),
   KEY `fk_catalog_series_brand` (`brand_id`),
   CONSTRAINT `fk_catalog_series_brand` FOREIGN KEY (`brand_id`) REFERENCES `catalog_brands` (`id`)
@@ -121,8 +137,10 @@ CREATE TABLE IF NOT EXISTS `sku_selections` (
   `sku_id` bigint unsigned NOT NULL COMMENT 'SKU ID',
   `option_id` bigint unsigned NOT NULL COMMENT '选项ID',
   `option_value_id` bigint unsigned NOT NULL COMMENT '选项值ID',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`sku_id`,`option_id`),
-  UNIQUE KEY `uk_catalog_sku_option_value` (`sku_id`,`option_value_id`),
+  UNIQUE KEY `uk_catalog_sku_option_value` (`tenant_id`, `sku_id`,`option_value_id`),
   KEY `idx_catalog_sov_value_sku` (`option_value_id`,`sku_id`),
   KEY `fk_catalog_sov_option` (`option_id`),
   CONSTRAINT `fk_catalog_sov_option` FOREIGN KEY (`option_id`) REFERENCES `product_options` (`id`),
@@ -144,8 +162,10 @@ CREATE TABLE IF NOT EXISTS `skus` (
   `version` bigint unsigned NOT NULL DEFAULT '1' COMMENT 'SKU 版本',
   `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_catalog_sku_code` (`sku_code`),
+  UNIQUE KEY `uk_catalog_sku_code` (`tenant_id`, `sku_code`),
   KEY `idx_catalog_sku_product_status` (`product_id`,`status`,`id`),
   KEY `idx_catalog_sku_external` (`external_code`),
   CONSTRAINT `fk_catalog_sku_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)

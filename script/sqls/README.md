@@ -41,7 +41,7 @@ gacha_report      reporting
 约定：
 
 ```text
-1. 所有核心业务表带 tenant_id
+1. 所有业务表带 tenant_id
 2. 一种玩法一批表，不共用玩法表
 3. 金额统一整数分
 4. request_id / event_key 作为幂等键

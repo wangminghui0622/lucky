@@ -11,7 +11,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE IF NOT EXISTS `integration_metric_batch` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '批次ID（自增）',
-  `tenant_id` bigint unsigned NOT NULL COMMENT '租户ID',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `request_id` varchar(64) NOT NULL COMMENT '请求ID（幂等键一）',
   `idempotency_key` varchar(128) NOT NULL COMMENT '幂等键二',
   `request_hash` binary(32) NOT NULL COMMENT '请求内容哈希（deterministic proto marshal SHA256）',
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS `integration_metric_batch` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='指标接入批次（幂等/重放）';
 
 CREATE TABLE IF NOT EXISTS `integration_metric_current` (
-  `tenant_id` bigint unsigned NOT NULL,
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `provider_code` varchar(64) NOT NULL,
   `external_account_id` varchar(128) NOT NULL,
   `external_object_id` varchar(128) NOT NULL,
@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS `integration_metric_current` (
   `source_revision` bigint unsigned NOT NULL,
   `raw_id` bigint unsigned NOT NULL COMMENT '最新接受的样本ID',
   `updated_at` datetime(3) NOT NULL,
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`tenant_id`,`provider_code`,`external_account_id`,`external_object_id`,`standard_metric`,`bucket_start`,`bucket_seconds`,`dimension_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='指标当前值（槽位唯一，修订号仲裁）';
 
@@ -55,13 +56,15 @@ CREATE TABLE IF NOT EXISTS `integration_metric_outbox` (
   `last_error` varchar(512) NOT NULL DEFAULT '',
   `published_at` datetime(3) DEFAULT NULL,
   `created_at` datetime(3) NOT NULL,
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
   KEY `idx_metric_outbox_due` (`status`,`available_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='指标事件投递 outbox（Kafka 替代）';
 
 CREATE TABLE IF NOT EXISTS `integration_metric_raw` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '样本ID（自增）',
-  `tenant_id` bigint unsigned NOT NULL,
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `batch_id` bigint unsigned NOT NULL COMMENT '批次ID',
   `provider_code` varchar(64) NOT NULL,
   `external_account_id` varchar(128) NOT NULL,
@@ -76,21 +79,23 @@ CREATE TABLE IF NOT EXISTS `integration_metric_raw` (
   `source_revision` bigint unsigned NOT NULL COMMENT '源修订号（新旧仲裁）',
   `is_stale` tinyint unsigned NOT NULL DEFAULT '0' COMMENT '0 接受 / 1 过期（旧修订）',
   `created_at` datetime(3) NOT NULL,
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
   KEY `idx_metric_raw_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='指标原始样本流水';
 
 CREATE TABLE IF NOT EXISTS `integration_tx_ad_click` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `tenant_id` bigint unsigned NOT NULL,
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `account_id` varchar(64) NOT NULL COMMENT '广告账户ID',
   `click_id` varchar(128) NOT NULL COMMENT '点击ID',
   `click_time` bigint NOT NULL COMMENT '点击时间（unix 秒）',
   `wechat_open_id` varchar(128) NOT NULL COMMENT '微信 openid（去重键）',
   `device_os_type` varchar(32) NOT NULL DEFAULT '',
   `created_at` datetime(3) NOT NULL,
+  KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_integration_tx_ad_open_id` (`wechat_open_id`)
+  UNIQUE KEY `uk_integration_tx_ad_open_id` (`tenant_id`, `wechat_open_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='腾讯广告点击记录（按 openid 去重）';
 
 SET FOREIGN_KEY_CHECKS = 1;

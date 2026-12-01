@@ -32,13 +32,17 @@ CREATE TABLE IF NOT EXISTS `business_daily` (
   `user_refund_fen` bigint NOT NULL DEFAULT '0' COMMENT '用户退款（分）',
   `recharge_minus_refund_fen` bigint NOT NULL DEFAULT '0' COMMENT '充值减退款（分）',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
-  PRIMARY KEY (`report_date`)
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`report_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='经营日报每日聚合';
 
 CREATE TABLE IF NOT EXISTS `business_daily_payer` (
   `report_date` date NOT NULL COMMENT '统计日期（东八区）',
   `user_id` bigint NOT NULL COMMENT '当日有成功充值的用户ID',
-  PRIMARY KEY (`report_date`,`user_id`),
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`report_date`,`user_id`),
   KEY `idx_user_date` (`user_id`,`report_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='经营日报付费用户明细（累计/本月去重）';
 
@@ -52,7 +56,9 @@ CREATE TABLE IF NOT EXISTS `retention_new` (
   `total_users` bigint NOT NULL DEFAULT '0' COMMENT 'cohort 总用户数',
   `retained_users` bigint NOT NULL DEFAULT '0' COMMENT '第 N 天留存用户数',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
-  PRIMARY KEY (`cohort_date`,`day_no`)
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`cohort_date`,`day_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='新增留存：注册 cohort 后第 N 天活跃';
 
 CREATE TABLE IF NOT EXISTS `retention_active` (
@@ -61,7 +67,9 @@ CREATE TABLE IF NOT EXISTS `retention_active` (
   `total_users` bigint NOT NULL DEFAULT '0' COMMENT 'cohort 总用户数',
   `retained_users` bigint NOT NULL DEFAULT '0' COMMENT '第 N 天留存用户数',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
-  PRIMARY KEY (`cohort_date`,`day_no`)
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`cohort_date`,`day_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='有效用户：活跃 cohort 后第 N 天活跃';
 
 CREATE TABLE IF NOT EXISTS `retention_new_pay` (
@@ -70,7 +78,9 @@ CREATE TABLE IF NOT EXISTS `retention_new_pay` (
   `total_users` bigint NOT NULL DEFAULT '0' COMMENT 'cohort 总用户数',
   `retained_users` bigint NOT NULL DEFAULT '0' COMMENT '第 N 天留存用户数',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
-  PRIMARY KEY (`cohort_date`,`day_no`)
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`cohort_date`,`day_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='新增消费：首次成功充值 cohort 后第 N 天成功充值';
 
 CREATE TABLE IF NOT EXISTS `retention_join` (
@@ -79,7 +89,9 @@ CREATE TABLE IF NOT EXISTS `retention_join` (
   `total_users` bigint NOT NULL DEFAULT '0' COMMENT 'cohort 总用户数',
   `retained_users` bigint NOT NULL DEFAULT '0' COMMENT '第 N 天留存用户数',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
-  PRIMARY KEY (`cohort_date`,`day_no`)
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`cohort_date`,`day_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='参与留存：抽赏 cohort 后第 N 天抽赏';
 
 CREATE TABLE IF NOT EXISTS `retention_pay` (
@@ -88,7 +100,9 @@ CREATE TABLE IF NOT EXISTS `retention_pay` (
   `total_users` bigint NOT NULL DEFAULT '0' COMMENT 'cohort 总用户数',
   `retained_users` bigint NOT NULL DEFAULT '0' COMMENT '第 N 天留存用户数',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
-  PRIMARY KEY (`cohort_date`,`day_no`)
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`cohort_date`,`day_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='消费留存：成功充值 cohort 后第 N 天成功充值';
 
 -- 营收报表每日聚合（统一大盘趋势图 + 营收明细）
@@ -132,7 +146,9 @@ CREATE TABLE IF NOT EXISTS `revenue_daily` (
   `loyalty_point_balance` bigint NOT NULL DEFAULT '0' COMMENT '吉祥值余额',
   `platform_currency_pay_fen` bigint NOT NULL DEFAULT '0' COMMENT '总吉祥币付费（分）',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
-  PRIMARY KEY (`report_date`)
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`report_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='营收报表每日聚合';
 
 -- 市场报表每日聚合（当前市场交易模块未接入，表结构先预留；无数据时页面按日期补 0）
@@ -144,7 +160,9 @@ CREATE TABLE IF NOT EXISTS `market_daily` (
   `amount_normal_fen` bigint NOT NULL DEFAULT '0' COMMENT '成交金额（普通用户，分）',
   `amount_sample_fen` bigint NOT NULL DEFAULT '0' COMMENT '成交金额（样子，分）',
   `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间',
-  PRIMARY KEY (`report_date`)
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  KEY `idx_tenant` (`tenant_id`),
+  PRIMARY KEY (`tenant_id`,`report_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='市场报表每日聚合';
 
 SET FOREIGN_KEY_CHECKS = 1;
