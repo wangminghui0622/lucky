@@ -172,6 +172,13 @@ function hasPrize(awards: ApiPrizeResult[]): boolean {
   return awards.some((award) => award.prizeKind !== '' || (award.name !== '' && award.name !== 'NONE'))
 }
 
+function prizeRewards(awards: ApiPrizeResult[]): Array<{ name: string; isPrize: boolean }> {
+  return awards.map((award) => ({
+    name: award.name && award.name !== 'NONE' ? award.name : '',
+    isPrize: award.prizeKind !== '' || (award.name !== '' && award.name !== 'NONE'),
+  }))
+}
+
 function mapDrawRecord(record: ApiDrawRecord): DrawRecordItem {
   return {
     recordId: record.ticketStart,
@@ -186,6 +193,7 @@ function mapDrawRecord(record: ApiDrawRecord): DrawRecordItem {
     mode: 'gashapon',
     status: 'success',
     count: record.count,
+    rewards: prizeRewards(record.prizes ?? []),
   }
 }
 
@@ -204,6 +212,7 @@ function mapInfiniteRecord(record: ApiInfiniteRecord): DrawRecordItem {
     status: record.status,
     paymentMethod: record.paymentMethod,
     count: record.count,
+    rewards: prizeRewards(record.awards ?? []),
   }
 }
 
@@ -284,8 +293,8 @@ export function boxDetail(boxId: number): Promise<BoxDetailResponse> {
 }
 
 /** 钱包购买：走统一 /buy，按 poolId 路由到对应玩法 */
-export function buyBox(boxId: number, idempotencyKey: string): Promise<BuyBoxResponse> {
-  return post<ApiBuyResp>('/buy', { poolId: boxId, count: 1, paymentMethod: 'WALLET' }, {
+export function buyBox(boxId: number, idempotencyKey: string, count = 1): Promise<BuyBoxResponse> {
+  return post<ApiBuyResp>('/buy', { poolId: boxId, count, paymentMethod: 'WALLET' }, {
     headers: { 'Idempotency-Key': idempotencyKey },
   }).then((res) => ({ requestId: res.requestId, orderNo: res.requestId, status: res.status }))
 }

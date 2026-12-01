@@ -32,10 +32,20 @@ let idempotencyKey = randomUUID()
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const resultIsPrize = computed(() => record.value?.isPrize ?? false)
-const payable = computed(() => detail.value?.price ?? '0.00')
+const count = ref(1)
+const countOptions = [1, 3, 5, 10]
+const payable = computed(() => {
+  const price = Number(detail.value?.price ?? 0)
+  return (price * count.value).toFixed(2)
+})
 const canPay = computed(
   () => !!detail.value && !detail.value.soldOut && Number(auth.balance || 0) >= Number(payable.value || 0),
 )
+
+function selectCount(value: number) {
+  if (phase.value !== 'idle') return
+  count.value = value
+}
 
 async function loadDetail() {
   try {
@@ -119,7 +129,7 @@ async function buy() {
   if (!detail.value) return
   phase.value = 'submitting'
   try {
-    const res = await drawApi.buyBox(boxId.value, idempotencyKey)
+    const res = await drawApi.buyBox(boxId.value, idempotencyKey, count.value)
     // status=pending：SAGA 已提交异步开奖；success：同 Key 重试命中已有单号
     if (res.orderNo) orderNo.value = res.orderNo
     if (res.status === 'success') {
@@ -195,6 +205,19 @@ onUnload(stopPoll)
         <view class="buy-box-name">{{ detail.boxName }}</view>
         <view class="buy-line">{{ t('buy.balance') }}：<text class="money">{{ formatMoney(auth.balance) }}</text></view>
 
+        <view class="count-row">
+          <text class="count-label">{{ t('buy.countLabel') }}</text>
+          <view class="count-chips">
+            <view
+              v-for="option in countOptions"
+              :key="option"
+              class="count-chip"
+              :class="{ active: count === option }"
+              @click="selectCount(option)"
+            >{{ option }}</view>
+          </view>
+        </view>
+
         <view class="quote-card">
           <view class="quote-row">
             <text>{{ t('buy.gross') }}</text>
@@ -238,7 +261,15 @@ onUnload(stopPoll)
         <template v-if="record">
           <view class="result-emoji">{{ resultIsPrize ? '🎉' : '🍀' }}</view>
           <view class="result-title">{{ resultIsPrize ? t('buy.winTitle') : t('buy.thanksTitle') }}</view>
-          <view v-if="resultIsPrize" class="result-prize">{{ record.entryName }}</view>
+          <view v-if="record.rewards?.length" class="result-rewards">
+            <view
+              v-for="(reward, index) in record.rewards"
+              :key="`reward-${index}`"
+              class="result-reward"
+              :class="{ thanks: !reward.isPrize }"
+            >{{ reward.isPrize ? reward.name : t('records.thanks') }}</view>
+          </view>
+          <view v-else-if="resultIsPrize" class="result-prize">{{ record.entryName }}</view>
           <view v-else class="result-thanks">{{ t('buy.thanksText') }}</view>
           <view v-if="record?.orderNo" class="result-order">{{ t('buy.orderNo') }}：{{ record.orderNo }}</view>
           <view class="result-actions">
@@ -275,6 +306,64 @@ onUnload(stopPoll)
   .buy-line {
     margin-bottom: 12rpx;
     font-size: 28rpx;
+  }
+
+  .count-row {
+    display: flex;
+    align-items: center;
+    gap: 20rpx;
+    margin: 18rpx 0 6rpx;
+  }
+
+  .count-label {
+    font-size: 26rpx;
+    color: var(--color-text-secondary);
+  }
+
+  .count-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+  }
+
+  .count-chip {
+    min-width: 72rpx;
+    padding: 8rpx 18rpx;
+    text-align: center;
+    border-radius: 999rpx;
+    border: 1rpx solid var(--color-border);
+    font-size: 26rpx;
+    color: var(--color-text);
+
+    &.active {
+      border-color: transparent;
+      background: var(--color-accent);
+      color: #0b1208;
+      font-weight: 600;
+    }
+  }
+}
+
+.result-rewards {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  width: 100%;
+  margin: 16rpx 0 8rpx;
+
+  .result-reward {
+    padding: 12rpx 18rpx;
+    border-radius: 10rpx;
+    background: rgba(182, 255, 59, 0.1);
+    font-size: 27rpx;
+    font-weight: 600;
+    text-align: center;
+
+    &.thanks {
+      background: var(--color-bg);
+      color: var(--color-text-secondary);
+      font-weight: 400;
+    }
   }
 }
 

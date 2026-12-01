@@ -1,0 +1,219 @@
+package types
+
+type MatchPrize struct {
+	Kind             int32  `json:"kind"`
+	Amount           string `json:"amount"`
+	Points           int64  `json:"points"`
+	CouponTemplateNo string `json:"couponTemplateNo"`
+	CouponName       string `json:"couponName"`
+	SkuId            int64  `json:"skuId"`
+	ItemName         string `json:"itemName"`
+}
+
+type MatchEntry struct {
+	EntryId        int64      `json:"entryId"`
+	Name           string     `json:"name"`
+	TotalPairCount int32      `json:"totalPairCount"`
+	Prize          MatchPrize `json:"prize"`
+	Remaining      int64      `json:"remaining"`
+	ImageUrl       string     `json:"imageUrl"`
+	Weight         int32      `json:"weight"`
+}
+
+type MatchFace struct {
+	PatternId int32  `json:"patternId"`
+	Name      string `json:"name"`
+	ImageUrl  string `json:"imageUrl"`
+}
+
+type MatchFacePreset struct {
+	PresetId int64       `json:"presetId"`
+	Name     string      `json:"name"`
+	Faces    []MatchFace `json:"faces"`
+}
+
+type MatchBackPreset struct {
+	PresetId               int64  `json:"presetId"`
+	Name                   string `json:"name"`
+	BackImageUrl           string `json:"backImageUrl"`
+	FaceBackgroundImageUrl string `json:"faceBackgroundImageUrl"`
+}
+
+type MatchConfig struct {
+	ConfigId              int64             `json:"configId"`
+	Name                  string            `json:"name"`
+	RoundsPerPurchase     int32             `json:"roundsPerPurchase"`
+	MaxPairCount          int32             `json:"maxPairCount"`
+	PurchasePrice         string            `json:"purchasePrice"`
+	WalletKind            int32             `json:"walletKind"`
+	SecondDestinyEnabled  bool              `json:"secondDestinyEnabled"`
+	DeckStrategy          int32             `json:"deckStrategy"`
+	PatternWeights        []int32           `json:"patternWeights"`
+	ExactMinPairCount     int32             `json:"exactMinPairCount"`
+	ExactMaxPairCount     int32             `json:"exactMaxPairCount"`
+	ExactAttemptLimit     int32             `json:"exactAttemptLimit"`
+	FacePresets           []MatchFacePreset `json:"facePresets"`
+	BackPresets           []MatchBackPreset `json:"backPresets"`
+	DefaultFacePresetId   int64             `json:"defaultFacePresetId"`
+	DefaultBackPresetId   int64             `json:"defaultBackPresetId"`
+	ChampionMinTotalPairs int32             `json:"championMinTotalPairs"`
+	ChampionShareBps      int32             `json:"championShareBps"`
+	Status                int32             `json:"status"`
+	Entries               []MatchEntry      `json:"entries"`
+	InitialHandSize       int32             `json:"initialHandSize"`
+	PairSize              int32             `json:"pairSize"`
+	ReplenishCount        int32             `json:"replenishCount"`
+	DestinyDoubleEnabled  bool              `json:"destinyDoubleEnabled"`
+	DestinyIncome         int64             `json:"destinyIncome"`
+	DoubleDestinyBuff     int32             `json:"doubleDestinyBuff"`
+	DestinyReplenishCost  int32             `json:"destinyReplenishCost"`
+	ResumeEnabled         bool              `json:"resumeEnabled"`
+	HostModeEnabled       bool              `json:"hostModeEnabled"`
+}
+
+type MatchChampion struct {
+	Exists         bool   `json:"exists"`
+	UserId         int64  `json:"userId"`
+	TotalPairCount int32  `json:"totalPairCount"`
+	PendingIncome  string `json:"pendingIncome"`
+}
+
+type MatchAppearance struct {
+	FacePresetId       int64   `json:"facePresetId"`
+	BackPresetId       int64   `json:"backPresetId"`
+	OwnedFacePresetIds []int64 `json:"ownedFacePresetIds"`
+}
+
+type MatchConfigResp struct {
+	Config     MatchConfig     `json:"config"`
+	Champion   MatchChampion   `json:"champion"`
+	Appearance MatchAppearance `json:"appearance"`
+}
+
+type MatchPoolReq struct {
+	ConfigId int64 `path:"configId" validate:"gte=1"`
+}
+
+type MatchSessionReq struct {
+	SessionId int64 `path:"sessionId" validate:"gte=1"`
+}
+
+type MatchRoundReq struct {
+	SessionId int64 `path:"sessionId" validate:"gte=1"`
+	RoundNo   int32 `path:"roundNo" validate:"gte=1"`
+}
+
+type MatchConfigSummary struct {
+	ConfigId          int64  `json:"configId"`
+	Name              string `json:"name"`
+	PurchasePrice     string `json:"purchasePrice"`
+	RoundsPerPurchase int32  `json:"roundsPerPurchase"`
+	MaxPairCount      int32  `json:"maxPairCount"`
+	Status            int32  `json:"status"`
+	CoverImage        string `json:"coverImage"`
+}
+
+type MatchConfigListResp struct {
+	Configs []MatchConfigSummary `json:"configs"`
+}
+
+type MatchPurchaseReq struct {
+	RequestId     string `header:"Idempotency-Key,optional"`
+	ConfigId      int64  `json:"configId" validate:"required,gte=1"`
+	FacePresetId  int64  `json:"facePresetId,optional"`
+	BackPresetId  int64  `json:"backPresetId,optional"`
+	PaymentMethod string `json:"paymentMethod,optional,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
+}
+
+type MatchPurchaseResp struct {
+	SessionId       int64 `json:"sessionId"`
+	PurchasedRounds int32 `json:"purchasedRounds"`
+	PaidMinor       int64 `json:"paidMinor"`
+	State           int32 `json:"state"`
+	FacePresetId    int64 `json:"facePresetId"`
+	BackPresetId    int64 `json:"backPresetId"`
+}
+
+type MatchRoundBrief struct {
+	RoundNo   int32 `json:"roundNo"`
+	State     int32 `json:"state"`
+	PairCount int32 `json:"pairCount"`
+}
+
+type MatchSettlement struct {
+	TotalPairCount int32      `json:"totalPairCount"`
+	FinalHash      string     `json:"finalHash"`
+	Prize          MatchPrize `json:"prize"`
+	Status         int32      `json:"status"`
+}
+
+type MatchSessionResp struct {
+	SessionId              int64             `json:"sessionId"`
+	ConfigId               int64             `json:"configId"`
+	State                  int32             `json:"state"`
+	PurchasedRounds        int32             `json:"purchasedRounds"`
+	CompletedRounds        int32             `json:"completedRounds"`
+	CurrentRound           int32             `json:"currentRound"`
+	DestinyPatternId       int32             `json:"destinyPatternId"`
+	SecondDestinyEnabled   bool              `json:"secondDestinyEnabled"`
+	SecondDestinyPatternId int32             `json:"secondDestinyPatternId"`
+	Rounds                 []MatchRoundBrief `json:"rounds"`
+	Settlement             *MatchSettlement  `json:"settlement,omitempty"`
+	FacePresetId           int64             `json:"facePresetId"`
+	BackPresetId           int64             `json:"backPresetId"`
+}
+
+type MatchRoundResp struct {
+	RoundNo                int32    `json:"roundNo"`
+	State                  int32    `json:"state"`
+	HandCardIds            []int32  `json:"handCardIds"`
+	DrawPosition           int32    `json:"drawPosition"`
+	PairCount              int32    `json:"pairCount"`
+	MaxPairCount           int32    `json:"maxPairCount"`
+	AvailableDestiny       int32    `json:"availableDestiny"`
+	DestinyDraws           int32    `json:"destinyDraws"`
+	SeedCommitment         string   `json:"seedCommitment"`
+	Actions                []string `json:"actions"`
+	Terminal               bool     `json:"terminal"`
+	ResultHash             string   `json:"resultHash"`
+	DestinyPatternId       int32    `json:"destinyPatternId"`
+	SecondDestinyPatternId int32    `json:"secondDestinyPatternId"`
+	PairSize               int32    `json:"pairSize"`
+}
+
+type MatchDestinyReq struct {
+	PatternId int32 `json:"patternId" validate:"required,gte=1,lte=9"`
+}
+
+type MatchActionResp struct {
+	PatternId int32  `json:"patternId"`
+	Status    string `json:"status"`
+}
+
+type MatchPairReq struct {
+	Cards      []int32 `json:"cards,optional"`
+	FirstCard  int32   `json:"firstCard,optional"`
+	SecondCard int32   `json:"secondCard,optional"`
+}
+
+type MatchRoundActionResp struct {
+	Round MatchRoundResp `json:"round"`
+}
+
+type MatchCompleteResp struct {
+	Round        MatchRoundResp   `json:"round"`
+	SessionState int32            `json:"sessionState"`
+	Settlement   *MatchSettlement `json:"settlement,omitempty"`
+}
+
+type MatchSkipResp struct {
+	SessionId    int64            `json:"sessionId"`
+	SessionState int32            `json:"sessionState"`
+	Settlement   *MatchSettlement `json:"settlement,omitempty"`
+}
+
+type MatchSetAppearanceReq struct {
+	ConfigId     int64 `json:"configId" validate:"required,gte=1"`
+	FacePresetId int64 `json:"facePresetId,optional"`
+	BackPresetId int64 `json:"backPresetId,optional"`
+}

@@ -20,6 +20,12 @@ const page = ref(1)
 const pageSize = 10
 const error = ref('')
 
+function prizeText(item: DrawRecordItem): string {
+  const names = (item.rewards ?? []).filter((reward) => reward.isPrize && reward.name).map((reward) => reward.name)
+  if (names.length) return names.join('、')
+  return item.isPrize ? item.entryName : t('records.thanks')
+}
+
 async function load(reset: boolean) {
   if (reset) {
     loading.value = true
@@ -64,7 +70,7 @@ onReachBottom(() => {
         <view class="record-head">
           <text class="record-box">{{ item.boxName }}</text>
           <text class="record-tag" :class="{ prize: item.isPrize }">
-            {{ item.isPrize ? item.entryName : t('records.thanks') }}
+            {{ prizeText(item) }}
           </text>
         </view>
         <view class="record-line">{{ t('records.time') }}：{{ formatUnix(item.createdAt) }}</view>

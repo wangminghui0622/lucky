@@ -8,6 +8,7 @@ import (
 
 	gacha "lucky/apps/gateway/internal/handler/gacha"
 	identity "lucky/apps/gateway/internal/handler/identity"
+	match "lucky/apps/gateway/internal/handler/match"
 	payment "lucky/apps/gateway/internal/handler/payment"
 	"lucky/apps/gateway/internal/svc"
 
@@ -43,6 +44,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Method:  http.MethodGet,
 				Path:    "/infinite/pools/:poolId/stats",
 				Handler: gacha.InfinitePoolStatsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/memory-match/configs",
+				Handler: match.ListConfigsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/memory-match/configs/:configId",
+				Handler: match.GetConfigHandler(serverCtx),
 			},
 		},
 		rest.WithPrefix("/gacha/api/v1"),
@@ -99,6 +110,71 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/warehouse/:itemId/open",
 					Handler: gacha.OpenBoxHandler(serverCtx),
+				},
+				{
+					// 对对碰购买
+					Method:  http.MethodPost,
+					Path:    "/memory-match/purchase",
+					Handler: match.PurchaseHandler(serverCtx),
+				},
+				{
+					// 对对碰会话
+					Method:  http.MethodGet,
+					Path:    "/memory-match/sessions/:sessionId",
+					Handler: match.SessionHandler(serverCtx),
+				},
+				{
+					// 对对碰选择命定图案
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/destiny",
+					Handler: match.DestinyHandler(serverCtx),
+				},
+				{
+					// 对对碰选择第二命定图案
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/second-destiny",
+					Handler: match.SecondDestinyHandler(serverCtx),
+				},
+				{
+					// 对对碰回合详情
+					Method:  http.MethodGet,
+					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo",
+					Handler: match.RoundHandler(serverCtx),
+				},
+				{
+					// 对对碰配对
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/pair",
+					Handler: match.PairHandler(serverCtx),
+				},
+				{
+					// 对对碰命定抽牌
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/destiny-draw",
+					Handler: match.DestinyDrawHandler(serverCtx),
+				},
+				{
+					// 对对碰完成回合
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/complete",
+					Handler: match.CompleteHandler(serverCtx),
+				},
+				{
+					// 对对碰跳过
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/skip",
+					Handler: match.SkipHandler(serverCtx),
+				},
+				{
+					// 对对碰外观
+					Method:  http.MethodGet,
+					Path:    "/memory-match/appearance",
+					Handler: match.GetAppearanceHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/memory-match/appearance",
+					Handler: match.SetAppearanceHandler(serverCtx),
 				},
 			}...,
 		),

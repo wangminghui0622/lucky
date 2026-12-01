@@ -50,6 +50,7 @@ func expireLoop(svcCtx *svc.ServiceContext) {
 func tick(svcCtx *svc.ServiceContext) {
 	tickGashapon(svcCtx)
 	tickInfinite(svcCtx)
+	tickMatch(svcCtx)
 }
 
 func tickGashapon(svcCtx *svc.ServiceContext) {

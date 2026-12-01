@@ -118,6 +118,10 @@ export function listPlayPools(mode = 'gashapon'): Promise<PlayPoolSummary[]> {
       name: pool.name,
       status: pool.status === 'LIVE' ? 1 : 2,
       publishedAt: pool.publishedAt,
+      price: yuan(pool.priceFen),
+      totalTickets: pool.totalTickets,
+      remainingTickets: pool.remainingTickets,
+      soldOut: pool.soldOut,
     })),
   )
 }

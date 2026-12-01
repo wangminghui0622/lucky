@@ -380,8 +380,9 @@ func (s *Server) ApplyPair(ctx context.Context, in *matchpb.ApplyPairRequest) (*
 			round.ResultJSON = string(result)
 		}
 		stateJSON, _ := json.Marshal(state)
+		round.StateJSON = string(stateJSON)
 		if err := tx.Exec(`UPDATE match_rounds SET state=?, state_json=?, pair_count=?, result_json=?, version=version+1, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, round.State, string(stateJSON), round.PairCount, round.ResultJSON, tenant, round.ID).Error; err != nil {
+			WHERE tenant_id=? AND id=?`, round.State, round.StateJSON, round.PairCount, round.ResultJSON, tenant, round.ID).Error; err != nil {
 			return err
 		}
 		out = &matchpb.RoundResponse{Round: toRound(session, round)}
@@ -418,13 +419,19 @@ func (s *Server) ApplyDestinyDraw(ctx context.Context, in *matchpb.ApplyDestinyD
 		if err := json.Unmarshal([]byte(round.StateJSON), &state); err != nil {
 			return err
 		}
-		if hasPair(state.Hand) || state.AvailableDestiny <= 0 || state.DrawPos >= 54 || len(state.Hand) >= 9 {
+		if hasPair(state.Hand) || state.AvailableDestiny <= 0 || state.DrawPos >= 54 {
 			return errConflict
 		}
 		state.AvailableDestiny--
 		card := state.Deck[state.DrawPos]
 		state.DrawPos++
-		state.Hand = append(state.Hand, card)
+		// 手牌已满 9 张时，命定抽牌替换最后一张，避免出现
+		// “起手无对子 + 手牌已满 + 命定抽牌被拒绝”的死局。
+		if len(state.Hand) >= 9 {
+			state.Hand[len(state.Hand)-1] = card
+		} else {
+			state.Hand = append(state.Hand, card)
+		}
 		if patternOf(card) == session.DestinyPattern || (session.SecondDestinyPattern > 0 && patternOf(card) == session.SecondDestinyPattern) {
 			state.AvailableDestiny++
 		}
@@ -435,8 +442,9 @@ func (s *Server) ApplyDestinyDraw(ctx context.Context, in *matchpb.ApplyDestinyD
 			round.ResultJSON = string(result)
 		}
 		stateJSON, _ := json.Marshal(state)
+		round.StateJSON = string(stateJSON)
 		if err := tx.Exec(`UPDATE match_rounds SET state=?, state_json=?, result_json=?, version=version+1, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, round.State, string(stateJSON), round.ResultJSON, tenant, round.ID).Error; err != nil {
+			WHERE tenant_id=? AND id=?`, round.State, round.StateJSON, round.ResultJSON, tenant, round.ID).Error; err != nil {
 			return err
 		}
 		out = &matchpb.RoundResponse{Round: toRound(session, round)}

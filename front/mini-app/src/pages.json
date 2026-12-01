@@ -87,6 +87,16 @@
 			}
 		},
 		{
+			"path": "pages/gashapon/list",
+			"style": {
+				"navigationBarTitleText": "吉祥赏",
+				"navigationBarBackgroundColor": "#050706",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050706",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
 			"path": "pages/combo-chain/index",
 			"style": {
 				"navigationBarTitleText": "连击链"

@@ -11,7 +11,7 @@ import * as rollingApi from '@/services/rolling'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
 
-import type { BoxItem, GashaponDetailResponse } from '@/services/types'
+import type { BoxItem, PlayPoolSummary } from '@/services/types'
 
 type CategoryKey = 'hot' | 'lucky' | 'infinite'
 type CardKind = 'box' | 'gashapon'
@@ -24,6 +24,7 @@ interface HomeCard {
   soldOut: boolean
   kind: CardKind
   boxId?: number
+  poolId?: number
 }
 
 interface BannerSlide {
@@ -33,6 +34,7 @@ interface BannerSlide {
   art: string
   kind: CardKind | 'brand'
   boxId?: number
+  poolId?: number
 }
 
 const { t } = useI18n()
@@ -73,7 +75,7 @@ onReady(() => {
 
 const loading = ref(true)
 const boxes = ref<BoxItem[]>([])
-const gashapon = ref<GashaponDetailResponse | null>(null)
+const gashaponPools = ref<PlayPoolSummary[]>([])
 const activeCategory = ref<CategoryKey>('hot')
 const bannerIndex = ref(0)
 
@@ -84,9 +86,11 @@ const categories = computed(() => [
   { key: 'hot' as const, label: t('home.categories.hot') },
   { key: 'lucky' as const, label: t('home.categories.lucky') },
   { key: 'infinite' as const, label: t('home.categories.infinite') },
+  { key: 'match' as const, label: t('home.categories.match') },
 ])
 
 const quickEntries = computed(() => [
+  { key: 'match', emoji: '🃏', label: t('home.categories.match'), bg: 'linear-gradient(145deg, #b6ff3b, #42c94f)' },
   { key: 'codex', emoji: '📖', label: t('home.quick.codex'), bg: 'linear-gradient(145deg, #ffd85a, #ff9f1a)' },
   { key: 'community', emoji: '💬', label: t('home.quick.community'), bg: 'linear-gradient(145deg, #8dff9d, #24c46a)' },
 ])
@@ -117,19 +121,17 @@ function toCard(box: BoxItem): HomeCard {
 
 const infiniteCards = computed<HomeCard[]>(() => boxes.value.map(toCard))
 
-const luckyCards = computed<HomeCard[]>(() => {
-  if (!gashapon.value) return []
-  return [
-    {
-      key: 'gashapon',
-      name: gashapon.value.name,
-      price: gashapon.value.price,
-      image: '/static/art/gashapon.png',
-      soldOut: gashapon.value.remainingTickets <= 0,
-      kind: 'gashapon',
-    },
-  ]
-})
+const luckyCards = computed<HomeCard[]>(() =>
+  gashaponPools.value.slice(0, 5).map((pool) => ({
+    key: `gashapon-${pool.poolId}`,
+    name: pool.name,
+    price: pool.price,
+    image: '/static/art/gashapon.png',
+    soldOut: pool.soldOut || pool.remainingTickets <= 0,
+    kind: 'gashapon' as const,
+    poolId: pool.poolId,
+  })),
+)
 
 const bannerSlides = computed<BannerSlide[]>(() => {
   if (boxes.value.length) {
@@ -142,16 +144,15 @@ const bannerSlides = computed<BannerSlide[]>(() => {
       boxId: box.boxId,
     }))
   }
-  if (gashapon.value) {
-    return [
-      {
-        key: 'banner-gashapon',
-        title: gashapon.value.name,
-        price: gashapon.value.price,
-        art: heroArts[0],
-        kind: 'gashapon' as const,
-      },
-    ]
+  if (gashaponPools.value.length) {
+    return gashaponPools.value.slice(0, 3).map((pool, index) => ({
+      key: `banner-gashapon-${pool.poolId}`,
+      title: pool.name,
+      price: pool.price,
+      art: heroArts[index % heroArts.length],
+      kind: 'gashapon' as const,
+      poolId: pool.poolId,
+    }))
   }
   return [
     {
@@ -180,7 +181,7 @@ async function load() {
   loading.value = true
   const [boxResult, gasResult, winsResult] = await Promise.allSettled([
     drawApi.listBoxes(),
-    gashaponApi.getDefaultGashapon(),
+    gashaponApi.listPlayPools('gashapon'),
     rollingApi.listRecentWins({ marqueeOnly: true, limit: 5 }),
   ])
   if (boxResult.status === 'fulfilled') {
@@ -188,7 +189,7 @@ async function load() {
   } else {
     boxes.value = []
   }
-  gashapon.value = gasResult.status === 'fulfilled' ? gasResult.value : null
+  gashaponPools.value = gasResult.status === 'fulfilled' ? gasResult.value : []
   if (winsResult.status === 'fulfilled') {
     liveNotices.value = (winsResult.value.wins ?? []).map((win) => {
       const suffix = String(win.userId).padStart(4, '0').slice(-4)
@@ -220,6 +221,10 @@ onPullDownRefresh(async () => {
 })
 
 function onCategoryTap(key: string) {
+  if (key === 'match') {
+    uni.navigateTo({ url: '/pages/memory-match/list' })
+    return
+  }
   activeCategory.value = key as CategoryKey
 }
 
@@ -227,14 +232,13 @@ function goSearch() {
   uni.navigateTo({ url: '/pages/boxes/index?focus=1' })
 }
 
-function gashaponUrl(): string {
-  const id = gashapon.value?.configId
-  return id ? `/pages/gashapon/index?configId=${id}` : '/pages/gashapon/index'
+function gashaponUrl(poolId?: number): string {
+  return poolId ? `/pages/gashapon/index?configId=${poolId}` : '/pages/gashapon/list'
 }
 
 function goMore(kind: 'lucky' | 'infinite') {
-  if (kind === 'lucky' && gashapon.value) {
-    uni.navigateTo({ url: gashaponUrl() })
+  if (kind === 'lucky') {
+    uni.navigateTo({ url: '/pages/gashapon/list' })
     return
   }
   uni.navigateTo({ url: '/pages/boxes/index' })
@@ -242,7 +246,7 @@ function goMore(kind: 'lucky' | 'infinite') {
 
 function goCard(card: HomeCard) {
   if (card.kind === 'gashapon') {
-    uni.navigateTo({ url: gashaponUrl() })
+    uni.navigateTo({ url: gashaponUrl(card.poolId) })
     return
   }
   if (card.boxId) {
@@ -252,7 +256,7 @@ function goCard(card: HomeCard) {
 
 function goBanner(slide: BannerSlide) {
   if (slide.kind === 'gashapon') {
-    uni.navigateTo({ url: gashaponUrl() })
+    uni.navigateTo({ url: gashaponUrl(slide.poolId) })
     return
   }
   if (slide.boxId) {
@@ -265,6 +269,10 @@ function onBannerChange(event: { detail: { current: number } }) {
 }
 
 function onQuickTap(key: string) {
+  if (key === 'match') {
+    uni.navigateTo({ url: '/pages/memory-match/list' })
+    return
+  }
   if (key === 'dig') {
     uni.navigateTo({ url: '/pages/dig/index' })
     return

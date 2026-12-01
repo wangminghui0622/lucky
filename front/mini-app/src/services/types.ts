@@ -179,6 +179,7 @@ export interface DrawRecordItem {
   status?: string
   paymentMethod?: string
   count?: number
+  rewards?: Array<{ name: string; isPrize: boolean }>
 }
 
 // 与后端 RecordsListResp 对齐（分页固定结构 list/total）
@@ -577,6 +578,10 @@ export interface PlayPoolSummary {
   name: string
   status: number
   publishedAt: number
+  price: string
+  totalTickets: number
+  remainingTickets: number
+  soldOut: boolean
 }
 
 export interface ListPlayPoolsResponse {

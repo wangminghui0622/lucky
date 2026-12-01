@@ -47,6 +47,12 @@ function statusClass(item: DrawRecordItem): string {
   return 'success'
 }
 
+function prizeText(item: DrawRecordItem): string {
+  const names = (item.rewards ?? []).filter((reward) => reward.isPrize && reward.name).map((reward) => reward.name)
+  if (names.length) return names.join('、')
+  return item.isPrize ? item.entryName : t('records.thanks')
+}
+
 function paymentText(item: DrawRecordItem): string {
   switch (item.paymentMethod) {
     case 'ALIPAY':
@@ -152,7 +158,7 @@ onPullDownRefresh(async () => {
 
         <view v-if="item.isPrize" class="order-prize">
           <text class="order-prize-label">{{ t('orders.prize') }}</text>
-          <text class="order-prize-name">{{ item.entryName }}</text>
+          <text class="order-prize-name">{{ prizeText(item) }}</text>
         </view>
         <view v-else class="order-prize thanks">
           <text class="order-prize-label">{{ t('orders.prize') }}</text>
