@@ -88,9 +88,11 @@ pkg/
   utils/
     dbx/
     redisx/
-  outbox/
-  httpx/
-  idgen/
+    errorx/
+    validate/
+    idgen/
+    httpx/
+    outbox/
 front/
   admin/
   mini-app/

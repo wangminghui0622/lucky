@@ -1,0 +1,35 @@
+# pkg/utils
+
+后端通用工具统一放在这里。
+
+```text
+dbx/        MySQL / gorm 连接
+redisx/     Redis 连接
+errorx/     错误码与 HTTP/gRPC 映射
+validate/   通用参数校验
+idgen/      requestId / 雪花 / 序列
+httpx/      JSON 响应、错误输出
+outbox/     outbox 读写与 worker 通用逻辑
+```
+
+约定：
+
+```text
+1. 不依赖具体业务服务
+2. 不引用 app/ 下的包
+3. 服务私有逻辑放 app/<service>/internal
+4. 只有被两个以上服务复用的代码才下沉到 pkg/utils
+```
+
+前端：
+
+```text
+front/admin/src/utils
+front/mini-app/src/utils
+```
+
+跨端共享的少量纯函数再放：
+
+```text
+front/shared/utils
+```
