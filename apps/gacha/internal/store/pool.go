@@ -190,17 +190,19 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 		if in.ConfigJSON != "" {
 			pool.ConfigJSON = in.ConfigJSON
 		}
+		var existingPrizes []Prize
 		if len(in.Prizes) > 0 {
 			if err := validatePrizes(in.Prizes, pool.TotalTickets); err != nil {
 				return err
 			}
 		} else {
-			prizes, err := s.loadPrizes(ctx, tx, tenant, pool.ID)
+			var err error
+			existingPrizes, err = s.loadPrizes(ctx, tx, tenant, pool.ID)
 			if err != nil {
 				return err
 			}
 			var regular int64
-			for _, p := range prizes {
+			for _, p := range existingPrizes {
 				if p.SpecialKind == 0 {
 					regular += int64(p.Quantity)
 				}
@@ -215,6 +217,9 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 			pool.Name, pool.TotalTickets, pool.PriceFen, pool.BucketCount, pool.ConfigJSON, tenant, pool.ID).Error; err != nil {
 			return err
 		}
+		if err := tx.Exec("DELETE FROM gashapon_prize_units WHERE tenant_id=? AND pool_id=?", tenant, pool.ID).Error; err != nil {
+			return err
+		}
 		if len(in.Prizes) > 0 {
 			if err := tx.Exec("DELETE FROM gashapon_prizes WHERE tenant_id=? AND pool_id=?", tenant, pool.ID).Error; err != nil {
 				return err
@@ -222,9 +227,14 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 			if err := insertPrizes(ctx, tx, tenant, pool.ID, in.Prizes); err != nil {
 				return err
 			}
-		}
-		if err := tx.Exec("DELETE FROM gashapon_prize_units WHERE tenant_id=? AND pool_id=?", tenant, pool.ID).Error; err != nil {
-			return err
+		} else {
+			for _, p := range existingPrizes {
+				if p.IsPrize && p.SpecialKind == 0 && p.Quantity > 0 {
+					if err := insertPrizeUnits(ctx, tx, tenant, pool.ID, p.PrizeIndex, p.Quantity); err != nil {
+						return err
+					}
+				}
+			}
 		}
 		if err := tx.Exec("DELETE FROM gashapon_buckets WHERE tenant_id=? AND pool_id=?", tenant, pool.ID).Error; err != nil {
 			return err

@@ -352,16 +352,20 @@ export const playPoolClient = {
     if (totalTickets <= 0) {
       return Promise.reject(new Error('奖品格数量合计必须大于 0'))
     }
-    return postData<ApiPoolDetail>('/console/v2/api/gacha/pools', {
+    const body = {
       name: payload.name,
       totalTickets,
       priceFen: payload.priceFen,
       bucketCount: 1,
       configJson: payload.configJson,
       prizes,
-    }, {
-      headers: { 'Idempotency-Key': payload.idempotencyKey },
-    }).then((pool) => ({ poolId: String(pool.poolId), status: String(statusNumber(pool.status)) }))
+    }
+    const request = payload.poolId
+      ? putData<ApiPoolDetail>(`/console/v2/api/gacha/pools/${encodeURIComponent(String(payload.poolId))}`, body)
+      : postData<ApiPoolDetail>('/console/v2/api/gacha/pools', body, {
+          headers: { 'Idempotency-Key': payload.idempotencyKey },
+        })
+    return request.then((pool) => ({ poolId: String(pool.poolId), status: String(statusNumber(pool.status)) }))
   },
   Publish({ poolId }: { poolId: string }): Promise<{ status?: string }> {
     return postData<ApiPoolDetail>(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}/publish`, {})
