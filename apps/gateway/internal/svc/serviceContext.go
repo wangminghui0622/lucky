@@ -7,6 +7,7 @@ import (
 	"lucky/apps/gateway/internal/config"
 	"lucky/apps/gateway/internal/middleware"
 	"lucky/apps/identity/identityClient"
+	marketingclient "lucky/apps/marketing/marketingClient"
 	"lucky/apps/trade/tradeClient"
 	"lucky/pkg/utils/tenantctx"
 
@@ -18,23 +19,25 @@ type ServiceContext struct {
 	Config  config.Config
 	JwtAuth rest.Middleware
 
-	IdentityRpc identityClient.Identity
-	TradeRpc    tradeClient.Trade
-	GachaRpc    gachaClient.Gacha
-	MatchRpc    matchpb.MatchClient
-	AssetsRpc   assetsClient.Assets
+	IdentityRpc  identityClient.Identity
+	TradeRpc     tradeClient.Trade
+	GachaRpc     gachaClient.Gacha
+	MatchRpc     matchpb.MatchClient
+	AssetsRpc    assetsClient.Assets
+	MarketingRpc marketingclient.Marketing
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
 	gachaRpc := zrpc.MustNewClient(c.GachaRpc, interceptor)
 	return &ServiceContext{
-		Config:      c,
-		JwtAuth:     middleware.NewJwtAuthMiddleware(c.JwtSecret).Handle,
-		IdentityRpc: identityClient.NewIdentity(zrpc.MustNewClient(c.IdentityRpc, interceptor)),
-		TradeRpc:    tradeClient.NewTrade(zrpc.MustNewClient(c.TradeRpc, interceptor)),
-		GachaRpc:    gachaClient.NewGacha(gachaRpc),
-		MatchRpc:    matchpb.NewMatchClient(gachaRpc.Conn()),
-		AssetsRpc:   assetsClient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, interceptor)),
+		Config:       c,
+		JwtAuth:      middleware.NewJwtAuthMiddleware(c.JwtSecret).Handle,
+		IdentityRpc:  identityClient.NewIdentity(zrpc.MustNewClient(c.IdentityRpc, interceptor)),
+		TradeRpc:     tradeClient.NewTrade(zrpc.MustNewClient(c.TradeRpc, interceptor)),
+		GachaRpc:     gachaClient.NewGacha(gachaRpc),
+		MatchRpc:     matchpb.NewMatchClient(gachaRpc.Conn()),
+		AssetsRpc:    assetsClient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, interceptor)),
+		MarketingRpc: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
 	}
 }

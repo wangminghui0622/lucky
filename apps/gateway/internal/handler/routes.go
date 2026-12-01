@@ -6,6 +6,7 @@ package handler
 import (
 	"net/http"
 
+	coupon "lucky/apps/gateway/internal/handler/coupon"
 	gacha "lucky/apps/gateway/internal/handler/gacha"
 	identity "lucky/apps/gateway/internal/handler/identity"
 	match "lucky/apps/gateway/internal/handler/match"
@@ -80,6 +81,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/records",
 					Handler: gacha.RecordsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/coupons",
+					Handler: coupon.ListUserCouponsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/coupon-templates",
+					Handler: coupon.ListCouponTemplatesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/coupons/claim",
+					Handler: coupon.ClaimCouponHandler(serverCtx),
 				},
 
 				{
@@ -232,6 +248,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/user/profile",
 					Handler: identity.ProfileHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/invite",
+					Handler: identity.InviteInfoHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/invite/bind",
+					Handler: identity.BindInviteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/invite/records",
+					Handler: identity.InviteRecordsHandler(serverCtx),
 				},
 				{
 					// 充值（mock，直接加款）

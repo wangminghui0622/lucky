@@ -33,6 +33,13 @@ AssetsRpc:
       - ${ETCD_ENDPOINTS}
     Key: assets.rpc
 
+MarketingRpc:
+  Timeout: 10000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: marketing.rpc
+
 Log:
   ServiceName: gateway-api
   Mode: console

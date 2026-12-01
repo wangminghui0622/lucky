@@ -7,6 +7,8 @@ import (
 	"lucky/apps/identity/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type ListInviteRecordsLogic struct {
@@ -24,7 +26,45 @@ func NewListInviteRecordsLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 }
 
 func (l *ListInviteRecordsLogic) ListInviteRecords(in *identity.ListInviteRecordsReq) (*identity.ListInviteRecordsResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &identity.ListInviteRecordsResp{}, nil
+	tenant, err := inviteTenant(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	if in.UserId <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "user_id required")
+	}
+	var rows []struct {
+		InviteeUserID int64  `gorm:"column:invitee_user_id"`
+		PublicID      string `gorm:"column:public_id"`
+		Nickname      string `gorm:"column:nickname"`
+		RewardPoints  int64  `gorm:"column:reward_points"`
+		Status        int32  `gorm:"column:status"`
+		BoundAt       int64  `gorm:"column:bound_at"`
+		RewardAt      int64  `gorm:"column:reward_at"`
+		ExpiresAt     int64  `gorm:"column:expires_at"`
+	}
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT r.invitee_user_id,
+		COALESCE(u.public_id, '') AS public_id, COALESCE(u.nickname, '') AS nickname,
+		r.reward_points, r.status, UNIX_TIMESTAMP(r.bound_at) AS bound_at,
+		COALESCE(UNIX_TIMESTAMP(r.reward_at), 0) AS reward_at, UNIX_TIMESTAMP(r.expires_at) AS expires_at
+		FROM user_invite_records r
+		LEFT JOIN user_users u ON u.tenant_id=r.tenant_id AND u.id=r.invitee_user_id
+		WHERE r.tenant_id=? AND r.inviter_user_id=?
+		ORDER BY r.bound_at DESC LIMIT 100`, tenant, in.UserId).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := &identity.ListInviteRecordsResp{Items: make([]*identity.InviteRecordItem, 0, len(rows))}
+	for _, row := range rows {
+		out.Items = append(out.Items, &identity.InviteRecordItem{
+			InviteeUserId:   row.InviteeUserID,
+			InviteePublicId: row.PublicID,
+			InviteeNickname: row.Nickname,
+			RewardPoints:    row.RewardPoints,
+			Status:          row.Status,
+			BoundAtUnix:     row.BoundAt,
+			RewardAtUnix:    row.RewardAt,
+			ExpiresAtUnix:   row.ExpiresAt,
+		})
+	}
+	return out, nil
 }
