@@ -8,6 +8,7 @@ import (
 	"context"
 
 	"lucky/apps/gacha/gacha"
+	infinitepb "lucky/apps/gacha/infinite"
 
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
@@ -63,6 +64,7 @@ type (
 		GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
 		OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
 		ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
+		Infinite() infinitepb.InfiniteClient
 		// 管理后台
 		CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 		UpdatePool(ctx context.Context, in *UpdatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
@@ -81,6 +83,10 @@ func NewGacha(cli zrpc.Client) Gacha {
 	return &defaultGacha{
 		cli: cli,
 	}
+}
+
+func (m *defaultGacha) Infinite() infinitepb.InfiniteClient {
+	return infinitepb.NewInfiniteClient(m.cli.Conn())
 }
 
 // 玩家

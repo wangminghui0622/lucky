@@ -146,6 +146,8 @@ func prizeKindName(kind int32) string {
 		return "COUPON"
 	case gacha.PrizeKind_PRIZE_KIND_GOODS:
 		return "GOODS"
+	case gacha.PrizeKind(5):
+		return "BOX"
 	default:
 		return ""
 	}

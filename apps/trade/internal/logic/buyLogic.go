@@ -36,6 +36,12 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
 		return nil, status.Error(codes.InvalidArgument, "invalid buy request")
 	}
+	if isInfinitePool(in.PoolId) {
+		if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET {
+			return nil, status.Error(codes.Unimplemented, "infinite external payment not implemented")
+		}
+		return l.buyInfinite(in)
+	}
 	if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET {
 		resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).CreatePayment(&trade.CreatePaymentRequest{
 			RequestId: in.RequestId,
