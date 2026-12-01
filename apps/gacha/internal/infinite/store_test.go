@@ -77,6 +77,7 @@ func cleanupInfinite(t *testing.T, s *Server, poolID int64) {
 		"DELETE FROM infinite_records WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM infinite_orders WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM infinite_prizes WHERE tenant_id=1 AND pool_id=?",
+		"DELETE FROM infinite_prize_groups WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM infinite_pools WHERE tenant_id=1 AND id=?",
 	} {
 		_ = s.db.WithContext(ctx).Exec(q, poolID).Error
@@ -209,5 +210,57 @@ func TestInfiniteBoxAwardCreatesWarehouseItem(t *testing.T) {
 	}
 	if item.ItemType != 2 || item.BoxTemplateID != templateID || item.Status != 1 {
 		t.Fatalf("unexpected warehouse item: %+v", item)
+	}
+}
+
+func TestInfinitePrizeGroups(t *testing.T) {
+	s := testServer(t)
+	ctx := testCtx()
+	pool, err := s.CreatePool(ctx, &infinitepb.CreatePoolRequest{
+		Name:       fmt.Sprintf("infinite-group-%d", time.Now().UnixNano()),
+		PriceFen:   100,
+		ConfigJson: "{}",
+		Groups: []*infinitepb.PrizeGroup{
+			{GroupCode: "A", Name: "A档", Weight: 1, SortOrder: 1},
+			{GroupCode: "B", Name: "B档", Weight: 0, SortOrder: 2},
+		},
+		Prizes: []*infinitepb.Prize{
+			{PrizeIndex: 1, Name: "A PRIZE", Grade: "A", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_UNLIMITED,
+				Quantity: -1, Remaining: -1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
+				PointsAmount: 100, GroupCode: "A"},
+			{PrizeIndex: 2, Name: "B PRIZE", Grade: "B", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_UNLIMITED,
+				Quantity: -1, Remaining: -1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
+				PointsAmount: 50, GroupCode: "B"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("create pool: %v", err)
+	}
+	if _, err := s.PublishPool(ctx, &infinitepb.PoolKeyRequest{PoolId: pool.Pool.Id}); err != nil {
+		t.Fatalf("publish: %v", err)
+	}
+	t.Cleanup(func() { cleanupInfinite(t, s, pool.Pool.Id) })
+
+	resp, err := s.Draw(ctx, &infinitepb.DrawRequest{
+		RequestId: fmt.Sprintf("group-draw-%d", time.Now().UnixNano()),
+		PoolId:    pool.Pool.Id, UserId: 6001, Count: 1,
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET,
+	})
+	if err != nil {
+		t.Fatalf("draw: %v", err)
+	}
+	if len(resp.Order.Awards) != 1 || resp.Order.Awards[0].Name != "A PRIZE" {
+		t.Fatalf("unexpected grouped award: %+v", resp.Order.Awards)
+	}
+
+	detail, err := s.GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: pool.Pool.Id})
+	if err != nil {
+		t.Fatalf("get pool: %v", err)
+	}
+	if len(detail.Pool.Groups) != 2 || detail.Pool.Groups[0].Probability != "100.00%" {
+		t.Fatalf("unexpected groups: %+v", detail.Pool.Groups)
+	}
+	if len(detail.Pool.Prizes) != 2 || detail.Pool.Prizes[0].GroupCode != "A" || detail.Pool.Prizes[0].Probability != "100.00%" {
+		t.Fatalf("unexpected grouped prizes: %+v", detail.Pool.Prizes)
 	}
 }

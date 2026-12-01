@@ -328,9 +328,16 @@ func toInfinitePoolDetail(pool *infinitepb.Pool) *types.InfinitePoolDetailResp {
 			totalWeight += int64(prize.Weight)
 		}
 	}
+	for _, group := range pool.Groups {
+		out.Groups = append(out.Groups, types.InfinitePrizeGroup{
+			GroupCode: group.GroupCode, Name: group.Name, Weight: group.Weight,
+			Probability: group.Probability, SortOrder: group.SortOrder,
+		})
+	}
 	for _, prize := range pool.Prizes {
-		probability := ""
-		if totalWeight > 0 && prize.Weight > 0 {
+		probability := prize.Probability
+		groupProbability := prize.GroupProbability
+		if probability == "" && totalWeight > 0 && prize.Weight > 0 {
 			probability = fmt.Sprintf("%.2f%%", float64(prize.Weight)*100/float64(totalWeight))
 		}
 		out.Prizes = append(out.Prizes, types.InfinitePrize{
@@ -339,7 +346,8 @@ func toInfinitePoolDetail(pool *infinitepb.Pool) *types.InfinitePoolDetailResp {
 			Remaining: prize.Remaining, IsPrize: prize.IsPrize,
 			PrizeKind: prizeKindName(int32(prize.PrizeKind)), CashFen: prize.CashFen,
 			PointsAmount: prize.PointsAmount, CouponTemplateNo: prize.CouponTemplateNo,
-			SkuId: prize.SkuId, BoxTemplateId: prize.BoxTemplateId, Probability: probability,
+			SkuId: prize.SkuId, BoxTemplateId: prize.BoxTemplateId, GroupCode: prize.GroupCode,
+			Probability: probability, GroupProbability: groupProbability,
 		})
 	}
 	return out

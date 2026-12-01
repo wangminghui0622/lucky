@@ -274,7 +274,17 @@ type InfinitePrize struct {
 	CouponTemplateNo string `json:"couponTemplateNo"`
 	SkuId            int64  `json:"skuId"`
 	BoxTemplateId    int64  `json:"boxTemplateId"`
+	GroupCode        string `json:"groupCode"`
 	Probability      string `json:"probability"`
+	GroupProbability string `json:"groupProbability"`
+}
+
+type InfinitePrizeGroup struct {
+	GroupCode   string `json:"groupCode"`
+	Name        string `json:"name"`
+	Weight      int32  `json:"weight"`
+	Probability string `json:"probability"`
+	SortOrder   int32  `json:"sortOrder"`
 }
 
 type InfinitePoolItem struct {
@@ -297,14 +307,15 @@ type InfinitePoolDetailReq struct {
 }
 
 type InfinitePoolDetailResp struct {
-	PoolId      int64           `json:"poolId"`
-	Name        string          `json:"name"`
-	Status      string          `json:"status"`
-	PriceFen    int64           `json:"priceFen"`
-	ConfigJson  string          `json:"configJson"`
-	Version     int32           `json:"version"`
-	PublishedAt int64           `json:"publishedAt"`
-	Prizes      []InfinitePrize `json:"prizes"`
+	PoolId      int64                `json:"poolId"`
+	Name        string               `json:"name"`
+	Status      string               `json:"status"`
+	PriceFen    int64                `json:"priceFen"`
+	ConfigJson  string               `json:"configJson"`
+	Version     int32                `json:"version"`
+	PublishedAt int64                `json:"publishedAt"`
+	Groups      []InfinitePrizeGroup `json:"groups"`
+	Prizes      []InfinitePrize      `json:"prizes"`
 }
 
 type InfiniteRecordsReq struct {

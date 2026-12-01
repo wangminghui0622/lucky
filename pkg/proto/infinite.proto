@@ -64,6 +64,17 @@ message Prize {
   string    coupon_template_no = 12;
   int64     sku_id             = 13;
   int64     box_template_id    = 14;
+  string    group_code         = 15;
+  string    probability        = 16;
+  string    group_probability  = 17;
+}
+
+message PrizeGroup {
+  string group_code  = 1;
+  string name        = 2;
+  int32  weight      = 3;
+  string probability = 4;
+  int32  sort_order  = 5;
 }
 
 message Pool {
@@ -75,6 +86,7 @@ message Pool {
   int32       version      = 6;
   int64       published_at = 7;
   repeated Prize prizes    = 8;
+  repeated PrizeGroup groups = 9;
 }
 
 message Award {
@@ -157,6 +169,7 @@ message CreatePoolRequest {
   int64   price_fen   = 3;
   string  config_json = 4;
   repeated Prize prizes = 5;
+  repeated PrizeGroup groups = 6;
 }
 
 message UpdatePoolRequest {
@@ -166,6 +179,7 @@ message UpdatePoolRequest {
   int64  price_fen   = 4;
   string config_json = 5;
   repeated Prize prizes = 6;
+  repeated PrizeGroup groups = 7;
 }
 
 message PoolKeyRequest {

@@ -261,6 +261,22 @@ CREATE TABLE IF NOT EXISTS `infinite_pools` (
 ) ENGINE=InnoDB AUTO_INCREMENT=2000001 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='无限赏池';
 
 
+CREATE TABLE IF NOT EXISTS `infinite_prize_groups` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键 / primary key',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID / tenant ID',
+  `pool_id` bigint NOT NULL COMMENT '赏池ID / pool ID',
+  `group_code` varchar(64) NOT NULL COMMENT '档位编码 / prize group code',
+  `name` varchar(64) NOT NULL COMMENT '档位名称 / prize group name',
+  `weight` int NOT NULL DEFAULT '1' COMMENT '档位权重 / group weight',
+  `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序 / sort order',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间 / created at',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间 / updated at',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pool_group` (`pool_id`,`group_code`),
+  KEY `idx_tenant_pool` (`tenant_id`,`pool_id`),
+  CONSTRAINT `chk_infinite_group_weight` CHECK (`weight` >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='无限赏档位 / infinite prize groups';
+
 CREATE TABLE IF NOT EXISTS `infinite_prizes` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
@@ -279,11 +295,13 @@ CREATE TABLE IF NOT EXISTS `infinite_prizes` (
   `coupon_template_no` varchar(64) NOT NULL DEFAULT '' COMMENT '券模板号',
   `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU',
   `box_template_id` bigint NOT NULL DEFAULT '0' COMMENT '宝箱模板ID / box template ID',
+  `group_code` varchar(64) NOT NULL DEFAULT '' COMMENT '档位编码 / prize group code',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_pool_prize` (`pool_id`,`prize_index`),
   KEY `idx_tenant_pool_remaining` (`tenant_id`,`pool_id`,`remaining`),
+  KEY `idx_tenant_pool_group` (`tenant_id`,`pool_id`,`group_code`),
   CONSTRAINT `chk_infinite_weight` CHECK (`weight` >= 0),
   CONSTRAINT `chk_infinite_stock` CHECK (
     (`stock_mode` = 2 AND `quantity` = -1 AND `remaining` = -1)

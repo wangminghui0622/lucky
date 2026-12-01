@@ -60,6 +60,15 @@ type prizeRow struct {
 	CouponTemplateNo string `gorm:"column:coupon_template_no"`
 	SkuID            int64  `gorm:"column:sku_id"`
 	BoxTemplateID    int64  `gorm:"column:box_template_id"`
+	GroupCode        string `gorm:"column:group_code"`
+}
+
+type groupRow struct {
+	ID        int64  `gorm:"column:id"`
+	GroupCode string `gorm:"column:group_code"`
+	Name      string `gorm:"column:name"`
+	Weight    int32  `gorm:"column:weight"`
+	SortOrder int32  `gorm:"column:sort_order"`
 }
 
 type orderRow struct {
@@ -119,7 +128,11 @@ func (s *Server) GetPool(ctx context.Context, in *infinitepb.GetPoolRequest) (*i
 	if err != nil {
 		return nil, err
 	}
-	return &infinitepb.PoolResponse{Pool: toPool(p, prizes)}, nil
+	groups, err := s.loadGroups(ctx, tenant, in.PoolId)
+	if err != nil {
+		return nil, err
+	}
+	return &infinitepb.PoolResponse{Pool: toPool(p, prizes, groups)}, nil
 }
 
 func (s *Server) ListPools(ctx context.Context, in *infinitepb.ListPoolsRequest) (*infinitepb.ListPoolsResponse, error) {
@@ -144,7 +157,11 @@ func (s *Server) ListPools(ctx context.Context, in *infinitepb.ListPoolsRequest)
 		if err != nil {
 			return nil, err
 		}
-		out.Pools = append(out.Pools, toPool(p, prizes))
+		groups, err := s.loadGroups(ctx, tenant, p.ID)
+		if err != nil {
+			return nil, err
+		}
+		out.Pools = append(out.Pools, toPool(p, prizes, groups))
 	}
 	if len(rows) == limit {
 		out.NextPageToken = fmt.Sprintf("%d", offset+limit)
@@ -189,7 +206,16 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		if err != nil {
 			return err
 		}
-		awards, err := drawPrizes(ctx, tx, tenant, prizes, int(in.Count), in.RequestId, in.UserId)
+		groups, err := s.loadGroupsTx(ctx, tx, tenant, in.PoolId)
+		if err != nil {
+			return err
+		}
+		var awards []awardRow
+		if len(groups) > 0 {
+			awards, err = drawPrizesGrouped(ctx, tx, tenant, groups, prizes, int(in.Count), in.RequestId, in.UserId)
+		} else {
+			awards, err = drawPrizes(ctx, tx, tenant, prizes, int(in.Count), in.RequestId, in.UserId)
+		}
 		if err != nil {
 			return err
 		}
@@ -361,6 +387,9 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&poolID).Error; err != nil {
 			return err
 		}
+		if err := insertGroupsTx(ctx, tx, tenant, poolID, in.Groups); err != nil {
+			return err
+		}
 		for _, p := range in.Prizes {
 			stockMode := int32(p.StockMode)
 			quantity := p.Quantity
@@ -375,10 +404,10 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			}
 			if err := tx.Exec(`INSERT INTO infinite_prizes
 				(tenant_id, pool_id, prize_index, name, grade, weight, stock_mode, quantity, remaining,
-				 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+				 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id, group_code, created_at, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
 				tenant, poolID, p.PrizeIndex, p.Name, p.Grade, p.Weight, stockMode, quantity, remaining,
-				p.IsPrize, int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuId, p.BoxTemplateId).Error; err != nil {
+				p.IsPrize, int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuId, p.BoxTemplateId, p.GroupCode).Error; err != nil {
 				return err
 			}
 		}
@@ -424,9 +453,19 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 			WHERE tenant_id=? AND id=?`, name, price, config, tenant, in.PoolId).Error; err != nil {
 			return err
 		}
-		if len(in.Prizes) > 0 {
-			if err := tx.Exec("DELETE FROM infinite_prizes WHERE tenant_id=? AND pool_id=?", tenant, in.PoolId).Error; err != nil {
-				return err
+		if len(in.Prizes) > 0 || len(in.Groups) > 0 {
+			if len(in.Prizes) > 0 {
+				if err := tx.Exec("DELETE FROM infinite_prizes WHERE tenant_id=? AND pool_id=?", tenant, in.PoolId).Error; err != nil {
+					return err
+				}
+			}
+			if len(in.Groups) > 0 {
+				if err := tx.Exec("DELETE FROM infinite_prize_groups WHERE tenant_id=? AND pool_id=?", tenant, in.PoolId).Error; err != nil {
+					return err
+				}
+				if err := insertGroupsTx(ctx, tx, tenant, in.PoolId, in.Groups); err != nil {
+					return err
+				}
 			}
 			for _, prize := range in.Prizes {
 				stockMode := int32(prize.StockMode)
@@ -441,11 +480,11 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 				}
 				if err := tx.Exec(`INSERT INTO infinite_prizes
 					(tenant_id, pool_id, prize_index, name, grade, weight, stock_mode, quantity, remaining,
-					 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id, created_at, updated_at)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+					 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id, group_code, created_at, updated_at)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
 					tenant, in.PoolId, prize.PrizeIndex, prize.Name, prize.Grade, prize.Weight, stockMode,
 					quantity, remaining, prize.IsPrize, int32(prize.PrizeKind), prize.CashFen, prize.PointsAmount,
-					prize.CouponTemplateNo, prize.SkuId, prize.BoxTemplateId).Error; err != nil {
+					prize.CouponTemplateNo, prize.SkuId, prize.BoxTemplateId, prize.GroupCode).Error; err != nil {
 					return err
 				}
 			}
@@ -511,7 +550,11 @@ func (s *Server) ListAdminPools(ctx context.Context, in *infinitepb.ListAdminPoo
 		if err != nil {
 			return nil, err
 		}
-		out.Pools = append(out.Pools, toPool(p, prizes))
+		groups, err := s.loadGroups(ctx, tenant, p.ID)
+		if err != nil {
+			return nil, err
+		}
+		out.Pools = append(out.Pools, toPool(p, prizes, groups))
 	}
 	if len(rows) == limit {
 		out.NextPageToken = fmt.Sprintf("%d", offset+limit)
@@ -526,9 +569,45 @@ func (s *Server) loadPrizes(ctx context.Context, tenant, poolID int64) ([]prizeR
 func (s *Server) loadPrizesTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64) ([]prizeRow, error) {
 	var rows []prizeRow
 	err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight, stock_mode,
-		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id
+		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id, group_code
 		FROM infinite_prizes WHERE tenant_id = ? AND pool_id = ? ORDER BY prize_index`, tenant, poolID).Scan(&rows).Error
 	return rows, err
+}
+
+func (s *Server) loadGroups(ctx context.Context, tenant, poolID int64) ([]groupRow, error) {
+	return s.loadGroupsTx(ctx, s.db, tenant, poolID)
+}
+
+func (s *Server) loadGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64) ([]groupRow, error) {
+	var rows []groupRow
+	err := tx.WithContext(ctx).Raw(`SELECT id, group_code, name, weight, sort_order
+		FROM infinite_prize_groups WHERE tenant_id = ? AND pool_id = ? ORDER BY sort_order, id`,
+		tenant, poolID).Scan(&rows).Error
+	return rows, err
+}
+
+func insertGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64, groups []*infinitepb.PrizeGroup) error {
+	seen := make(map[string]struct{}, len(groups))
+	for _, g := range groups {
+		if g == nil {
+			continue
+		}
+		code := strings.TrimSpace(g.GroupCode)
+		if code == "" || strings.TrimSpace(g.Name) == "" || g.Weight < 0 {
+			return errInvalid
+		}
+		if _, ok := seen[code]; ok {
+			return errInvalid
+		}
+		seen[code] = struct{}{}
+		if err := tx.WithContext(ctx).Exec(`INSERT INTO infinite_prize_groups
+			(tenant_id, pool_id, group_code, name, weight, sort_order, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+			tenant, poolID, code, g.Name, g.Weight, g.SortOrder).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Server) loadOrder(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*orderRow, error) {
@@ -555,6 +634,103 @@ func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string,
 		WHERE a.tenant_id=? AND a.request_id=? AND a.user_id=? ORDER BY a.unit`,
 		tenant, requestID, userID).Scan(&rows).Error
 	return rows, err
+}
+
+func drawPrizesGrouped(ctx context.Context, tx *gorm.DB, tenant int64, groups []groupRow, prizes []prizeRow, count int, requestID string, userID int64) ([]awardRow, error) {
+	awards := make([]awardRow, 0, count)
+	for unit := 1; unit <= count; unit++ {
+		p, err := pickGroupedPrize(ctx, tx, tenant, groups, &prizes)
+		if err != nil {
+			return nil, err
+		}
+		awards = append(awards, awardRow{
+			RequestID: requestID, PoolID: p.PoolID, UserID: userID, PrizeIndex: p.PrizeIndex,
+			Unit: int32(unit), Name: p.Name, Grade: p.Grade, PrizeKind: p.PrizeKind,
+			CashFen: p.CashFen, PointsAmount: p.PointsAmount,
+			CouponTemplateNo: p.CouponTemplateNo, SkuID: p.SkuID, BoxTemplateID: p.BoxTemplateID,
+		})
+	}
+	return awards, nil
+}
+
+func pickGroupedPrize(ctx context.Context, tx *gorm.DB, tenant int64, groups []groupRow, prizes *[]prizeRow) (*prizeRow, error) {
+	for attempt := 0; attempt <= len(groups)+len(*prizes)+5; attempt++ {
+		eligible := make([]groupRow, 0, len(groups))
+		var groupTotal int64
+		for _, g := range groups {
+			if g.Weight <= 0 {
+				continue
+			}
+			for i := range *prizes {
+				p := &(*prizes)[i]
+				if p.GroupCode == g.GroupCode && prizeAvailable(p) {
+					eligible = append(eligible, g)
+					groupTotal += int64(g.Weight)
+					break
+				}
+			}
+		}
+		if groupTotal <= 0 {
+			return nil, errPrizeExhausted
+		}
+		r := rand.Int64N(groupTotal)
+		groupCode := ""
+		for _, g := range eligible {
+			if r < int64(g.Weight) {
+				groupCode = g.GroupCode
+				break
+			}
+			r -= int64(g.Weight)
+		}
+		if groupCode == "" {
+			continue
+		}
+		var prizeTotal int64
+		for i := range *prizes {
+			p := &(*prizes)[i]
+			if p.GroupCode == groupCode && prizeAvailable(p) && p.Weight > 0 {
+				prizeTotal += int64(p.Weight)
+			}
+		}
+		if prizeTotal <= 0 {
+			continue
+		}
+		r = rand.Int64N(prizeTotal)
+		idx := -1
+		for i := range *prizes {
+			p := &(*prizes)[i]
+			if p.GroupCode != groupCode || !prizeAvailable(p) || p.Weight <= 0 {
+				continue
+			}
+			if r < int64(p.Weight) {
+				idx = i
+				break
+			}
+			r -= int64(p.Weight)
+		}
+		if idx < 0 {
+			continue
+		}
+		p := &(*prizes)[idx]
+		if p.StockMode == 1 {
+			res := tx.WithContext(ctx).Exec(`UPDATE infinite_prizes SET remaining=remaining-1, updated_at=NOW()
+				WHERE tenant_id=? AND id=? AND remaining>0`, tenant, p.ID)
+			if res.Error != nil {
+				return nil, res.Error
+			}
+			if res.RowsAffected != 1 {
+				p.Remaining = 0
+				continue
+			}
+			p.Remaining--
+		}
+		return p, nil
+	}
+	return nil, errPrizeExhausted
+}
+
+func prizeAvailable(p *prizeRow) bool {
+	return p.StockMode == 2 || (p.StockMode == 1 && p.Remaining > 0)
 }
 
 func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRow, count int, requestID string, userID int64) ([]awardRow, error) {
@@ -650,20 +826,49 @@ func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID
 		tenant, key, aggregateID, eventType, string(b)).Error
 }
 
-func toPool(p poolRow, prizes []prizeRow) *infinitepb.Pool {
+func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 	out := &infinitepb.Pool{
 		Id: p.ID, Name: p.Name, Status: infinitepb.PoolStatus(p.Status + 1),
 		PriceFen: p.PriceFen, ConfigJson: p.ConfigJSON, Version: p.Version,
 		PublishedAt: unixPtr(p.PublishedAt),
 	}
+	var groupTotal int64
+	for _, g := range groups {
+		if g.Weight > 0 {
+			groupTotal += int64(g.Weight)
+		}
+	}
+	groupProbability := make(map[string]string, len(groups))
+	for _, g := range groups {
+		prob := ""
+		if groupTotal > 0 && g.Weight > 0 {
+			prob = fmt.Sprintf("%.2f%%", float64(g.Weight)*100/float64(groupTotal))
+		}
+		groupProbability[g.GroupCode] = prob
+		out.Groups = append(out.Groups, &infinitepb.PrizeGroup{
+			GroupCode: g.GroupCode, Name: g.Name, Weight: g.Weight,
+			Probability: prob, SortOrder: g.SortOrder,
+		})
+	}
+	innerTotal := make(map[string]int64)
 	for _, prize := range prizes {
+		if prize.Weight > 0 {
+			innerTotal[prize.GroupCode] += int64(prize.Weight)
+		}
+	}
+	for _, prize := range prizes {
+		prob := ""
+		if innerTotal[prize.GroupCode] > 0 && prize.Weight > 0 {
+			prob = fmt.Sprintf("%.2f%%", float64(prize.Weight)*100/float64(innerTotal[prize.GroupCode]))
+		}
 		out.Prizes = append(out.Prizes, &infinitepb.Prize{
 			PrizeIndex: prize.PrizeIndex, Name: prize.Name, Grade: prize.Grade,
 			Weight: prize.Weight, StockMode: infinitepb.StockMode(prize.StockMode),
 			Quantity: prize.Quantity, Remaining: prize.Remaining, IsPrize: prize.IsPrize,
 			PrizeKind: infinitepb.PrizeKind(prize.PrizeKind), CashFen: prize.CashFen,
 			PointsAmount: prize.PointsAmount, CouponTemplateNo: prize.CouponTemplateNo, SkuId: prize.SkuID,
-			BoxTemplateId: prize.BoxTemplateID,
+			BoxTemplateId: prize.BoxTemplateID, GroupCode: prize.GroupCode,
+			Probability: prob, GroupProbability: groupProbability[prize.GroupCode],
 		})
 	}
 	return out
