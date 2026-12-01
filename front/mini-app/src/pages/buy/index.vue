@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
 
-import * as couponApi from '@/services/coupon'
 import * as drawApi from '@/services/draw'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
-import { couponValueText } from '@/utils/coupon'
 import { formatMoney } from '@/utils/format'
 import { randomUUID } from '@/utils/id'
 
-import type { BoxDetailResponse, BoxQuoteResponse, CouponItem, DrawRecordItem } from '@/services/types'
+import type { BoxDetailResponse, DrawRecordItem } from '@/services/types'
 
 // 购买页：确认（报价/券/积分）→ 提交 SAGA → 轮询记录 → 开奖动画 → 揭晓
 // 与 web Buy 页同流程；弹窗改 uni.showModal，券选择改 picker，开关改原生 switch
@@ -29,34 +27,14 @@ const record = ref<DrawRecordItem | null>(null)
 const failed = ref(false)
 const orderNo = ref('')
 
-// M10 报价：服务端算价（原价/券/积分抵扣），仅预览；购买时后端按同参数重算
-const quote = ref<BoxQuoteResponse | null>(null)
-const quoteLoading = ref(false)
-const quoteError = ref('')
-const coupons = ref<CouponItem[]>([]) // 仅可用券（usable=true）
-const selectedCouponIndex = ref(0) // picker 下标；0 = 不使用券
-const useLoyalty = ref(false)
-
-// 幂等键：单次购买会话内复用（网络错误重试走同一 SAGA 单号，后端幂等）
-const idempotencyKey = randomUUID()
+// 幂等键：同一笔购买重试复用；开奖成功后再次购买换新键
+let idempotencyKey = randomUUID()
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const resultIsPrize = computed(() => record.value?.isPrize ?? false)
-// 券选择器选项：不使用 + 可用券列表（picker 用 string 数组，下标映射 coupon id）
-const couponOptions = computed(() => [
-  { id: 0, label: t('buy.noCoupon') },
-  ...coupons.value.map((c) => ({
-    id: c.id,
-    label: `${c.name}（${couponValueText(c.kind, c.value, t)}）`,
-  })),
-])
-const couponLabels = computed(() => couponOptions.value.map((o) => o.label))
-const selectedCouponId = computed(() => couponOptions.value[selectedCouponIndex.value]?.id ?? 0)
-const hasCouponDiscount = computed(() => Number(quote.value?.couponDiscount ?? 0) > 0)
-const hasLoyaltyDiscount = computed(() => Number(quote.value?.loyalty ?? 0) > 0)
-// 积分余额：后端返回元等价（如 "10.00"），按每元消耗积分换算成点数展示
-const loyaltyPoints = computed(() =>
-  Math.round(Number(quote.value?.loyaltyBalance ?? 0) * Number(quote.value?.loyaltyRate ?? 0)),
+const payable = computed(() => detail.value?.price ?? '0.00')
+const canPay = computed(
+  () => !!detail.value && !detail.value.soldOut && Number(auth.balance || 0) >= Number(payable.value || 0),
 )
 
 async function loadDetail() {
@@ -65,50 +43,6 @@ async function loadDetail() {
   } catch (err) {
     loadError.value = (err as Error).message
   }
-}
-
-async function loadCoupons() {
-  try {
-    const res = await couponApi.listUserCoupons()
-    coupons.value = res.list.filter((c) => c.usable)
-  } catch {
-    // 券列表失败不阻塞购买：选择器留空即可
-  }
-}
-
-// 报价：券/积分抵扣均为服务端算价，客户端只传选择项
-async function loadQuote() {
-  quoteLoading.value = true
-  quoteError.value = ''
-  try {
-    quote.value = await drawApi.getQuote(boxId.value)
-  } catch (err) {
-    quoteError.value = (err as Error).message
-    quote.value = null
-  } finally {
-    quoteLoading.value = false
-  }
-}
-
-// 券与积分互斥（后端 3002 兜底）：选券关积分，开积分清券，然后重新报价
-watch(selectedCouponId, (id) => {
-  if (id > 0) useLoyalty.value = false
-  void loadQuote()
-})
-watch(useLoyalty, (checked) => {
-  if (checked) selectedCouponIndex.value = 0
-  void loadQuote()
-})
-
-function onCouponChange(e: { detail: { value: string | number } }) {
-  const idx = Number(e.detail.value)
-  if (idx === selectedCouponIndex.value) return
-  selectedCouponIndex.value = idx
-}
-
-function onLoyaltyChange(e: Event) {
-  // uni 组件事件模板类型是 Event，运行时为 { detail: { value } }
-  useLoyalty.value = Boolean((e as unknown as { detail: { value: boolean } }).detail.value)
 }
 
 // 模板导航（uni 全局不在模板类型检查内，统一收敛为方法）
@@ -207,13 +141,26 @@ async function buy() {
 }
 
 function onBuyClick() {
-  if (!quote.value) {
-    uni.showToast({ title: t('buy.quotePending'), icon: 'none' })
+  if (!detail.value) return
+  if (detail.value.soldOut) {
+    uni.showToast({ title: t('box.soldOut'), icon: 'none' })
+    return
+  }
+  if (!canPay.value) {
+    uni.showModal({
+      title: t('buy.insufficient'),
+      content: t('buy.insufficientText', { balance: formatMoney(auth.balance), price: formatMoney(payable.value) }),
+      confirmText: t('mine.recharge'),
+      cancelText: t('common.cancel'),
+      success: (res) => {
+        if (res.confirm) goRecharge()
+      },
+    })
     return
   }
   uni.showModal({
     title: t('buy.confirmTitle'),
-    content: t('buy.confirmText', { price: formatMoney(quote.value.payable), box: detail.value?.boxName ?? '' }),
+    content: t('buy.confirmText', { price: formatMoney(payable.value), box: detail.value.boxName }),
     confirmText: t('common.confirm'),
     cancelText: t('common.cancel'),
     success: (res) => {
@@ -223,15 +170,15 @@ function onBuyClick() {
 }
 
 function drawAgain() {
-  // 同 Key 重试：后端幂等返回同一单号与结果；新抽盒请回详情页
+  // 已成功开奖后再抽是新的购买，换新幂等键；失败重试沿用原键
+  if (record.value) idempotencyKey = randomUUID()
   void buy()
 }
 
 onLoad((query) => {
   boxId.value = Number(query?.boxId ?? 0)
   void loadDetail()
-  void loadCoupons()
-  void loadQuote()
+  void refreshProfile()
 })
 onUnload(stopPoll)
 </script>
@@ -248,63 +195,22 @@ onUnload(stopPoll)
         <view class="buy-box-name">{{ detail.boxName }}</view>
         <view class="buy-line">{{ t('buy.balance') }}：<text class="money">{{ formatMoney(auth.balance) }}</text></view>
 
-        <!-- M10 报价面板：原价 + 券/积分抵扣 + 实付（全部服务端算价） -->
         <view class="quote-card">
-          <template v-if="quote">
-            <view class="quote-row">
-              <text>{{ t('buy.gross') }}</text>
-              <text>{{ formatMoney(quote.gross) }}</text>
-            </view>
-            <view v-if="hasCouponDiscount" class="quote-row discount">
-              <text>{{ t('buy.couponDiscount') }}</text>
-              <text>-{{ formatMoney(quote.couponDiscount) }}</text>
-            </view>
-            <view v-if="hasLoyaltyDiscount" class="quote-row discount">
-              <text>{{ t('buy.loyaltyDiscount') }}（{{ t('buy.loyaltyPoints', { n: quote.loyaltyPointsDebit }) }}）</text>
-              <text>-{{ formatMoney(quote.loyalty) }}</text>
-            </view>
-            <view class="quote-row payable">
-              <text>{{ t('buy.payable') }}</text>
-              <text class="money payable-value">{{ formatMoney(quote.payable) }}</text>
-            </view>
-            <view v-if="hasLoyaltyDiscount" class="quote-row sub">
-              <text>{{ t('buy.cash') }}</text>
-              <text>{{ formatMoney(quote.cash) }}</text>
-            </view>
-            <view class="quote-row sub">
-              <text>{{ t('buy.loyaltyBalance') }}</text>
-              <text>{{ loyaltyPoints }} {{ t('buy.loyaltyMaxHint', { max: formatMoney(quote.loyaltyMax) }) }}</text>
-            </view>
-          </template>
-          <view v-else-if="quoteError" class="error-text quote-error">{{ quoteError }}</view>
-          <view v-else class="quote-empty">{{ t('buy.quoteLoading') }}</view>
-        </view>
-
-        <!-- 优惠选择：券与积分互斥 -->
-        <view class="discount-options">
-          <picker
-            :range="couponLabels"
-            :value="selectedCouponIndex"
-            :disabled="useLoyalty"
-            @change="onCouponChange"
-          >
-            <view class="coupon-picker" :class="{ disabled: useLoyalty }">
-              {{ couponLabels[selectedCouponIndex] }} ▾
-            </view>
-          </picker>
-          <view class="loyalty-row">
-            <text>{{ t('buy.loyaltySwitch') }}</text>
-            <switch
-              :checked="useLoyalty"
-              :disabled="selectedCouponId > 0"
-              color="#6c4cf1"
-              style="transform: scale(0.8)"
-              @change="onLoyaltyChange"
-            />
+          <view class="quote-row">
+            <text>{{ t('buy.gross') }}</text>
+            <text>{{ formatMoney(payable) }}</text>
+          </view>
+          <view class="quote-row payable">
+            <text>{{ t('buy.payable') }}</text>
+            <text class="money payable-value">{{ formatMoney(payable) }}</text>
           </view>
         </view>
 
-        <view class="btn-primary" :class="{ disabled: !quote }" @click="onBuyClick">
+        <view v-if="!canPay" class="balance-tip insufficient">
+          {{ detail.soldOut ? t('box.soldOut') : t('buy.insufficientText', { balance: formatMoney(auth.balance), price: formatMoney(payable) }) }}
+        </view>
+
+        <view class="btn-primary" :class="{ disabled: !canPay }" @click="onBuyClick">
           {{ t('box.buy') }}
         </view>
         <view class="btn-plain" @click="goBackDetail">{{ t('box.probability') }}</view>
@@ -417,6 +323,16 @@ onUnload(stopPoll)
   .quote-error {
     margin: 8rpx 0;
     font-size: 24rpx;
+  }
+}
+
+.balance-tip {
+  margin-bottom: 20rpx;
+  font-size: 25rpx;
+  color: var(--color-text-secondary);
+
+  &.insufficient {
+    color: var(--color-danger);
   }
 }
 

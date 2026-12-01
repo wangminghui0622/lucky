@@ -118,18 +118,17 @@ function toCard(box: BoxItem): HomeCard {
 const infiniteCards = computed<HomeCard[]>(() => boxes.value.map(toCard))
 
 const luckyCards = computed<HomeCard[]>(() => {
-  if (gashapon.value) {
-    const gashaponCard: HomeCard = {
+  if (!gashapon.value) return []
+  return [
+    {
       key: 'gashapon',
       name: gashapon.value.name,
       price: gashapon.value.price,
       image: '/static/art/gashapon.png',
       soldOut: gashapon.value.remainingTickets <= 0,
       kind: 'gashapon',
-    }
-    return [gashaponCard, ...boxes.value.slice(0, 2).map(toCard)]
-  }
-  return boxes.value.slice(0, 3).map(toCard)
+    },
+  ]
 })
 
 const bannerSlides = computed<BannerSlide[]>(() => {

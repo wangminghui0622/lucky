@@ -47,6 +47,13 @@
 			}
 		},
 		{
+			"path": "pages/orders/index",
+			"style": {
+				"navigationBarTitleText": "我的订单",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
 			"path": "pages/campaigns/index",
 			"style": {
 				"navigationBarTitleText": "活动中心"

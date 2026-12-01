@@ -3,7 +3,6 @@ import type {
   BoxDetailResponse,
   BoxItem,
   BoxListResponse,
-  BoxQuoteResponse,
   BuyBoxResponse,
   DrawRecordItem,
   OpenBoxResponse,
@@ -29,6 +28,8 @@ interface ApiPrize {
   skuId: number
   boxTemplateId: number
   probability: string
+  groupProbability?: string
+  groupCode?: string
 }
 
 interface ApiInfinitePool {
@@ -43,6 +44,36 @@ interface ApiInfinitePool {
 
 interface ApiInfinitePoolDetail extends ApiInfinitePool {
   prizes: ApiPrize[]
+  groups?: Array<{ groupCode: string; name?: string; weight: number; probability?: string }>
+}
+
+interface ApiPoolConfig {
+  coverImage?: string
+  coverThumb?: string
+  description?: string
+  periods?: number
+  discount?: number
+  startAt?: string
+  endAt?: string
+}
+
+function parsePoolConfig(raw?: string): ApiPoolConfig {
+  if (!raw) return {}
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as ApiPoolConfig)
+      : {}
+  } catch {
+    return {}
+  }
+}
+
+function poolCover(config: ApiPoolConfig): Pick<BoxItem, 'coverImage' | 'coverThumb'> {
+  return {
+    coverImage: typeof config.coverImage === 'string' ? config.coverImage : '',
+    coverThumb: typeof config.coverThumb === 'string' ? config.coverThumb : '',
+  }
 }
 
 interface ApiPrizeResult {
@@ -89,6 +120,7 @@ interface ApiInfiniteRecord {
   count: number
   amountFen: number
   status: string
+  paymentMethod?: string
   createdAt: number
   awards: ApiPrizeResult[]
 }
@@ -151,6 +183,9 @@ function mapDrawRecord(record: ApiDrawRecord): DrawRecordItem {
     price: yuan(record.amountFen),
     createdAt: record.createdAt,
     orderNo: record.requestId,
+    mode: 'gashapon',
+    status: 'success',
+    count: record.count,
   }
 }
 
@@ -165,39 +200,82 @@ function mapInfiniteRecord(record: ApiInfiniteRecord): DrawRecordItem {
     price: yuan(record.amountFen),
     createdAt: record.createdAt,
     orderNo: record.requestId,
+    mode: 'infinite',
+    status: record.status,
+    paymentMethod: record.paymentMethod,
+    count: record.count,
   }
 }
 
 /** 无限赏宝箱列表（/infinite/pools） */
 export function listBoxes(): Promise<BoxListResponse> {
   return get<{ list: ApiInfinitePool[] }>('/infinite/pools', { page: 1, pageSize: 100 }).then((res) => ({
-    list: (res.list ?? []).map((pool): BoxItem => ({
-      boxId: pool.poolId,
-      boxName: pool.name,
-      price: yuan(pool.priceFen),
-      description: '',
-      soldOut: pool.status !== 'LIVE',
-    })),
+    list: (res.list ?? []).map((pool): BoxItem => {
+      const config = parsePoolConfig(pool.configJson)
+      return {
+        boxId: pool.poolId,
+        boxName: pool.name,
+        price: yuan(pool.priceFen),
+        description: typeof config.description === 'string' ? config.description : '',
+        soldOut: pool.status !== 'LIVE',
+        ...poolCover(config),
+        periods: Number(config.periods ?? 0),
+        discount: Number(config.discount ?? 0),
+      }
+    }),
   }))
 }
 
 /** 无限赏宝箱详情（/infinite/pools/:poolId） */
 export function boxDetail(boxId: number): Promise<BoxDetailResponse> {
   return get<ApiInfinitePoolDetail>(`/infinite/pools/${boxId}`).then((pool) => {
-    const totalWeight = (pool.prizes ?? []).reduce((sum, prize) => sum + Math.max(0, prize.weight), 0)
+    const config = parsePoolConfig(pool.configJson)
+    const prizes = pool.prizes ?? []
+    const groups = pool.groups ?? []
+    const totalWeight = prizes.reduce((sum, prize) => sum + Math.max(0, prize.weight), 0)
+    const groupWeightTotal = groups.reduce((sum, group) => sum + Math.max(0, group.weight), 0)
+    const groupWeight = new Map(groups.map((group) => [group.groupCode, Math.max(0, group.weight)]))
+    const prizeGroupWeight = new Map<string, number>()
+    for (const prize of prizes) {
+      const code = prize.groupCode ?? ''
+      prizeGroupWeight.set(code, (prizeGroupWeight.get(code) ?? 0) + Math.max(0, prize.weight))
+    }
+
+    // 无限赏可能配置两级权重：先命中档位（group），再命中档位内商品。
+    // 接口会同时返回档位内概率和档位概率，展示概率 = 档位内概率 × 档位概率。
+    function effectiveProbability(prize: ApiPrize): string {
+      const code = prize.groupCode ?? ''
+      let within = Number.parseFloat(prize.probability)
+      if (!Number.isFinite(within)) {
+        const base = code ? prizeGroupWeight.get(code) ?? 0 : totalWeight
+        within = base > 0 ? (Math.max(0, prize.weight) * 100) / base : 0
+      }
+      let groupProbability = Number.parseFloat(prize.groupProbability ?? '')
+      if (!Number.isFinite(groupProbability) && code && groupWeightTotal > 0) {
+        groupProbability = ((groupWeight.get(code) ?? 0) * 100) / groupWeightTotal
+      }
+      const probability = Number.isFinite(groupProbability)
+        ? (within * groupProbability) / 100
+        : within
+      return `${Math.max(0, probability).toFixed(2)}%`
+    }
+
     return {
       boxId: pool.poolId,
       boxName: pool.name,
       price: yuan(pool.priceFen),
-      description: '',
+      description: typeof config.description === 'string' ? config.description : '',
       soldOut: pool.status !== 'LIVE',
-      entries: (pool.prizes ?? []).map((prize) => ({
+      ...poolCover(config),
+      periods: Number(config.periods ?? 0),
+      discount: Number(config.discount ?? 0),
+      entries: prizes.map((prize) => ({
         entryId: prize.prizeIndex,
         name: prize.name,
         weight: prize.weight,
         remaining: prize.remaining,
         isPrize: prize.isPrize,
-        probability: prize.probability || (totalWeight > 0 ? `${((prize.weight * 100) / totalWeight).toFixed(2)}%` : '0.00%'),
+        probability: effectiveProbability(prize),
         prizeGrade: prize.grade,
         costFen: prize.cashFen,
       })),
@@ -210,24 +288,6 @@ export function buyBox(boxId: number, idempotencyKey: string): Promise<BuyBoxRes
   return post<ApiBuyResp>('/buy', { poolId: boxId, count: 1, paymentMethod: 'WALLET' }, {
     headers: { 'Idempotency-Key': idempotencyKey },
   }).then((res) => ({ requestId: res.requestId, orderNo: res.requestId, status: res.status }))
-}
-
-/** 报价：当前只按池单价展示，券/积分抵扣由后续营销能力接入 */
-export function getQuote(boxId: number): Promise<BoxQuoteResponse> {
-  return boxDetail(boxId).then((detail) => ({
-    requestId: '',
-    quoteToken: '',
-    gross: detail.price,
-    couponDiscount: '0.00',
-    couponNo: '',
-    loyaltyPointsDebit: 0,
-    loyalty: '0.00',
-    payable: detail.price,
-    cash: detail.price,
-    loyaltyBalance: '0.00',
-    loyaltyRate: 0,
-    loyaltyMax: '0.00',
-  }))
 }
 
 /** 按 requestId 查询记录：同时查吉祥赏与无限赏记录 */

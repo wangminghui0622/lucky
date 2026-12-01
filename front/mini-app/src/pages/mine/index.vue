@@ -64,6 +64,10 @@ function goRecords() {
   uni.navigateTo({ url: '/pages/records/index' })
 }
 
+function goOrders() {
+  uni.navigateTo({ url: '/pages/orders/index' })
+}
+
 function goWarehouse() {
   uni.switchTab({
     url: '/pages/warehouse/index',
@@ -75,14 +79,6 @@ function goRecharge() {
   uni.navigateTo({ url: '/pages/recharge/index' })
 }
 
-function goCoupons() {
-  uni.navigateTo({ url: '/pages/coupons/index' })
-}
-
-function goCampaigns() {
-  uni.navigateTo({ url: '/pages/campaigns/index' })
-}
-
 function showAssets() {
   uni.showModal({
     title: t('mine.assetsTitle'),
@@ -92,30 +88,6 @@ function showAssets() {
     success: (res) => {
       if (res.confirm) goRecharge()
     },
-  })
-}
-
-function showEditNickname() {
-  uni.showModal({
-    title: t('mine.editNickname'),
-    content: t('mine.nicknameComing'),
-    showCancel: false,
-  })
-}
-
-function showOrders() {
-  uni.showModal({
-    title: t('mine.orders'),
-    content: t('mine.ordersComing'),
-    showCancel: false,
-  })
-}
-
-function showAddress() {
-  uni.showModal({
-    title: t('mine.address'),
-    content: t('mine.addressComing'),
-    showCancel: false,
   })
 }
 
@@ -133,10 +105,6 @@ function showAbout() {
     content: t('mine.aboutText'),
     showCancel: false,
   })
-}
-
-function goInvite() {
-  uni.navigateTo({ url: '/pages/invite/index' })
 }
 
 function onLogout() {
@@ -167,9 +135,6 @@ function onLogout() {
       <view class="profile-copy">
         <view class="name-row">
           <text class="name-text">{{ displayName }}</text>
-          <view class="edit-btn" @click="showEditNickname">
-            <uni-icons type="compose" size="18" color="#c9d2c5" />
-          </view>
         </view>
         <text class="id-text">{{ t('mine.idLabel') }}：{{ publicId }}</text>
       </view>
@@ -196,7 +161,7 @@ function onLogout() {
         <view class="action-art">🧾</view>
         <view class="action-arrow-circle">›</view>
       </view>
-      <view class="action-card orders-card" @click="showOrders">
+      <view class="action-card orders-card" @click="goOrders">
         <text class="action-title">{{ t('mine.orders') }}</text>
         <view class="action-art">📄</view>
         <view class="action-arrow-circle">›</view>
@@ -204,11 +169,6 @@ function onLogout() {
     </view>
 
     <view class="menu-card">
-      <view class="menu-row" @click="showAddress">
-        <uni-icons type="location" size="21" color="#f0f5ed" />
-        <text class="menu-label">{{ t('mine.address') }}</text>
-        <uni-icons type="right" size="15" color="#626b5f" />
-      </view>
       <!-- #ifdef MP-WEIXIN -->
       <button class="menu-row menu-btn" open-type="contact">
         <uni-icons type="phone" size="21" color="#f0f5ed" />
@@ -223,24 +183,14 @@ function onLogout() {
         <uni-icons type="right" size="15" color="#626b5f" />
       </view>
       <!-- #endif -->
-      <view class="menu-row" @click="goCoupons">
+      <view class="menu-row" @click="goRecharge">
         <uni-icons type="wallet" size="21" color="#f0f5ed" />
-        <text class="menu-label">{{ t('mine.wallet') }}</text>
+        <text class="menu-label">{{ t('mine.recharge') }}</text>
         <uni-icons type="right" size="15" color="#626b5f" />
       </view>
       <view class="menu-row" @click="showAbout">
         <uni-icons type="info" size="21" color="#f0f5ed" />
         <text class="menu-label">{{ t('mine.about') }}</text>
-        <uni-icons type="right" size="15" color="#626b5f" />
-      </view>
-      <view class="menu-row" @click="goCampaigns">
-        <uni-icons type="gift" size="21" color="#f0f5ed" />
-        <text class="menu-label">{{ t('mine.benefits') }}</text>
-        <uni-icons type="right" size="15" color="#626b5f" />
-      </view>
-      <view class="menu-row" @click="goInvite">
-        <uni-icons type="sound" size="21" color="#f0f5ed" />
-        <text class="menu-label">{{ t('mine.invite') }}</text>
         <uni-icons type="right" size="15" color="#626b5f" />
       </view>
       <view class="menu-row" @click="onLogout">

@@ -175,6 +175,10 @@ export interface DrawRecordItem {
   createdAt: number
   orderId?: string
   orderNo?: string
+  mode?: 'gashapon' | 'infinite'
+  status?: string
+  paymentMethod?: string
+  count?: number
 }
 
 // 与后端 RecordsListResp 对齐（分页固定结构 list/total）
