@@ -235,6 +235,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
+					// 赏别目录（固定 51 档）
+					Method:  http.MethodGet,
+					Path:    "/gacha/prize-grades",
+					Handler: gacha.ListPrizeGradesHandler(serverCtx),
+				},
+				{
 					// 创建赏池（gacha.pool:create）
 					Method:  http.MethodPost,
 					Path:    "/gacha/pools",
