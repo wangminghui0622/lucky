@@ -11,6 +11,7 @@ type Config struct {
 	AdminToken string `json:",default=dev-admin-token"`
 	GachaRpc   zrpc.RpcClientConf
 	OpsRpc     zrpc.RpcClientConf
+	CatalogRpc zrpc.RpcClientConf
 	Console    ConsoleConf
 }
 

@@ -139,6 +139,60 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
+					// IP 列表
+					Method:  http.MethodGet,
+					Path:    "/catalog/ips",
+					Handler: catalog.ListIpsHandler(serverCtx),
+				},
+				{
+					// 创建 IP
+					Method:  http.MethodPost,
+					Path:    "/catalog/ips",
+					Handler: catalog.CreateIpHandler(serverCtx),
+				},
+				{
+					// 编辑 IP
+					Method:  http.MethodPut,
+					Path:    "/catalog/ips/:ipId",
+					Handler: catalog.UpdateIpHandler(serverCtx),
+				},
+				{
+					// 品牌列表
+					Method:  http.MethodGet,
+					Path:    "/catalog/brands",
+					Handler: catalog.ListBrandsHandler(serverCtx),
+				},
+				{
+					// 创建品牌
+					Method:  http.MethodPost,
+					Path:    "/catalog/brands",
+					Handler: catalog.CreateBrandHandler(serverCtx),
+				},
+				{
+					// 编辑品牌
+					Method:  http.MethodPut,
+					Path:    "/catalog/brands/:brandId",
+					Handler: catalog.UpdateBrandHandler(serverCtx),
+				},
+				{
+					// 系列列表
+					Method:  http.MethodGet,
+					Path:    "/catalog/series",
+					Handler: catalog.ListSeriesHandler(serverCtx),
+				},
+				{
+					// 创建系列
+					Method:  http.MethodPost,
+					Path:    "/catalog/series",
+					Handler: catalog.CreateSeriesHandler(serverCtx),
+				},
+				{
+					// 编辑系列
+					Method:  http.MethodPut,
+					Path:    "/catalog/series/:seriesId",
+					Handler: catalog.UpdateSeriesHandler(serverCtx),
+				},
+				{
 					// 商品列表（catalog.product:read；游标分页）
 					Method:  http.MethodGet,
 					Path:    "/catalog/products",

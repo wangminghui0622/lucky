@@ -3,6 +3,7 @@ package svc
 import (
 	"lucky/apps/admin-gateway/internal/config"
 	"lucky/apps/admin-gateway/internal/middleware"
+	catalogclient "lucky/apps/catalog/catalogClient"
 	gachaclient "lucky/apps/gacha/gachaClient"
 	opsclient "lucky/apps/ops/opsClient"
 	"lucky/pkg/utils/tenantctx"
@@ -18,6 +19,7 @@ type ServiceContext struct {
 	ConsoleAuthorize rest.Middleware
 	GachaRpc         gachaclient.Gacha
 	OpsRpc           opsclient.Ops
+	CatalogRpc       catalogclient.Catalog
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -30,5 +32,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		ConsoleAuthorize: middleware.NewConsoleAuthorizeMiddleware(auth).Handle,
 		GachaRpc:         gachaclient.NewGacha(zrpc.MustNewClient(c.GachaRpc, interceptor)),
 		OpsRpc:           opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc)),
+		CatalogRpc:       catalogclient.NewCatalog(zrpc.MustNewClient(c.CatalogRpc, interceptor)),
 	}
 }

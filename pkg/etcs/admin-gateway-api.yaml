@@ -19,6 +19,13 @@ OpsRpc:
       - ${ETCD_ENDPOINTS}
     Key: ops.rpc
 
+CatalogRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: catalog.rpc
+
 # 控制台 JWT 本地验签（公钥与 ops-rpc Console.PrivateKeyBase64 配对）。
 Console:
   PublicKeyBase64: "NWp4QoCx6USyNVNcRqd4TaPcVTxysCwjeleKvsGGrp8="
