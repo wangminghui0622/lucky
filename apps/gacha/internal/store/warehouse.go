@@ -224,9 +224,10 @@ func (s *Store) OpenBox(ctx context.Context, userID, boxItemID int64, requestID 
 		if err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE user_warehouse_items SET status=?, opened_at=NOW(), updated_at=NOW()
+		openedAt := time.Now()
+		if err := tx.Exec(`UPDATE user_warehouse_items SET status=?, opened_at=?, updated_at=NOW()
 			WHERE tenant_id=? AND id=? AND status=?`,
-			WarehouseStatusOpened, tenant, box.ID, WarehouseStatusInWarehouse).Error; err != nil {
+			WarehouseStatusOpened, openedAt, tenant, box.ID, WarehouseStatusInWarehouse).Error; err != nil {
 			return err
 		}
 		resultKey := fmt.Sprintf("box:%d:%s", box.ID, requestID)
@@ -248,6 +249,7 @@ func (s *Store) OpenBox(ctx context.Context, userID, boxItemID int64, requestID 
 			return err
 		}
 		box.Status = WarehouseStatusOpened
+		box.OpenedAt = &openedAt
 		outBox = box
 		item, err := s.getWarehouseItemTx(ctx, tx, tenant, resultItemID, userID, false)
 		if err != nil {
