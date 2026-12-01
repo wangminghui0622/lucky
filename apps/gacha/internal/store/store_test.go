@@ -290,3 +290,55 @@ func TestStoreConcurrentReserveNoOversell(t *testing.T) {
 		t.Fatalf("expected remaining=100 after 100 releases, got %d", p.RemainingTickets)
 	}
 }
+
+func TestStorePrizeUnitInventory(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	pool, err := s.CreatePool(ctx, CreatePoolInput{
+		Name:         fmt.Sprintf("unit-test-%d", time.Now().UnixNano()),
+		TotalTickets: 4,
+		PriceFen:     100,
+		BucketCount:  1,
+		ConfigJSON:   "{}",
+		Prizes: []PrizeInput{
+			{PrizeIndex: 1, Name: "PRIZE", Grade: "A", Weight: 1, Quantity: 2, IsPrize: true, PrizeKind: 1, CashFen: 100},
+			{PrizeIndex: 2, Name: "NONE", Grade: "N", Weight: 0, Quantity: 2, IsPrize: false},
+		},
+	})
+	if err != nil {
+		t.Fatalf("create pool: %v", err)
+	}
+	t.Cleanup(func() { cleanupPool(t, s, pool.ID) })
+	if _, err := s.PublishPool(ctx, pool.ID); err != nil {
+		t.Fatalf("publish pool: %v", err)
+	}
+
+	for i := 0; i < 4; i++ {
+		req := fmt.Sprintf("unit-%d-%d", time.Now().UnixNano(), i)
+		if _, err := s.Reserve(ctx, ReserveInput{RequestID: req, PoolID: pool.ID, UserID: 3001, Count: 1, PaymentMethod: 1}); err != nil {
+			t.Fatalf("reserve %d: %v", i, err)
+		}
+		order, awards, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 3001})
+		if err != nil {
+			t.Fatalf("draw %d: %v", i, err)
+		}
+		if len(awards) != 1 {
+			t.Fatalf("draw %d awards=%d", i, len(awards))
+		}
+		want := int32(2)
+		if i < 2 {
+			want = 1
+		}
+		if awards[0].PrizeIndex != want {
+			t.Fatalf("draw %d prize=%d want %d (order=%+v)", i, awards[0].PrizeIndex, want, order)
+		}
+	}
+
+	var used int64
+	if err := s.db.Raw("SELECT COUNT(*) FROM gashapon_prize_units WHERE tenant_id=1 AND pool_id=? AND status=1", pool.ID).Scan(&used).Error; err != nil {
+		t.Fatal(err)
+	}
+	if used != 2 {
+		t.Fatalf("expected 2 used prize units, got %d", used)
+	}
+}
