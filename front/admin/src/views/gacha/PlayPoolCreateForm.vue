@@ -391,9 +391,12 @@
             <a-tag :color="record.status === 1 ? 'green' : 'default'">{{ record.status === 1 ? '启用' : '停用' }}</a-tag>
           </template>
         </a-table-column>
-        <a-table-column title="操作" width="90" align="center">
+        <a-table-column title="操作" width="150" align="center">
           <template #default="{ record }">
-            <a-button size="small" type="primary" ghost @click="addChestPrize(record)">添加</a-button>
+            <a-space :size="4">
+              <a-button size="small" @click="openChestEdit(record)">编辑</a-button>
+              <a-button size="small" type="primary" ghost @click="addChestPrize(record)">添加</a-button>
+            </a-space>
           </template>
         </a-table-column>
       </a-table>
@@ -402,7 +405,7 @@
 
     <a-modal
       v-model:open="chestCreateOpen"
-      title="新建宝箱"
+      :title="editingChest ? '编辑宝箱' : '新建宝箱'"
       :confirm-loading="chestSaving"
       width="760px"
       :mask-closable="false"
@@ -411,6 +414,27 @@
       <a-form :label-col="{ span: 4 }" :wrapper-col="{ span: 19 }">
         <a-form-item label="宝箱名称" required>
           <a-input v-model:value="chestForm.name" :maxlength="128" placeholder="如：新春限定宝箱" />
+        </a-form-item>
+        <a-form-item label="描述">
+          <a-input v-model:value="chestForm.description" :maxlength="512" placeholder="选填" />
+        </a-form-item>
+        <a-form-item label="封面图地址">
+          <a-input v-model:value="chestForm.imageUrl" :maxlength="512" placeholder="https://..." />
+        </a-form-item>
+        <a-row :gutter="12">
+          <a-col :span="12">
+            <a-form-item label="有效期(天)" :label-col="{ span: 8 }" :wrapper-col="{ span: 15 }">
+              <a-input-number v-model:value="chestForm.expiresDays" :min="0" :precision="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="12">
+            <a-form-item label="每日上限" :label-col="{ span: 8 }" :wrapper-col="{ span: 15 }">
+              <a-input-number v-model:value="chestForm.dailyOpenLimit" :min="0" :precision="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-form-item label="状态">
+          <a-switch v-model:checked="chestForm.enabled" checked-children="启用" un-checked-children="停用" />
         </a-form-item>
         <a-form-item label="掉落商品">
           <div class="chest-drop-picker">
@@ -847,11 +871,13 @@ interface ChestDropRow {
   imageUrl: string
   weight: number
   quantity: number
+  remaining?: number
 }
 
 const chests = ref<InfiniteBoxTemplate[]>([])
 const chestLoading = ref(false)
 const chestListOpen = ref(false)
+const editingChest = ref<InfiniteBoxTemplate | null>(null)
 const chestBodyHeight = ref<number | null>(null)
 const chestTableHeight = computed(() => (chestBodyHeight.value ? Math.max(320, chestBodyHeight.value - 160) : 480))
 const chestListBodyStyle = computed<Record<string, string>>(() => ({
@@ -874,6 +900,11 @@ const chestDraftProductId = ref<number | undefined>(undefined)
 let chestDropKey = 1
 const chestForm = reactive({
   name: '',
+  description: '',
+  imageUrl: '',
+  expiresDays: 0,
+  dailyOpenLimit: 0,
+  enabled: true,
   dropItems: [] as ChestDropRow[],
 })
 const chestProductOptions = computed(() =>
@@ -964,10 +995,38 @@ function openChestList() {
 }
 
 function openChestCreate() {
+  editingChest.value = null
   chestForm.name = ''
+  chestForm.description = ''
+  chestForm.imageUrl = ''
+  chestForm.expiresDays = 0
+  chestForm.dailyOpenLimit = 0
+  chestForm.enabled = true
   chestForm.dropItems = []
   chestDraftProductId.value = undefined
   chestDropKey = 1
+  void loadChestProducts()
+  chestCreateOpen.value = true
+}
+
+function openChestEdit(chest: InfiniteBoxTemplate) {
+  editingChest.value = chest
+  chestForm.name = chest.name || ''
+  chestForm.description = chest.description || ''
+  chestForm.imageUrl = chest.imageUrl || ''
+  chestForm.expiresDays = chest.expiresDays || 0
+  chestForm.dailyOpenLimit = chest.dailyOpenLimit || 0
+  chestForm.enabled = chest.status === 1
+  chestForm.dropItems = (chest.dropItems || []).map((item) => ({
+    key: chestDropKey++,
+    skuId: item.skuId,
+    name: item.name,
+    imageUrl: item.imageUrl || '',
+    weight: item.weight,
+    quantity: item.quantity,
+    remaining: item.remaining,
+  }))
+  chestDraftProductId.value = undefined
   void loadChestProducts()
   chestCreateOpen.value = true
 }
@@ -1026,14 +1085,14 @@ async function submitChest() {
   }
   chestSaving.value = true
   try {
-    const created = await boxTemplateClient.Create({
+    const payload = {
       requestId: crypto.randomUUID(),
       name: chestForm.name.trim(),
-      description: '',
-      imageUrl: '',
-      expiresDays: 0,
-      dailyOpenLimit: 0,
-      status: 1,
+      description: chestForm.description.trim(),
+      imageUrl: chestForm.imageUrl.trim(),
+      expiresDays: Math.max(0, Math.trunc(chestForm.expiresDays || 0)),
+      dailyOpenLimit: Math.max(0, Math.trunc(chestForm.dailyOpenLimit || 0)),
+      status: chestForm.enabled ? 1 : 0,
       dropItems: chestForm.dropItems.map((item, index) => ({
         itemNo: index + 1,
         skuId: item.skuId,
@@ -1041,15 +1100,36 @@ async function submitChest() {
         imageUrl: item.imageUrl,
         weight: Math.max(0, Math.trunc(item.weight || 0)),
         quantity: item.quantity === -1 ? -1 : Math.max(0, Math.trunc(item.quantity || 0)),
-        remaining: item.quantity === -1 ? -1 : Math.max(0, Math.trunc(item.quantity || 0)),
+        remaining: item.quantity === -1
+          ? -1
+          : Math.min(
+              item.remaining ?? Math.max(0, Math.trunc(item.quantity || 0)),
+              Math.max(0, Math.trunc(item.quantity || 0)),
+            ),
       })),
-    })
+    }
+    if (editingChest.value) {
+      const updated = await boxTemplateClient.Update(editingChest.value.id, payload)
+      const index = chests.value.findIndex((item) => item.id === updated.id)
+      if (index >= 0) chests.value[index] = updated
+      else chests.value.unshift(updated)
+      const prize = prizes.value.find((item) => Number(item.boxTemplateId ?? 0) === updated.id)
+      if (prize) {
+        prize.name = updated.name
+        prize.imageUrl = updated.imageUrl || ''
+      }
+      editingChest.value = null
+      chestCreateOpen.value = false
+      message.success('宝箱已更新')
+      return
+    }
+    const created = await boxTemplateClient.Create(payload)
     chests.value = [created, ...chests.value]
     addChestPrize(created)
     chestCreateOpen.value = false
     message.success('宝箱已创建并添加')
   } catch {
-    message.error('宝箱创建失败')
+    message.error(editingChest.value ? '宝箱更新失败' : '宝箱创建失败')
   } finally {
     chestSaving.value = false
   }
