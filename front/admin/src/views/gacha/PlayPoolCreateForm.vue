@@ -364,34 +364,33 @@
         :pagination="false"
         :row-key="(row: InfiniteBoxTemplate) => String(row.id)"
         size="small"
-        :scroll="{ x: 980, y: chestTableHeight }"
       >
-        <a-table-column title="ID" data-index="id" width="80" align="center" />
-        <a-table-column title="封面" width="80" align="center">
+        <a-table-column title="ID" data-index="id" width="70" align="center" />
+        <a-table-column title="封面" width="70" align="center">
           <template #default="{ record }">
-            <a-image v-if="record.imageUrl" :src="record.imageUrl" :width="42" :height="42" :preview="false" />
+            <a-image v-if="record.imageUrl" :src="record.imageUrl" :width="36" :height="36" :preview="false" />
             <span v-else>-</span>
           </template>
         </a-table-column>
-        <a-table-column title="宝箱名称" data-index="name" min-width="200" align="center" />
-        <a-table-column title="描述" min-width="220" align="center">
+        <a-table-column title="宝箱名称" data-index="name" width="180" align="center" />
+        <a-table-column title="描述" width="180" align="center">
           <template #default="{ record }">{{ record.description || '-' }}</template>
         </a-table-column>
-        <a-table-column title="掉落数" width="80" align="center">
+        <a-table-column title="掉落数" width="70" align="center">
           <template #default="{ record }">{{ record.dropItems?.length ?? 0 }}</template>
         </a-table-column>
-        <a-table-column title="每日上限" width="90" align="center">
+        <a-table-column title="每日上限" width="80" align="center">
           <template #default="{ record }">{{ record.dailyOpenLimit || '不限' }}</template>
         </a-table-column>
-        <a-table-column title="有效期" width="90" align="center">
+        <a-table-column title="有效期" width="80" align="center">
           <template #default="{ record }">{{ record.expiresDays ? `${record.expiresDays} 天` : '永久' }}</template>
         </a-table-column>
-        <a-table-column title="状态" width="80" align="center">
+        <a-table-column title="状态" width="70" align="center">
           <template #default="{ record }">
             <a-tag :color="record.status === 1 ? 'green' : 'default'">{{ record.status === 1 ? '启用' : '停用' }}</a-tag>
           </template>
         </a-table-column>
-        <a-table-column title="操作" width="150" align="center">
+        <a-table-column title="操作" width="130" align="center">
           <template #default="{ record }">
             <a-space :size="4">
               <a-button size="small" @click="openChestEdit(record)">编辑</a-button>
@@ -462,7 +461,6 @@
         :pagination="false"
         :row-key="(row: ChestDropRow) => row.key"
         size="small"
-        :scroll="{ y: chestEditorTableHeight }"
         :locale="{ emptyText: '还没有掉落商品' }"
       >
         <a-table-column title="商品" min-width="260">
@@ -882,20 +880,16 @@ const chestLoading = ref(false)
 const chestListOpen = ref(false)
 const editingChest = ref<InfiniteBoxTemplate | null>(null)
 const chestBodyHeight = ref<number | null>(null)
-const chestTableHeight = computed(() => (chestBodyHeight.value ? Math.max(320, chestBodyHeight.value - 160) : 480))
 const chestListBodyStyle = computed<Record<string, string>>(() => ({
   height: chestBodyHeight.value ? `${chestBodyHeight.value}px` : 'calc(100vh - 150px)',
-  overflowY: 'auto',
-  '--chest-table-height': `${chestTableHeight.value}px`,
+  overflow: 'hidden',
 }))
 const chestEditorBodyHeight = computed(() =>
   chestBodyHeight.value ? Math.max(420, chestBodyHeight.value - 44) : null,
 )
-const chestEditorTableHeight = computed(() => Math.max(240, (chestEditorBodyHeight.value ?? 720) - 400))
 const chestEditorBodyStyle = computed<Record<string, string>>(() => ({
   height: chestEditorBodyHeight.value ? `${chestEditorBodyHeight.value}px` : 'calc(100vh - 220px)',
-  overflowY: 'auto',
-  '--chest-editor-table-height': `${chestEditorTableHeight.value}px`,
+  overflow: 'hidden',
 }))
 const chestKeyword = ref('')
 const filteredChests = computed(() => {
@@ -2587,18 +2581,9 @@ onMounted(loadOptions)
   text-align: right;
 }
 
-:global(.chest-list-modal .ant-table-body) {
-  height: var(--chest-table-height, 480px) !important;
-  max-height: none !important;
-  min-height: 320px;
-  overflow-y: auto;
-}
-
+:global(.chest-list-modal .ant-table-body),
 :global(.chest-editor-modal .ant-table-body) {
-  height: var(--chest-editor-table-height, 420px) !important;
-  max-height: none !important;
-  min-height: 240px;
-  overflow-y: auto;
+  overflow: hidden !important;
 }
 
 .chest-tip {
