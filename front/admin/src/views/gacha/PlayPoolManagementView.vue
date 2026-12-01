@@ -78,26 +78,11 @@
                 :loading="infiniteActionId === record.poolId"
                 @click="editInfiniteRow(record)"
               >{{ $t('poolAdmin.edit') }}</a-button>
-              <a-button
-                v-if="canWrite && (Number(record.status) === 1 || Number(record.status) === 3)"
-                class="btn-publish"
-                size="small"
-                :loading="infiniteActionId === record.poolId"
-                @click="publishInfiniteRow(record)"
-              >{{ $t('poolAdmin.publish') }}</a-button>
-              <a-button
-                v-else-if="canWrite && Number(record.status) === 2"
-                class="btn-retire"
-                size="small"
-                danger
-                :loading="infiniteActionId === record.poolId"
-                @click="offlineInfiniteRow(record)"
-              >{{ $t('poolAdmin.offline') }}</a-button>
             </template>
             <a-button v-if="canCreate && record.mode !== 'box'" class="btn-copy" size="small" :loading="copyingId === record.poolId" @click="copyPool(record)">{{ $t('poolAdmin.copy') }}</a-button>
             <a-button v-if="canWrite && record.mode !== 'box'" class="btn-edit" size="small" @click="openEdit(record)">{{ $t('poolAdmin.edit') }}</a-button>
             <a-button v-if="record.mode === 'memorymatch'" class="btn-match" size="small" @click="openMatch(record)">{{ $t('poolAdmin.pairMatch') }}</a-button>
-            <a-button v-if="record.mode !== 'box'" type="link" size="small" @click="openHistory(record)">{{ $t('poolAdmin.history') }}</a-button>
+            <a-button type="link" size="small" @click="openHistory(record)">{{ $t('poolAdmin.history') }}</a-button>
           </a-space>
         </template>
       </a-table-column>
@@ -912,53 +897,6 @@ async function runPoolBatch(pools: AdminPlayPool[], action: (pool: AdminPlayPool
     }
   }
   return failed
-}
-
-function publishInfiniteRow(record: AdminPlayPool) {
-  const poolId = record.poolId
-  if (!canWrite.value || !poolId) return
-  Modal.confirm({
-    title: t('poolAdmin.publish'),
-    content: t('poolAdmin.publishOneConfirm', { name: record.name || poolId }),
-    okText: t('poolAdmin.publish'),
-    cancelText: t('poolAdmin.cancel'),
-    onOk: async () => {
-      infiniteActionId.value = poolId
-      try {
-        await infiniteClient.PublishPool(poolId)
-        message.success(t('poolAdmin.publishedCount', { n: 1 }))
-        await load()
-      } catch (err) {
-        message.error((err as Error)?.message || t('poolAdmin.publishFailedCount', { n: 1 }))
-      } finally {
-        infiniteActionId.value = undefined
-      }
-    },
-  })
-}
-
-function offlineInfiniteRow(record: AdminPlayPool) {
-  const poolId = record.poolId
-  if (!canWrite.value || !poolId) return
-  Modal.confirm({
-    title: t('poolAdmin.offline'),
-    content: t('poolAdmin.offlineOneConfirm', { name: record.name || poolId }),
-    okText: t('poolAdmin.offline'),
-    cancelText: t('poolAdmin.cancel'),
-    okType: 'danger',
-    onOk: async () => {
-      infiniteActionId.value = poolId
-      try {
-        await infiniteClient.OfflinePool(poolId)
-        message.success(t('poolAdmin.retiredCount', { n: 1 }))
-        await load()
-      } catch (err) {
-        message.error((err as Error)?.message || t('poolAdmin.retireFailedCount', { n: 1 }))
-      } finally {
-        infiniteActionId.value = undefined
-      }
-    },
-  })
 }
 
 function publishSelected() {
