@@ -86,8 +86,19 @@ function request<T>(method: 'GET' | 'POST' | 'PUT', url: string, params?: unknow
           reject(new Error(body.msg || '请求失败'))
           return
         }
-        // 非信封（代理层错误页/域名未配置等）
-        reject(new Error(httpStatusMessages[res.statusCode] ?? `请求失败（${res.statusCode}）`))
+        // lucky 网关返回裸 JSON + HTTP 状态码；2xx 直接作为 data。
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          resolve(body as T)
+          return
+        }
+        if (res.statusCode === 401) {
+          redirectToLogin()
+          reject(new Error('未登录或登录已过期'))
+          return
+        }
+        const raw = body as { message?: string; error?: string } | string | undefined
+        const serverMessage = typeof raw === 'string' ? raw : raw?.message || raw?.error
+        reject(new Error(serverMessage || httpStatusMessages[res.statusCode] || `请求失败（${res.statusCode}）`))
       },
       fail: () => {
         reject(new Error('网络异常，请检查网络连接'))

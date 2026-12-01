@@ -39,8 +39,26 @@ type LoginReq struct {
 }
 
 type LoginResp struct {
-	UserId int64  `json:"userId"`
-	Token  string `json:"token"`
+	UserId       int64  `json:"userId"`
+	Token        string `json:"token"`
+	PublicUserId string `json:"publicUserId,optional"`
+}
+
+type PhoneCodeReq struct {
+	TenantId int64  `json:"tenantId,optional"`
+	Phone    string `json:"phone" validate:"required"`
+}
+
+type PhoneCodeResp struct {
+	ExpiresAtUnix int64 `json:"expiresAtUnix"`
+}
+
+type PhoneLoginReq struct {
+	TenantId          int64  `json:"tenantId,optional"`
+	Phone             string `json:"phone" validate:"required"`
+	Code              string `json:"code" validate:"required,len=6"`
+	DeviceId          int64  `json:"deviceId,optional"`
+	ClientFingerprint string `json:"clientFingerprint,optional"`
 }
 
 type OrderReq struct {
@@ -195,7 +213,13 @@ type BoxDropItem struct {
 }
 
 type WarehouseItem struct {
-	Id              int64         `json:"id"`
+	Id int64 `json:"id"`
+	// C 端兼容字段（front/mini-app 吉仓页使用）
+	ItemId          int64         `json:"itemId"`
+	RecordId        int64         `json:"recordId"`
+	BoxId           int64         `json:"boxId"`
+	BoxName         string        `json:"boxName"`
+	ItemName        string        `json:"itemName"`
 	UserId          int64         `json:"userId"`
 	ItemType        int32         `json:"itemType"`
 	SourceType      string        `json:"sourceType"`

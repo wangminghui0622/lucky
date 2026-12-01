@@ -21,6 +21,9 @@ BizRedis:
   PoolSize: 100
   MinIdleConns: 10
 
+# 本地开发手机号验证码；生产置空并接短信通道。
+PhoneLoginDevCode: "888888"
+
 Log:
   ServiceName: identity-rpc
   Mode: console
