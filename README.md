@@ -97,7 +97,12 @@ front/
   admin/
   mini-app/
 script/
-  schema/
+  goctl.sh
+  model/
+  sqls/
+test/
+  sql/
+  tools/
 docs/
   architecture.md
   design-plan.md

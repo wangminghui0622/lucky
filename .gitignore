@@ -25,6 +25,11 @@ front/**/unpackage/
 front/**/.env.*.local
 front/**/.eslintcache
 
+# test output
+test/**/out/
+test/**/*.log
+test/tmp/
+
 # temp
 tmp/
 *.log
