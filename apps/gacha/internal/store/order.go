@@ -106,6 +106,9 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 		}
 		return nil, err
 	}
+	if full, err := s.GetOrder(ctx, out.RequestID, out.UserID); err == nil {
+		return full, nil
+	}
 	out.RemainingTickets, _ = s.remainingTickets(ctx, s.db, tenant, out.PoolID)
 	return out, nil
 }
