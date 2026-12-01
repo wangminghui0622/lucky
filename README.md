@@ -85,11 +85,15 @@ app/
   integration/
 pkg/
   config/
-  dbx/
-  redisx/
+  utils/
+    dbx/
+    redisx/
   outbox/
   httpx/
   idgen/
+front/
+  admin/
+  mini-app/
 script/
   schema/
 docs/

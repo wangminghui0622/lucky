@@ -19,6 +19,12 @@ coverage.*
 deploy/dev/bin/
 deploy/dev/swarm/releases/
 
+# frontend
+front/**/node_modules/
+front/**/unpackage/
+front/**/.env.*.local
+front/**/.eslintcache
+
 # temp
 tmp/
 *.log
