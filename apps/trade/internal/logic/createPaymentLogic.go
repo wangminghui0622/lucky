@@ -8,6 +8,7 @@ import (
 	"lucky/apps/assets/assets"
 	"lucky/apps/base/base"
 	"lucky/apps/gacha/gacha"
+	infinitepb "lucky/apps/gacha/infinite"
 	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
 	"lucky/apps/trade/trade"
@@ -38,6 +39,9 @@ func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*tra
 	}
 	if in.Method < trade.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
 		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
+	}
+	if isInfinitePool(in.PoolId) {
+		return l.createInfinitePayment(tenantctx.Outgoing(l.ctx, tenant), tenant, in)
 	}
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
 		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
@@ -116,6 +120,98 @@ func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*tra
 		Order:   toOrder(updated, gOrder),
 		Payment: toPaymentInfo(payment.Payment),
 	}, nil
+}
+
+func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, tenant int64, in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
+	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
+		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
+			existing.PaymentMethod != int32(in.Method) {
+			return nil, status.Error(codes.FailedPrecondition, "request_id already used with different parameters")
+		}
+		synced, syncErr := newPaymentFlow(l.ctx, l.svcCtx).sync(existing)
+		if syncErr != nil {
+			return nil, syncErr
+		}
+		return l.infiniteResponse(ctx, synced)
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return nil, mapError(l.ctx, err)
+	}
+
+	expireAt := time.Now().Add(15 * time.Minute)
+	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
+		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
+		in.UserId, in.PoolId, 3, in.Count, 0, int32(in.Method), expireAt)
+	if err != nil {
+		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
+			return l.infiniteResponse(ctx, existing)
+		}
+		return nil, mapError(l.ctx, err)
+	}
+	if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
+		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
+	}); err != nil {
+		_ = l.fail(ctx, order, "eligibility check failed")
+		return nil, err
+	}
+	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
+		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
+	}); err != nil {
+		_ = l.fail(ctx, order, "risk check failed")
+		return nil, err
+	}
+	poolResp, err := l.svcCtx.Gacha.Infinite().GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: in.PoolId})
+	if err != nil {
+		_ = l.fail(ctx, order, "get infinite pool failed")
+		return nil, err
+	}
+	if poolResp.Pool == nil {
+		_ = l.fail(ctx, order, "infinite pool not found")
+		return nil, status.Error(codes.NotFound, "pool not found")
+	}
+	amount := poolResp.Pool.PriceFen * int64(in.Count)
+
+	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
+		RequestId: in.RequestId,
+		UserId:    in.UserId,
+		AmountFen: amount,
+		Method:    assets.PaymentMethod(in.Method),
+		Subject:   "infinite gacha purchase",
+		ExpireAt:  expireAt.Unix(),
+	})
+	if err != nil {
+		_ = l.fail(ctx, order, "create payment failed")
+		return nil, err
+	}
+	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, amount, 1, 2, in.RequestId); err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	_ = l.svcCtx.Store.AddLog(l.ctx, in.RequestId, 1, 2, "infinite external payment created")
+	updated, err := l.svcCtx.Store.Get(l.ctx, in.RequestId)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &trade.CreatePaymentResponse{
+		Order:   toTradeOrder(updated),
+		Payment: toPaymentInfo(payment.Payment),
+	}, nil
+}
+
+func (l *CreatePaymentLogic) infiniteResponse(ctx context.Context, order *store.Order) (*trade.CreatePaymentResponse, error) {
+	var payment *assets.PaymentOrder
+	if p, err := l.svcCtx.Assets.GetPayment(ctx, &assets.GetPaymentRequest{RequestId: order.RequestID}); err == nil {
+		payment = p.Payment
+	}
+	resp := &trade.CreatePaymentResponse{Payment: toPaymentInfo(payment)}
+	if order.OrderStatus >= 4 {
+		buyResp, err := NewBuyLogic(l.ctx, l.svcCtx).responseInfinite(order)
+		if err != nil {
+			return nil, err
+		}
+		resp.Order = buyResp.Order
+	} else {
+		resp.Order = toTradeOrder(order)
+	}
+	return resp, nil
 }
 
 func (l *CreatePaymentLogic) response(order *store.Order) (*trade.CreatePaymentResponse, error) {

@@ -33,11 +33,14 @@ func (l *GetOrderLogic) GetOrder(in *trade.GetOrderRequest) (*trade.OrderRespons
 		return nil, status.Error(codes.PermissionDenied, "forbidden")
 	}
 	if order.Mode == 3 {
-		resp, err := NewBuyLogic(l.ctx, l.svcCtx).runInfinite(order)
-		if err != nil {
-			return nil, err
+		if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) {
+			resp, err := NewBuyLogic(l.ctx, l.svcCtx).runInfinite(order)
+			if err != nil {
+				return nil, err
+			}
+			return &trade.OrderResponse{Order: resp.Order}, nil
 		}
-		return &trade.OrderResponse{Order: resp.Order}, nil
+		return newPaymentFlow(l.ctx, l.svcCtx).response(order)
 	}
 	if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) {
 		resp, err := NewBuyLogic(l.ctx, l.svcCtx).run(order)

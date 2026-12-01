@@ -55,14 +55,24 @@ func toPaymentInfo(p *assets.PaymentOrder) *trade.PaymentInfo {
 	}
 }
 
-func toOrder(o *store.Order, g *gacha.Order) *trade.Order {
-	out := &trade.Order{
+func toTradeOrder(o *store.Order) *trade.Order {
+	if o == nil {
+		return nil
+	}
+	return &trade.Order{
 		RequestId: o.RequestID, UserId: o.UserID, PoolId: o.PoolID, Count: o.Count,
 		AmountFen: o.AmountFen, PaymentMethod: trade.PaymentMethod(o.PaymentMethod),
 		PaymentStatus: trade.PaymentStatus(o.PaymentStatus + 1),
 		OrderStatus:   trade.OrderStatus(o.OrderStatus + 1),
 		PaymentId:     o.PaymentID, ExpireAt: o.ExpireAt.Unix(),
 		CreatedAt: o.CreatedAt.Unix(), UpdatedAt: o.UpdatedAt.Unix(),
+	}
+}
+
+func toOrder(o *store.Order, g *gacha.Order) *trade.Order {
+	out := toTradeOrder(o)
+	if out == nil {
+		return nil
 	}
 	if g != nil {
 		out.TicketStart = g.TicketStart
