@@ -1,5 +1,5 @@
 import { http } from '@/utils/request'
-import { infiniteClient, type InfinitePool } from '@/api/infinite'
+import { infiniteClient, type InfinitePool, type InfinitePrizeGroup } from '@/api/infinite'
 
 export interface PlayPoolPrize {
   prizeIndex: number
@@ -23,6 +23,7 @@ export interface PlayPoolPrize {
   parentIndex?: number
   hasParent?: boolean
   extraJson?: string
+  groupCode?: string
 }
 
 export interface PlayPoolCreateInitial {
@@ -36,6 +37,7 @@ export interface PlayPoolCreateInitial {
   weight?: number
   configJson?: string
   prizes?: PlayPoolPrize[]
+  groups?: InfinitePrizeGroup[]
   coverImage?: string
   coverThumb?: string
   startAt?: string

@@ -63,6 +63,37 @@
       <a-table-column :title="$t('poolAdmin.action')" width="240" align="center" fixed="right">
         <template #default="{ record }">
           <a-space :size="4">
+            <template v-if="record.mode === 'box'">
+              <a-button
+                v-if="canCreate"
+                class="btn-copy"
+                size="small"
+                :loading="infiniteActionId === record.poolId"
+                @click="copyInfiniteRow(record)"
+              >{{ $t('poolAdmin.copy') }}</a-button>
+              <a-button
+                v-if="canWrite"
+                class="btn-edit"
+                size="small"
+                :loading="infiniteActionId === record.poolId"
+                @click="editInfiniteRow(record)"
+              >{{ $t('poolAdmin.edit') }}</a-button>
+              <a-button
+                v-if="canWrite && (Number(record.status) === 1 || Number(record.status) === 3)"
+                class="btn-publish"
+                size="small"
+                :loading="infiniteActionId === record.poolId"
+                @click="publishInfiniteRow(record)"
+              >{{ $t('poolAdmin.publish') }}</a-button>
+              <a-button
+                v-else-if="canWrite && Number(record.status) === 2"
+                class="btn-retire"
+                size="small"
+                danger
+                :loading="infiniteActionId === record.poolId"
+                @click="offlineInfiniteRow(record)"
+              >{{ $t('poolAdmin.offline') }}</a-button>
+            </template>
             <a-button v-if="canCreate && record.mode !== 'box'" class="btn-copy" size="small" :loading="copyingId === record.poolId" @click="copyPool(record)">{{ $t('poolAdmin.copy') }}</a-button>
             <a-button v-if="canWrite && record.mode !== 'box'" class="btn-edit" size="small" @click="openEdit(record)">{{ $t('poolAdmin.edit') }}</a-button>
             <a-button v-if="record.mode === 'memorymatch'" class="btn-match" size="small" @click="openMatch(record)">{{ $t('poolAdmin.pairMatch') }}</a-button>
@@ -323,7 +354,7 @@ import {
   type PlayPoolPrize,
   type PlayPoolReferenceItem,
 } from '@/api/playPool'
-import { infiniteClient } from '@/api/infinite'
+import { infiniteClient, type InfinitePrize } from '@/api/infinite'
 import PlayPoolCreateForm from '@/views/gacha/PlayPoolCreateForm.vue'
 
 const session = useSessionStore()
@@ -348,6 +379,7 @@ const pageSize = ref(15)
 const total = ref(0)
 const loading = ref(false)
 const copyingId = ref<string | undefined>(undefined)
+const infiniteActionId = ref<string | undefined>(undefined)
 const pageSizeOptions = ['15', '30', '50']
 const paginationLocale = computed(() => ({ items_per_page: t('poolAdmin.itemsPerPage') }))
 const weights = reactive<Record<string, number>>({})
@@ -607,8 +639,105 @@ function onCreateSuccess() {
 
 type PoolFormKind = 'copy' | 'edit'
 
+function infinitePrizeToPlayPoolPrize(prize: InfinitePrize): PlayPoolPrize {
+  const prizeKind = Number(prize.prizeKind ?? 0)
+  return {
+    prizeIndex: Number(prize.prizeIndex ?? 0),
+    prizeGrade: prize.grade ?? '',
+    prizeType: prizeKind === 5 ? 3 : prizeKind === 4 ? 2 : 0,
+    name: prize.name ?? '',
+    skuId: Number(prize.skuId ?? 0),
+    boxTemplateId: Number(prize.boxTemplateId ?? 0),
+    weight: Number(prize.weight ?? 0),
+    quantity: Number(prize.quantity ?? 1),
+    remaining: Number(prize.remaining ?? prize.quantity ?? 1),
+    isPrize: prize.isPrize !== false,
+    cashFen: Number(prize.cashFen ?? 0),
+    pointsAmount: Number(prize.pointsAmount ?? 0),
+    couponTemplateNo: prize.couponTemplateNo ?? '',
+    groupCode: prize.groupCode ?? '',
+  }
+}
+
+async function openInfinitePoolForm(record: AdminPlayPool, kind: PoolFormKind) {
+  if (!record.poolId) return
+  infiniteActionId.value = record.poolId
+  try {
+    const pool = await infiniteClient.GetPool(record.poolId)
+    let config: Record<string, unknown> = {}
+    try {
+      config = JSON.parse(pool.configJson || '{}') as Record<string, unknown>
+    } catch {
+      config = {}
+    }
+    const asString = (value: unknown): string => (typeof value === 'string' ? value : '')
+    const asBool = (value: unknown): boolean => value === true || value === 'true' || value === 1
+    const asNumber = (value: unknown, fallback: number): number => {
+      const parsed = Number(value)
+      return Number.isFinite(parsed) ? parsed : fallback
+    }
+    const tags = Array.isArray(config.tags)
+      ? config.tags.filter((tag): tag is string => typeof tag === 'string')
+      : []
+    const suffix = kind === 'copy' ? t('poolAdmin.copySuffix') : ''
+    createInitial.value = {
+      poolId: kind === 'copy' ? undefined : record.poolId,
+      mode: 'box',
+      name: `${pool.name ?? record.name ?? ''}${suffix}`,
+      priceYuan: Number(pool.priceFen ?? 0) / 100,
+      ipId: asNumber(config.ipId, 0) > 0 ? String(config.ipId) : record.ipId || undefined,
+      tags,
+      periods: asNumber(config.periods ?? record.periods, 1),
+      weight: asNumber(config.sortWeight ?? record.weight, 0),
+      configJson: pool.configJson || '{}',
+      prizes: (pool.prizes ?? []).map(infinitePrizeToPlayPoolPrize),
+      groups: (pool.groups ?? []).map((group) => ({ ...group })),
+      coverImage: asString(config.coverImage),
+      coverThumb: asString(config.coverThumb),
+      startAt: asString(config.startAt),
+      endAt: asString(config.endAt),
+      discount: asNumber(config.discount, 0),
+      isOnSale: asBool(config.isOnSale),
+      isNew: asBool(config.isNew),
+      isRecommended: asBool(config.isRecommended),
+      isBargain: asBool(config.isBargain),
+      isPresale: asBool(config.isPresale),
+      isMiniapp: asBool(config.isMiniapp),
+      isWelfare: asBool(config.isWelfare),
+      excludeTask: asBool(config.excludeTask),
+      allowBoxInBox: asBool(config.allowBoxInBox),
+    }
+    createFormKey.value += 1
+    syncCreateModalLayout()
+    createModalOpen.value = true
+    void nextTick(() => {
+      syncCreateModalLayout()
+      requestAnimationFrame(() => {
+        syncCreateModalLayout()
+        captureCreateModalBox()
+      })
+    })
+  } catch {
+    message.error(t('poolAdmin.detailLoadFailed'))
+  } finally {
+    infiniteActionId.value = undefined
+  }
+}
+
+function copyInfiniteRow(record: AdminPlayPool) {
+  void openInfinitePoolForm(record, 'copy')
+}
+
+function editInfiniteRow(record: AdminPlayPool) {
+  void openInfinitePoolForm(record, 'edit')
+}
+
 async function openPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
   if (!record.poolId) return
+  if (record.mode === 'box') {
+    await openInfinitePoolForm(record, kind)
+    return
+  }
   copyingId.value = record.poolId
   try {
     const detail = record.poolId
@@ -783,6 +912,53 @@ async function runPoolBatch(pools: AdminPlayPool[], action: (pool: AdminPlayPool
     }
   }
   return failed
+}
+
+function publishInfiniteRow(record: AdminPlayPool) {
+  const poolId = record.poolId
+  if (!canWrite.value || !poolId) return
+  Modal.confirm({
+    title: t('poolAdmin.publish'),
+    content: t('poolAdmin.publishOneConfirm', { name: record.name || poolId }),
+    okText: t('poolAdmin.publish'),
+    cancelText: t('poolAdmin.cancel'),
+    onOk: async () => {
+      infiniteActionId.value = poolId
+      try {
+        await infiniteClient.PublishPool(poolId)
+        message.success(t('poolAdmin.publishedCount', { n: 1 }))
+        await load()
+      } catch (err) {
+        message.error((err as Error)?.message || t('poolAdmin.publishFailedCount', { n: 1 }))
+      } finally {
+        infiniteActionId.value = undefined
+      }
+    },
+  })
+}
+
+function offlineInfiniteRow(record: AdminPlayPool) {
+  const poolId = record.poolId
+  if (!canWrite.value || !poolId) return
+  Modal.confirm({
+    title: t('poolAdmin.offline'),
+    content: t('poolAdmin.offlineOneConfirm', { name: record.name || poolId }),
+    okText: t('poolAdmin.offline'),
+    cancelText: t('poolAdmin.cancel'),
+    okType: 'danger',
+    onOk: async () => {
+      infiniteActionId.value = poolId
+      try {
+        await infiniteClient.OfflinePool(poolId)
+        message.success(t('poolAdmin.retiredCount', { n: 1 }))
+        await load()
+      } catch (err) {
+        message.error((err as Error)?.message || t('poolAdmin.retireFailedCount', { n: 1 }))
+      } finally {
+        infiniteActionId.value = undefined
+      }
+    },
+  })
 }
 
 function publishSelected() {

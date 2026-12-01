@@ -500,7 +500,7 @@ import {
 import { listPrizeGrades, type PrizeGrade } from '@/api/prizeGrade'
 import { playPoolClient, type PlayPoolCreateInitial, type PlayPoolPrize } from '@/api/playPool'
 import { poolClient } from '@/api/pool'
-import { boxTemplateClient, infiniteClient, type InfiniteBoxTemplate } from '@/api/infinite'
+import { boxTemplateClient, infiniteClient, type InfiniteBoxTemplate, type InfinitePrizeGroup } from '@/api/infinite'
 import { uploadFileToOss } from '@/api/upload'
 import DefaultPrizeTable from '@/views/gacha/prize/DefaultPrizeTable.vue'
 import GroupBuyPrizeTable from '@/views/gacha/prize/GroupBuyPrizeTable.vue'
@@ -515,6 +515,7 @@ const saving = ref(false)
 const initialPoolId = ref<string | undefined>(undefined)
 const initialMode = ref('')
 const initialConfigJson = ref<string | null>(null)
+const initialGroups = ref<InfinitePrizeGroup[]>([])
 const ips = ref<IpItem[]>([])
 const grades = ref<PrizeGrade[]>([])
 
@@ -647,6 +648,7 @@ function applyInitial(initial?: PlayPoolCreateInitial | null) {
   initialPoolId.value = initial.poolId
   initialMode.value = initial.mode ?? props.lockMode ?? 'gashapon'
   initialConfigJson.value = initial.configJson ?? null
+  initialGroups.value = (initial.groups ?? []).map((group) => ({ ...group }))
   form.mode = props.lockMode ?? initialMode.value
   applyMemoryMatchConfig(initial.configJson)
   form.name = initial.name ?? ''
@@ -2042,7 +2044,7 @@ async function submitBoxDraft() {
       couponTemplateNo: prizeKind === 3 ? String(prize.couponTemplateNo ?? '') : '',
       skuId: prizeKind === 4 ? skuId : 0,
       boxTemplateId: prizeKind === 5 ? boxTemplateId : 0,
-      groupCode: '',
+      groupCode: String(prize.groupCode ?? ''),
     }
   })
   saving.value = true
@@ -2052,6 +2054,7 @@ async function submitBoxDraft() {
       name: form.name.trim(),
       priceFen: Math.round((form.priceYuan || 0) * 100),
       configJson,
+      ...(initialGroups.value.length ? { groups: initialGroups.value } : {}),
       prizes: prizeInputs,
     }
     if (initialPoolId.value && initialMode.value === 'box') {
