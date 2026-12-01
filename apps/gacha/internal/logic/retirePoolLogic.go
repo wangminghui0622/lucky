@@ -24,7 +24,9 @@ func NewRetirePoolLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Retire
 }
 
 func (l *RetirePoolLogic) RetirePool(in *gacha.RetirePoolRequest) (*gacha.PoolResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.PoolResponse{}, nil
+	pool, err := l.svcCtx.Store.RetirePool(l.ctx, in.PoolId)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &gacha.PoolResponse{Pool: toPool(pool)}, nil
 }

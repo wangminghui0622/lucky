@@ -24,7 +24,9 @@ func NewVoidPoolLogic(ctx context.Context, svcCtx *svc.ServiceContext) *VoidPool
 }
 
 func (l *VoidPoolLogic) VoidPool(in *gacha.VoidPoolRequest) (*gacha.PoolResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.PoolResponse{}, nil
+	pool, err := l.svcCtx.Store.VoidPool(l.ctx, in.PoolId)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &gacha.PoolResponse{Pool: toPool(pool)}, nil
 }

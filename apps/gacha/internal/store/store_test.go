@@ -1,0 +1,289 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"sync"
+	"testing"
+	"time"
+
+	"lucky/pkg/utils/dbx"
+	"lucky/pkg/utils/tenantctx"
+
+	"gorm.io/gorm/logger"
+)
+
+func testStore(t *testing.T) *Store {
+	t.Helper()
+	dsn := os.Getenv("LUCKY_TEST_MYSQL_DSN")
+	if dsn == "" {
+		t.Skip("LUCKY_TEST_MYSQL_DSN not set")
+	}
+	db, err := dbx.Open(dbx.Config{
+		DataSource:             dsn,
+		MaxOpenConns:           50,
+		MaxIdleConns:           20,
+		ConnMaxLifetimeSeconds: 300,
+	})
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	db.Logger = logger.Default.LogMode(logger.Silent)
+	return New(db)
+}
+
+func testPrizes(total int64, withSpecial bool) []PrizeInput {
+	prizes := []PrizeInput{{
+		PrizeIndex: 11,
+		Name:       "谢谢参与",
+		Grade:      "N",
+		Weight:     1,
+		Quantity:   int32(total),
+		IsPrize:    false,
+		PrizeKind:  0,
+	}}
+	if withSpecial {
+		prizes = append(prizes,
+			PrizeInput{PrizeIndex: 1, Name: "LAST", Grade: "SP", Weight: 0, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 100, SpecialKind: 1},
+			PrizeInput{PrizeIndex: 2, Name: "MVP", Grade: "SP", Weight: 0, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 50, SpecialKind: 3},
+		)
+	}
+	return prizes
+}
+
+func newTestPool(t *testing.T, s *Store, total int64, buckets int32, special bool) *Pool {
+	t.Helper()
+	name := fmt.Sprintf("m1-test-%d", time.Now().UnixNano())
+	p, err := s.CreatePool(tenantctx.WithTenant(context.Background(), 1), CreatePoolInput{
+		Name:         name,
+		TotalTickets: total,
+		PriceFen:     100,
+		BucketCount:  buckets,
+		ConfigJSON:   "{}",
+		Prizes:       testPrizes(total, special),
+	})
+	if err != nil {
+		t.Fatalf("create pool: %v", err)
+	}
+	t.Cleanup(func() { cleanupPool(t, s, p.ID) })
+	p, err = s.PublishPool(tenantctx.WithTenant(context.Background(), 1), p.ID)
+	if err != nil {
+		t.Fatalf("publish pool: %v", err)
+	}
+	return p
+}
+
+func cleanupPool(t *testing.T, s *Store, poolID int64) {
+	t.Helper()
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	_ = s.db.WithContext(ctx).Exec("DELETE FROM gashapon_outbox_events WHERE tenant_id = 1 AND aggregate_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)", poolID).Error
+	for _, q := range []string{
+		"DELETE FROM gashapon_awards WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_records WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_participations WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_participants WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_sequences WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_buckets WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_prizes WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_pools WHERE tenant_id = 1 AND id = ?",
+	} {
+		_ = s.db.WithContext(ctx).Exec(q, poolID).Error
+	}
+}
+
+func TestStoreReserveDrawRelease(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	pool := newTestPool(t, s, 10, 2, false)
+
+	req := fmt.Sprintf("test-draw-%d", time.Now().UnixNano())
+	order, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req, PoolID: pool.ID, UserID: 1001, Count: 1, PaymentMethod: 1,
+	})
+	if err != nil {
+		t.Fatalf("reserve: %v", err)
+	}
+	if order.Status != orderReserved || order.AmountFen != 100 || order.RemainingTickets != 9 {
+		t.Fatalf("unexpected order: %+v", order)
+	}
+	again, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req, PoolID: pool.ID, UserID: 1001, Count: 1, PaymentMethod: 1,
+	})
+	if err != nil {
+		t.Fatalf("reserve idempotent: %v", err)
+	}
+	if again.ID != order.ID {
+		t.Fatalf("reserve idempotency failed: %d != %d", again.ID, order.ID)
+	}
+
+	drawn, awards, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 1001, PaymentID: "pay-1"})
+	if err != nil {
+		t.Fatalf("draw: %v", err)
+	}
+	if drawn.Status != orderDrawn || drawn.TicketStart != 1 || drawn.TicketEnd != 1 {
+		t.Fatalf("unexpected draw order: %+v", drawn)
+	}
+	if len(awards) != 1 {
+		t.Fatalf("expected 1 award, got %d", len(awards))
+	}
+	var next int64
+	if err := s.db.Raw("SELECT next_ticket FROM gashapon_sequences WHERE pool_id=?", pool.ID).Scan(&next).Error; err != nil {
+		t.Fatal(err)
+	}
+	if next != 2 {
+		t.Fatalf("expected next_ticket=2, got %d", next)
+	}
+
+	drawn2, awards2, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 1001})
+	if err != nil {
+		t.Fatalf("draw idempotent: %v", err)
+	}
+	if drawn2.TicketStart != 1 || len(awards2) != 1 {
+		t.Fatalf("draw idempotency failed: %+v awards=%d", drawn2, len(awards2))
+	}
+	if err := s.db.Raw("SELECT next_ticket FROM gashapon_sequences WHERE pool_id=?", pool.ID).Scan(&next).Error; err != nil {
+		t.Fatal(err)
+	}
+	if next != 2 {
+		t.Fatalf("idempotent draw allocated tickets, next=%d", next)
+	}
+	if _, err := s.Release(ctx, req, "test"); !errors.Is(err, ErrConflict) {
+		t.Fatalf("release after draw should conflict, got %v", err)
+	}
+
+	req2 := fmt.Sprintf("test-release-%d", time.Now().UnixNano())
+	order2, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req2, PoolID: pool.ID, UserID: 1002, Count: 1, PaymentMethod: 1,
+	})
+	if err != nil {
+		t.Fatalf("reserve 2: %v", err)
+	}
+	if order2.RemainingTickets != 8 {
+		t.Fatalf("expected remaining=8, got %d", order2.RemainingTickets)
+	}
+	released, err := s.Release(ctx, req2, "test")
+	if err != nil || !released {
+		t.Fatalf("release: %v %v", released, err)
+	}
+	p, err := s.GetPool(ctx, pool.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.RemainingTickets != 9 {
+		t.Fatalf("expected remaining=9 after release, got %d", p.RemainingTickets)
+	}
+
+	records, err := s.ListRecords(ctx, 1001, pool.ID, 0, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 1 || len(records[0].Awards) != 1 {
+		t.Fatalf("unexpected records: %+v", records)
+	}
+}
+
+func TestStoreLastAndMVP(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	pool := newTestPool(t, s, 2, 1, true)
+
+	req := fmt.Sprintf("test-last-%d", time.Now().UnixNano())
+	if _, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req, PoolID: pool.ID, UserID: 2001, Count: 2, PaymentMethod: 1,
+	}); err != nil {
+		t.Fatalf("reserve: %v", err)
+	}
+	order, awards, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 2001})
+	if err != nil {
+		t.Fatalf("draw: %v", err)
+	}
+	if order.TicketStart != 1 || order.TicketEnd != 2 {
+		t.Fatalf("unexpected tickets: %+v", order)
+	}
+	var last, mvp bool
+	for _, a := range awards {
+		if a.SpecialKind == specialLast {
+			last = true
+		}
+		if a.SpecialKind == specialMVP {
+			mvp = true
+		}
+	}
+	if !last {
+		t.Fatalf("LAST award missing: %+v", awards)
+	}
+	if !mvp {
+		t.Fatalf("MVP award missing: %+v", awards)
+	}
+	if len(awards) != 4 {
+		t.Fatalf("expected 4 awards (2 regular + LAST + MVP), got %d", len(awards))
+	}
+}
+
+func TestStoreConcurrentReserveNoOversell(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	pool := newTestPool(t, s, 1000, 64, false)
+
+	const n = 1000
+	success := make([]string, n)
+	errs := make(chan error, n)
+	var wg sync.WaitGroup
+	start := time.Now()
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			req := fmt.Sprintf("test-conc-%d-%d", time.Now().UnixNano(), i)
+			_, err := s.Reserve(ctx, ReserveInput{
+				RequestID: req, PoolID: pool.ID, UserID: int64(10000 + i), Count: 1, PaymentMethod: 1,
+			})
+			if err != nil {
+				errs <- err
+				return
+			}
+			success[i] = req
+		}(i)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("reserve failed: %v", err)
+	}
+	t.Logf("1000 reserves in %s", time.Since(start))
+
+	p, err := s.GetPool(ctx, pool.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.RemainingTickets != 0 {
+		t.Fatalf("oversell/undersell: remaining=%d", p.RemainingTickets)
+	}
+	var orderCount int64
+	if err := s.db.Raw("SELECT COUNT(*) FROM gashapon_orders WHERE pool_id=?", pool.ID).Scan(&orderCount).Error; err != nil {
+		t.Fatal(err)
+	}
+	if orderCount != n {
+		t.Fatalf("expected %d orders, got %d", n, orderCount)
+	}
+
+	for i := 0; i < 100; i++ {
+		if success[i] == "" {
+			t.Fatalf("missing success id at %d", i)
+		}
+		released, err := s.Release(ctx, success[i], "concurrency test")
+		if err != nil || !released {
+			t.Fatalf("release %s: %v %v", success[i], released, err)
+		}
+	}
+	p, err = s.GetPool(ctx, pool.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.RemainingTickets != 100 {
+		t.Fatalf("expected remaining=100 after 100 releases, got %d", p.RemainingTickets)
+	}
+}

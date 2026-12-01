@@ -1,0 +1,162 @@
+package store
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"lucky/pkg/utils/tenantctx"
+
+	"gorm.io/gorm"
+)
+
+type Store struct {
+	db *gorm.DB
+}
+
+func New(db *gorm.DB) *Store {
+	return &Store{db: db}
+}
+
+func (s *Store) DB() *gorm.DB {
+	return s.db
+}
+
+func tenantID(ctx context.Context) (int64, error) {
+	id, err := tenantctx.FromContext(ctx)
+	if err != nil || id <= 0 {
+		return 0, ErrUnauthenticated
+	}
+	return id, nil
+}
+
+func requestHash(userID, poolID int64, count, method int32) string {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%d:%d:%d:%d", userID, poolID, count, method)))
+	return hex.EncodeToString(sum[:])
+}
+
+func (s *Store) remainingTickets(ctx context.Context, tx *gorm.DB, tenantID, poolID int64) (int64, error) {
+	var n int64
+	err := tx.WithContext(ctx).
+		Raw("SELECT COALESCE(SUM(remaining),0) FROM gashapon_buckets WHERE tenant_id = ? AND pool_id = ?", tenantID, poolID).
+		Scan(&n).Error
+	return n, err
+}
+
+func (s *Store) loadPool(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, forUpdate bool) (*Pool, error) {
+	q := `SELECT id, name, status, total_tickets, price_fen, bucket_count, config_json, version,
+		published_at, created_at, updated_at
+		FROM gashapon_pools WHERE tenant_id = ? AND id = ?`
+	if forUpdate {
+		q += " FOR UPDATE"
+	}
+	var p Pool
+	res := tx.WithContext(ctx).Raw(q, tenantID, poolID).Scan(&p)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 || p.ID == 0 {
+		return nil, ErrNotFound
+	}
+	return &p, nil
+}
+
+func (s *Store) loadPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64) ([]Prize, error) {
+	var prizes []Prize
+	err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight,
+		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount,
+		coupon_template_no, sku_id, special_kind, stage_order, target_value
+		FROM gashapon_prizes WHERE tenant_id = ? AND pool_id = ? ORDER BY prize_index`,
+		tenantID, poolID).Scan(&prizes).Error
+	return prizes, err
+}
+
+func (s *Store) loadOrder(ctx context.Context, tx *gorm.DB, tenantID int64, requestID string, forUpdate bool) (*Order, error) {
+	q := `SELECT id, request_id, request_hash, pool_id, user_id, count, amount_fen,
+		payment_method, status, ticket_start, ticket_end, bucket_no, payment_id,
+		expire_at, created_at, updated_at
+		FROM gashapon_orders WHERE tenant_id = ? AND request_id = ?`
+	if forUpdate {
+		q += " FOR UPDATE"
+	}
+	var o Order
+	res := tx.WithContext(ctx).Raw(q, tenantID, requestID).Scan(&o)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 || o.ID == 0 {
+		return nil, ErrNotFound
+	}
+	return &o, nil
+}
+
+func (s *Store) loadAwards(ctx context.Context, tx *gorm.DB, tenantID int64, requestID string, userID int64) ([]Award, error) {
+	q := `SELECT a.id, a.request_id, a.pool_id, a.user_id, a.prize_index, a.unit,
+		p.name, p.grade, a.special_kind, a.prize_kind, a.cash_fen, a.points_amount,
+		a.coupon_template_no, a.sku_id, a.grant_status, a.created_at
+		FROM gashapon_awards a
+		LEFT JOIN gashapon_prizes p
+		  ON p.tenant_id = a.tenant_id AND p.pool_id = a.pool_id AND p.prize_index = a.prize_index
+		WHERE a.tenant_id = ? AND a.request_id = ?`
+	args := []any{tenantID, requestID}
+	if userID > 0 {
+		q += " AND a.user_id = ?"
+		args = append(args, userID)
+	}
+	q += " ORDER BY a.unit"
+	var awards []Award
+	err := tx.WithContext(ctx).Raw(q, args...).Scan(&awards).Error
+	return awards, err
+}
+
+func (s *Store) saveOutbox(ctx context.Context, tx *gorm.DB, tenantID int64, eventKey, aggregateID, eventType string, payload any) error {
+	b, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	res := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_outbox_events
+		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())`,
+		tenantID, eventKey, aggregateID, eventType, string(b))
+	return res.Error
+}
+
+func validatePrizes(prizes []PrizeInput, totalTickets int64) error {
+	if len(prizes) == 0 {
+		return fmt.Errorf("%w: at least one prize is required", ErrInvalid)
+	}
+	seen := make(map[int32]struct{}, len(prizes))
+	var regular int64
+	for _, p := range prizes {
+		if p.PrizeIndex <= 0 {
+			return fmt.Errorf("%w: prize_index must be positive", ErrInvalid)
+		}
+		if _, ok := seen[p.PrizeIndex]; ok {
+			return fmt.Errorf("%w: duplicate prize_index %d", ErrInvalid, p.PrizeIndex)
+		}
+		seen[p.PrizeIndex] = struct{}{}
+		if strings.TrimSpace(p.Name) == "" {
+			return fmt.Errorf("%w: prize name is required", ErrInvalid)
+		}
+		if p.Quantity < 0 || p.Weight < 0 {
+			return fmt.Errorf("%w: prize quantity/weight must be >= 0", ErrInvalid)
+		}
+		if p.SpecialKind < 0 || p.SpecialKind > 3 {
+			return fmt.Errorf("%w: invalid special_kind", ErrInvalid)
+		}
+		if p.SpecialKind > 0 {
+			if p.Quantity <= 0 {
+				return fmt.Errorf("%w: special prize quantity must be > 0", ErrInvalid)
+			}
+			continue
+		}
+		regular += int64(p.Quantity)
+	}
+	if regular != totalTickets {
+		return fmt.Errorf("%w: regular prize quantity sum %d != total_tickets %d", ErrInvalid, regular, totalTickets)
+	}
+	return nil
+}

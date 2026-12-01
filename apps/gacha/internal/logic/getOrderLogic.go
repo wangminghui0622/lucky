@@ -24,7 +24,9 @@ func NewGetOrderLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetOrder
 }
 
 func (l *GetOrderLogic) GetOrder(in *gacha.GetOrderRequest) (*gacha.OrderResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.OrderResponse{}, nil
+	order, err := l.svcCtx.Store.GetOrder(l.ctx, in.RequestId, in.UserId)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &gacha.OrderResponse{Order: toOrder(order)}, nil
 }

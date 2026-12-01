@@ -7,6 +7,8 @@ import (
 	"lucky/apps/gacha/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type GetPoolLogic struct {
@@ -23,9 +25,13 @@ func NewGetPoolLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetPoolLo
 	}
 }
 
-// 玩家
 func (l *GetPoolLogic) GetPool(in *gacha.GetPoolRequest) (*gacha.PoolResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.PoolResponse{}, nil
+	if in.PoolId <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "pool_id is required")
+	}
+	pool, err := l.svcCtx.Store.GetPool(l.ctx, in.PoolId, true)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &gacha.PoolResponse{Pool: toPool(pool)}, nil
 }

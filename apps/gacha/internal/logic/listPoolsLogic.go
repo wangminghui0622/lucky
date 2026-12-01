@@ -24,7 +24,16 @@ func NewListPoolsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListPoo
 }
 
 func (l *ListPoolsLogic) ListPools(in *gacha.ListPoolsRequest) (*gacha.ListPoolsResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.ListPoolsResponse{}, nil
+	limit := pageSize(in.PageSize)
+	offset := parseOffset(in.PageToken)
+	pools, err := l.svcCtx.Store.ListPools(l.ctx, -1, offset, limit, false)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	out := &gacha.ListPoolsResponse{}
+	for i := range pools {
+		out.Pools = append(out.Pools, toPool(&pools[i]))
+	}
+	out.NextPageToken = nextToken(offset, limit, len(pools))
+	return out, nil
 }

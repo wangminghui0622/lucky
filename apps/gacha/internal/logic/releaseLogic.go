@@ -24,7 +24,9 @@ func NewReleaseLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ReleaseLo
 }
 
 func (l *ReleaseLogic) Release(in *gacha.ReleaseRequest) (*gacha.ReleaseResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.ReleaseResponse{}, nil
+	released, err := l.svcCtx.Store.Release(l.ctx, in.RequestId, in.Reason)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &gacha.ReleaseResponse{Released: released}, nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"lucky/apps/gacha/gacha"
+	"lucky/apps/gacha/internal/store"
 	"lucky/apps/gacha/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -24,7 +25,17 @@ func NewUpdatePoolLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Update
 }
 
 func (l *UpdatePoolLogic) UpdatePool(in *gacha.UpdatePoolRequest) (*gacha.PoolResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.PoolResponse{}, nil
+	pool, err := l.svcCtx.Store.UpdatePool(l.ctx, store.UpdatePoolInput{
+		ID:           in.PoolId,
+		Name:         in.Name,
+		TotalTickets: int64(in.TotalTickets),
+		PriceFen:     in.PriceFen,
+		BucketCount:  in.BucketCount,
+		ConfigJSON:   in.ConfigJson,
+		Prizes:       toPrizeInputs(in.Prizes),
+	})
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &gacha.PoolResponse{Pool: toPool(pool)}, nil
 }

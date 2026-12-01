@@ -24,7 +24,16 @@ func NewListRecordsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListR
 }
 
 func (l *ListRecordsLogic) ListRecords(in *gacha.ListRecordsRequest) (*gacha.ListRecordsResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.ListRecordsResponse{}, nil
+	limit := pageSize(in.PageSize)
+	offset := parseOffset(in.PageToken)
+	orders, err := l.svcCtx.Store.ListRecords(l.ctx, in.UserId, in.PoolId, offset, limit)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	out := &gacha.ListRecordsResponse{}
+	for i := range orders {
+		out.Records = append(out.Records, toOrder(&orders[i]))
+	}
+	out.NextPageToken = nextToken(offset, limit, len(orders))
+	return out, nil
 }

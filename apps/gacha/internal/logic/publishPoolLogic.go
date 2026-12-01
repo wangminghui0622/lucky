@@ -24,7 +24,9 @@ func NewPublishPoolLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Publi
 }
 
 func (l *PublishPoolLogic) PublishPool(in *gacha.PublishPoolRequest) (*gacha.PoolResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &gacha.PoolResponse{}, nil
+	pool, err := l.svcCtx.Store.PublishPool(l.ctx, in.PoolId)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &gacha.PoolResponse{Pool: toPool(pool)}, nil
 }
