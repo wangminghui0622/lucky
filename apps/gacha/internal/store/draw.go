@@ -304,13 +304,14 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, pri
 			*prizes = append((*prizes)[:idx], (*prizes)[idx+1:]...)
 			continue
 		}
-		if p.Remaining > 0 {
-			p.Remaining--
+		selected := *p
+		if selected.Remaining > 0 {
+			selected.Remaining--
 		}
-		if p.Remaining <= 0 {
+		if selected.Remaining <= 0 {
 			*prizes = append((*prizes)[:idx], (*prizes)[idx+1:]...)
 		}
-		return p, nil
+		return &selected, nil
 	}
 	return nil, ErrPrizeExhausted
 }

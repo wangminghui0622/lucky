@@ -4,10 +4,13 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
+	assetsclient "lucky/apps/assets/assetsClient"
 	"lucky/apps/gacha/internal/config"
 	"lucky/apps/gacha/internal/store"
 	"lucky/pkg/utils/dbx"
 	"lucky/pkg/utils/redisx"
+
+	"github.com/zeromicro/go-zero/zrpc"
 )
 
 type ServiceContext struct {
@@ -15,6 +18,7 @@ type ServiceContext struct {
 	DB     *gorm.DB
 	Redis  *redis.Client
 	Store  *store.Store
+	Assets assetsclient.Assets
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -31,5 +35,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		DB:     db,
 		Redis:  rdb,
 		Store:  store.New(db),
+		Assets: assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
 	}
 }

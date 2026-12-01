@@ -11,6 +11,7 @@ import (
 	"lucky/apps/gacha/internal/match"
 	"lucky/apps/gacha/internal/server"
 	"lucky/apps/gacha/internal/svc"
+	"lucky/apps/gacha/internal/worker"
 	matchpb "lucky/apps/gacha/match"
 	"lucky/pkg/utils/tenantctx"
 
@@ -41,6 +42,7 @@ func main() {
 	})
 	defer s.Stop()
 	s.AddUnaryInterceptors(tenantctx.UnaryServerInterceptor())
+	worker.Start(ctx)
 
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
 	s.Start()

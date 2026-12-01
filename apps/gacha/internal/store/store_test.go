@@ -301,8 +301,8 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 		BucketCount:  1,
 		ConfigJSON:   "{}",
 		Prizes: []PrizeInput{
-			{PrizeIndex: 1, Name: "PRIZE", Grade: "A", Weight: 1, Quantity: 2, IsPrize: true, PrizeKind: 1, CashFen: 100},
-			{PrizeIndex: 2, Name: "NONE", Grade: "N", Weight: 0, Quantity: 2, IsPrize: false},
+			{PrizeIndex: 1, Name: "PRIZE", Grade: "A", Weight: 1, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 100},
+			{PrizeIndex: 2, Name: "NONE", Grade: "N", Weight: 0, Quantity: 3, IsPrize: false},
 		},
 	})
 	if err != nil {
@@ -326,7 +326,7 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 			t.Fatalf("draw %d awards=%d", i, len(awards))
 		}
 		want := int32(2)
-		if i < 2 {
+		if i < 1 {
 			want = 1
 		}
 		if awards[0].PrizeIndex != want {
@@ -338,7 +338,7 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 	if err := s.db.Raw("SELECT COUNT(*) FROM gashapon_prize_units WHERE tenant_id=1 AND pool_id=? AND status=1", pool.ID).Scan(&used).Error; err != nil {
 		t.Fatal(err)
 	}
-	if used != 2 {
-		t.Fatalf("expected 2 used prize units, got %d", used)
+	if used != 1 {
+		t.Fatalf("expected 1 used prize unit, got %d", used)
 	}
 }

@@ -22,6 +22,13 @@ BizRedis:
   PoolSize: 100
   MinIdleConns: 10
 
+AssetsRpc:
+  Timeout: 10000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: assets.rpc
+
 Log:
   ServiceName: gacha-rpc
   Mode: console
