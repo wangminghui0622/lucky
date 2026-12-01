@@ -338,17 +338,6 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     component: () => import('@/views/gacha/PlayPoolCreateView.vue'),
   },
   {
-    name: 'gacha-box-pools',
-    path: 'gacha/box-pools',
-    title: 'nav.gachaBoxes',
-    permissions: ['read', 'create', 'request_publication', 'approve_publication', 'publish'].map(action => ({ resource: 'gacha.pool', action })),
-    showInMenu: false,
-    menuGroup: 'business',
-    icon: GiftOutlined,
-    backFallback: '/gacha',
-    component: () => import('@/views/gacha/InfiniteBoxManagementView.vue'),
-  },
-  {
     name: 'gacha-match',
     path: 'gacha/match',
     title: 'nav.gachaMatch',

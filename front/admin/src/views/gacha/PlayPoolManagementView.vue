@@ -10,7 +10,6 @@
       <a-button class="btn-query" type="primary" :loading="loading" @click="search">{{ $t('poolAdmin.query') }}</a-button>
       <a-button class="btn-plain" @click="openReference">{{ $t('poolAdmin.referenceQuery') }}</a-button>
       <a-button v-if="canCreate" class="btn-plain" @click="openCreate">{{ $t('poolAdmin.create') }}</a-button>
-      <a-button class="btn-plain" @click="router.push('/gacha/box-pools')">{{ $t('nav.gachaBoxes') }}</a-button>
       <a-button v-if="canWrite" class="btn-plain" @click="saveWeights">{{ $t('poolAdmin.saveSort') }}</a-button>
       <a-button v-if="canWrite" class="btn-plain" @click="deleteSelected">{{ $t('poolAdmin.deletePools') }}</a-button>
       <a-button v-if="canWrite" class="btn-plain" :loading="publishingSelected" @click="publishSelected">{{ $t('poolAdmin.publishSelected') }}</a-button>
@@ -64,10 +63,10 @@
       <a-table-column :title="$t('poolAdmin.action')" width="240" align="center" fixed="right">
         <template #default="{ record }">
           <a-space :size="4">
-            <a-button v-if="canCreate" class="btn-copy" size="small" :loading="copyingId === record.poolId" @click="copyPool(record)">{{ $t('poolAdmin.copy') }}</a-button>
-            <a-button v-if="canWrite" class="btn-edit" size="small" @click="openEdit(record)">{{ $t('poolAdmin.edit') }}</a-button>
+            <a-button v-if="canCreate && record.mode !== 'box'" class="btn-copy" size="small" :loading="copyingId === record.poolId" @click="copyPool(record)">{{ $t('poolAdmin.copy') }}</a-button>
+            <a-button v-if="canWrite && record.mode !== 'box'" class="btn-edit" size="small" @click="openEdit(record)">{{ $t('poolAdmin.edit') }}</a-button>
             <a-button v-if="record.mode === 'memorymatch'" class="btn-match" size="small" @click="openMatch(record)">{{ $t('poolAdmin.pairMatch') }}</a-button>
-            <a-button type="link" size="small" @click="openHistory(record)">{{ $t('poolAdmin.history') }}</a-button>
+            <a-button v-if="record.mode !== 'box'" type="link" size="small" @click="openHistory(record)">{{ $t('poolAdmin.history') }}</a-button>
           </a-space>
         </template>
       </a-table-column>
@@ -324,6 +323,7 @@ import {
   type PlayPoolPrize,
   type PlayPoolReferenceItem,
 } from '@/api/playPool'
+import { infiniteClient } from '@/api/infinite'
 import PlayPoolCreateForm from '@/views/gacha/PlayPoolCreateForm.vue'
 
 const session = useSessionStore()
@@ -354,6 +354,7 @@ const weights = reactive<Record<string, number>>({})
 
 const modeOptions = computed(() => [
   { label: t('poolAdmin.modeGashapon'), value: 'gashapon' },
+  { label: t('nav.gachaBoxes'), value: 'box' },
 ])
 const statusOptions = computed(() => [
   { label: t('poolAdmin.statusDraft'), value: 'draft' },
@@ -598,12 +599,8 @@ function openCreate() {
   })
 }
 
-function onCreateSuccess(mode?: string) {
+function onCreateSuccess() {
   createModalOpen.value = false
-  if (mode === 'box') {
-    void router.push('/gacha/box-pools')
-    return
-  }
   page.value = 1
   void load()
 }
@@ -731,7 +728,7 @@ async function submitEdit() {
 
 async function saveWeights() {
   const payload = items.value
-    .filter((item) => item.poolId)
+    .filter((item) => item.poolId && item.mode !== 'box')
     .map((item) => ({ poolId: item.poolId as string, weight: weights[item.poolId as string] ?? 0 }))
   if (payload.length === 0) return
   try {
@@ -748,7 +745,7 @@ function deleteSelected() {
     return
   }
   const pools = selectedPools()
-  const deletable = pools.filter((pool) => pool.poolId && Number(pool.status) !== 2)
+  const deletable = pools.filter((pool) => pool.mode !== 'box' && pool.poolId && Number(pool.status) !== 2)
   if (deletable.length === 0) {
     message.warning(t('poolAdmin.deleteLiveBlocked'))
     return
@@ -811,7 +808,9 @@ function publishSelected() {
       publishingSelected.value = true
       try {
         const failed = await runPoolBatch(publishable, (pool) =>
-          playPoolClient.Publish({ poolId: pool.poolId as string }),
+          pool.mode === 'box'
+            ? infiniteClient.PublishPool(pool.poolId as string)
+            : playPoolClient.Publish({ poolId: pool.poolId as string }),
         )
         const succeeded = publishable.length - failed
         if (succeeded > 0) message.success(t('poolAdmin.publishedCount', { n: succeeded }))
@@ -846,7 +845,9 @@ function retireSelected() {
       retiringSelected.value = true
       try {
         const failed = await runPoolBatch(published, (pool) =>
-          playPoolClient.Retire({ poolId: pool.poolId as string }),
+          pool.mode === 'box'
+            ? infiniteClient.OfflinePool(pool.poolId as string)
+            : playPoolClient.Retire({ poolId: pool.poolId as string }),
         )
         const succeeded = published.length - failed
         if (succeeded > 0) message.success(t('poolAdmin.retiredCount', { n: succeeded }))
@@ -866,7 +867,7 @@ function openVoid() {
     message.warning(t('poolAdmin.selectToVoid'))
     return
   }
-  const voidable = pools.filter((pool) => pool.poolId && Number(pool.status) !== 4)
+  const voidable = pools.filter((pool) => pool.mode !== 'box' && pool.poolId && Number(pool.status) !== 4)
   if (voidable.length === 0) {
     message.warning(t('poolAdmin.noVoidable'))
     return
@@ -1011,6 +1012,7 @@ function modeText(mode?: string): string {
     case 'dig': return t('poolAdmin.modeDig')
     case 'groupbuy': return t('poolAdmin.modeGroupbuy')
     case 'memorymatch': return t('poolAdmin.modeMemorymatch')
+    case 'box': return t('nav.gachaBoxes')
     default: return mode || '-'
   }
 }

@@ -1,4 +1,5 @@
 import { http } from '@/utils/request'
+import { infiniteClient, type InfinitePool } from '@/api/infinite'
 
 export interface PlayPoolPrize {
   prizeIndex: number
@@ -211,6 +212,42 @@ function toAdminPool(pool: ApiPoolDetail): AdminPlayPool {
   }
 }
 
+function infiniteStatusNumber(status: string): number {
+  switch (status) {
+    case 'LIVE': return 2
+    case 'OFFLINE': return 3
+    case 'VOID': return 4
+    default: return 1
+  }
+}
+
+function toInfiniteAdminPool(pool: InfinitePool): AdminPlayPool {
+  let config: Record<string, unknown> = {}
+  try {
+    config = JSON.parse(pool.configJson || '{}') as Record<string, unknown>
+  } catch {
+    config = {}
+  }
+  let startAt = String(pool.publishedAt ?? 0)
+  if (typeof config.startAt === 'string' && config.startAt) {
+    const parsed = Date.parse(config.startAt.replace(' ', 'T'))
+    if (!Number.isNaN(parsed)) startAt = String(Math.floor(parsed / 1000))
+  }
+  return {
+    poolId: String(pool.poolId),
+    name: pool.name,
+    priceFen: String(pool.priceFen),
+    startAt,
+    status: infiniteStatusNumber(pool.status),
+    mode: 'box',
+    tags: Array.isArray(config.tags) ? (config.tags as string[]) : [],
+    periods: config.periods == null ? '' : String(config.periods),
+    weight: config.sortWeight == null ? '' : String(config.sortWeight),
+    ipId: config.ipId == null ? '' : String(config.ipId),
+    createdAt: String(pool.publishedAt ?? 0),
+  }
+}
+
 function toPlayPoolSummary(pool: ApiPoolDetail): PlayPoolSummary {
   return {
     poolId: String(pool.poolId),
@@ -255,7 +292,7 @@ export const playPoolClient = {
       params: { page: 1, pageSize: params.pageSize ?? 100 },
     }).then((res) => ({ items: (res.list ?? []).map(toPlayPoolSummary) }))
   },
-  AdminList(params: {
+  async AdminList(params: {
     keyword: string
     mode: string
     ipId: string
@@ -265,19 +302,48 @@ export const playPoolClient = {
     page: number
     pageSize: number
   }): Promise<ListAdminPlayPoolsReply> {
-    if (params.mode && params.mode !== 'gashapon') {
-      return Promise.resolve({ items: [], total: '0', page: params.page, pageSize: params.pageSize })
+    if (params.mode && params.mode !== 'gashapon' && params.mode !== 'box') {
+      return { items: [], total: '0', page: params.page, pageSize: params.pageSize }
     }
-    return getData<ApiPoolList>('/console/v2/api/gacha/pools', {
-      params: { page: params.page, pageSize: params.pageSize, status: params.status },
-    }).then((res) => {
-      let items = (res.list ?? []).map(toAdminPool)
-      if (params.keyword) items = items.filter((item) => item.name?.includes(params.keyword))
-      items.sort((a, b) => params.sortOrder === 'asc'
-        ? Number(a.poolId) - Number(b.poolId)
-        : Number(b.poolId) - Number(a.poolId))
-      return { items, total: String(res.total ?? items.length), page: params.page, pageSize: params.pageSize }
-    })
+    const tasks: Array<Promise<AdminPlayPool[]>> = []
+    if (!params.mode || params.mode === 'gashapon') {
+      tasks.push(
+        getData<ApiPoolList>('/console/v2/api/gacha/pools', { params: { page: 1, pageSize: 100 } })
+          .then((res) => (res.list ?? []).map(toAdminPool)),
+      )
+    }
+    if (!params.mode || params.mode === 'box') {
+      tasks.push(
+        infiniteClient.ListPools({ page: 1, pageSize: 100 })
+          .then((res) => (res.list ?? []).map(toInfiniteAdminPool)),
+      )
+    }
+    const groups = await Promise.all(tasks)
+    let items = groups.flat()
+    if (params.keyword) {
+      const keyword = params.keyword.toLowerCase()
+      items = items.filter((item) =>
+        (item.name ?? '').toLowerCase().includes(keyword) || String(item.poolId ?? '').includes(keyword),
+      )
+    }
+    if (params.status) {
+      const statusMap: Record<string, number> = { draft: 1, published: 2, retired: 3, void: 4 }
+      const target = statusMap[params.status]
+      if (target) items = items.filter((item) => Number(item.status) === target)
+    }
+    if (params.ipId) items = items.filter((item) => String(item.ipId ?? '') === params.ipId)
+    if (params.tag) items = items.filter((item) => (item.tags ?? []).includes(params.tag))
+    items.sort((a, b) => params.sortOrder === 'asc'
+      ? Number(a.poolId) - Number(b.poolId)
+      : Number(b.poolId) - Number(a.poolId))
+    const total = items.length
+    const start = (params.page - 1) * params.pageSize
+    return {
+      items: items.slice(start, start + params.pageSize),
+      total: String(total),
+      page: params.page,
+      pageSize: params.pageSize,
+    }
   },
   AdminUpdate(poolId: string, payload: {
     name: string
