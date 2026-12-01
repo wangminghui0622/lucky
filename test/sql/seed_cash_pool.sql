@@ -8,6 +8,9 @@ SET NAMES utf8mb4;
 USE `gacha_play`;
 
 DELETE FROM `gashapon_awards` WHERE `tenant_id` = 1 AND `pool_id` = 1000002;
+DELETE FROM `gashapon_outbox_events` WHERE `tenant_id` = 1 AND `aggregate_id` IN (
+  SELECT `request_id` FROM `gashapon_orders` WHERE `tenant_id` = 1 AND `pool_id` = 1000002
+);
 DELETE FROM `gashapon_records` WHERE `tenant_id` = 1 AND `pool_id` = 1000002;
 DELETE FROM `gashapon_participants` WHERE `tenant_id` = 1 AND `pool_id` = 1000002;
 DELETE FROM `gashapon_participations` WHERE `tenant_id` = 1 AND `pool_id` = 1000002;
