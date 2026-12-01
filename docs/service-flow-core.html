@@ -82,8 +82,8 @@ flowchart TB
 
   P -->|"1 登录 / 鉴权"| GW
   GW -->|"2 Buy / CreatePayment / GetOrder"| T
-  GW -->|"3 资料 / 余额"| ID
-  T -->|"4 资格 / 风控"| BASE
+  T -->|"3 资格 / 风控（先校验）"| BASE
+  GW -->|"4 资料 / 余额"| ID
   T -.->|"5 报价 / 券"| MKT
   T -->|"6 Reserve / Draw / Release"| G
   T -->|"7 Hold / Capture / Release"| AS

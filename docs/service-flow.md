@@ -47,8 +47,8 @@ flowchart TB
 
   P -->|"1 登录 / 鉴权"| GW
   GW -->|"2 Buy / CreatePayment / GetOrder"| T
-  GW -->|"3 资料 / 余额"| ID
-  T -->|"4 资格 / 风控"| BASE
+  T -->|"3 资格 / 风控（先校验）"| BASE
+  GW -->|"4 资料 / 余额"| ID
   T -.->|"5 报价 / 券"| MKT
   T -->|"6 Reserve / Draw / Release"| G
   T -->|"7 Hold / Capture / Release"| AS
@@ -79,6 +79,7 @@ sequenceDiagram
   actor U as 玩家
   participant GW as gateway
   participant T as trade-rpc
+  participant B as base-rpc
   participant G as gacha-rpc
   participant A as assets-rpc
   participant DBT as gacha_trade
@@ -87,6 +88,8 @@ sequenceDiagram
 
   U->>GW: POST /buy (WALLET, count)
   GW->>T: Buy(requestId,userId,poolId,count)
+  T->>B: EvaluatePolicy + RiskEvaluate
+  B-->>T: allow
   T->>DBT: insert orders (CREATED)
   T->>G: Reserve(requestId,poolId,count)
   G->>DBG: UPDATE gacha_buckets remaining -= count
@@ -112,6 +115,7 @@ sequenceDiagram
   actor U as 玩家
   participant GW as gateway
   participant T as trade-rpc
+  participant B as base-rpc
   participant G as gacha-rpc
   participant A as assets-rpc
   participant P as 支付渠道
@@ -121,6 +125,8 @@ sequenceDiagram
 
   U->>GW: POST /buy (ALIPAY / WECHAT / BANK_CARD)
   GW->>T: Buy(...)
+  T->>B: EvaluatePolicy + RiskEvaluate
+  B-->>T: allow
   T->>G: Reserve (TTL 5min)
   G->>DBG: 扣桶 + gacha_orders (RESERVED)
   T->>A: CreatePayment(requestId,amount_fen)

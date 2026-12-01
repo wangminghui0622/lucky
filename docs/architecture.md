@@ -205,6 +205,7 @@ MVP:
 ```text
 POST /buy
   gateway
+    -> trade 资格/风控（base）
     -> trade 创建订单
     -> gacha 预占容量
     -> assets 同步 hold
@@ -234,11 +235,12 @@ capture 失败 -> outbox 重试；超过阈值退款/告警
 ```text
 gateway 5ms
 trade 10ms
+base 资格/风控 10ms
 gacha 预占 5ms
 assets hold 20ms
 gacha 抽奖 20ms
 返回 5ms
-合计约 65ms + 网络
+合计约 75ms + 网络
 p99 目标 < 1s
 ```
 
@@ -247,6 +249,7 @@ p99 目标 < 1s
 ```text
 POST /buy
   gateway
+    -> trade 资格/风控（base）
     -> trade 创建支付单
     -> gacha 预占容量（TTL 5 分钟）
     -> assets 创建支付参数
