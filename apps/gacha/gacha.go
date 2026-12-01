@@ -33,7 +33,7 @@ func main() {
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		gacha.RegisterGachaServer(grpcServer, server.NewGachaServer(ctx))
 		infinitepb.RegisterInfiniteServer(grpcServer, infinite.NewServer(ctx.DB))
-		matchpb.RegisterMatchServer(grpcServer, match.NewServer())
+		matchpb.RegisterMatchServer(grpcServer, match.NewServer(ctx.DB))
 
 		if c.Mode == service.DevMode || c.Mode == service.TestMode {
 			reflection.Register(grpcServer)
