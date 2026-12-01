@@ -1,15 +1,23 @@
 # lucky 目标架构
 
-## 1. 约束
+## 1. 目标
 
 ```text
 单池 1000 并发
 支付完成后秒级出结果
 站内钱包 / 支付宝 / 微信 / 银行卡
 Redis 单点或哨兵
-不用 DTM
-尽量不用 Kafka
-go-zero + gorm + go-redis
+MySQL 作为事实源
+```
+
+技术栈：
+
+```text
+go-zero
+gorm
+go-redis
+MySQL 8
+Redis 6+
 ```
 
 ## 2. 服务边界
@@ -19,7 +27,6 @@ go-zero + gorm + go-redis
 ```text
 gateway
   - 玩家 HTTP
-  - WebSocket/SSE 结果推送
   - JWT / 限流
   - 路由
 
@@ -42,21 +49,21 @@ base-rpc
 marketing-rpc
   - 券、活动、报价
 
-money-rpc
+assets-rpc
   - 钱包余额、hold、capture、ledger
   - 支付单、支付路由
   - 支付宝 / 微信 / 银行卡回调与查单
+  - 退款
 
 trade-rpc
   - 订单状态机
   - 支付编排
-  - 超时释放、退款、补偿
+  - 超时释放、补偿
   - outbox
 
 gacha-rpc
   - 所有玩法
-  - 扭蛋热路径
-  - 分桶库存
+  - 单池分桶库存
   - 抽奖引擎
   - 参与记录 / 抽奖记录 / 特别奖
   - outbox worker
@@ -79,6 +86,8 @@ integration-rpc
 gacha_pools
 gacha_prizes
 gacha_buckets
+gacha_sequences
+gacha_orders
 gacha_participations
 gacha_participants
 gacha_records
@@ -96,7 +105,7 @@ order_state_logs
 outbox_events
 ```
 
-### money 库
+### assets 库
 
 ```text
 wallet_accounts
@@ -104,6 +113,7 @@ wallet_holds
 wallet_ledgers
 payment_orders
 payment_callbacks
+refunds
 outbox_events
 ```
 
@@ -113,7 +123,9 @@ outbox_events
 identity / catalog / base / marketing / task / ops / integration
 ```
 
-## 4. 单池库存模型
+## 4. 单池库存与票号
+
+### 4.1 分桶库存
 
 ```text
 gacha_buckets
@@ -121,12 +133,11 @@ gacha_buckets
   bucket_no
   remaining
   total
-  next_ticket
 
 PRIMARY KEY (pool_id, bucket_no)
 ```
 
-购买时选择一个桶：
+预占容量：
 
 ```sql
 UPDATE gacha_buckets
@@ -140,74 +151,135 @@ WHERE pool_id = ? AND bucket_no = ? AND remaining >= ?
 64 个桶，1000 并发 -> 每桶约 16 个等待者
 ```
 
+### 4.2 票号
+
+票号只在支付确认/抽奖时分配，不在创建订单时分配。
+
+```text
+gacha_sequences
+  pool_id
+  next_ticket
+```
+
+抽奖事务内：
+
+```sql
+UPDATE gacha_sequences
+SET next_ticket = next_ticket + ?
+WHERE pool_id = ?;
+```
+
+```text
+ticket_start = next_ticket - count + 1
+ticket_end   = next_ticket
+```
+
+更新和抽奖在同一个 MySQL 事务里，失败会回滚，不产生票号空洞。
+
+### 4.3 特别奖
+
+```text
+Last:
+  ticket_end == total_tickets 的那次确认抽奖
+
+阶段 Lucky:
+  以已确认票号区间为准
+  按 (pool_id, ticket_start, ticket_end) 查询票主
+
+MVP:
+  gacha_participants 按 user_id 汇总 count
+```
+
+支付失败/超时：
+
+```text
+只释放 bucket 容量
+不分配票号
+不写 participation/record
+```
+
 ## 5. 站内钱包快路径
 
 ```text
 POST /buy
-  -> gateway 鉴权/限流
-  -> trade 创建订单（RESERVED）
-  -> gacha 预占桶/票
-  -> money 同步 hold
-  -> gacha 本地事务抽奖
-       bucket
-       participation
-       record
-       participants
-       awards
-       outbox
-  -> 返回奖品
-  -> outbox：capture / 发奖 / 通知
+  gateway
+    -> trade 创建订单
+    -> gacha 预占容量
+    -> assets 同步 hold
+    -> gacha 本地事务抽奖
+         bucket
+         sequence
+         participation
+         record
+         participants
+         awards
+         outbox
+    -> trade 更新订单
+    -> 返回奖品
+    -> outbox：assets capture / 发奖 / 通知
 ```
 
-失败补偿：
+失败：
 
 ```text
-抽奖失败 -> money cancel hold
-capture 失败 -> 重试 / 退款
+hold 失败 -> gacha 释放容量 -> 订单关闭
+抽奖失败 -> assets 取消 hold -> gacha 释放容量
+capture 失败 -> outbox 重试；超过阈值退款/告警
+```
+
+延迟预算：
+
+```text
+gateway 5ms
+trade 10ms
+gacha 预占 5ms
+assets hold 20ms
+gacha 抽奖 20ms
+返回 5ms
+合计约 65ms + 网络
+p99 目标 < 1s
 ```
 
 ## 6. 外部支付
 
 ```text
 POST /buy
-  -> trade 创建支付单
-  -> gacha 预占票（TTL）
-  -> 返回支付参数/跳转
+  gateway
+    -> trade 创建支付单
+    -> gacha 预占容量（TTL 5 分钟）
+    -> assets 创建支付参数
+    -> 返回跳转/二维码/支付参数
 
 用户支付
-  -> 支付宝/微信/银行卡回调
-  -> money 验签/幂等
+  渠道回调 -> assets 验签/幂等
+    或 用户返回 -> assets 主动查单
+  -> assets 更新支付单 PAID
   -> trade 确认支付
-  -> gacha 本地事务抽奖
-  -> WebSocket/SSE 推送结果
-  -> outbox：发奖/通知/对账
+  -> gacha 抽奖本地事务
+  -> 返回订单结果
+  -> outbox 发奖/通知
 ```
 
 回调延迟处理：
 
 ```text
-- payment_id + request_id 幂等
+- payment_id + request_id 唯一
 - 状态机只向前
-- TTL 到期释放预占票
-- 晚到回调：票还在则出结果，否则退款
-- 用户返回 App 时主动查单，不只等回调
+- TTL 到期：gacha 释放容量，订单过期
+- 晚到回调：容量还在则抽奖；已释放则退款
+- 用户返回：主动查单，不被动等待回调
 ```
 
 ## 7. 订单状态机
 
 ```text
-CREATED
-  -> RESERVED
-  -> PAYING
-  -> PAID
-  -> DRAWN
-  -> GRANTED
-  -> CLOSED
-
-异常：
-  RESERVED/PAYING -> EXPIRED
-  PAID -> REFUNDING -> REFUNDED
+CREATED -> RESERVED -> PAYING -> PAID -> DRAWN -> GRANTED -> CLOSED
+                       |         |
+                       v         v
+                    EXPIRED   REFUNDING -> REFUNDED
 ```
+
+所有状态变更必须带 `request_id` / `payment_id` 幂等键。
 
 ## 8. Outbox
 
@@ -240,7 +312,6 @@ notification.push
 幂等键
 票号序列
 奖池详情缓存
-WebSocket pub/sub
 限流
 ```
 
@@ -248,38 +319,31 @@ WebSocket pub/sub
 
 Redis 单点/哨兵；AOF 开启。
 
-### 9.1 WebSocket：Melody
+## 10. 结果查询
 
 ```text
-github.com/olahol/melody v1.4.0
-gateway 内置
-WS 独立端口，避免 go-zero rest 超时中间件
+钱包购买：HTTP 响应直接返回结果
+外部支付：支付返回后查订单
+PAYING：短轮询
+DRAWN / EXPIRED / REFUNDED：终态直接返回
 ```
+
+订单查询：
+
+```http
+GET /api/v1/gacha/orders/{requestId}
+```
+
+要求：
 
 ```text
-/ws?token=...&requestId=...
-  -> JWT 校验
-  -> HandleRequestWithKeys 写入 userId/requestId
-  -> 结果通过 Redis pub/sub lucky:ws 分发
-  -> gateway BroadcastFilter 按 requestId 推给本地 session
-  -> 断线后轮询订单接口兜底
+request_id 唯一索引
+Redis 缓存终态 5 分钟
+同一 requestId singleflight 合并查询
+PAYING 返回 retryAfterMs
 ```
 
-首期前端不使用 WebSocket（M1/M2），结果通过 HTTP 订单查询 + 轮询获取；`pkg/ws` 仅保留为后续可选能力。
-
-多副本时每个 gateway 都订阅 `lucky:ws`，只推给本机持有的 session；不要求 sticky session。
-
-Redis Pub/Sub 是 at-most-once、不持久化，只做通知加速：
-
-```text
-结果先落 MySQL
-outbox 持久化关键事件
-断线/重连按 requestId 查订单
-支付回调/发奖不依赖 Pub/Sub
-```
-
-
-## 10. 验收
+## 11. 验收
 
 ```text
 单池 1000 并发：
@@ -293,12 +357,12 @@ outbox 持久化关键事件
     抽奖成功但发奖失败
 ```
 
-## 11. 阶段
+## 12. 阶段
 
 ```text
 M0 项目骨架 + 目标架构
 M1 gacha 单池热路径 POC
-M2 trade + money 支付状态机
-M3 其他玩法迁移
+M2 trade + assets 支付状态机
+M3 其他玩法接入
 M4 1000 并发压测与容量验收
 ```
