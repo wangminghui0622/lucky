@@ -348,7 +348,7 @@
       :style="{ maxWidth: '96vw' }"
       :footer="null"
       :mask-closable="false"
-      :body-style="{ height: 'calc(100vh - 150px)', overflowY: 'auto' }"
+      :body-style="chestListBodyStyle"
     >
       <div class="chest-list-toolbar">
         <a-input v-model:value="chestKeyword" class="chest-search" placeholder="搜索宝箱名称 / ID" allow-clear />
@@ -364,7 +364,7 @@
         :pagination="false"
         :row-key="(row: InfiniteBoxTemplate) => String(row.id)"
         size="small"
-        :scroll="{ x: 980, y: 800 }"
+        :scroll="{ x: 980, y: chestTableHeight }"
       >
         <a-table-column title="ID" data-index="id" width="80" align="center" />
         <a-table-column title="封面" width="80" align="center">
@@ -852,6 +852,13 @@ interface ChestDropRow {
 const chests = ref<InfiniteBoxTemplate[]>([])
 const chestLoading = ref(false)
 const chestListOpen = ref(false)
+const chestBodyHeight = ref<number | null>(null)
+const chestTableHeight = computed(() => (chestBodyHeight.value ? Math.max(320, chestBodyHeight.value - 160) : 480))
+const chestListBodyStyle = computed<Record<string, string>>(() => ({
+  height: chestBodyHeight.value ? `${chestBodyHeight.value}px` : 'calc(100vh - 150px)',
+  overflowY: 'auto',
+  '--chest-table-height': `${chestTableHeight.value}px`,
+}))
 const chestKeyword = ref('')
 const filteredChests = computed(() => {
   const keyword = chestKeyword.value.trim().toLowerCase()
@@ -949,6 +956,9 @@ async function loadChestProducts() {
 }
 
 function openChestList() {
+  const createBody = document.querySelector('.create-form')?.closest('.ant-modal-body')
+  const measured = createBody ? Math.round(createBody.getBoundingClientRect().height) : 0
+  chestBodyHeight.value = measured > 0 ? measured : null
   chestListOpen.value = true
   void loadChests()
 }
@@ -2485,14 +2495,10 @@ onMounted(loadOptions)
   text-align: right;
 }
 
-:global(.chest-list-modal .ant-modal-body) {
-  height: calc(100vh - 150px);
-}
-
 :global(.chest-list-modal .ant-table-body) {
-  height: calc(100vh - 310px) !important;
+  height: var(--chest-table-height, 480px) !important;
   max-height: none !important;
-  min-height: 360px;
+  min-height: 320px;
   overflow-y: auto;
 }
 
