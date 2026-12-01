@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*WalletAccounts, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]WalletAccounts, int64, error)
-		FindOneByUserIdWalletKind(ctx context.Context, userId int64, walletKind int64) (*WalletAccounts, error)
+		FindOneByTenantIdUserIdWalletKind(ctx context.Context, tenantId int64, userId int64, walletKind int64) (*WalletAccounts, error)
 		Update(ctx context.Context, tx *gorm.DB, data *WalletAccounts) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []WalletAccounts) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []WalletAccounts) error
@@ -34,6 +34,7 @@ type (
 
 	WalletAccounts struct {
 		Id         int64     `gorm:"column:id;primary_key"` // 自增主键
+		TenantId   int64     `gorm:"column:tenant_id"`      // 租户ID
 		UserId     int64     `gorm:"column:user_id"`        // 用户ID
 		WalletKind int64     `gorm:"column:wallet_kind"`    // 钱包类型：1 CASH 2 BONUS 3 POINTS
 		Currency   string    `gorm:"column:currency"`       // 币种
@@ -100,9 +101,9 @@ func (m *defaultWalletAccountsModel) FindPageList(ctx context.Context, page *pag
 	return res, total, err
 }
 
-func (m *defaultWalletAccountsModel) FindOneByUserIdWalletKind(ctx context.Context, userId int64, walletKind int64) (*WalletAccounts, error) {
+func (m *defaultWalletAccountsModel) FindOneByTenantIdUserIdWalletKind(ctx context.Context, tenantId int64, userId int64, walletKind int64) (*WalletAccounts, error) {
 	var resp WalletAccounts
-	err := m.conn.WithContext(ctx).Model(&WalletAccounts{}).Where("`user_id` = ? and `wallet_kind` = ?", userId, walletKind).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&WalletAccounts{}).Where("`tenant_id` = ? and `user_id` = ? and `wallet_kind` = ?", tenantId, userId, walletKind).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

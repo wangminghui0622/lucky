@@ -4,6 +4,7 @@ package gacha_identity
 
 import (
 	"context"
+	"database/sql"
 	"github.com/SpectatorNan/gorm-zero/gormc"
 
 	"time"
@@ -19,7 +20,8 @@ type (
 		FindOne(ctx context.Context, id int64) (*UserUsers, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]UserUsers, int64, error)
-		FindOneByUsername(ctx context.Context, username string) (*UserUsers, error)
+		FindOneByTenantIdPublicId(ctx context.Context, tenantId int64, publicId sql.NullString) (*UserUsers, error)
+		FindOneByTenantIdUsername(ctx context.Context, tenantId int64, username string) (*UserUsers, error)
 		Update(ctx context.Context, tx *gorm.DB, data *UserUsers) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []UserUsers) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []UserUsers) error
@@ -34,10 +36,11 @@ type (
 
 	UserUsers struct {
 		Id        int64     `gorm:"column:id;primary_key"` // 自增主键
-		PublicId  *string   `gorm:"column:public_id"`      // 对外字符串用户ID（u+Base62，唯一；NULL=待回填）
+		TenantId  int64     `gorm:"column:tenant_id"`      // 租户ID
+		PublicId  *string   `gorm:"column:public_id"`      // 对外字符串用户ID（u+Base62；NULL=待回填）
 		Username  string    `gorm:"column:username"`       // 用户名（登录账号）
 		Password  string    `gorm:"column:password"`       // bcrypt 密码哈希
-		Nickname  string    `gorm:"column:nickname"`       // 昵称（展示用）
+		Nickname  string    `gorm:"column:nickname"`       // 昵称
 		CreatedAt time.Time `gorm:"column:created_at"`     // 创建时间
 		UpdatedAt time.Time `gorm:"column:updated_at"`     // 更新时间
 	}
@@ -98,9 +101,22 @@ func (m *defaultUserUsersModel) FindPageList(ctx context.Context, page *pagex.Li
 	return res, total, err
 }
 
-func (m *defaultUserUsersModel) FindOneByUsername(ctx context.Context, username string) (*UserUsers, error) {
+func (m *defaultUserUsersModel) FindOneByTenantIdPublicId(ctx context.Context, tenantId int64, publicId sql.NullString) (*UserUsers, error) {
 	var resp UserUsers
-	err := m.conn.WithContext(ctx).Model(&UserUsers{}).Where("`username` = ?", username).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&UserUsers{}).Where("`tenant_id` = ? and `public_id` = ?", tenantId, publicId).Take(&resp).Error
+	switch err {
+	case nil:
+		return &resp, nil
+	case gormc.ErrNotFound:
+		return nil, ErrNotFound
+	default:
+		return nil, err
+	}
+}
+
+func (m *defaultUserUsersModel) FindOneByTenantIdUsername(ctx context.Context, tenantId int64, username string) (*UserUsers, error) {
+	var resp UserUsers
+	err := m.conn.WithContext(ctx).Model(&UserUsers{}).Where("`tenant_id` = ? and `username` = ?", tenantId, username).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*WalletLedgers, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]WalletLedgers, int64, error)
-		FindOneByLedgerNo(ctx context.Context, ledgerNo string) (*WalletLedgers, error)
+		FindOneByTenantIdLedgerNo(ctx context.Context, tenantId int64, ledgerNo string) (*WalletLedgers, error)
 		Update(ctx context.Context, tx *gorm.DB, data *WalletLedgers) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []WalletLedgers) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []WalletLedgers) error
@@ -34,7 +34,8 @@ type (
 
 	WalletLedgers struct {
 		Id           int64     `gorm:"column:id;primary_key"` // 自增主键
-		LedgerNo     string    `gorm:"column:ledger_no"`      // 流水号（唯一）
+		TenantId     int64     `gorm:"column:tenant_id"`      // 租户ID
+		LedgerNo     string    `gorm:"column:ledger_no"`      // 流水号
 		RequestId    string    `gorm:"column:request_id"`     // 业务请求ID
 		UserId       int64     `gorm:"column:user_id"`        // 用户ID
 		WalletKind   int64     `gorm:"column:wallet_kind"`    // 钱包类型
@@ -102,9 +103,9 @@ func (m *defaultWalletLedgersModel) FindPageList(ctx context.Context, page *page
 	return res, total, err
 }
 
-func (m *defaultWalletLedgersModel) FindOneByLedgerNo(ctx context.Context, ledgerNo string) (*WalletLedgers, error) {
+func (m *defaultWalletLedgersModel) FindOneByTenantIdLedgerNo(ctx context.Context, tenantId int64, ledgerNo string) (*WalletLedgers, error) {
 	var resp WalletLedgers
-	err := m.conn.WithContext(ctx).Model(&WalletLedgers{}).Where("`ledger_no` = ?", ledgerNo).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&WalletLedgers{}).Where("`tenant_id` = ? and `ledger_no` = ?", tenantId, ledgerNo).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

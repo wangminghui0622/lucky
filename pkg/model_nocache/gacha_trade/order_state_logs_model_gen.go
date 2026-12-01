@@ -33,6 +33,7 @@ type (
 
 	OrderStateLogs struct {
 		Id         int64     `gorm:"column:id;primary_key"` // 自增主键
+		TenantId   int64     `gorm:"column:tenant_id"`      // 租户ID
 		RequestId  string    `gorm:"column:request_id"`     // 业务请求ID
 		FromStatus int64     `gorm:"column:from_status"`    // 原订单状态
 		ToStatus   int64     `gorm:"column:to_status"`      // 新订单状态

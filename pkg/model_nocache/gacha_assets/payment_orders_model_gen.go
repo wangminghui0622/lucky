@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*PaymentOrders, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]PaymentOrders, int64, error)
-		FindOneByRequestId(ctx context.Context, requestId string) (*PaymentOrders, error)
+		FindOneByTenantIdRequestId(ctx context.Context, tenantId int64, requestId string) (*PaymentOrders, error)
 		Update(ctx context.Context, tx *gorm.DB, data *PaymentOrders) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []PaymentOrders) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []PaymentOrders) error
@@ -34,6 +34,7 @@ type (
 
 	PaymentOrders struct {
 		Id              int64      `gorm:"column:id;primary_key"`    // 自增主键
+		TenantId        int64      `gorm:"column:tenant_id"`         // 租户ID
 		RequestId       string     `gorm:"column:request_id"`        // 业务请求ID（幂等键）
 		UserId          int64      `gorm:"column:user_id"`           // 用户ID
 		AmountFen       int64      `gorm:"column:amount_fen"`        // 支付金额（分）
@@ -104,9 +105,9 @@ func (m *defaultPaymentOrdersModel) FindPageList(ctx context.Context, page *page
 	return res, total, err
 }
 
-func (m *defaultPaymentOrdersModel) FindOneByRequestId(ctx context.Context, requestId string) (*PaymentOrders, error) {
+func (m *defaultPaymentOrdersModel) FindOneByTenantIdRequestId(ctx context.Context, tenantId int64, requestId string) (*PaymentOrders, error) {
 	var resp PaymentOrders
-	err := m.conn.WithContext(ctx).Model(&PaymentOrders{}).Where("`request_id` = ?", requestId).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&PaymentOrders{}).Where("`tenant_id` = ? and `request_id` = ?", tenantId, requestId).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

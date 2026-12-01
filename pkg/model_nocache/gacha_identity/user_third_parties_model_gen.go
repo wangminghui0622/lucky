@@ -38,7 +38,7 @@ type (
 		Kind      int64     `gorm:"column:kind"`           // 第三方类型：1 微信小程序 / 2 微信 App
 		OpenId    string    `gorm:"column:open_id"`        // 第三方 openid
 		UnionId   string    `gorm:"column:union_id"`       // unionid（空时以 openid 回填）
-		UserId    int64     `gorm:"column:user_id"`        // 用户ID（关联 user_users.id）
+		UserId    int64     `gorm:"column:user_id"`        // 用户ID
 		CreatedAt time.Time `gorm:"column:created_at"`     // 创建时间
 	}
 )

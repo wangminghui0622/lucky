@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*Orders, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]Orders, int64, error)
-		FindOneByRequestId(ctx context.Context, requestId string) (*Orders, error)
+		FindOneByTenantIdRequestId(ctx context.Context, tenantId int64, requestId string) (*Orders, error)
 		Update(ctx context.Context, tx *gorm.DB, data *Orders) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []Orders) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []Orders) error
@@ -34,11 +34,13 @@ type (
 
 	Orders struct {
 		Id            int64     `gorm:"column:id;primary_key"` // 自增主键
+		TenantId      int64     `gorm:"column:tenant_id"`      // 租户ID
 		RequestId     string    `gorm:"column:request_id"`     // 业务请求ID（幂等键）
-		RequestHash   string    `gorm:"column:request_hash"`   // 请求参数摘要，用于幂等冲突检测
+		RequestHash   string    `gorm:"column:request_hash"`   // 请求参数摘要
 		UserId        int64     `gorm:"column:user_id"`        // 用户ID
 		PoolId        int64     `gorm:"column:pool_id"`        // 赏池ID
-		Count         int64     `gorm:"column:count"`          // 购买票数
+		Mode          int64     `gorm:"column:mode"`           // 玩法：1 GASHAPON 2 INFINITE 3 MATCH
+		Count         int64     `gorm:"column:count"`          // 购买数量
 		AmountFen     int64     `gorm:"column:amount_fen"`     // 订单金额（分）
 		PaymentMethod int64     `gorm:"column:payment_method"` // 支付方式：1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD
 		PaymentStatus int64     `gorm:"column:payment_status"` // 支付状态：0 UNPAID 1 PAYING 2 PAID 3 REFUNDING 4 REFUNDED 5 CLOSED
@@ -105,9 +107,9 @@ func (m *defaultOrdersModel) FindPageList(ctx context.Context, page *pagex.ListR
 	return res, total, err
 }
 
-func (m *defaultOrdersModel) FindOneByRequestId(ctx context.Context, requestId string) (*Orders, error) {
+func (m *defaultOrdersModel) FindOneByTenantIdRequestId(ctx context.Context, tenantId int64, requestId string) (*Orders, error) {
 	var resp Orders
-	err := m.conn.WithContext(ctx).Model(&Orders{}).Where("`request_id` = ?", requestId).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&Orders{}).Where("`tenant_id` = ? and `request_id` = ?", tenantId, requestId).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

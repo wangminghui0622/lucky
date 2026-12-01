@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*OutboxEvents, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]OutboxEvents, int64, error)
-		FindOneByEventKey(ctx context.Context, eventKey string) (*OutboxEvents, error)
+		FindOneByTenantIdEventKey(ctx context.Context, tenantId int64, eventKey string) (*OutboxEvents, error)
 		Update(ctx context.Context, tx *gorm.DB, data *OutboxEvents) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []OutboxEvents) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []OutboxEvents) error
@@ -34,6 +34,7 @@ type (
 
 	OutboxEvents struct {
 		Id          int64     `gorm:"column:id;primary_key"` // 自增主键
+		TenantId    int64     `gorm:"column:tenant_id"`      // 租户ID
 		EventKey    string    `gorm:"column:event_key"`      // 事件幂等键
 		AggregateId string    `gorm:"column:aggregate_id"`   // 聚合ID
 		EventType   string    `gorm:"column:event_type"`     // 事件类型
@@ -102,9 +103,9 @@ func (m *defaultOutboxEventsModel) FindPageList(ctx context.Context, page *pagex
 	return res, total, err
 }
 
-func (m *defaultOutboxEventsModel) FindOneByEventKey(ctx context.Context, eventKey string) (*OutboxEvents, error) {
+func (m *defaultOutboxEventsModel) FindOneByTenantIdEventKey(ctx context.Context, tenantId int64, eventKey string) (*OutboxEvents, error) {
 	var resp OutboxEvents
-	err := m.conn.WithContext(ctx).Model(&OutboxEvents{}).Where("`event_key` = ?", eventKey).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&OutboxEvents{}).Where("`tenant_id` = ? and `event_key` = ?", tenantId, eventKey).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

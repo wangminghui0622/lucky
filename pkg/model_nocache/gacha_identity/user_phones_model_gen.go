@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*UserPhones, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]UserPhones, int64, error)
-		FindOneByExactToken(ctx context.Context, exactToken string) (*UserPhones, error)
+		FindOneByTenantIdExactToken(ctx context.Context, tenantId int64, exactToken string) (*UserPhones, error)
 		FindOneByTenantIdUserId(ctx context.Context, tenantId int64, userId int64) (*UserPhones, error)
 		Update(ctx context.Context, tx *gorm.DB, data *UserPhones) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []UserPhones) error
@@ -35,13 +35,13 @@ type (
 
 	UserPhones struct {
 		Id           int64     `gorm:"column:id;primary_key"` // 自增主键
-		TenantId     int64     `gorm:"column:tenant_id"`      // 租户ID（本仓单租户恒 1）
-		UserId       int64     `gorm:"column:user_id"`        // 用户ID（关联 user_users.id）
-		Ciphertext   string    `gorm:"column:ciphertext"`     // AES-256-GCM 手机号密文（AAD 绑定 tenant+user）
+		TenantId     int64     `gorm:"column:tenant_id"`      // 租户ID
+		UserId       int64     `gorm:"column:user_id"`        // 用户ID
+		Ciphertext   string    `gorm:"column:ciphertext"`     // AES-256-GCM 手机号密文
 		Nonce        string    `gorm:"column:nonce"`          // GCM nonce
-		EncKeyId     string    `gorm:"column:enc_key_id"`     // 加密密钥ID（轮换用）
-		IndexVersion int64     `gorm:"column:index_version"`  // 索引版本（盲索引密钥轮换用）
-		ExactToken   string    `gorm:"column:exact_token"`    // HMAC-SHA256 精确索引 token（唯一仲裁并发绑定）
+		EncKeyId     string    `gorm:"column:enc_key_id"`     // 加密密钥ID
+		IndexVersion int64     `gorm:"column:index_version"`  // 盲索引版本
+		ExactToken   string    `gorm:"column:exact_token"`    // 精确索引 token
 		CreatedAt    time.Time `gorm:"column:created_at"`     // 创建时间
 		UpdatedAt    time.Time `gorm:"column:updated_at"`     // 更新时间
 	}
@@ -102,9 +102,9 @@ func (m *defaultUserPhonesModel) FindPageList(ctx context.Context, page *pagex.L
 	return res, total, err
 }
 
-func (m *defaultUserPhonesModel) FindOneByExactToken(ctx context.Context, exactToken string) (*UserPhones, error) {
+func (m *defaultUserPhonesModel) FindOneByTenantIdExactToken(ctx context.Context, tenantId int64, exactToken string) (*UserPhones, error) {
 	var resp UserPhones
-	err := m.conn.WithContext(ctx).Model(&UserPhones{}).Where("`exact_token` = ?", exactToken).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&UserPhones{}).Where("`tenant_id` = ? and `exact_token` = ?", tenantId, exactToken).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

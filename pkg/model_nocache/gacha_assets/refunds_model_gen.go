@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*Refunds, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]Refunds, int64, error)
-		FindOneByRequestId(ctx context.Context, requestId string) (*Refunds, error)
+		FindOneByTenantIdRequestId(ctx context.Context, tenantId int64, requestId string) (*Refunds, error)
 		Update(ctx context.Context, tx *gorm.DB, data *Refunds) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []Refunds) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []Refunds) error
@@ -34,6 +34,7 @@ type (
 
 	Refunds struct {
 		Id               int64     `gorm:"column:id;primary_key"`     // 自增主键
+		TenantId         int64     `gorm:"column:tenant_id"`          // 租户ID
 		RequestId        string    `gorm:"column:request_id"`         // 退款请求ID（幂等键）
 		PaymentId        string    `gorm:"column:payment_id"`         // 原支付单号
 		AmountFen        int64     `gorm:"column:amount_fen"`         // 退款金额（分）
@@ -100,9 +101,9 @@ func (m *defaultRefundsModel) FindPageList(ctx context.Context, page *pagex.List
 	return res, total, err
 }
 
-func (m *defaultRefundsModel) FindOneByRequestId(ctx context.Context, requestId string) (*Refunds, error) {
+func (m *defaultRefundsModel) FindOneByTenantIdRequestId(ctx context.Context, tenantId int64, requestId string) (*Refunds, error) {
 	var resp Refunds
-	err := m.conn.WithContext(ctx).Model(&Refunds{}).Where("`request_id` = ?", requestId).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&Refunds{}).Where("`tenant_id` = ? and `request_id` = ?", tenantId, requestId).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil

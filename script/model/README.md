@@ -1,6 +1,10 @@
 # script/model
 
-模型统一用 `gen.sh` 生成。
+模型统一用 `gen.sh` 生成；生成后运行 `fix_sql_import.py` 补 `database/sql` 导入。
+
+```bash
+python script/model/fix_sql_import.py
+```
 
 ```bash
 # 身份

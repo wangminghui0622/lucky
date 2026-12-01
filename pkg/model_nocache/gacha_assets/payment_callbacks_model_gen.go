@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*PaymentCallbacks, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]PaymentCallbacks, int64, error)
-		FindOneByPaymentIdRequestId(ctx context.Context, paymentId string, requestId string) (*PaymentCallbacks, error)
+		FindOneByTenantIdPaymentIdRequestId(ctx context.Context, tenantId int64, paymentId string, requestId string) (*PaymentCallbacks, error)
 		Update(ctx context.Context, tx *gorm.DB, data *PaymentCallbacks) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []PaymentCallbacks) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []PaymentCallbacks) error
@@ -34,6 +34,7 @@ type (
 
 	PaymentCallbacks struct {
 		Id              int64     `gorm:"column:id;primary_key"`    // 自增主键
+		TenantId        int64     `gorm:"column:tenant_id"`         // 租户ID
 		PaymentId       string    `gorm:"column:payment_id"`        // 支付单号
 		RequestId       string    `gorm:"column:request_id"`        // 业务请求ID
 		Provider        string    `gorm:"column:provider"`          // 渠道标识
@@ -99,9 +100,9 @@ func (m *defaultPaymentCallbacksModel) FindPageList(ctx context.Context, page *p
 	return res, total, err
 }
 
-func (m *defaultPaymentCallbacksModel) FindOneByPaymentIdRequestId(ctx context.Context, paymentId string, requestId string) (*PaymentCallbacks, error) {
+func (m *defaultPaymentCallbacksModel) FindOneByTenantIdPaymentIdRequestId(ctx context.Context, tenantId int64, paymentId string, requestId string) (*PaymentCallbacks, error) {
 	var resp PaymentCallbacks
-	err := m.conn.WithContext(ctx).Model(&PaymentCallbacks{}).Where("`payment_id` = ? and `request_id` = ?", paymentId, requestId).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&PaymentCallbacks{}).Where("`tenant_id` = ? and `payment_id` = ? and `request_id` = ?", tenantId, paymentId, requestId).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil
