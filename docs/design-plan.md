@@ -536,7 +536,208 @@ PAYING:
 
 ---
 
-## 9. 并发与容量
+## 9. 参数校验与错误码
+
+### 9.1 分层校验
+
+```text
+HTTP 层：
+  go-zero validate tag
+  path / query / body
+  请求体大小限制
+
+网关：
+  JWT -> userId，绝不信任 body 里的 userId
+  Idempotency-Key 长度/字符校验
+  限流、防重放
+
+RPC 层：
+  再次校验，不信任网关
+  业务状态、金额、库存、票号
+
+存储层：
+  唯一键 request_id
+  事务内数量/余量判断
+  不允许负库存
+```
+
+### 9.2 购买参数
+
+| 字段 | 规则 |
+|---|---|
+| poolId | int64，`gte=1` |
+| count | int64，`gte=1,lte=100` |
+| paymentMethod | `WALLET / ALIPAY / WECHAT / BANK_CARD` |
+| Idempotency-Key | 可选；1~64 字符；`[A-Za-z0-9_-]` |
+| userId | 从 JWT 取，不接受客户端传入 |
+| price / amount | 服务端计算，客户端不能传价格 |
+
+幂等规则：
+
+```text
+Idempotency-Key 为空 -> 服务端生成 requestId 并返回
+同一 userId + 同一 key + 同一参数 -> 返回已有订单/结果
+同一 key 不同参数 -> 400/409
+同一 key 正在处理 -> 返回 PAYING + retryAfterMs
+```
+
+### 9.3 业务校验
+
+```text
+池子必须存在且状态 LIVE
+count <= 桶剩余容量
+count <= 100
+价格必须由服务端配置计算
+报价 userId / grossFen 必须匹配
+支付方式必须在允许列表
+回调金额必须等于订单金额
+票号、桶号、ticket_start/ticket_end 必须满足区间约束
+```
+
+数据库约束：
+
+```text
+gacha_orders.request_id UNIQUE
+gacha_participations.request_id UNIQUE
+payment_orders.request_id UNIQUE
+gacha_participants (pool_id,user_id) PRIMARY KEY
+bucket remaining >= 0
+sequence next_ticket > 0
+```
+
+### 9.4 回调校验
+
+```text
+验签
+timestamp 有效期（例如 5 分钟）
+nonce 防重放
+provider_order_id 必须匹配
+金额必须完全相等
+支付状态只允许向前
+重复回调直接幂等成功
+金额不一致：拒绝 + 告警 + 人工处理
+```
+
+### 9.5 后台参数
+
+```text
+池名称：1~64 字符
+price_fen：> 0
+total_tickets：> 0
+bucket_count：1~256
+prize weight：> 0
+prize quantity：> 0
+special_kind：LAST / MVP / LUCKY
+stage_order：>= 0
+cost_fen：>= 0
+不允许负数、空名称、重复 prize_index
+```
+
+### 9.6 错误码
+
+HTTP 通用：
+
+```text
+400 参数错误
+401 未登录/令牌无效
+403 无权限
+404 资源不存在
+408 超时
+409 状态冲突/幂等冲突
+429 限流
+500 服务端错误
+503 依赖不可用
+```
+
+业务码分段：
+
+```text
+1000 identity
+2000 assets
+3000 trade
+4000 base
+5000 marketing
+6000 gacha
+7000 task
+8000 catalog
+9000 integration / ops
+```
+
+gacha：
+
+```text
+6001 奖池不存在
+6002 已售罄
+6003 抽数非法
+6004 奖池状态不允许
+6005 票号/序列冲突
+6006 配置无效
+6007 重复请求
+```
+
+assets：
+
+```text
+2001 余额不足
+2002 金额非法
+2003 hold 不存在
+2004 hold 业务信息不匹配
+2005 支付单不存在
+2006 支付状态不允许
+2007 回调非法
+```
+
+trade：
+
+```text
+3001 订单不存在
+3002 订单状态不允许
+3003 订单已过期
+3004 重复请求
+```
+
+RPC 错误语义：
+
+```text
+参数/业务状态 -> InvalidArgument / FailedPrecondition
+未登录       -> Unauthenticated
+无权限       -> PermissionDenied
+不存在       -> NotFound
+重复幂等     -> 返回已有结果
+系统错误     -> Internal / Unavailable（可重试）
+```
+
+响应：
+
+```json
+{
+  "code": 6003,
+  "msg": "抽数非法",
+  "requestId": "..."
+}
+```
+
+```text
+不返回 SQL、堆栈、内部地址
+日志保留 traceId / requestId
+```
+
+### 9.7 测试
+
+```text
+count = 0 / 1 / 100 / 101
+poolId = 0 / 负数 / 不存在
+Idempotency-Key 64 / 65 字符
+同 key 同参数重复提交
+同 key 不同参数
+并发同 key
+回调重复 / 乱序 / 金额不一致 / 超时
+后台负数价格 / 0 数量 / 重复 prize_index
+```
+
+---
+
+## 10. 并发与容量
 
 ### 9.1 目标
 
@@ -575,7 +776,7 @@ Redis 命中率
 
 ---
 
-## 10. 上线顺序
+## 11. 上线顺序
 
 ```text
 1. gacha 单池 POC
@@ -588,7 +789,7 @@ Redis 命中率
 
 ---
 
-## 11. 待确认问题
+## 12. 待确认问题
 
 ```text
 1. 支付宝/微信/银行卡是否支持预授权或同步确认？
@@ -602,7 +803,7 @@ Redis 命中率
 
 ---
 
-## 12. 里程碑
+## 13. 里程碑
 
 ```text
 M0 设计评审 + 项目骨架

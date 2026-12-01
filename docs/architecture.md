@@ -343,6 +343,19 @@ Redis 缓存终态 5 分钟
 PAYING 返回 retryAfterMs
 ```
 
+### 10.1 参数校验原则
+
+```text
+HTTP 层 validate tag + RPC 层二次校验
+userId 从 JWT 取，不接受 body 传入
+price/amount 服务端计算，客户端不能传价格
+count 1~100，poolId >= 1
+Idempotency-Key 1~64 字符；同 key 同参数返回已有结果
+回调验签 + timestamp + nonce + 金额 + 状态机
+金额统一整数分，不用浮点
+错误码按域分段，禁止返回 SQL/堆栈
+```
+
 ## 11. 验收
 
 ```text
