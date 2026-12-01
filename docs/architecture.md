@@ -85,8 +85,8 @@ integration-rpc
 ```text
 gacha_pools
 gacha_prizes
+gacha_prize_units
 gacha_buckets
-gacha_sequences
 gacha_orders
 gacha_participations
 gacha_participants
@@ -94,6 +94,8 @@ gacha_records
 gacha_awards
 outbox_events
 ```
+
+`gacha_sequences` 保留为兼容表，当前抽奖不再使用全池序列。
 
 抽奖本地事务只碰 gacha 库。
 
@@ -133,8 +135,18 @@ gacha_buckets
   bucket_no
   remaining
   total
+  ticket_start
+  ticket_next
 
 UNIQUE KEY uk_pool_bucket (pool_id, bucket_no)
+```
+
+每个桶同时拥有独立的票号段：
+
+```text
+ticket_start = 本桶第一个票号
+ticket_next  = 本桶下一个可分配票号
+ticket_next + count <= ticket_start + total
 ```
 
 热点扣减只走唯一索引，不额外引入自增主键。
@@ -157,28 +169,60 @@ WHERE pool_id = ? AND bucket_no = ? AND remaining >= ?
 
 票号只在支付确认/抽奖时分配，不在创建订单时分配。
 
+每个桶拥有独立票号段，例如 10000 票、64 桶：
+
 ```text
-gacha_sequences
-  pool_id
-  next_ticket
+bucket 0 : ticket_start = 1
+bucket 1 : ticket_start = 158
+...
+bucket 63: ticket_start = 9845
 ```
 
-抽奖事务内：
+抽奖事务内只更新订单所属的桶：
 
 ```sql
-UPDATE gacha_sequences
-SET next_ticket = next_ticket + ?
-WHERE pool_id = ?;
+UPDATE gacha_buckets
+SET ticket_next = LAST_INSERT_ID(ticket_next + ?)
+WHERE tenant_id = ?
+  AND pool_id = ?
+  AND bucket_no = ?
+  AND ticket_next + ? <= ticket_start + total;
 ```
 
 ```text
-ticket_start = next_ticket - count + 1
-ticket_end   = next_ticket
+ticket_start = LAST_INSERT_ID() - count + 1
+ticket_end   = LAST_INSERT_ID()
 ```
 
-更新和抽奖在同一个 MySQL 事务里，失败会回滚，不产生票号空洞。
+不同桶可以并行分配票号。更新和抽奖在同一个 MySQL 事务里，失败会回滚，不产生票号空洞。
 
-### 4.3 特别奖
+### 4.3 奖品库存
+
+普通奖品不再直接扣减 `gashapon_prizes.remaining`，而是预先拆成库存单元：
+
+```text
+gashapon_prize_units
+  pool_id
+  prize_index
+  unit_no
+  request_id
+  status      0 available / 1 granted
+```
+
+抽奖时用 `FOR UPDATE SKIP LOCKED` 领取一个库存单元：
+
+```sql
+SELECT unit_no
+FROM gashapon_prize_units
+WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0
+ORDER BY unit_no
+LIMIT 1
+FOR UPDATE SKIP LOCKED;
+```
+
+不同抽奖会跳过已被占用的单元，避免所有请求争抢同一个高权重奖品行。
+
+### 4.4 特别奖
 
 ```text
 Last:
@@ -206,28 +250,30 @@ MVP:
 POST /buy
   gateway
     -> trade 资格/风控（base）
-    -> trade 创建订单
+    -> trade 创建幂等订单
     -> gacha 预占容量
     -> assets 同步 hold
     -> gacha 本地事务抽奖
-         bucket
-         sequence
+         bucket 容量与桶内票号
+         prize_units 库存单元
          participation
          record
          participants
          awards
          outbox
-    -> trade 更新订单
+    -> assets capture
+    -> trade 一次性写入最终状态
     -> 返回奖品
-    -> outbox：assets capture / 发奖 / 通知
+    -> outbox：发奖 / 通知
 ```
 
 失败：
 
 ```text
-hold 失败 -> gacha 释放容量 -> 订单关闭
-抽奖失败 -> assets 取消 hold -> gacha 释放容量
-capture 失败 -> outbox 重试；超过阈值退款/告警
+hold 失败 -> gacha 释放容量 -> 订单失败
+抽奖确定失败 -> assets 取消 hold -> gacha 释放容量
+抽奖结果不确定 -> 保留状态，同 request_id 重放
+capture 失败 -> 下次同 request_id 查询继续 capture
 ```
 
 延迟预算：
