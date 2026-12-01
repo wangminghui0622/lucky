@@ -148,8 +148,26 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 		if err != nil {
 			return err
 		}
+		// LIVE / SOLD_OUT 允许修改名称和单价，但不允许改票数、桶数、配置或奖品，
+		// 避免重建库存单元影响已售票。
 		if pool.Status != poolDraft {
-			return fmt.Errorf("%w: only DRAFT pool can be updated", ErrConflict)
+			if pool.Status != poolLive && pool.Status != poolSoldOut {
+				return fmt.Errorf("%w: pool status does not allow update", ErrConflict)
+			}
+			if in.TotalTickets > 0 || in.BucketCount > 0 || in.ConfigJSON != "" || len(in.Prizes) > 0 {
+				return fmt.Errorf("%w: live pool only allows name/price update", ErrConflict)
+			}
+			if in.Name != "" {
+				pool.Name = strings.TrimSpace(in.Name)
+				if pool.Name == "" || len([]rune(pool.Name)) > 64 {
+					return fmt.Errorf("%w: invalid pool name", ErrInvalid)
+				}
+			}
+			if in.PriceFen > 0 {
+				pool.PriceFen = in.PriceFen
+			}
+			return tx.Exec(`UPDATE gashapon_pools SET name=?, price_fen=?, version=version+1, updated_at=NOW()
+				WHERE tenant_id=? AND id=?`, pool.Name, pool.PriceFen, tenant, pool.ID).Error
 		}
 		if in.Name != "" {
 			pool.Name = strings.TrimSpace(in.Name)

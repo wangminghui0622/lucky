@@ -314,7 +314,7 @@ import { useI18n } from 'vue-i18n'
 import { allows } from '@/access/grants'
 import { useSessionStore } from '@/stores/session'
 import { useRouter } from 'vue-router'
-import { catalogIpClient, type IpItem } from '@/api/catalog'
+import type { IpItem } from '@/api/catalog'
 import {
   playPoolClient,
   type AdminPlayPool,
@@ -490,12 +490,8 @@ function resetSkeleton() {
 }
 
 async function loadOptions() {
-  try {
-    const reply = await catalogIpClient.List({ keyword: '', page: 1, pageSize: 100 })
-    ips.value = reply.ips ?? []
-  } catch {
-    ips.value = []
-  }
+  // IP 目录属于后续原生 catalog 能力，当前赏池页先保持空选项。
+  ips.value = []
 }
 
 async function load() {
