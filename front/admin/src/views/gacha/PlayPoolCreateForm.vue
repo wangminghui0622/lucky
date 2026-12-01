@@ -348,7 +348,6 @@ import type { Dayjs } from 'dayjs'
 import {
   catalogAdminProductClient,
   catalogBrandClient,
-  catalogIpClient,
   catalogSeriesClient,
   type AdminProductItem,
   type BrandItem,
@@ -911,11 +910,9 @@ const skuRowSelection = computed(() => ({
 }))
 
 async function loadOptions() {
-  const [ipReply, gradeReply] = await Promise.all([
-    catalogIpClient.List({ keyword: '', page: 1, pageSize: 100 }).catch(() => ({ ips: [] })),
-    listPrizeGrades().catch(() => ({ items: [] })),
-  ])
-  ips.value = ipReply.ips ?? []
+  // IP 目录属于后续原生 catalog 能力，当前创建表单先保持空选项。
+  ips.value = []
+  const gradeReply = await listPrizeGrades().catch(() => ({ items: [] }))
   grades.value = gradeReply.items ?? []
 }
 
