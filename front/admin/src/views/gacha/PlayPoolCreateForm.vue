@@ -78,6 +78,27 @@
         </a-form-item>
       </a-form>
 
+      <div v-if="isBoxMode" class="chest-panel">
+        <div class="chest-panel-header">
+          <span class="chest-panel-title">宝箱列表</span>
+          <a-button size="small" type="link" @click="openChestCreate">+ 新建宝箱</a-button>
+        </div>
+        <a-spin :spinning="chestLoading">
+          <div class="chest-list">
+            <div v-for="chest in chests" :key="chest.id" class="chest-item">
+              <div class="chest-info">
+                <div class="chest-name">{{ chest.name }}</div>
+                <div class="chest-meta">
+                  {{ chest.dropItems?.length || 0 }} 个掉落 · {{ chest.dailyOpenLimit ? `每日 ${chest.dailyOpenLimit} 次` : '每日不限' }}
+                </div>
+              </div>
+              <a-button size="small" type="primary" ghost @click="addChestPrize(chest)">添加</a-button>
+            </div>
+            <div v-if="!chestLoading && chests.length === 0" class="chest-empty">暂无宝箱，请先新建</div>
+          </div>
+        </a-spin>
+      </div>
+
       <div class="switch-panel">
         <div class="switch-panel-title">其他设置</div>
         <div class="switch-grid">
@@ -336,6 +357,34 @@
         </div>
       </div>
     </a-modal>
+
+    <a-modal
+      v-model:open="chestCreateOpen"
+      title="新建宝箱"
+      :confirm-loading="chestSaving"
+      width="520px"
+      :mask-closable="false"
+      @ok="submitChest"
+    >
+      <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
+        <a-form-item label="宝箱名称" required>
+          <a-input v-model:value="chestForm.name" :maxlength="128" placeholder="如：新春限定宝箱" />
+        </a-form-item>
+        <a-form-item label="掉落商品" required>
+          <a-select
+            v-model:value="chestForm.productIds"
+            mode="multiple"
+            show-search
+            option-filter-prop="label"
+            :options="chestProductOptions"
+            placeholder="选择宝箱内会开出的商品"
+          />
+        </a-form-item>
+        <a-form-item label="说明">
+          <span class="chest-tip">默认每个商品权重 1、不限量；需要细调可到宝箱管理编辑。</span>
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 
@@ -357,6 +406,7 @@ import {
 import { listPrizeGrades, type PrizeGrade } from '@/api/prizeGrade'
 import { playPoolClient, type PlayPoolCreateInitial, type PlayPoolPrize } from '@/api/playPool'
 import { poolClient } from '@/api/pool'
+import { boxTemplateClient, infiniteClient, type InfiniteBoxTemplate } from '@/api/infinite'
 import { uploadFileToOss } from '@/api/upload'
 import DefaultPrizeTable from '@/views/gacha/prize/DefaultPrizeTable.vue'
 import GroupBuyPrizeTable from '@/views/gacha/prize/GroupBuyPrizeTable.vue'
@@ -714,6 +764,136 @@ watch(
 const isGroupBuy = computed(() => playModeFormModule(form.mode)?.prizeTable === 'groupbuy')
 const isBoxMode = computed(() => form.mode === 'box')
 
+const chests = ref<InfiniteBoxTemplate[]>([])
+const chestLoading = ref(false)
+const chestCreateOpen = ref(false)
+const chestSaving = ref(false)
+const chestProducts = ref<AdminProductItem[]>([])
+const chestForm = reactive({
+  name: '',
+  productIds: [] as number[],
+})
+const chestProductOptions = computed(() =>
+  chestProducts.value
+    .filter((item) => item.productId)
+    .map((item) => ({ label: `${item.title || '未命名'} (ID ${item.productId})`, value: Number(item.productId) })),
+)
+
+async function loadChests() {
+  chestLoading.value = true
+  try {
+    const reply = await boxTemplateClient.List({ page: 1, pageSize: 100 })
+    chests.value = reply.list || []
+  } catch {
+    chests.value = []
+  } finally {
+    chestLoading.value = false
+  }
+}
+
+async function loadChestProducts() {
+  if (chestProducts.value.length > 0) return
+  try {
+    const reply = await catalogAdminProductClient.List({
+      keyword: '',
+      brandId: '',
+      seriesId: '',
+      ipId: '',
+      saleType: '',
+      minPriceMinor: 0,
+      maxPriceMinor: 0,
+      sortBy: '',
+      sortOrder: '',
+      page: 1,
+      pageSize: 100,
+      status: 'PRODUCT_STATUS_ACTIVE',
+    })
+    chestProducts.value = reply.products || []
+  } catch {
+    chestProducts.value = []
+  }
+}
+
+function openChestCreate() {
+  chestForm.name = ''
+  chestForm.productIds = []
+  void loadChestProducts()
+  chestCreateOpen.value = true
+}
+
+function addChestPrize(chest: InfiniteBoxTemplate) {
+  if (prizes.value.some((prize) => Number(prize.boxTemplateId ?? 0) === chest.id)) {
+    message.warning('该宝箱已在奖池中')
+    return
+  }
+  prizes.value.push({
+    prizeIndex: prizes.value.length,
+    prizeGrade: 'SP',
+    specialKind: '',
+    prizeType: 3,
+    name: chest.name,
+    skuId: 0,
+    boxTemplateId: chest.id,
+    childPoolId: 0,
+    imageUrl: chest.imageUrl || '',
+    weight: 1,
+    quantity: -1,
+    remaining: -1,
+    isPrize: true,
+    costFen: 0,
+    extraJson: '{}',
+  })
+  reindexPrizes()
+  message.success(`已添加宝箱：${chest.name}`)
+}
+
+async function submitChest() {
+  if (!chestForm.name.trim()) {
+    message.warning('请输入宝箱名称')
+    return
+  }
+  if (chestForm.productIds.length === 0) {
+    message.warning('请选择宝箱掉落商品')
+    return
+  }
+  const selected = chestForm.productIds
+    .map((id) => chestProducts.value.find((item) => Number(item.productId) === id))
+    .filter((item): item is AdminProductItem => !!item)
+  if (selected.length === 0) {
+    message.warning('未找到所选商品')
+    return
+  }
+  chestSaving.value = true
+  try {
+    const created = await boxTemplateClient.Create({
+      requestId: crypto.randomUUID(),
+      name: chestForm.name.trim(),
+      description: '',
+      imageUrl: '',
+      expiresDays: 0,
+      dailyOpenLimit: 0,
+      status: 1,
+      dropItems: selected.map((item, index) => ({
+        itemNo: index + 1,
+        skuId: Number(item.productId),
+        name: item.title || `商品 ${item.productId}`,
+        imageUrl: item.coverUrl || '',
+        weight: 1,
+        quantity: -1,
+        remaining: -1,
+      })),
+    })
+    chests.value = [created, ...chests.value]
+    addChestPrize(created)
+    chestCreateOpen.value = false
+    message.success('宝箱已创建并添加')
+  } catch {
+    message.error('宝箱创建失败')
+  } finally {
+    chestSaving.value = false
+  }
+}
+
 const gashaponSpecialOptions = [
   { label: 'Last赏', value: 'LAST' },
   { label: 'MVP赏', value: 'MVP' },
@@ -821,6 +1001,7 @@ function addSpecialPrize() {
 watch(
   () => form.mode,
   (mode, oldMode) => {
+    if (mode === 'box') void loadChests()
     if (mode !== 'gashapon') prizeDraft.specialKind = ''
     if (mode === 'gashapon') prizeDraft.prizeType = 2
     if (mode === 'memorymatch') {
@@ -1599,7 +1780,7 @@ async function submitBoxDraft() {
   if (form.isRecommended) tags.push('推荐')
   if (form.isBargain) tags.push('捡漏')
   if (form.isPresale) tags.push('预售')
-  const adminJson = JSON.stringify({
+  const configJson = JSON.stringify({
     startAt: form.startAt ? form.startAt.format('YYYY-MM-DD HH:mm:ss') : '',
     endAt: form.endAt ? form.endAt.format('YYYY-MM-DD HH:mm:ss') : '',
     discount: form.discount,
@@ -1615,50 +1796,55 @@ async function submitBoxDraft() {
     coverImage: form.coverImage,
     coverThumb: form.coverThumb,
     coupons: coupons.value,
+    ipId: form.ipId ?? 0,
+    periods: form.boxCount,
+    sortWeight: form.sortWeight,
+  })
+  const prizeInputs = prizes.value.map((prize, index) => {
+    const boxTemplateId = Number(prize.boxTemplateId ?? 0)
+    const skuId = Number(prize.skuId ?? 0)
+    let prizeKind = 0
+    if (boxTemplateId > 0) prizeKind = 5
+    else if (prize.prizeType === 2 || skuId > 0) prizeKind = 4
+    else if (Number(prize.cashFen ?? 0) > 0) prizeKind = 1
+    else if (Number(prize.pointsAmount ?? 0) > 0) prizeKind = 2
+    else if (prize.couponTemplateNo) prizeKind = 3
+    const quantity = Number(prize.quantity ?? 1)
+    const unlimited = quantity === -1
+    return {
+      prizeIndex: index + 1,
+      name: String(prize.name ?? '').trim(),
+      grade: prize.prizeGrade ?? '',
+      weight: Number(prize.weight ?? 1),
+      stockMode: unlimited ? 2 : 1,
+      quantity: unlimited ? -1 : quantity,
+      remaining: unlimited ? -1 : Math.max(0, Math.min(Number(prize.remaining ?? quantity), quantity)),
+      isPrize: prizeKind !== 0,
+      prizeKind,
+      cashFen: prizeKind === 1 ? Number(prize.cashFen ?? 0) : 0,
+      pointsAmount: prizeKind === 2 ? Number(prize.pointsAmount ?? 0) : 0,
+      couponTemplateNo: prizeKind === 3 ? String(prize.couponTemplateNo ?? '') : '',
+      skuId: prizeKind === 4 ? skuId : 0,
+      boxTemplateId: prizeKind === 5 ? boxTemplateId : 0,
+      groupCode: '',
+    }
   })
   saving.value = true
   try {
-    await poolClient(crypto.randomUUID()).Create({
-      box: {
-        poolId: initialPoolId.value,
-        boxName: form.name.trim(),
-        price: Math.round((form.priceYuan || 0) * 100),
-        description: '',
-        entries: prizes.value.map((prize) => ({
-          name: String(prize.name ?? '').trim(),
-          weight: Number(prize.weight ?? 1),
-          quantity: Number(prize.quantity ?? 1),
-          isPrize: prize.isPrize !== false,
-          displayValueFen: 0,
-          prizeGrade: prize.prizeGrade ?? '',
-          imageUrl: prize.imageUrl ?? '',
-          costFen: Number(prize.costFen ?? 0),
-          skuId: Number(prize.skuId ?? 0),
-          prizeType: Number(prize.prizeType ?? 0),
-          extraJson: prize.extraJson ?? '',
-        })),
-        ipId: form.ipId ?? 0,
-        periods: form.boxCount,
-        startAt: form.startAt ? form.startAt.format('YYYY-MM-DD HH:mm:ss') : '',
-        endAt: form.endAt ? form.endAt.format('YYYY-MM-DD HH:mm:ss') : '',
-        discount: Math.round(form.discount),
-        isOnSale: form.isOnSale,
-        isNew: form.isNew,
-        isRecommended: form.isRecommended,
-        isBargain: form.isBargain,
-        isPresale: form.isPresale,
-        isMiniapp: form.isMiniapp,
-        isWelfare: form.isWelfare,
-        excludeTask: form.excludeTask,
-        allowBoxInBox: form.allowBoxInBox,
-        sortWeight: form.sortWeight,
-        coverImage: form.coverImage,
-        coverThumb: form.coverThumb,
-        couponsJson: JSON.stringify(coupons.value),
-        adminJson,
-      },
-    })
-    message.success(initialPoolId.value ? '无限赏已更新' : '无限赏已创建')
+    const payload = {
+      requestId: crypto.randomUUID(),
+      name: form.name.trim(),
+      priceFen: Math.round((form.priceYuan || 0) * 100),
+      configJson,
+      prizes: prizeInputs,
+    }
+    if (initialPoolId.value && initialMode.value === 'box') {
+      await infiniteClient.UpdatePool(initialPoolId.value, payload)
+      message.success('无限赏已更新')
+    } else {
+      await infiniteClient.CreatePool(payload)
+      message.success('无限赏已创建')
+    }
     emit('success', 'box')
   } catch {
     message.error('创建失败，请检查赏品配置')
@@ -1755,7 +1941,10 @@ async function submit() {
   }
 }
 
-onMounted(loadOptions)
+onMounted(async () => {
+  await loadOptions()
+  if (isBoxMode.value) void loadChests()
+})
 </script>
 
 <style scoped lang="scss">
@@ -2107,5 +2296,66 @@ onMounted(loadOptions)
 .btn-create:hover {
   background: #36a374 !important;
   border-color: #36a374 !important;
+}
+
+.chest-panel {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #fafafa;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+}
+
+.chest-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chest-panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.chest-list {
+  max-height: 190px;
+  margin-top: 6px;
+  overflow-y: auto;
+}
+
+.chest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed #ebeef5;
+}
+
+.chest-item:last-child {
+  border-bottom: none;
+}
+
+.chest-name {
+  font-size: 13px;
+  color: #303133;
+}
+
+.chest-meta {
+  font-size: 11px;
+  color: #909399;
+}
+
+.chest-empty {
+  padding: 14px 0;
+  font-size: 12px;
+  color: #909399;
+  text-align: center;
+}
+
+.chest-tip {
+  font-size: 12px;
+  color: #909399;
 }
 </style>

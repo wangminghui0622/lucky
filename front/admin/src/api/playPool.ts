@@ -7,6 +7,7 @@ export interface PlayPoolPrize {
   prizeType?: number
   name: string
   skuId?: number
+  boxTemplateId?: number
   childPoolId?: number
   weight?: number
   quantity?: number

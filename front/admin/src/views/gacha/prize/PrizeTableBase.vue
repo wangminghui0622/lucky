@@ -13,7 +13,7 @@
     </a-table-column>
     <a-table-column title="赏别" data-index="prizeGrade" width="80" align="center" />
     <a-table-column title="类型" width="70" align="center">
-      <template #default="{ record }">{{ record.prizeType === 2 ? '商品' : record.prizeType === 3 ? '箱子' : '虚拟' }}</template>
+      <template #default="{ record }">{{ record.boxTemplateId ? '宝箱' : record.prizeType === 2 ? '商品' : record.prizeType === 3 ? '箱子' : '虚拟' }}</template>
     </a-table-column>
     <a-table-column v-if="showSpecial" title="特别赏" width="110" align="center">
       <template #default="{ record }">
