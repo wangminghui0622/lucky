@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lucky 服务流转与核心字段</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --line: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --green: #059669;
+      --amber: #d97706;
+      --sky: #0284c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(79, 70, 229, 0.08), transparent 28rem),
+        radial-gradient(circle at 100% 20%, rgba(5, 150, 105, 0.08), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    }
+    .page { max-width: 1580px; margin: 0 auto; padding: 34px 34px 60px; }
+    .hero {
+      display: flex; justify-content: space-between; gap: 24px; align-items: flex-end;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; }
+    .sub { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .status {
+      font-size: 12px; color: var(--green); background: #ecfdf5;
+      border: 1px solid #a7f3d0; border-radius: 999px; padding: 7px 12px;
+      white-space: nowrap;
+    }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+      margin: 0 0 22px; padding: 12px 16px; background: rgba(255,255,255,0.7);
+      border: 1px solid var(--line); border-radius: 14px; color: var(--muted); font-size: 13px;
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+    .dot.sync { background: #6366f1; }
+    .dot.async { background: #d97706; }
+    .dot.db { background: #10b981; }
+    .dot.http { background: #0ea5e9; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+      padding: 24px 26px; margin-bottom: 24px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.05);
+    }
+    .card-head { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; margin-bottom: 8px; }
+    h2 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
+    .hint { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+    .mermaid { width: 100%; overflow-x: auto; padding: 6px 0 2px; }
+    .mermaid svg { max-width: 100%; height: auto; }
+    .grid2 { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px;
+      background: #fff;
+    }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; background: #f8fafc; white-space: nowrap; }
+    code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: #4338ca; }
+    .foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; }
+    @media (min-width: 1200px) {
+      .grid2 { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="hero">
+    <div>
+      <h1>Lucky 服务流转与核心字段</h1>
+      <p class="sub">单池抽赏 · 钱包同步出结果 · 外部支付回调/短轮询 · MySQL 是事实源 · 金额统一整数分</p>
+    </div>
+    <div class="status" id="status">渲染中…</div>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot http"></i>HTTP</span>
+    <span><i class="dot sync"></i>同步 RPC</span>
+    <span><i class="dot async"></i>outbox / 异步</span>
+    <span><i class="dot db"></i>MySQL 表</span>
+    <span>字段以 <code>script/sqls</code> 为准；本图只列核心字段</span>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>1. 服务流转总图</h2>
+      <p class="hint">玩家购买走 trade 编排；gacha 只管抽赏本地事务；assets 只管钱和支付。</p>
+    </div>
+    <div class="mermaid">
+flowchart TB
+  classDef client fill:#f8fafc,stroke:#94a3b8,color:#0f172a,stroke-width:1px
+  classDef gw fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:1.2px
+  classDef core fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:1.4px
+  classDef support fill:#f8fafc,stroke:#94a3b8,color:#334155,stroke-dasharray:4 3
+  classDef db fill:#ecfdf5,stroke:#10b981,color:#065f46,stroke-width:1.3px
+  classDef async fill:#fffbeb,stroke:#d97706,color:#78350f,stroke-dasharray:4 3
+
+  subgraph clients["客户端"]
+    P["玩家<br/>小程序 / H5"]
+    A["管理员<br/>admin 控制台"]
+  end
+
+  subgraph edge["接入层"]
+    GW["gateway<br/>JWT / 限流 / 路由"]
+    AGW["admin-gateway<br/>会话 / 权限校验"]
+  end
+
+  subgraph core["核心交易链路"]
+    TRADE["trade-rpc<br/>订单状态机 / 支付编排 / 补偿"]
+    GACHA["gacha-rpc<br/>分桶库存 / 票号 / 抽奖 / 特别奖"]
+    ASSETS["assets-rpc<br/>钱包 hold/capture / 支付 / 退款"]
+  end
+
+  subgraph support["支撑服务"]
+    ID["identity-rpc<br/>账号 / JWT"]
+    BASE["base-rpc<br/>资格 / 风控"]
+    MKT["marketing-rpc<br/>报价 / 券 / 活动"]
+    CAT["catalog-rpc<br/>商品 / SKU"]
+    TASK["task-rpc<br/>任务 / 通行证"]
+    OPS["ops-rpc<br/>后台 / 报表"]
+    INT["integration-rpc<br/>短信 / 微信 / OSS"]
+  end
+
+  subgraph dbs["MySQL 事实源"]
+    GDB[("gacha_play<br/>gacha_pools: id,status,total_tickets,price_fen,bucket_count<br/>gacha_prizes: prize_index,weight,remaining,special_kind<br/>gacha_buckets: pool_id,bucket_no,remaining,total<br/>gacha_sequences: pool_id,next_ticket<br/>gacha_orders: request_id,status,ticket_start,ticket_end<br/>gacha_awards: request_id,prize_index,unit,grant_status")]
+    TDB[("gacha_trade<br/>orders: request_id,payment_method,payment_status,order_status<br/>order_state_logs: request_id,from_status,to_status<br/>outbox_events: event_key,event_type,status")]
+    ADB[("gacha_assets<br/>wallet_accounts: available,held,version<br/>wallet_holds: request_id,amount_fen,status,expires_at<br/>wallet_ledgers: ledger_no,amount_fen,direction<br/>payment_orders: request_id,method,status,provider_order_id<br/>refunds: request_id,payment_id,status")]
+  end
+
+  P -->|"1 登录 / 鉴权"| GW
+  GW -->|"2 Buy / CreatePayment / GetOrder"| TRADE
+  GW -->|"3 登录 / 资料"| ID
+  TRADE -->|"4 资格 / 风控"| BASE
+  TRADE -.->|"5 报价 / 券"| MKT
+  TRADE -->|"6 Reserve / Draw / Release"| GACHA
+  TRADE -->|"7 Hold / Capture / Release / CreatePayment"| ASSETS
+  GACHA -->|"8 本地事务"| GDB
+  ASSETS -->|"9 本地事务"| ADB
+  TRADE -->|"10 状态机"| TDB
+  ASSETS -->|"11 支付回调"| GW
+  GACHA -.->|"12 outbox: draw.completed / prize.grant"| TASK
+  GACHA -.->|"13 outbox: 发奖 / 通知"| ASSETS
+  GACHA -.->|"14 outbox: 商品 / SKU"| CAT
+  A -->|"15 后台登录"| AGW
+  AGW -->|"16 会话 / 权限"| OPS
+  AGW -->|"17 赏池 CRUD / 发布"| GACHA
+  AGW -.->|"18 商品 / 活动 / 报表"| CAT
+  AGW -.-> MKT
+  GW -.->|"短信 / 微信 / OSS"| INT
+
+  class P,A client
+  class GW,AGW gw
+  class TRADE,GACHA,ASSETS core
+  class ID,BASE,MKT,CAT,TASK,OPS,INT support
+  class GDB,TDB,ADB db
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-head">
+        <h2>2. 钱包购买：同步出结果</h2>
+        <p class="hint">hold → 本地抽奖事务 → capture，HTTP 直接返回奖品。</p>
+      </div>
+      <div class="mermaid">
+sequenceDiagram
+  autonumber
+  actor U as 玩家
+  participant GW as gateway
+  participant T as trade-rpc
+  participant G as gacha-rpc
+  participant A as assets-rpc
+  participant DBT as gacha_trade
+  participant DBG as gacha_play
+  participant DBA as gacha_assets
+
+  U->>GW: POST /buy (WALLET, count)
+  GW->>T: Buy(requestId,userId,poolId,count)
+  T->>DBT: insert orders (CREATED)
+  T->>G: Reserve(requestId,poolId,count)
+  G->>DBG: UPDATE gacha_buckets<br/>remaining -= count
+  G->>DBG: insert gacha_orders (RESERVED)
+  T->>A: Hold(requestId,userId,amount_fen)
+  A->>DBA: UPDATE wallet_accounts<br/>available -= amount, held += amount
+  T->>G: Draw(requestId,paymentId)
+  G->>DBG: UPDATE gacha_sequences<br/>next_ticket += count
+  G->>DBG: insert participations / participants /<br/>records / awards / outbox
+  G-->>T: DRAWN + awards
+  T->>A: CaptureHold(requestId)
+  A->>DBA: held -= amount<br/>insert wallet_ledgers
+  T->>DBT: orders -> DRAWN
+  T-->>GW: DRAWN + prizes
+  GW-->>U: 立即返回结果
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>3. 外部支付：回调 / 查单后抽奖</h2>
+        <p class="hint">先预占库存，支付确认后再分配票号，避免超卖和票号空洞。</p>
+      </div>
+      <div class="mermaid">
+sequenceDiagram
+  autonumber
+  actor U as 玩家
+  participant GW as gateway
+  participant T as trade-rpc
+  participant G as gacha-rpc
+  participant A as assets-rpc
+  participant P as 支付渠道
+  participant DBT as gacha_trade
+  participant DBG as gacha_play
+  participant DBA as gacha_assets
+
+  U->>GW: POST /buy (ALIPAY / WECHAT / BANK_CARD)
+  GW->>T: Buy(...)
+  T->>G: Reserve (TTL 5min)
+  G->>DBG: 扣桶 + gacha_orders (RESERVED)
+  T->>A: CreatePayment(requestId,amount_fen)
+  A->>DBA: insert payment_orders (PAYING)
+  A-->>T: payUrl / expireAt
+  T->>DBT: orders (PAYING)
+  T-->>GW: PAYING + payment
+  GW-->>U: 返回支付参数
+  U->>P: 完成支付
+  P->>GW: POST /payment/callback/:provider
+  GW->>A: HandlePaymentCallback(payload)
+  A->>DBA: 验签 + payment_orders -> PAID
+  A-->>GW: accepted
+  GW->>T: ConfirmPayment(requestId,paymentId)
+  T->>G: Draw(requestId,paymentId)
+  G->>DBG: 分配票号 + 写参与/记录/奖品/outbox
+  G-->>T: DRAWN + awards
+  T->>DBT: orders -> DRAWN
+  U->>GW: GET /orders/:requestId（短轮询）
+  GW->>T: GetOrder(requestId)
+  T-->>GW: DRAWN + prizes
+  GW-->>U: 结果
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>4. gacha_play 核心表</h2>
+      <p class="hint">库存分桶、票号序列、参与记录、中奖明细、outbox 同一事务。</p>
+    </div>
+    <div class="mermaid">
+erDiagram
+  gacha_pools ||--o{ gacha_prizes : contains
+  gacha_pools ||--o{ gacha_buckets : shards
+  gacha_pools ||--|| gacha_sequences : sequence
+  gacha_pools ||--o{ gacha_orders : orders
+  gacha_orders ||--|| gacha_participations : confirms
+  gacha_orders ||--o{ gacha_awards : awards
+  gacha_pools ||--o{ gacha_participants : aggregates
+
+  gacha_pools {
+    bigint id PK "赏池ID"
+    varchar name "赏池名称"
+    tinyint status "0 DRAFT 1 LIVE 2 SOLD_OUT 3 SETTLED 4 VOID"
+    int total_tickets "总票数"
+    bigint price_fen "单票价格（分）"
+    int bucket_count "桶数"
+    int version "配置版本"
+    datetime published_at "发布时间"
+  }
+  gacha_prizes {
+    bigint id PK "自增主键"
+    bigint pool_id FK "赏池ID"
+    int prize_index "奖池内序号"
+    varchar name "奖品名称"
+    int weight "权重"
+    int quantity "总数量"
+    int remaining "剩余数量"
+    tinyint is_prize "是否中奖"
+    tinyint prize_kind "0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS"
+    bigint cash_fen "现金（分）"
+    bigint points_amount "积分"
+    tinyint special_kind "0 NONE 1 LAST 2 LUCKY 3 MVP"
+  }
+  gacha_buckets {
+    bigint pool_id UK "赏池ID"
+    int bucket_no UK "桶号"
+    int remaining "桶内剩余"
+    int total "桶内总量"
+  }
+  gacha_sequences {
+    bigint pool_id PK "赏池ID"
+    bigint next_ticket "下一个票号"
+  }
+  gacha_orders {
+    bigint id PK "自增主键"
+    varchar request_id UK "业务请求ID"
+    bigint pool_id FK "赏池ID"
+    bigint user_id "用户ID"
+    int count "购买票数"
+    bigint amount_fen "金额（分）"
+    tinyint payment_method "1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD"
+    tinyint status "0..9 订单状态"
+    bigint ticket_start "起始票号"
+    bigint ticket_end "结束票号"
+    int bucket_no "预占桶号"
+    varchar payment_id "支付单号"
+    datetime expire_at "预占过期"
+  }
+  gacha_participations {
+    bigint id PK "自增主键"
+    varchar request_id UK "业务请求ID"
+    bigint pool_id FK "赏池ID"
+    bigint user_id "用户ID"
+    int count "购买票数"
+    bigint ticket_start "起始票号"
+    bigint ticket_end "结束票号"
+    int bucket_no "桶号"
+  }
+  gacha_participants {
+    bigint pool_id UK "赏池ID"
+    bigint user_id UK "用户ID"
+    int count "累计票数"
+    datetime first_at "首次参与"
+    datetime last_at "最近参与"
+  }
+  gacha_records {
+    bigint id PK "自增主键"
+    varchar request_id UK "业务请求ID"
+    bigint pool_id FK "赏池ID"
+    bigint user_id "用户ID"
+    int count "票数"
+    text entries_json "本次结果 JSON"
+    tinyint status "1 DRAWN"
+  }
+  gacha_awards {
+    bigint id PK "自增主键"
+    varchar request_id FK "业务请求ID"
+    bigint pool_id FK "赏池ID"
+    bigint user_id "用户ID"
+    int prize_index "奖品序号"
+    int unit "批次内序号"
+    tinyint special_kind "0 NONE 1 LAST 2 LUCKY 3 MVP"
+    tinyint prize_kind "奖品类型"
+    bigint cash_fen "现金（分）"
+    bigint points_amount "积分"
+    varchar coupon_template_no "券模板号"
+    bigint sku_id "商品SKU"
+    tinyint grant_status "0 PENDING 1 GRANTED 2 FAILED"
+  }
+  outbox_events {
+    bigint id PK "自增主键"
+    varchar event_key UK "事件幂等键"
+    varchar aggregate_id "聚合ID"
+    varchar event_type "事件类型"
+    text payload "事件 JSON"
+    tinyint status "0 PENDING 1 PROCESSING 2 DONE 3 FAILED"
+    int attempts "重试次数"
+    datetime next_at "下次执行"
+  }
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>5. gacha_assets 核心表</h2>
+      <p class="hint">钱包双余额 + 支付单 + 回调幂等 + 退款；所有金额为分。</p>
+    </div>
+    <div class="mermaid">
+erDiagram
+  wallet_accounts ||--o{ wallet_holds : freezes
+  wallet_accounts ||--o{ wallet_ledgers : records
+  payment_orders ||--o{ payment_callbacks : receives
+  payment_orders ||--o{ refunds : refunds
+
+  wallet_accounts {
+    bigint id PK "自增主键"
+    bigint user_id UK "用户ID"
+    tinyint wallet_kind UK "1 CASH 2 BONUS 3 POINTS"
+    bigint available "可用（分）"
+    bigint held "冻结（分）"
+    bigint version "乐观锁版本"
+  }
+  wallet_holds {
+    bigint id PK "自增主键"
+    varchar request_id UK "业务请求ID"
+    bigint user_id "用户ID"
+    tinyint wallet_kind "钱包类型"
+    bigint amount_fen "冻结金额（分）"
+    tinyint status "1 HELD 2 CAPTURED 3 RELEASED 4 EXPIRED"
+    varchar biz_type "业务类型"
+    varchar biz_id "业务单号"
+    datetime expires_at "过期时间"
+  }
+  wallet_ledgers {
+    bigint id PK "自增主键"
+    varchar ledger_no UK "流水号"
+    varchar request_id "业务请求ID"
+    bigint user_id "用户ID"
+    bigint amount_fen "变动金额（分）"
+    tinyint direction "1 CREDIT 2 DEBIT 3 HOLD 4 RELEASE 5 CAPTURE"
+    bigint balance_after "变动后余额"
+  }
+  payment_orders {
+    bigint id PK "自增主键"
+    varchar request_id UK "业务请求ID"
+    bigint user_id "用户ID"
+    bigint amount_fen "支付金额（分）"
+    tinyint method "1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD"
+    varchar provider "渠道"
+    varchar provider_order_id "渠道订单号"
+    tinyint status "0 CREATED 1 PAYING 2 PAID ..."
+    varchar pay_url "支付参数"
+    datetime expire_at "过期时间"
+    datetime paid_at "支付时间"
+  }
+  payment_callbacks {
+    bigint id PK "自增主键"
+    varchar payment_id FK "支付单号"
+    varchar request_id "业务请求ID"
+    varchar provider "渠道"
+    varchar provider_event_id "渠道事件ID"
+    text payload "原始回调"
+    tinyint status "0 RECEIVED 1 PROCESSED 2 IGNORED 3 REJECTED"
+  }
+  refunds {
+    bigint id PK "自增主键"
+    varchar request_id UK "退款请求ID"
+    varchar payment_id FK "原支付单"
+    bigint amount_fen "退款金额（分）"
+    tinyint status "0 CREATED 1 PROCESSING 2 SUCCEEDED 3 FAILED"
+    varchar reason "原因"
+    varchar provider_refund_id "渠道退款号"
+  }
+  outbox_events {
+    bigint id PK "自增主键"
+    varchar event_key UK "事件幂等键"
+    varchar event_type "事件类型"
+    text payload "事件 JSON"
+    tinyint status "0 PENDING 1 PROCESSING 2 DONE 3 FAILED"
+  }
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>6. gacha_trade 核心表</h2>
+      <p class="hint">订单状态机与支付状态分开；所有状态变更写 order_state_logs。</p>
+    </div>
+    <div class="mermaid">
+erDiagram
+  orders ||--o{ order_state_logs : transitions
+  orders ||--o{ outbox_events : emits
+
+  orders {
+    bigint id PK "自增主键"
+    varchar request_id UK "业务请求ID"
+    varchar request_hash "参数摘要"
+    bigint user_id "用户ID"
+    bigint pool_id "赏池ID"
+    int count "购买票数"
+    bigint amount_fen "订单金额（分）"
+    tinyint payment_method "1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD"
+    tinyint payment_status "0 UNPAID 1 PAYING 2 PAID ..."
+    tinyint order_status "0 CREATED 1 RESERVED ..."
+    varchar payment_id "支付单号"
+    datetime expire_at "过期时间"
+  }
+  order_state_logs {
+    bigint id PK "自增主键"
+    varchar request_id FK "业务请求ID"
+    tinyint from_status "原状态"
+    tinyint to_status "新状态"
+    varchar reason "原因"
+    varchar operator "操作者"
+  }
+  outbox_events {
+    bigint id PK "自增主键"
+    varchar event_key UK "事件幂等键"
+    varchar aggregate_id "聚合ID"
+    varchar event_type "事件类型"
+    text payload "事件 JSON"
+    tinyint status "0 PENDING 1 PROCESSING 2 DONE 3 FAILED"
+    int attempts "重试次数"
+    datetime next_at "下次执行"
+  }
+    </div>
+  </section>
+
+  <div class="foot">SQL 是事实源；金额全部为 int64 分；request_id / event_key 为幂等键。</div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "loose",
+    theme: "base",
+    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif',
+    themeVariables: {
+      primaryColor: "#eef2ff",
+      primaryBorderColor: "#6366f1",
+      primaryTextColor: "#1e1b4b",
+      lineColor: "#64748b",
+      secondaryColor: "#f8fafc",
+      tertiaryColor: "#ffffff",
+      clusterBkg: "#fbfdff",
+      clusterBorder: "#cbd5e1",
+      edgeLabelBackground: "#ffffff",
+      fontSize: "13px"
+    },
+    flowchart: { curve: "basis", nodeSpacing: 34, rankSpacing: 58, useMaxWidth: true },
+    sequence: { useMaxWidth: true, actorMargin: 42, messageMargin: 26, mirrorActors: false },
+    er: { useMaxWidth: true, entityPadding: 12 }
+  });
+
+  mermaid.run({ querySelector: ".mermaid" }).then(() => {
+    document.getElementById("status").textContent = "渲染完成";
+  }).catch((err) => {
+    document.getElementById("status").textContent = "渲染失败";
+    console.error(err);
+  });
+</script>
+</body>
+</html>

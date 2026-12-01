@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lucky 核心服务流转</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    body {
+      margin: 0; background: #f8fafc; color: #0f172a;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    }
+    .page { max-width: 1320px; margin: 0 auto; padding: 34px; }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    .sub { margin: 0 0 22px; color: #64748b; font-size: 14px; }
+    .card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 20px;
+      padding: 24px; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.05);
+    }
+    .mermaid { width: 100%; overflow-x: auto; }
+    .mermaid svg { max-width: 100%; height: auto; }
+    .legend { display: flex; gap: 20px; flex-wrap: wrap; color: #64748b; font-size: 13px; margin: 0 0 16px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
+    .sync { background: #6366f1; } .async { background: #d97706; } .db { background: #10b981; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    th { color: #64748b; background: #f8fafc; font-weight: 600; }
+    code { font-family: "Cascadia Code", Consolas, monospace; color: #4338ca; font-size: 12px; }
+    .foot { text-align: center; color: #64748b; font-size: 12px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <h1>Lucky 核心服务流转</h1>
+  <p class="sub">玩家购买主链路 + 三库核心字段。SQL 是事实源，金额统一整数分。</p>
+  <div class="legend">
+    <span><i class="dot sync"></i>同步 RPC</span>
+    <span><i class="dot async"></i>outbox / 异步</span>
+    <span><i class="dot db"></i>MySQL</span>
+  </div>
+
+  <div class="card">
+    <div class="mermaid">
+flowchart TB
+  classDef client fill:#f8fafc,stroke:#94a3b8,color:#0f172a,stroke-width:1.2px
+  classDef gw fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:1.4px
+  classDef core fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:1.7px
+  classDef support fill:#f8fafc,stroke:#94a3b8,color:#334155,stroke-dasharray:4 3
+  classDef db fill:#ecfdf5,stroke:#10b981,color:#065f46,stroke-width:1.5px
+
+  subgraph L1["客户端"]
+    P["玩家<br/>小程序 / H5"]
+    A["管理员<br/>admin 控制台"]
+  end
+
+  subgraph L2["接入层"]
+    GW["gateway<br/>JWT / 限流 / 路由"]
+    AGW["admin-gateway<br/>会话 / 权限"]
+  end
+
+  subgraph L3["核心交易"]
+    T["trade-rpc<br/>订单状态机 / 支付编排"]
+    G["gacha-rpc<br/>分桶库存 / 票号 / 抽奖"]
+    AS["assets-rpc<br/>钱包 / 支付 / 退款"]
+  end
+
+  subgraph L4["MySQL 事实源"]
+    TDB[("gacha_trade<br/>orders: request_id, payment_status, order_status<br/>order_state_logs: from_status, to_status")]
+    GDB[("gacha_play<br/>buckets: pool_id, bucket_no, remaining<br/>sequences: pool_id, next_ticket<br/>orders: request_id, ticket_start, ticket_end<br/>awards: request_id, prize_index, unit, grant_status")]
+    ADB[("gacha_assets<br/>wallet_accounts: available, held, version<br/>wallet_holds: request_id, amount_fen, status<br/>payment_orders: request_id, method, status")]
+  end
+
+  subgraph L5["支撑服务"]
+    ID["identity-rpc"]
+    BASE["base-rpc"]
+    MKT["marketing-rpc"]
+    CAT["catalog-rpc"]
+    TASK["task-rpc"]
+    OPS["ops-rpc"]
+    INT["integration-rpc"]
+  end
+
+  P -->|"1 登录 / 鉴权"| GW
+  GW -->|"2 Buy / CreatePayment / GetOrder"| T
+  GW -->|"3 资料 / 余额"| ID
+  T -->|"4 资格 / 风控"| BASE
+  T -.->|"5 报价 / 券"| MKT
+  T -->|"6 Reserve / Draw / Release"| G
+  T -->|"7 Hold / Capture / Release"| AS
+  G -->|"8 本地事务"| GDB
+  T -->|"9 状态机"| TDB
+  AS -->|"10 本地事务"| ADB
+  AS -.->|"11 支付回调"| GW
+  G -.->|"12 outbox: draw.completed / prize.grant"| TASK
+  G -.->|"13 outbox: 发奖"| AS
+  G -.->|"14 outbox: 商品 / SKU"| CAT
+  A -->|"15 后台登录"| AGW
+  AGW -->|"16 会话 / 权限"| OPS
+  AGW -->|"17 赏池 CRUD / 发布"| G
+  GW -.->|"18 短信 / 微信 / OSS"| INT
+
+  class P,A client
+  class GW,AGW gw
+  class T,G,AS core
+  class ID,BASE,MKT,CAT,TASK,OPS,INT support
+  class TDB,GDB,ADB db
+    </div>
+
+    <table>
+      <tr><th>库 / 表</th><th>核心字段</th><th>作用</th></tr>
+      <tr><td><code>gacha_play.gacha_pools</code></td><td><code>id, status, total_tickets, price_fen, bucket_count, version</code></td><td>赏池配置与发布状态</td></tr>
+      <tr><td><code>gacha_play.gacha_buckets</code></td><td><code>pool_id, bucket_no, remaining, total</code></td><td>64 桶原子扣减，防超卖</td></tr>
+      <tr><td><code>gacha_play.gacha_sequences</code></td><td><code>pool_id, next_ticket</code></td><td>确认支付后分配票号</td></tr>
+      <tr><td><code>gacha_play.gacha_orders</code></td><td><code>request_id, status, ticket_start, ticket_end, bucket_no</code></td><td>抽赏订单与票号区间</td></tr>
+      <tr><td><code>gacha_play.gacha_awards</code></td><td><code>request_id, prize_index, unit, special_kind, grant_status</code></td><td>中奖明细，唯一键防重复发奖</td></tr>
+      <tr><td><code>gacha_assets.wallet_accounts</code></td><td><code>user_id, available, held, version</code></td><td>钱包可用/冻结双余额</td></tr>
+      <tr><td><code>gacha_assets.wallet_holds</code></td><td><code>request_id, amount_fen, status, expires_at</code></td><td>冻结单，支付失败释放</td></tr>
+      <tr><td><code>gacha_assets.payment_orders</code></td><td><code>request_id, method, status, provider_order_id, expire_at</code></td><td>外部支付单与回调幂等</td></tr>
+      <tr><td><code>gacha_trade.orders</code></td><td><code>request_id, payment_method, payment_status, order_status, payment_id</code></td><td>订单状态机与支付编排</td></tr>
+      <tr><td><code>gacha_*.outbox_events</code></td><td><code>event_key, event_type, payload, status, attempts, next_at</code></td><td>本地事务发件箱，异步补偿</td></tr>
+    </table>
+  </div>
+
+  <div class="foot">核心链路：gateway → trade → gacha / assets；抽奖是 gacha 本地事务；支付失败只释放 bucket 容量，不分配票号。</div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "loose",
+    theme: "base",
+    fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif',
+    themeVariables: {
+      primaryColor: "#eef2ff",
+      primaryBorderColor: "#6366f1",
+      primaryTextColor: "#1e1b4b",
+      lineColor: "#64748b",
+      clusterBkg: "#fbfdff",
+      clusterBorder: "#cbd5e1",
+      edgeLabelBackground: "#ffffff",
+      fontSize: "15px"
+    },
+    flowchart: { curve: "basis", nodeSpacing: 38, rankSpacing: 64, useMaxWidth: true }
+  });
+</script>
+</body>
+</html>
