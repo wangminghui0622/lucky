@@ -263,4 +263,14 @@ func TestInfinitePrizeGroups(t *testing.T) {
 	if len(detail.Pool.Prizes) != 2 || detail.Pool.Prizes[0].GroupCode != "A" || detail.Pool.Prizes[0].Probability != "100.00%" {
 		t.Fatalf("unexpected grouped prizes: %+v", detail.Pool.Prizes)
 	}
+	stats, err := s.GetPoolStats(ctx, &infinitepb.PoolStatsRequest{PoolId: pool.Pool.Id})
+	if err != nil {
+		t.Fatalf("stats: %v", err)
+	}
+	if stats.Stats.TotalDraws != 1 || len(stats.Stats.Groups) != 2 {
+		t.Fatalf("unexpected stats: %+v", stats.Stats)
+	}
+	if stats.Stats.Groups[0].DrawsSinceLastHit != 0 || stats.Stats.Groups[1].DrawsSinceLastHit != 1 {
+		t.Fatalf("unexpected group hit stats: %+v", stats.Stats.Groups)
+	}
 }

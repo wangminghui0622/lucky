@@ -39,6 +39,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/infinite/pools/:poolId",
 				Handler: gacha.InfinitePoolDetailHandler(serverCtx),
 			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/infinite/pools/:poolId/stats",
+				Handler: gacha.InfinitePoolStatsHandler(serverCtx),
+			},
 		},
 		rest.WithPrefix("/gacha/api/v1"),
 	)

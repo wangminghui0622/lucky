@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion7
 const (
 	Infinite_GetPool_FullMethodName        = "/infinite.Infinite/GetPool"
 	Infinite_ListPools_FullMethodName      = "/infinite.Infinite/ListPools"
+	Infinite_GetPoolStats_FullMethodName   = "/infinite.Infinite/GetPoolStats"
 	Infinite_Draw_FullMethodName           = "/infinite.Infinite/Draw"
 	Infinite_GetOrder_FullMethodName       = "/infinite.Infinite/GetOrder"
 	Infinite_ListRecords_FullMethodName    = "/infinite.Infinite/ListRecords"
@@ -37,6 +38,7 @@ const (
 type InfiniteClient interface {
 	GetPool(ctx context.Context, in *GetPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	ListPools(ctx context.Context, in *ListPoolsRequest, opts ...grpc.CallOption) (*ListPoolsResponse, error)
+	GetPoolStats(ctx context.Context, in *PoolStatsRequest, opts ...grpc.CallOption) (*PoolStatsResponse, error)
 	Draw(ctx context.Context, in *DrawRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 	GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 	ListRecords(ctx context.Context, in *ListRecordsRequest, opts ...grpc.CallOption) (*ListRecordsResponse, error)
@@ -67,6 +69,15 @@ func (c *infiniteClient) GetPool(ctx context.Context, in *GetPoolRequest, opts .
 func (c *infiniteClient) ListPools(ctx context.Context, in *ListPoolsRequest, opts ...grpc.CallOption) (*ListPoolsResponse, error) {
 	out := new(ListPoolsResponse)
 	err := c.cc.Invoke(ctx, Infinite_ListPools_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *infiniteClient) GetPoolStats(ctx context.Context, in *PoolStatsRequest, opts ...grpc.CallOption) (*PoolStatsResponse, error) {
+	out := new(PoolStatsResponse)
+	err := c.cc.Invoke(ctx, Infinite_GetPoolStats_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -151,6 +162,7 @@ func (c *infiniteClient) ListAdminPools(ctx context.Context, in *ListAdminPoolsR
 type InfiniteServer interface {
 	GetPool(context.Context, *GetPoolRequest) (*PoolResponse, error)
 	ListPools(context.Context, *ListPoolsRequest) (*ListPoolsResponse, error)
+	GetPoolStats(context.Context, *PoolStatsRequest) (*PoolStatsResponse, error)
 	Draw(context.Context, *DrawRequest) (*OrderResponse, error)
 	GetOrder(context.Context, *GetOrderRequest) (*OrderResponse, error)
 	ListRecords(context.Context, *ListRecordsRequest) (*ListRecordsResponse, error)
@@ -171,6 +183,9 @@ func (UnimplementedInfiniteServer) GetPool(context.Context, *GetPoolRequest) (*P
 }
 func (UnimplementedInfiniteServer) ListPools(context.Context, *ListPoolsRequest) (*ListPoolsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPools not implemented")
+}
+func (UnimplementedInfiniteServer) GetPoolStats(context.Context, *PoolStatsRequest) (*PoolStatsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPoolStats not implemented")
 }
 func (UnimplementedInfiniteServer) Draw(context.Context, *DrawRequest) (*OrderResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Draw not implemented")
@@ -241,6 +256,24 @@ func _Infinite_ListPools_Handler(srv interface{}, ctx context.Context, dec func(
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(InfiniteServer).ListPools(ctx, req.(*ListPoolsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Infinite_GetPoolStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PoolStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InfiniteServer).GetPoolStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Infinite_GetPoolStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InfiniteServer).GetPoolStats(ctx, req.(*PoolStatsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -403,6 +436,10 @@ var Infinite_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPools",
 			Handler:    _Infinite_ListPools_Handler,
+		},
+		{
+			MethodName: "GetPoolStats",
+			Handler:    _Infinite_GetPoolStats_Handler,
 		},
 		{
 			MethodName: "Draw",

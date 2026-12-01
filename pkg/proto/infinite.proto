@@ -198,9 +198,31 @@ message ListAdminPoolsResponse {
   string        next_page_token = 2;
 }
 
+message PoolStatsRequest {
+  int64 pool_id = 1;
+}
+
+message GroupStats {
+  string group_code           = 1;
+  string name                 = 2;
+  int64  draws_since_last_hit = 3;
+  int64  last_hit_at          = 4;
+}
+
+message PoolStats {
+  int64        pool_id     = 1;
+  int64        total_draws = 2;
+  repeated GroupStats groups = 3;
+}
+
+message PoolStatsResponse {
+  PoolStats stats = 1;
+}
+
 service Infinite {
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
   rpc ListPools(ListPoolsRequest) returns (ListPoolsResponse);
+  rpc GetPoolStats(PoolStatsRequest) returns (PoolStatsResponse);
   rpc Draw(DrawRequest) returns (OrderResponse);
   rpc GetOrder(GetOrderRequest) returns (OrderResponse);
   rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);

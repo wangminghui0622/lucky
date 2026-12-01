@@ -1722,6 +1722,222 @@ func (x *ListAdminPoolsResponse) GetNextPageToken() string {
 	return ""
 }
 
+type PoolStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PoolId        int64                  `protobuf:"varint,1,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PoolStatsRequest) Reset() {
+	*x = PoolStatsRequest{}
+	mi := &file_infinite_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PoolStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PoolStatsRequest) ProtoMessage() {}
+
+func (x *PoolStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_infinite_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PoolStatsRequest.ProtoReflect.Descriptor instead.
+func (*PoolStatsRequest) Descriptor() ([]byte, []int) {
+	return file_infinite_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *PoolStatsRequest) GetPoolId() int64 {
+	if x != nil {
+		return x.PoolId
+	}
+	return 0
+}
+
+type GroupStats struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	GroupCode         string                 `protobuf:"bytes,1,opt,name=group_code,json=groupCode,proto3" json:"group_code,omitempty"`
+	Name              string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	DrawsSinceLastHit int64                  `protobuf:"varint,3,opt,name=draws_since_last_hit,json=drawsSinceLastHit,proto3" json:"draws_since_last_hit,omitempty"`
+	LastHitAt         int64                  `protobuf:"varint,4,opt,name=last_hit_at,json=lastHitAt,proto3" json:"last_hit_at,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GroupStats) Reset() {
+	*x = GroupStats{}
+	mi := &file_infinite_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroupStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroupStats) ProtoMessage() {}
+
+func (x *GroupStats) ProtoReflect() protoreflect.Message {
+	mi := &file_infinite_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroupStats.ProtoReflect.Descriptor instead.
+func (*GroupStats) Descriptor() ([]byte, []int) {
+	return file_infinite_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GroupStats) GetGroupCode() string {
+	if x != nil {
+		return x.GroupCode
+	}
+	return ""
+}
+
+func (x *GroupStats) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *GroupStats) GetDrawsSinceLastHit() int64 {
+	if x != nil {
+		return x.DrawsSinceLastHit
+	}
+	return 0
+}
+
+func (x *GroupStats) GetLastHitAt() int64 {
+	if x != nil {
+		return x.LastHitAt
+	}
+	return 0
+}
+
+type PoolStats struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PoolId        int64                  `protobuf:"varint,1,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	TotalDraws    int64                  `protobuf:"varint,2,opt,name=total_draws,json=totalDraws,proto3" json:"total_draws,omitempty"`
+	Groups        []*GroupStats          `protobuf:"bytes,3,rep,name=groups,proto3" json:"groups,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PoolStats) Reset() {
+	*x = PoolStats{}
+	mi := &file_infinite_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PoolStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PoolStats) ProtoMessage() {}
+
+func (x *PoolStats) ProtoReflect() protoreflect.Message {
+	mi := &file_infinite_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PoolStats.ProtoReflect.Descriptor instead.
+func (*PoolStats) Descriptor() ([]byte, []int) {
+	return file_infinite_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *PoolStats) GetPoolId() int64 {
+	if x != nil {
+		return x.PoolId
+	}
+	return 0
+}
+
+func (x *PoolStats) GetTotalDraws() int64 {
+	if x != nil {
+		return x.TotalDraws
+	}
+	return 0
+}
+
+func (x *PoolStats) GetGroups() []*GroupStats {
+	if x != nil {
+		return x.Groups
+	}
+	return nil
+}
+
+type PoolStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Stats         *PoolStats             `protobuf:"bytes,1,opt,name=stats,proto3" json:"stats,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PoolStatsResponse) Reset() {
+	*x = PoolStatsResponse{}
+	mi := &file_infinite_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PoolStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PoolStatsResponse) ProtoMessage() {}
+
+func (x *PoolStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_infinite_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PoolStatsResponse.ProtoReflect.Descriptor instead.
+func (*PoolStatsResponse) Descriptor() ([]byte, []int) {
+	return file_infinite_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *PoolStatsResponse) GetStats() *PoolStats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
 var File_infinite_proto protoreflect.FileDescriptor
 
 const file_infinite_proto_rawDesc = "" +
@@ -1865,7 +2081,23 @@ const file_infinite_proto_rawDesc = "" +
 	"\x06status\x18\x03 \x01(\x0e2\x14.infinite.PoolStatusR\x06status\"f\n" +
 	"\x16ListAdminPoolsResponse\x12$\n" +
 	"\x05pools\x18\x01 \x03(\v2\x0e.infinite.PoolR\x05pools\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*\x85\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"+\n" +
+	"\x10PoolStatsRequest\x12\x17\n" +
+	"\apool_id\x18\x01 \x01(\x03R\x06poolId\"\x90\x01\n" +
+	"\n" +
+	"GroupStats\x12\x1d\n" +
+	"\n" +
+	"group_code\x18\x01 \x01(\tR\tgroupCode\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12/\n" +
+	"\x14draws_since_last_hit\x18\x03 \x01(\x03R\x11drawsSinceLastHit\x12\x1e\n" +
+	"\vlast_hit_at\x18\x04 \x01(\x03R\tlastHitAt\"s\n" +
+	"\tPoolStats\x12\x17\n" +
+	"\apool_id\x18\x01 \x01(\x03R\x06poolId\x12\x1f\n" +
+	"\vtotal_draws\x18\x02 \x01(\x03R\n" +
+	"totalDraws\x12,\n" +
+	"\x06groups\x18\x03 \x03(\v2\x14.infinite.GroupStatsR\x06groups\">\n" +
+	"\x11PoolStatsResponse\x12)\n" +
+	"\x05stats\x18\x01 \x01(\v2\x13.infinite.PoolStatsR\x05stats*\x85\x01\n" +
 	"\n" +
 	"PoolStatus\x12\x1b\n" +
 	"\x17POOL_STATUS_UNSPECIFIED\x10\x00\x12\x15\n" +
@@ -1898,10 +2130,11 @@ const file_infinite_proto_rawDesc = "" +
 	"\x0fPRIZE_KIND_CASH\x10\x01\x12\x15\n" +
 	"\x11PRIZE_KIND_POINTS\x10\x02\x12\x15\n" +
 	"\x11PRIZE_KIND_COUPON\x10\x03\x12\x14\n" +
-	"\x10PRIZE_KIND_GOODS\x10\x042\xae\x05\n" +
+	"\x10PRIZE_KIND_GOODS\x10\x042\xf7\x05\n" +
 	"\bInfinite\x12;\n" +
 	"\aGetPool\x12\x18.infinite.GetPoolRequest\x1a\x16.infinite.PoolResponse\x12D\n" +
-	"\tListPools\x12\x1a.infinite.ListPoolsRequest\x1a\x1b.infinite.ListPoolsResponse\x126\n" +
+	"\tListPools\x12\x1a.infinite.ListPoolsRequest\x1a\x1b.infinite.ListPoolsResponse\x12G\n" +
+	"\fGetPoolStats\x12\x1a.infinite.PoolStatsRequest\x1a\x1b.infinite.PoolStatsResponse\x126\n" +
 	"\x04Draw\x12\x15.infinite.DrawRequest\x1a\x17.infinite.OrderResponse\x12>\n" +
 	"\bGetOrder\x12\x19.infinite.GetOrderRequest\x1a\x17.infinite.OrderResponse\x12J\n" +
 	"\vListRecords\x12\x1c.infinite.ListRecordsRequest\x1a\x1d.infinite.ListRecordsResponse\x12A\n" +
@@ -1926,7 +2159,7 @@ func file_infinite_proto_rawDescGZIP() []byte {
 }
 
 var file_infinite_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_infinite_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_infinite_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_infinite_proto_goTypes = []any{
 	(PoolStatus)(0),                // 0: infinite.PoolStatus
 	(StockMode)(0),                 // 1: infinite.StockMode
@@ -1952,6 +2185,10 @@ var file_infinite_proto_goTypes = []any{
 	(*PoolKeyRequest)(nil),         // 21: infinite.PoolKeyRequest
 	(*ListAdminPoolsRequest)(nil),  // 22: infinite.ListAdminPoolsRequest
 	(*ListAdminPoolsResponse)(nil), // 23: infinite.ListAdminPoolsResponse
+	(*PoolStatsRequest)(nil),       // 24: infinite.PoolStatsRequest
+	(*GroupStats)(nil),             // 25: infinite.GroupStats
+	(*PoolStats)(nil),              // 26: infinite.PoolStats
+	(*PoolStatsResponse)(nil),      // 27: infinite.PoolStatsResponse
 }
 var file_infinite_proto_depIdxs = []int32{
 	1,  // 0: infinite.Prize.stock_mode:type_name -> infinite.StockMode
@@ -1974,31 +2211,35 @@ var file_infinite_proto_depIdxs = []int32{
 	6,  // 17: infinite.UpdatePoolRequest.groups:type_name -> infinite.PrizeGroup
 	0,  // 18: infinite.ListAdminPoolsRequest.status:type_name -> infinite.PoolStatus
 	7,  // 19: infinite.ListAdminPoolsResponse.pools:type_name -> infinite.Pool
-	10, // 20: infinite.Infinite.GetPool:input_type -> infinite.GetPoolRequest
-	11, // 21: infinite.Infinite.ListPools:input_type -> infinite.ListPoolsRequest
-	14, // 22: infinite.Infinite.Draw:input_type -> infinite.DrawRequest
-	16, // 23: infinite.Infinite.GetOrder:input_type -> infinite.GetOrderRequest
-	17, // 24: infinite.Infinite.ListRecords:input_type -> infinite.ListRecordsRequest
-	19, // 25: infinite.Infinite.CreatePool:input_type -> infinite.CreatePoolRequest
-	20, // 26: infinite.Infinite.UpdatePool:input_type -> infinite.UpdatePoolRequest
-	21, // 27: infinite.Infinite.PublishPool:input_type -> infinite.PoolKeyRequest
-	21, // 28: infinite.Infinite.OfflinePool:input_type -> infinite.PoolKeyRequest
-	22, // 29: infinite.Infinite.ListAdminPools:input_type -> infinite.ListAdminPoolsRequest
-	12, // 30: infinite.Infinite.GetPool:output_type -> infinite.PoolResponse
-	13, // 31: infinite.Infinite.ListPools:output_type -> infinite.ListPoolsResponse
-	15, // 32: infinite.Infinite.Draw:output_type -> infinite.OrderResponse
-	15, // 33: infinite.Infinite.GetOrder:output_type -> infinite.OrderResponse
-	18, // 34: infinite.Infinite.ListRecords:output_type -> infinite.ListRecordsResponse
-	12, // 35: infinite.Infinite.CreatePool:output_type -> infinite.PoolResponse
-	12, // 36: infinite.Infinite.UpdatePool:output_type -> infinite.PoolResponse
-	12, // 37: infinite.Infinite.PublishPool:output_type -> infinite.PoolResponse
-	12, // 38: infinite.Infinite.OfflinePool:output_type -> infinite.PoolResponse
-	23, // 39: infinite.Infinite.ListAdminPools:output_type -> infinite.ListAdminPoolsResponse
-	30, // [30:40] is the sub-list for method output_type
-	20, // [20:30] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	25, // 20: infinite.PoolStats.groups:type_name -> infinite.GroupStats
+	26, // 21: infinite.PoolStatsResponse.stats:type_name -> infinite.PoolStats
+	10, // 22: infinite.Infinite.GetPool:input_type -> infinite.GetPoolRequest
+	11, // 23: infinite.Infinite.ListPools:input_type -> infinite.ListPoolsRequest
+	24, // 24: infinite.Infinite.GetPoolStats:input_type -> infinite.PoolStatsRequest
+	14, // 25: infinite.Infinite.Draw:input_type -> infinite.DrawRequest
+	16, // 26: infinite.Infinite.GetOrder:input_type -> infinite.GetOrderRequest
+	17, // 27: infinite.Infinite.ListRecords:input_type -> infinite.ListRecordsRequest
+	19, // 28: infinite.Infinite.CreatePool:input_type -> infinite.CreatePoolRequest
+	20, // 29: infinite.Infinite.UpdatePool:input_type -> infinite.UpdatePoolRequest
+	21, // 30: infinite.Infinite.PublishPool:input_type -> infinite.PoolKeyRequest
+	21, // 31: infinite.Infinite.OfflinePool:input_type -> infinite.PoolKeyRequest
+	22, // 32: infinite.Infinite.ListAdminPools:input_type -> infinite.ListAdminPoolsRequest
+	12, // 33: infinite.Infinite.GetPool:output_type -> infinite.PoolResponse
+	13, // 34: infinite.Infinite.ListPools:output_type -> infinite.ListPoolsResponse
+	27, // 35: infinite.Infinite.GetPoolStats:output_type -> infinite.PoolStatsResponse
+	15, // 36: infinite.Infinite.Draw:output_type -> infinite.OrderResponse
+	15, // 37: infinite.Infinite.GetOrder:output_type -> infinite.OrderResponse
+	18, // 38: infinite.Infinite.ListRecords:output_type -> infinite.ListRecordsResponse
+	12, // 39: infinite.Infinite.CreatePool:output_type -> infinite.PoolResponse
+	12, // 40: infinite.Infinite.UpdatePool:output_type -> infinite.PoolResponse
+	12, // 41: infinite.Infinite.PublishPool:output_type -> infinite.PoolResponse
+	12, // 42: infinite.Infinite.OfflinePool:output_type -> infinite.PoolResponse
+	23, // 43: infinite.Infinite.ListAdminPools:output_type -> infinite.ListAdminPoolsResponse
+	33, // [33:44] is the sub-list for method output_type
+	22, // [22:33] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_infinite_proto_init() }
@@ -2012,7 +2253,7 @@ func file_infinite_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_infinite_proto_rawDesc), len(file_infinite_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   19,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

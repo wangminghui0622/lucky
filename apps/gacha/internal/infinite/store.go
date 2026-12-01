@@ -135,6 +135,62 @@ func (s *Server) GetPool(ctx context.Context, in *infinitepb.GetPoolRequest) (*i
 	return &infinitepb.PoolResponse{Pool: toPool(p, prizes, groups)}, nil
 }
 
+func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsRequest) (*infinitepb.PoolStatsResponse, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if in.PoolId <= 0 {
+		return nil, errInvalid
+	}
+	var exists int64
+	if err := s.db.WithContext(ctx).Raw(`SELECT COUNT(*) FROM infinite_pools WHERE tenant_id=? AND id=?`, tenant, in.PoolId).Scan(&exists).Error; err != nil {
+		return nil, err
+	}
+	if exists == 0 {
+		return nil, errNotFound
+	}
+	var total int64
+	if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(count),0) FROM infinite_orders
+		WHERE tenant_id=? AND pool_id=? AND status IN (4,5)`, tenant, in.PoolId).Scan(&total).Error; err != nil {
+		return nil, err
+	}
+	stats := &infinitepb.PoolStats{PoolId: in.PoolId, TotalDraws: total}
+	groups, err := s.loadGroups(ctx, tenant, in.PoolId)
+	if err != nil {
+		return nil, err
+	}
+	for _, g := range groups {
+		var last struct {
+			ID        int64     `gorm:"column:id"`
+			CreatedAt time.Time `gorm:"column:created_at"`
+		}
+		res := s.db.WithContext(ctx).Raw(`SELECT o.id, o.created_at
+			FROM infinite_orders o
+			JOIN infinite_awards a ON a.tenant_id=o.tenant_id AND a.request_id=o.request_id
+			JOIN infinite_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
+			WHERE o.tenant_id=? AND o.pool_id=? AND o.status IN (4,5) AND p.group_code=?
+			ORDER BY o.id DESC LIMIT 1`, tenant, in.PoolId, g.GroupCode).Scan(&last)
+		if res.Error != nil {
+			return nil, res.Error
+		}
+		item := &infinitepb.GroupStats{GroupCode: g.GroupCode, Name: g.Name}
+		if res.RowsAffected == 0 {
+			item.DrawsSinceLastHit = total
+		} else {
+			var since int64
+			if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(count),0) FROM infinite_orders
+				WHERE tenant_id=? AND pool_id=? AND status IN (4,5) AND id > ?`, tenant, in.PoolId, last.ID).Scan(&since).Error; err != nil {
+				return nil, err
+			}
+			item.DrawsSinceLastHit = since
+			item.LastHitAt = last.CreatedAt.Unix()
+		}
+		stats.Groups = append(stats.Groups, item)
+	}
+	return &infinitepb.PoolStatsResponse{Stats: stats}, nil
+}
+
 func (s *Server) ListPools(ctx context.Context, in *infinitepb.ListPoolsRequest) (*infinitepb.ListPoolsResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {

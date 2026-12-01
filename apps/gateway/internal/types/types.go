@@ -338,3 +338,16 @@ type InfiniteRecordListResp struct {
 	List          []InfiniteRecordItem `json:"list"`
 	NextPageToken string               `json:"nextPageToken"`
 }
+
+type InfiniteGroupStats struct {
+	GroupCode         string `json:"groupCode"`
+	Name              string `json:"name"`
+	DrawsSinceLastHit int64  `json:"drawsSinceLastHit"`
+	LastHitAt         int64  `json:"lastHitAt"`
+}
+
+type InfinitePoolStatsResp struct {
+	PoolId     int64                `json:"poolId"`
+	TotalDraws int64                `json:"totalDraws"`
+	Groups     []InfiniteGroupStats `json:"groups"`
+}
