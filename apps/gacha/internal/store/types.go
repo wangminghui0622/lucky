@@ -41,6 +41,7 @@ type Prize struct {
 	Weight           int32  `json:"weight"`
 	Quantity         int32  `json:"quantity"`
 	Remaining        int32  `json:"remaining"`
+	Available        bool   `json:"available" gorm:"column:available"`
 	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        int32  `json:"prizeKind"`
 	CashFen          int64  `json:"cashFen"`

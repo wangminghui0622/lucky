@@ -66,10 +66,16 @@ func (s *Store) loadPool(ctx context.Context, tx *gorm.DB, tenantID, poolID int6
 
 func (s *Store) loadPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64) ([]Prize, error) {
 	var prizes []Prize
-	err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight,
-		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount,
-		coupon_template_no, sku_id, special_kind, stage_order, target_value
-		FROM gashapon_prizes WHERE tenant_id = ? AND pool_id = ? ORDER BY prize_index`,
+	err := tx.WithContext(ctx).Raw(`SELECT p.id, p.pool_id, p.prize_index, p.name, p.grade, p.weight,
+		p.quantity,
+		CASE WHEN p.is_prize = 0 OR p.special_kind <> 0 THEN p.remaining ELSE (
+			SELECT COUNT(*) FROM gashapon_prize_units u
+			WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
+			  AND u.prize_index = p.prize_index AND u.status = 0
+		) END AS remaining,
+		p.is_prize, p.prize_kind, p.cash_fen, p.points_amount,
+		p.coupon_template_no, p.sku_id, p.special_kind, p.stage_order, p.target_value
+		FROM gashapon_prizes p WHERE p.tenant_id = ? AND p.pool_id = ? ORDER BY p.prize_index`,
 		tenantID, poolID).Scan(&prizes).Error
 	return prizes, err
 }
@@ -119,7 +125,8 @@ func (s *Store) saveOutbox(ctx context.Context, tx *gorm.DB, tenantID int64, eve
 	}
 	res := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_outbox_events
 		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())`,
+		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())
+		ON DUPLICATE KEY UPDATE id=id`,
 		tenantID, eventKey, aggregateID, eventType, string(b))
 	return res.Error
 }

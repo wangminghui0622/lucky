@@ -205,6 +205,9 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 				return err
 			}
 		}
+		if err := tx.Exec("DELETE FROM gashapon_prize_units WHERE tenant_id=? AND pool_id=?", tenant, pool.ID).Error; err != nil {
+			return err
+		}
 		if err := tx.Exec("DELETE FROM gashapon_buckets WHERE tenant_id=? AND pool_id=?", tenant, pool.ID).Error; err != nil {
 			return err
 		}
@@ -341,6 +344,33 @@ func insertPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, priz
 			p.SpecialKind, p.StageOrder, p.TargetValue).Error; err != nil {
 			return err
 		}
+		if isPrize == 1 && p.SpecialKind == 0 && p.Quantity > 0 {
+			if err := insertPrizeUnits(ctx, tx, tenantID, poolID, p.PrizeIndex, p.Quantity); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func insertPrizeUnits(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, prizeIndex, quantity int32) error {
+	const batch = 500
+	for start := int32(1); start <= quantity; start += batch {
+		end := start + batch - 1
+		if end > quantity {
+			end = quantity
+		}
+		values := make([]string, 0, end-start+1)
+		args := make([]any, 0, int(end-start+1)*4)
+		for n := start; n <= end; n++ {
+			values = append(values, "(?, ?, ?, ?, '', 0, NOW(), NOW())")
+			args = append(args, tenantID, poolID, prizeIndex, n)
+		}
+		if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_prize_units
+			(tenant_id, pool_id, prize_index, unit_no, request_id, status, created_at, updated_at)
+			VALUES `+strings.Join(values, ","), args...).Error; err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -348,16 +378,19 @@ func insertPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, priz
 func insertBuckets(ctx context.Context, tx *gorm.DB, tenantID, poolID, total int64, bucketCount int32) error {
 	base := total / int64(bucketCount)
 	rem := total % int64(bucketCount)
+	ticketNext := int64(1)
 	for i := int32(0); i < bucketCount; i++ {
 		n := base
 		if int64(i) < rem {
 			n++
 		}
 		if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_buckets
-			(tenant_id, pool_id, bucket_no, remaining, total, updated_at) VALUES (?, ?, ?, ?, ?, NOW())`,
-			tenantID, poolID, i, n, n).Error; err != nil {
+			(tenant_id, pool_id, bucket_no, remaining, total, ticket_start, ticket_next, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+			tenantID, poolID, i, n, n, ticketNext, ticketNext).Error; err != nil {
 			return err
 		}
+		ticketNext += n
 	}
 	return nil
 }

@@ -88,6 +88,7 @@ func cleanupPool(t *testing.T, s *Store, poolID int64) {
 		"DELETE FROM gashapon_buckets WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_prizes WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_prize_units WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_pools WHERE tenant_id = 1 AND id = ?",
 	} {
 		_ = s.db.WithContext(ctx).Exec(q, poolID).Error
@@ -123,31 +124,33 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	if err != nil {
 		t.Fatalf("draw: %v", err)
 	}
-	if drawn.Status != orderDrawn || drawn.TicketStart != 1 || drawn.TicketEnd != 1 {
+	if drawn.Status != orderDrawn || drawn.TicketEnd-drawn.TicketStart+1 != 1 || drawn.TicketStart < 1 {
 		t.Fatalf("unexpected draw order: %+v", drawn)
 	}
 	if len(awards) != 1 {
 		t.Fatalf("expected 1 award, got %d", len(awards))
 	}
 	var next int64
-	if err := s.db.Raw("SELECT next_ticket FROM gashapon_sequences WHERE pool_id=?", pool.ID).Scan(&next).Error; err != nil {
+	if err := s.db.Raw("SELECT ticket_next FROM gashapon_buckets WHERE pool_id=? AND bucket_no=?",
+		pool.ID, order.BucketNo).Scan(&next).Error; err != nil {
 		t.Fatal(err)
 	}
-	if next != 2 {
-		t.Fatalf("expected next_ticket=2, got %d", next)
+	if next != drawn.TicketEnd+1 {
+		t.Fatalf("expected bucket ticket_next=%d, got %d", drawn.TicketEnd+1, next)
 	}
 
 	drawn2, awards2, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 1001})
 	if err != nil {
 		t.Fatalf("draw idempotent: %v", err)
 	}
-	if drawn2.TicketStart != 1 || len(awards2) != 1 {
+	if drawn2.TicketStart != drawn.TicketStart || len(awards2) != 1 {
 		t.Fatalf("draw idempotency failed: %+v awards=%d", drawn2, len(awards2))
 	}
-	if err := s.db.Raw("SELECT next_ticket FROM gashapon_sequences WHERE pool_id=?", pool.ID).Scan(&next).Error; err != nil {
+	if err := s.db.Raw("SELECT ticket_next FROM gashapon_buckets WHERE pool_id=? AND bucket_no=?",
+		pool.ID, order.BucketNo).Scan(&next).Error; err != nil {
 		t.Fatal(err)
 	}
-	if next != 2 {
+	if next != drawn.TicketEnd+1 {
 		t.Fatalf("idempotent draw allocated tickets, next=%d", next)
 	}
 	if _, err := s.Release(ctx, req, "test"); !errors.Is(err, ErrConflict) {

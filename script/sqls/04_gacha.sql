@@ -69,6 +69,23 @@ CREATE TABLE IF NOT EXISTS `gashapon_prizes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏奖品';
 
 
+CREATE TABLE IF NOT EXISTS `gashapon_prize_units` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `tenant_id` bigint NOT NULL,
+  `pool_id` bigint NOT NULL,
+  `prize_index` int NOT NULL,
+  `unit_no` int NOT NULL,
+  `request_id` varchar(64) NOT NULL DEFAULT '',
+  `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 available 1 granted',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pool_prize_unit` (`pool_id`,`prize_index`,`unit_no`),
+  KEY `idx_available` (`tenant_id`,`pool_id`,`prize_index`,`status`,`unit_no`),
+  CONSTRAINT `chk_prize_unit_no` CHECK (`unit_no` > 0),
+  CONSTRAINT `chk_prize_unit_status` CHECK (`status` IN (0,1))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='抽赏奖品库存单元';
+
 CREATE TABLE IF NOT EXISTS `gashapon_buckets` (
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `pool_id` bigint NOT NULL COMMENT '赏池ID',
@@ -76,10 +93,13 @@ CREATE TABLE IF NOT EXISTS `gashapon_buckets` (
   `remaining` int NOT NULL COMMENT '桶内剩余票数',
   `total` int NOT NULL COMMENT '桶内总票数',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `ticket_start` bigint NOT NULL DEFAULT '1' COMMENT 'bucket first ticket',
+  `ticket_next` bigint NOT NULL DEFAULT '1' COMMENT 'bucket next ticket',
   UNIQUE KEY `uk_pool_bucket` (`pool_id`,`bucket_no`),
   KEY `idx_tenant_pool` (`tenant_id`,`pool_id`),
   CONSTRAINT `chk_gashapon_bucket_remaining` CHECK (`remaining` >= 0 AND `remaining` <= `total`),
-  CONSTRAINT `chk_gashapon_bucket_total` CHECK (`total` >= 0)
+  CONSTRAINT `chk_gashapon_bucket_total` CHECK (`total` >= 0),
+  CONSTRAINT `chk_gashapon_bucket_ticket` CHECK (`ticket_next` >= `ticket_start` AND `ticket_next` <= `ticket_start` + `total`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏分桶库存';
 
 

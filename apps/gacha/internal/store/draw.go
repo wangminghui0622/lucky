@@ -193,21 +193,23 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 }
 
 func allocateTickets(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, pool *Pool) (int64, int64, error) {
-	res := tx.WithContext(ctx).Exec(`UPDATE gashapon_sequences
-		SET next_ticket = LAST_INSERT_ID(next_ticket + ?), updated_at = NOW()
-		WHERE tenant_id = ? AND pool_id = ?`, order.Count, tenant, order.PoolID)
+	if order.BucketNo < 0 || order.BucketNo >= pool.BucketCount {
+		return 0, 0, fmt.Errorf("%w: invalid bucket_no", ErrConflict)
+	}
+	res := tx.WithContext(ctx).Exec(`UPDATE gashapon_buckets
+		SET ticket_next = LAST_INSERT_ID(ticket_next + ?), updated_at = NOW()
+		WHERE tenant_id = ? AND pool_id = ? AND bucket_no = ?
+		  AND ticket_next + ? <= ticket_start + total`,
+		order.Count, tenant, order.PoolID, order.BucketNo, order.Count)
 	if res.Error != nil {
 		return 0, 0, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return 0, 0, fmt.Errorf("%w: sequence not found", ErrConflict)
+		return 0, 0, fmt.Errorf("%w: bucket ticket exhausted", ErrConflict)
 	}
 	var newNext int64
 	if err := tx.WithContext(ctx).Raw("SELECT LAST_INSERT_ID()").Scan(&newNext).Error; err != nil {
 		return 0, 0, err
-	}
-	if newNext <= 0 {
-		return 0, 0, fmt.Errorf("%w: invalid sequence value", ErrConflict)
 	}
 	start := newNext - int64(order.Count)
 	end := newNext - 1
@@ -219,12 +221,22 @@ func allocateTickets(ctx context.Context, tx *gorm.DB, tenant int64, order *Orde
 
 func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, order *Order) ([]Award, error) {
 	var prizes []Prize
-	if err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight,
-		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount,
-		coupon_template_no, sku_id, special_kind, stage_order, target_value
-		FROM gashapon_prizes
-		WHERE tenant_id = ? AND pool_id = ? AND special_kind = 0 AND remaining > 0
-		ORDER BY prize_index`, tenant, order.PoolID).Scan(&prizes).Error; err != nil {
+	if err := tx.WithContext(ctx).Raw(`SELECT p.id, p.pool_id, p.prize_index, p.name, p.grade, p.weight,
+		p.quantity, p.remaining, p.is_prize, p.prize_kind, p.cash_fen, p.points_amount,
+		p.coupon_template_no, p.sku_id, p.special_kind, p.stage_order, p.target_value,
+		CASE WHEN p.is_prize = 0 THEN 1 ELSE EXISTS (
+			SELECT 1 FROM gashapon_prize_units u
+			WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
+			  AND u.prize_index = p.prize_index AND u.status = 0
+		) END AS available
+		FROM gashapon_prizes p
+		WHERE p.tenant_id = ? AND p.pool_id = ? AND p.special_kind = 0
+		  AND (p.is_prize = 0 OR EXISTS (
+			SELECT 1 FROM gashapon_prize_units u
+			WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
+			  AND u.prize_index = p.prize_index AND u.status = 0
+		  ))
+		ORDER BY p.prize_index`, tenant, order.PoolID).Scan(&prizes).Error; err != nil {
 		return nil, err
 	}
 	if len(prizes) == 0 {
@@ -232,7 +244,7 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 	}
 	awards := make([]Award, 0, order.Count)
 	for unit := int32(1); unit <= order.Count; unit++ {
-		p, err := pickPrize(ctx, tx, tenant, &prizes)
+		p, err := pickPrize(ctx, tx, tenant, order, &prizes)
 		if err != nil {
 			return nil, err
 		}
@@ -241,14 +253,14 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 	return awards, nil
 }
 
-func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, prizes *[]Prize) (*Prize, error) {
+func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, prizes *[]Prize) (*Prize, error) {
 	for attempt := 0; attempt <= len(*prizes)+5; attempt++ {
 		if len(*prizes) == 0 {
 			return nil, ErrPrizeExhausted
 		}
 		var total int64
 		for _, p := range *prizes {
-			if p.Remaining > 0 && p.Weight > 0 {
+			if (p.IsPrize == false || p.Available) && p.Weight > 0 {
 				total += int64(p.Weight)
 			}
 		}
@@ -257,7 +269,7 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, prizes *[]Prize) 
 			r := rand.Int64N(total)
 			for i := range *prizes {
 				p := &(*prizes)[i]
-				if p.Remaining <= 0 || p.Weight <= 0 {
+				if (p.IsPrize && !p.Available) || p.Weight <= 0 {
 					continue
 				}
 				w := int64(p.Weight)
@@ -269,7 +281,7 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, prizes *[]Prize) 
 			}
 		} else {
 			for i := range *prizes {
-				if (*prizes)[i].Remaining > 0 {
+				if !(*prizes)[i].IsPrize || (*prizes)[i].Available {
 					idx = i
 					break
 				}
@@ -279,21 +291,49 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, prizes *[]Prize) 
 			return nil, ErrPrizeExhausted
 		}
 		p := &(*prizes)[idx]
-		res := tx.WithContext(ctx).Exec("UPDATE gashapon_prizes SET remaining = remaining - 1 WHERE tenant_id = ? AND id = ? AND remaining > 0", tenant, p.ID)
-		if res.Error != nil {
-			return nil, res.Error
-		}
-		if res.RowsAffected == 1 {
-			p.Remaining--
-			if p.Remaining <= 0 {
-				*prizes = append((*prizes)[:idx], (*prizes)[idx+1:]...)
-			}
+		if !p.IsPrize {
+			// “谢谢参与”等非奖品不消耗库存，避免所有抽奖都争抢同一行。
 			return p, nil
 		}
-		// Lost the race for this prize; drop it and pick again.
-		*prizes = append((*prizes)[:idx], (*prizes)[idx+1:]...)
+		ok, err := claimPrizeUnit(ctx, tx, tenant, order, p.PrizeIndex)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			p.Available = false
+			*prizes = append((*prizes)[:idx], (*prizes)[idx+1:]...)
+			continue
+		}
+		if p.Remaining > 0 {
+			p.Remaining--
+		}
+		if p.Remaining <= 0 {
+			*prizes = append((*prizes)[:idx], (*prizes)[idx+1:]...)
+		}
+		return p, nil
 	}
 	return nil, ErrPrizeExhausted
+}
+
+func claimPrizeUnit(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, prizeIndex int32) (bool, error) {
+	var unitNo int32
+	if err := tx.WithContext(ctx).Raw(`SELECT unit_no FROM gashapon_prize_units
+		WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0
+		ORDER BY unit_no LIMIT 1 FOR UPDATE SKIP LOCKED`,
+		tenant, order.PoolID, prizeIndex).Scan(&unitNo).Error; err != nil {
+		return false, err
+	}
+	if unitNo == 0 {
+		return false, nil
+	}
+	res := tx.WithContext(ctx).Exec(`UPDATE gashapon_prize_units
+		SET status = 1, request_id = ?, updated_at = NOW()
+		WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND unit_no = ? AND status = 0`,
+		order.RequestID, tenant, order.PoolID, prizeIndex, unitNo)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected == 1, nil
 }
 
 func (s *Store) specialAward(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, kind int32, userID int64, requestID string, unit int32) (*Award, error) {

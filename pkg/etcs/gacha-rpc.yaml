@@ -1,5 +1,7 @@
 Name: gacha.rpc
 ListenOn: 0.0.0.0:9316
+Timeout: 15000
+CpuThreshold: 995
 Mode: dev
 
 Etcd:
