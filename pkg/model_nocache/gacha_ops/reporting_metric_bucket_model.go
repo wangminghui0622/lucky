@@ -1,5 +1,5 @@
 // 手写模型：reporting_metric_bucket 为联合主键（8 列，含 currency），goctl model 不支持——
-// 风格对齐 goctl 生成物。语义照抄 server_v2 reporting：
+// 风格对齐 goctl 生成物。语义  reporting：
 //   - AddDelta：ON DUPLICATE KEY UPDATE value=value+VALUES(value)（货币差量聚合）
 //   - ListRange：看板查询数据源（ListMetricBuckets 同款 WHERE/ORDER/LIMIT）
 package gacha_ops
@@ -47,7 +47,7 @@ func NewReportingMetricBucketModel(db *gorm.DB) ReportingMetricBucketModel {
 	return &defaultReportingMetricBucketModel{conn: db, table: "`reporting_metric_bucket`"}
 }
 
-// AddDelta 桶差量聚合（server_v2 AddMetricBucketDelta 逐字同款）。
+// AddDelta 桶差量聚合（ AddMetricBucketDelta 逐字同款）。
 func (m *defaultReportingMetricBucketModel) AddDelta(ctx context.Context, tx *gorm.DB, data *ReportingMetricBucket) error {
 	db := m.conn
 	if tx != nil {
@@ -62,7 +62,7 @@ func (m *defaultReportingMetricBucketModel) AddDelta(ctx context.Context, tx *go
 		data.BucketSeconds, data.BucketStart, data.DimensionKey, data.Currency, data.Value, data.UpdatedAt).Error
 }
 
-// ListRange 时间范围查询（server_v2 ListMetricBuckets 同款：[from,to) 升序限行）。
+// ListRange 时间范围查询（ ListMetricBuckets 同款：[from,to) 升序限行）。
 func (m *defaultReportingMetricBucketModel) ListRange(ctx context.Context, tenantId uint64, providerCode string, externalAccountId string,
 	standardMetric uint64, bucketSeconds uint64, dimensionKey string, from time.Time, to time.Time, limit int) ([]ReportingMetricBucket, error) {
 	var rows []ReportingMetricBucket

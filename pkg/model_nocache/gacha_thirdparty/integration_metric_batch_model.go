@@ -22,7 +22,7 @@ type (
 	}
 
 	customIntegrationMetricBatchLogicModel interface {
-		// 幂等键查询（server_v2 GetBatchByRequest / GetBatchByKey 同款，非唯一索引手写）。
+		// 幂等键查询（ GetBatchByRequest / GetBatchByKey 同款，非唯一索引手写）。
 		FindOneByTenantIdRequestId(ctx context.Context, tenantId uint64, requestId string) (*IntegrationMetricBatch, error)
 		FindOneByTenantIdProviderCodeIdempotencyKey(ctx context.Context, tenantId uint64, providerCode string, idempotencyKey string) (*IntegrationMetricBatch, error)
 	}

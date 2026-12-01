@@ -1,0 +1,26 @@
+Name: ops.rpc
+ListenOn: 0.0.0.0:9320
+Mode: dev
+
+Etcd:
+  Hosts:
+    - ${ETCD_ENDPOINTS}
+  Key: ops.rpc
+
+MySQL:
+  DataSource: ${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(${MYSQL_HOST}:${MYSQL_PORT})/gacha_ops?charset=utf8mb4&parseTime=True&loc=Local
+  MaxOpenConns: 100
+  MaxIdleConns: 20
+  ConnMaxLifetimeSeconds: 300
+
+BizRedis:
+  Addr: ${REDIS_HOST}:${REDIS_PORT}
+  Password: ${REDIS_PASSWORD}
+  DB: 0
+  PoolSize: 100
+  MinIdleConns: 10
+
+Log:
+  ServiceName: ops-rpc
+  Mode: console
+  Level: info

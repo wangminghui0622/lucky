@@ -1,0 +1,8 @@
+Name: admin-gateway-api
+Host: 0.0.0.0
+Port: 9321
+
+Log:
+  ServiceName: admin-gateway-api
+  Mode: console
+  Level: info

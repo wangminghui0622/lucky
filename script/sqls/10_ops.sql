@@ -254,7 +254,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- 超管全量权限：resource/action 通配（授权器对 * 通配匹配，见 core/authorize.go）
 
 
--- 促销管理员角色 + 权限（照抄 server_v2 平台策略种子 v4：
+-- 促销管理员角色 + 权限（  平台策略种子 v4：
 --   promotion.coupon_template read/publish、promotion.tenant_loyalty read/write、
 --   promotion.user_coupon grant、identity.console_account create；OpenConsoleAccount 回复的
 --   role_code 即此角色）
@@ -262,12 +262,12 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 
 
--- ── M14b 赏池控制台：promotion-admin 补 gacha.pool/assign_lucky（照抄 server_v2
+-- ── 赏池控制台：promotion-admin 补 gacha.pool/assign_lucky（ 
 -- 平台策略种子 v5：促销管理员只持有池域「指定幸运用户」，其余 pool 权限
 -- create/read/publish/request_publication/approve_publication 由测试角色按场景授予）──
 
 
--- ── 种子：维度 'all' + 5 个 provider 指标（照抄 000026）──
+-- ── 种子：维度 'all' + 5 个 provider 指标（ 000026）──
 
 
 
@@ -276,13 +276,13 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ── 种子：bootstrap 任务计划 v1（PUBLISHED；1 个 legacy 任务「每日登录」。
 --    config_hash = SHA256(deterministic canonical plan)，blob 同为 canonical 字节
---    （version/status 清零，decode 时由行字段回填——server_v2 taskPlanPayload 同款）。
+--    （version/status 清零，decode 时由行字段回填—— taskPlanPayload 同款）。
 --    由 .smoke_risk/hashgen/main.go 生成）──
 
 
 
 
--- ── 种子：promotion-admin 任务计划/报表权限（照抄 000120 语义 + permission_catalog：
+-- ── 种子：promotion-admin 任务计划/报表权限（ 000120 语义 + permission_catalog：
 --    task.plan publish=DUAL_CONTROL(3) 其余 NONE(1)；task.progress read；
 --    reporting.metric read；reporting.dashboard read/write/publish/query）──
 

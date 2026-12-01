@@ -1,6 +1,6 @@
 // 手写模型：integration_metric_current 为联合主键（8 列），goctl model 不支持，
 // 无法自动生成——风格对齐 goctl 生成物。
-// UpsertCurrent 语义照抄 server_v2 UpsertCurrent：新修订号严格大于才更新
+// UpsertCurrent 语义  UpsertCurrent：新修订号严格大于才更新
 // （IF(VALUES(source_revision)>source_revision)），affected==0 ⇒ stale（clientFoundRows=false）。
 package gacha_thirdparty
 
@@ -73,7 +73,7 @@ func (m *defaultIntegrationMetricCurrentModel) FindOne(ctx context.Context, tx *
 
 // UpsertCurrent 条件 upsert：仅当新 source_revision 严格大于存量才更新值列；
 // source_revision 本身取 GREATEST。返回 RowsAffected：0 ⇒ stale（旧/同修订）。
-// SQL 与 server_v2 UpsertCurrent 逐字同款。
+// SQL 与  UpsertCurrent 逐字同款。
 func (m *defaultIntegrationMetricCurrentModel) UpsertCurrent(ctx context.Context, tx *gorm.DB, data *IntegrationMetricCurrent) (int64, error) {
 	db := m.conn
 	if tx != nil {

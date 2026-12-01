@@ -1,5 +1,5 @@
 // 手写模型：reporting_metric_snapshot 为联合主键（8 列），goctl model 不支持——
-// 风格对齐 goctl 生成物。语义照抄 server_v2 reporting：
+// 风格对齐 goctl 生成物。语义  reporting：
 //   - FindOneForUpdate：SELECT ... FOR UPDATE（ApplyMetric 行锁串行化）
 //   - Upsert：ON DUPLICATE KEY UPDATE 全值覆盖（新修订已过守卫）
 package gacha_ops
@@ -51,7 +51,7 @@ func NewReportingMetricSnapshotModel(db *gorm.DB) ReportingMetricSnapshotModel {
 	return &defaultReportingMetricSnapshotModel{conn: db, table: "`reporting_metric_snapshot`"}
 }
 
-// FindOneForUpdate 行锁读取（server_v2 GetMetricSnapshotForUpdate 同款，无行报 ErrNotFound）。
+// FindOneForUpdate 行锁读取（ GetMetricSnapshotForUpdate 同款，无行报 ErrNotFound）。
 func (m *defaultReportingMetricSnapshotModel) FindOneForUpdate(ctx context.Context, tx *gorm.DB, data *ReportingMetricSnapshot) (*ReportingMetricSnapshot, error) {
 	db := m.conn
 	if tx != nil {
@@ -74,7 +74,7 @@ func (m *defaultReportingMetricSnapshotModel) FindOneForUpdate(ctx context.Conte
 	}
 }
 
-// Upsert 快照覆盖（server_v2 UpsertMetricSnapshot 逐字同款）。
+// Upsert 快照覆盖（ UpsertMetricSnapshot 逐字同款）。
 func (m *defaultReportingMetricSnapshotModel) Upsert(ctx context.Context, tx *gorm.DB, data *ReportingMetricSnapshot) error {
 	db := m.conn
 	if tx != nil {

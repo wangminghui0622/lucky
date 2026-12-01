@@ -9,14 +9,14 @@ import (
 
 // Config MySQL 连接配置。
 type Config struct {
-	DSN                    string `json:",optional"`
+	DataSource             string `json:",optional"`
 	MaxOpenConns           int    `json:",default=100"`
 	MaxIdleConns           int    `json:",default=20"`
 	ConnMaxLifetimeSeconds int    `json:",default=300"`
 }
 
 func Open(c Config) (*gorm.DB, error) {
-	db, err := gorm.Open(mysql.Open(c.DSN), &gorm.Config{})
+	db, err := gorm.Open(mysql.Open(c.DataSource), &gorm.Config{})
 	if err != nil {
 		return nil, err
 	}

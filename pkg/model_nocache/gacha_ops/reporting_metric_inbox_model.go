@@ -21,7 +21,7 @@ type (
 	}
 
 	customReportingMetricInboxLogicModel interface {
-		// InsertIgnore event_id 幂等去重（server_v2 InsertMetricInbox INSERT IGNORE 同款）：
+		// InsertIgnore event_id 幂等去重（ InsertMetricInbox INSERT IGNORE 同款）：
 		// 返回 RowsAffected，0 ⇒ 事件已处理过（applied=false）。
 		InsertIgnore(ctx context.Context, tx *gorm.DB, data *ReportingMetricInbox) (int64, error)
 	}

@@ -22,7 +22,7 @@ type (
 		*defaultIntegrationMetricOutboxModel
 	}
 
-	// OutboxMessage 待投递事件（server_v2 shared.Message 同款形状；Attempts 为本次 claim 后的次数）。
+	// OutboxMessage 待投递事件（ shared.Message 同款形状；Attempts 为本次 claim 后的次数）。
 	OutboxMessage struct {
 		Id          uint64
 		AggregateId string
@@ -32,7 +32,7 @@ type (
 	}
 
 	customIntegrationMetricOutboxLogicModel interface {
-		// 语义照抄 server_v2 outboxStore（integration internal/data/outbox.go）：
+		// 语义  outboxStore（integration internal/data/outbox.go）：
 		//   ClaimBatch：FOR UPDATE SKIP LOCKED 抢最早可用行（含租约过期的 status=2），
 		//     同一 aggregate 前序事件未发完（status<>3）不投递；抢中行标记 status=2 + 租约。
 		//   MarkPublished：status=2 且租约归我才可置 3（租约丢失报错）。
@@ -50,7 +50,7 @@ func NewIntegrationMetricOutboxModel(conn *gorm.DB) IntegrationMetricOutboxModel
 	}
 }
 
-// ClaimBatch 抢批：SQL 与 server_v2 LockMetricOutboxBatch + MarkMetricOutboxProcessing 逐字同款。
+// ClaimBatch 抢批：SQL 与  LockMetricOutboxBatch + MarkMetricOutboxProcessing 逐字同款。
 func (m *customIntegrationMetricOutboxModel) ClaimBatch(ctx context.Context, now time.Time, batch int, lease time.Duration, owner string) ([]OutboxMessage, error) {
 	until := now.Add(lease)
 	out := make([]OutboxMessage, 0, batch)
@@ -90,7 +90,7 @@ func (m *customIntegrationMetricOutboxModel) ClaimBatch(ctx context.Context, now
 	return out, nil
 }
 
-// MarkPublished 投递成功：置 3（server_v2 MarkMetricOutboxPublished 同款，租约丢失报错）。
+// MarkPublished 投递成功：置 3（ MarkMetricOutboxPublished 同款，租约丢失报错）。
 func (m *customIntegrationMetricOutboxModel) MarkPublished(ctx context.Context, id uint64, owner string, publishedAt time.Time) error {
 	res := m.conn.WithContext(ctx).Exec(
 		"UPDATE `integration_metric_outbox` SET `status`=3,`published_at`=?,`lease_owner`='',`locked_until`=NULL,`last_error`='' "+
@@ -104,7 +104,7 @@ func (m *customIntegrationMetricOutboxModel) MarkPublished(ctx context.Context, 
 	return nil
 }
 
-// Reschedule 投递失败：退回待发（server_v2 RescheduleMetricOutbox 同款，租约丢失报错）。
+// Reschedule 投递失败：退回待发（ RescheduleMetricOutbox 同款，租约丢失报错）。
 func (m *customIntegrationMetricOutboxModel) Reschedule(ctx context.Context, id uint64, owner string, availableAt time.Time, lastError string) error {
 	res := m.conn.WithContext(ctx).Exec(
 		"UPDATE `integration_metric_outbox` SET `status`=1,`available_at`=?,`lease_owner`='',`locked_until`=NULL,`last_error`=? "+

@@ -20,7 +20,7 @@ import "google/protobuf/timestamp.proto";
 //   GenerateWeChatMiniProgramQrCode：scene 必填、page 空用 DefaultPage、width 0→430
 //   TxAdClick：按 wechat_open_id 去重落库（CountByOpenID>0 跳过，uk 仲裁并发）
 //   GetAliPayOauthToken：authorization_code/refresh_token 换 token，union_id=open_id
-//   GetAliPayUserInfo：老项目空回复 stub（照抄）
+//   GetAliPayUserInfo：老项目空回复 stub（）
 //   IngestProviderMetrics：校验 + 幂等（request_id/idempotency_key + request_hash）
 //     + 新旧修订仲裁（current 严格大于才更新）+ outbox 事件
 // kuaidi100 承接方 delivery 属 B 类不克隆，留占位。
@@ -40,7 +40,7 @@ service Integration {
     rpc UploadObject(UploadObjectReq) returns (UploadObjectResp);
 }
 
-// 验证码场景（照抄 CaptchaScene；UNSPECIFIED 也按 LOGIN 处理）
+// 验证码场景（ CaptchaScene；UNSPECIFIED 也按 LOGIN 处理）
 enum CaptchaScene {
     CAPTCHA_SCENE_UNSPECIFIED = 0;
     CAPTCHA_SCENE_LOGIN = 1; // 登录验证码
@@ -66,7 +66,7 @@ message CheckCaptchaReq {
 message CheckCaptchaResp {
 }
 
-// 微信 OAuth 场景（照抄 WeChatOAuthScene）
+// 微信 OAuth 场景（ WeChatOAuthScene）
 enum WeChatOAuthScene {
     WECHAT_OAUTH_SCENE_UNSPECIFIED = 0;
     WECHAT_OAUTH_SCENE_APP = 1;          // App：GET {OAuthBase}/sns/oauth2/access_token
@@ -85,7 +85,7 @@ message ExchangeWeChatCodeResp {
     string sessionKey = 3; // session_key（小程序场景返回）
 }
 
-// ==================== ：微信小程序全家（照抄 wechat.proto） ====================
+// ==================== ：微信小程序全家（ wechat.proto） ====================
 
 message GetWeChatMiniProgramAccessTokenReq {
     int64 tenantId = 1; // 租户ID
@@ -127,7 +127,7 @@ message GenerateWeChatMiniProgramUrlLinkResp {
     string urlLink = 1; // url_link
 }
 
-// ==================== ：支付宝 OAuth（照抄 thirdparty.proto） ====================
+// ==================== ：支付宝 OAuth（ thirdparty.proto） ====================
 
 enum AliPayOAuthGrantType {
     ALIPAY_OAUTH_GRANT_TYPE_UNSPECIFIED = 0;
@@ -153,21 +153,21 @@ message GetAliPayUserInfoReq {
     string accessToken = 1; // access_token
 }
 
-// 老项目空回复 stub（照抄：RPC 存在、返回空结构）
+// 老项目空回复 stub（：RPC 存在、返回空结构）
 message GetAliPayUserInfoResp {
     string openId = 1;
     string avatar = 2;
     string nickName = 3;
 }
 
-// ==================== ：腾讯广告点击（照抄 thirdparty.proto；ReportAction 死代码不搬） ====================
+// ==================== ：腾讯广告点击（ thirdparty.proto；ReportAction 死代码不搬） ====================
 
 message TxAdClickReq {
     int64 tenantId = 1;         // 租户ID
     string accountId = 2;       // 广告账户ID
     string callback = 3;        // 回传地址（原样保存语义，本仓不落库）
     string clickId = 4;         // 点击ID
-    string clickTime = 5;       // 点击时间（unix 秒字符串，照抄老项目字段类型）
+    string clickTime = 5;       // 点击时间（unix 秒字符串，老项目字段类型）
     string promotedObjectId = 6; // 推广对象ID（原样保存语义，本仓不落库）
     string wechatOpenId = 7;    // 微信 openid（必填，去重键）
     string deviceOsType = 8;    // 设备系统类型
@@ -176,7 +176,7 @@ message TxAdClickReq {
 message TxAdClickResp {
 }
 
-// ==================== ：provider 指标接入（照抄 metrics.proto） ====================
+// ==================== ：provider 指标接入（ metrics.proto） ====================
 
 // 标准指标（adapter 与报表共用语义）
 enum StandardMetric {

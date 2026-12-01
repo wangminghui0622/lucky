@@ -7,8 +7,8 @@ import "google/protobuf/timestamp.proto";
 
 // ────────────────────────────────────────────────────────────────
 // 运营服务（ops-rpc 9320）：管理控制台地基（M14a）
-// 唯一 ops 服务：旧仓 app_admin/ops 原样迁移 → 新仓 app/ops（admin-gateway 专用；玩家网关不调 ops）。
-// 旧仓 proto_admin/ops.proto 已并入本文件（内容一致），新仓统一单 proto 目录 pkg/proto。
+// 唯一 ops 服务：app_admin/ops 原样迁移 → 新仓 app/ops（admin-gateway 专用；玩家网关不调 ops）。
+// proto_admin/ops.proto 已并入本文件（内容一致），新仓统一单 proto 目录 pkg/proto。
 // 控制台契约：
 //   - 控制台会话 = identity v2 ConsoleSessionService
 //     （EdDSA JWT / refresh 旋转 / TOTP 两步登录 / 会话吊销）
@@ -641,7 +641,7 @@ message QueryUserProfitCurveRequest {
 }
 message QueryUserProfitCurveReply {
     repeated UserProfitCurvePoint points = 1;
-    bool data_ready = 2; // false = 空态（照抄：投影未迁入，前端展示空态）
+    bool data_ready = 2; // false = 空态（：投影未迁入，前端展示空态）
 }
 
 // ── 经营日报（读 gacha_report 读模型）──

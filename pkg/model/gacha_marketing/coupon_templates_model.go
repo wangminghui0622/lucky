@@ -23,7 +23,7 @@ type (
 	}
 
 	customCouponTemplatesLogicModel interface {
-		// DeleteCache 手动失效缓存键（M14d 发布物化用）：控制台发布走 raw upsert
+		// DeleteCache 手动失效缓存键（发布物化用）：控制台发布走 raw upsert
 		// 绕过模型 Update 的缓存失效，commit 后由调用方调用（best-effort，
 		// 失败只记日志，兜底靠 30s 短 TTL）。
 		DeleteCache(ctx context.Context, data *CouponTemplates) error

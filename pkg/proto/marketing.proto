@@ -29,7 +29,7 @@ service Marketing {
     rpc ListUserCoupons(ListUserCouponsReq) returns (ListUserCouponsResp);
     // ListCouponTemplates 券模板列表（领取页；claimed=该用户是否已领过）
     rpc ListCouponTemplates(ListCouponTemplatesReq) returns (ListCouponTemplatesResp);
-    // ── 控制台：券模板不可变版本/发券/忠诚度默认值（消息形状照抄 promotion）──
+    // ── 控制台：券模板不可变版本/发券/忠诚度默认值（消息形状 promotion）──
     rpc PublishCouponTemplate(PublishCouponTemplateRequest) returns (CouponTemplate);
     rpc GetCouponTemplate(GetCouponTemplateRequest) returns (CouponTemplate);
     rpc ListCouponTemplateVersions(ListCouponTemplateVersionsRequest) returns (ListCouponTemplateVersionsReply);
@@ -67,7 +67,7 @@ service Marketing {
     rpc GrantCoupons(GrantCouponsRequest) returns (GrantCouponsReply);
     rpc GetTenantLoyaltyDefaults(GetTenantLoyaltyDefaultsRequest) returns (TenantLoyaltyDefaults);
     rpc PutTenantLoyaltyDefaults(PutTenantLoyaltyDefaultsRequest) returns (TenantLoyaltyDefaults);
-    // ── M11 campaign 活动域 ──
+    // ── campaign 活动域 ──
     // ListCampaigns 活动列表 + 我的状态
     rpc ListCampaigns(ListCampaignsReq) returns (ListCampaignsResp);
     // CampaignPreview 参与预览（kind 分发，无写入）
@@ -77,7 +77,7 @@ service Marketing {
     // ---- 活动宝箱资格 ----
     rpc ListCampaignBoxEntitlements(ListCampaignBoxEntitlementsReq) returns (ListCampaignBoxEntitlementsResp);
     rpc GetCampaignBoxEntitlement(GetCampaignBoxEntitlementReq) returns (GetCampaignBoxEntitlementResp);
-    // ── 控制台：活动版本化（消息形状照抄 campaign）──
+    // ── 控制台：活动版本化（消息形状 campaign）──
     rpc CreateCampaignDraft(CreateCampaignDraftRequest) returns (Campaign);
     rpc PublishCampaign(PublishCampaignRequest) returns (Campaign);
     rpc GetCampaign(GetCampaignRequest) returns (Campaign);
@@ -332,7 +332,7 @@ message GetCampaignBoxEntitlementResp {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// 控制台：活动版本化（campaign 形状，字段名/编号/枚举名照抄）
+// 控制台：活动版本化（campaign 形状，字段名/编号/枚举名）
 // 仅实现 SIGN_IN/REDEMPTION_CODE/PRIZE_WHEEL 三种活动，其余枚举值保留用于 JSON 形状兼容。
 // ══════════════════════════════════════════════════════════════════════════
 

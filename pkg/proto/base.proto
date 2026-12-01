@@ -17,13 +17,13 @@ service Base {
     rpc EvaluatePolicyRevert(EvaluatePolicyReq) returns (EvaluatePolicyResp);
     rpc RiskEvaluate(RiskEvaluateReq) returns (RiskEvaluateResp);
     rpc RiskEvaluateRevert(RiskEvaluateReq) returns (RiskEvaluateResp);
-    // ── 控制台：条件政策（版本化+CEL，消息形状照抄 eligibility）──
+    // ── 控制台：条件政策（版本化+CEL，消息形状 eligibility）──
     rpc CreatePolicyDraft(CreatePolicyDraftRequest) returns (EligibilityPolicyRecord);
     rpc CreatePolicyRevision(CreatePolicyRevisionRequest) returns (EligibilityPolicyRecord);
     rpc GetPolicy(GetPolicyRequest) returns (EligibilityPolicyRecord);
     rpc ListPolicies(ListPoliciesRequest) returns (ListPoliciesReply);
     rpc PublishPolicy(PublishPolicyRequest) returns (EligibilityPolicyRecord);
-    // ── 控制台：风控案件状态机（消息形状照抄 risk）──
+    // ── 控制台：风控案件状态机（消息形状 risk）──
     rpc ClaimRiskCase(ClaimRiskCaseRequest) returns (RiskCaseTransition);
     rpc ResolveRiskCase(ResolveRiskCaseRequest) returns (RiskCaseTransition);
     rpc ListRiskCases(ListRiskCasesRequest) returns (ListRiskCasesReply);

@@ -1,0 +1,26 @@
+Name: identity.rpc
+ListenOn: 0.0.0.0:9311
+Mode: dev
+
+Etcd:
+  Hosts:
+    - ${ETCD_ENDPOINTS}
+  Key: identity.rpc
+
+MySQL:
+  DataSource: ${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(${MYSQL_HOST}:${MYSQL_PORT})/gacha_identity?charset=utf8mb4&parseTime=True&loc=Local
+  MaxOpenConns: 100
+  MaxIdleConns: 20
+  ConnMaxLifetimeSeconds: 300
+
+BizRedis:
+  Addr: ${REDIS_HOST}:${REDIS_PORT}
+  Password: ${REDIS_PASSWORD}
+  DB: 0
+  PoolSize: 100
+  MinIdleConns: 10
+
+Log:
+  ServiceName: identity-rpc
+  Mode: console
+  Level: info

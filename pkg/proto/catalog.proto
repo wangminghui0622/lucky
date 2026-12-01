@@ -10,7 +10,7 @@ option go_package = "./catalog";
 // 错误码段 4000：4001 商品不存在 / 4002 版本或状态冲突 / 4003 校验失败。
 
 
-// 商城服务：商品目录（SPU/SKU 草稿→发布→修订，M14c 控制台契约）
+// 商城服务：商品目录（SPU/SKU 草稿→发布→修订，控制台契约）
 service Catalog {
   // 创建商品（DRAFT + version 1；选项/SKU 全量校验）
   rpc CreateProduct(CreateProductRequest) returns (Product);

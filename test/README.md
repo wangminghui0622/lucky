@@ -4,7 +4,6 @@
 
 ```text
 test/
-  *.sh        端到端场景脚本
   sql/        仅测试环境使用的数据脚本
   tools/      Go 辅助工具
   backup/     本地数据库备份（不提交）
@@ -16,7 +15,7 @@ test/
 1. script/sqls 只放 schema
 2. 测试数据、重置脚本、mock 数据放 test/sql
 3. 测试工具放 test/tools
-4. 场景脚本按 lucky 的网关地址和接口适配
+4. 场景脚本按 lucky 的网关地址和接口编写
 5. 不把测试 SQL 放进正式建库目录
 ```
 
@@ -42,9 +41,9 @@ go run ./test/tools/sqlcli -q "SELECT * FROM gacha_play.gacha_pools"
 
 连接串从 `LUCKY_DB_DSN` 读取，也可用 `-dsn` 覆盖。
 
-常用：
+后续新增：
 
-```bash
-bash test/run_all.sh
-bash test/conc_stress.sh
+```text
+test/scenario_*.sh    按新网关 /gacha/api/v1 编写
+test/conc_stress.sh   1000 并发压测
 ```

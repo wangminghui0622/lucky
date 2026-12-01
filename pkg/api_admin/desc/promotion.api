@@ -18,7 +18,7 @@ type (
 		TenantId   int64 `path:"tenantId"`
 		TemplateId int64 `path:"templateId"`
 	}
-	// 发布券模板：body 直接是 template 对象（照抄 kratos body:"template"），
+	// 发布券模板：body 直接是 template 对象（ kratos body:"template"），
 	// handler 提 template 字段；requestId 取 X-Request-Id 头
 	PublishCouponTemplateReq {
 		TenantId int64 `path:"tenantId"`
@@ -27,7 +27,7 @@ type (
 	GrantCouponsReq {
 		TenantId int64 `path:"tenantId"`
 	}
-	// 忠诚度默认值：body 直接是 defaults 对象（照抄 kratos body:"defaults"）
+	// 忠诚度默认值：body 直接是 defaults 对象（ kratos body:"defaults"）
 	PutLoyaltyDefaultsReq {
 		TenantId int64 `path:"tenantId"`
 	}

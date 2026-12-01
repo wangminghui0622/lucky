@@ -348,7 +348,7 @@ CREATE TABLE IF NOT EXISTS `user_coupons` (
 
 
 
--- kind 对齐 server_v2 CampaignKind：转盘 3 → 13（PRIZE_WHEEL）
+-- kind 对齐  CampaignKind：转盘 3 → 13（PRIZE_WHEEL）
 UPDATE `campaigns` SET `kind` = 13 WHERE `kind` = 3;
 
 SET FOREIGN_KEY_CHECKS = 1;

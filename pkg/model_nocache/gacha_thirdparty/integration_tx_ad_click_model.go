@@ -21,7 +21,7 @@ type (
 	}
 
 	customIntegrationTxAdClickLogicModel interface {
-		// CountByWechatOpenId 按 openid 计数去重（server_v2 CountTxAdClickByOpenID 同款）。
+		// CountByWechatOpenId 按 openid 计数去重（ CountTxAdClickByOpenID 同款）。
 		CountByWechatOpenId(ctx context.Context, wechatOpenId string) (int64, error)
 	}
 )

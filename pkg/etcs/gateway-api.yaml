@@ -1,0 +1,8 @@
+Name: gateway-api
+Host: 0.0.0.0
+Port: 9310
+
+Log:
+  ServiceName: gateway-api
+  Mode: console
+  Level: info

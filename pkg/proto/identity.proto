@@ -4,7 +4,7 @@ package identity;
 option go_package = "./identity";
 
 // 账号服务：注册登录（JWT 在本服务签发校验）、手机号/微信登录与第三方身份绑定。
-// 从旧仓 user.proto 拆出（资金/资产 RPC 归 asset.proto），RPC 形状与字段序号不变。
+// 从user.proto 拆出（资金/资产 RPC 归 asset.proto），RPC 形状与字段序号不变。
 
 service Identity {
     rpc Register(RegisterReq) returns (RegisterResp);
@@ -15,11 +15,11 @@ service Identity {
     rpc GetInviteInfo(GetInviteInfoReq) returns (GetInviteInfoResp);
     rpc BindInviteCode(BindInviteCodeReq) returns (BindInviteCodeResp);
     rpc ListInviteRecords(ListInviteRecordsReq) returns (ListInviteRecordsResp);
-    // ── 手机号/微信登录（请求形状照抄，响应维持本仓 LoginResp）──
+    // ── 手机号/微信登录（请求形状，响应维持本仓 LoginResp）──
     rpc RequestPhoneLoginCode(RequestPhoneLoginCodeReq) returns (RequestPhoneLoginCodeResp);
     rpc LoginWithPhoneCode(LoginWithPhoneCodeReq) returns (LoginResp);
     rpc LoginWithWeChatCode(LoginWithWeChatCodeReq) returns (LoginResp);
-    // ── 手机号绑定（内部 RPC，无网关路由——绑定入口照抄）──
+    // ── 手机号绑定（内部 RPC，无网关路由——绑定入口）──
     rpc SetUserPhone(SetUserPhoneReq) returns (SetUserPhoneResp);
     rpc FindUserPhoneExact(FindUserPhoneExactReq) returns (FindUserPhoneExactResp);
     rpc SearchUserPhones(SearchUserPhonesReq) returns (SearchUserPhonesResp);
@@ -126,14 +126,14 @@ message ListInviteRecordsResp {
 
 // ══════════ 手机号/微信登录（identity，字段序号一致）══════════
 
-// 第三方类型（照抄 ThirdPartyKind）
+// 第三方类型（ ThirdPartyKind）
 enum ThirdPartyKind {
     THIRD_PARTY_KIND_UNSPECIFIED = 0;
     THIRD_PARTY_KIND_WECHAT_MINI_PROGRAM = 1; // 微信小程序
     THIRD_PARTY_KIND_WECHAT_APP = 2;          // 微信 App
 }
 
-// 微信 OAuth 场景（照抄 WeChatOAuthScene）
+// 微信 OAuth 场景（ WeChatOAuthScene）
 enum WeChatOAuthScene {
     WECHAT_OAUTH_SCENE_UNSPECIFIED = 0;
     WECHAT_OAUTH_SCENE_APP = 1;          // App：oauth2 access_token 交换
@@ -147,7 +147,7 @@ message RequestPhoneLoginCodeReq {
 
 message RequestPhoneLoginCodeResp {
     int64 expiresAtUnix = 1; // 验证码过期时间（unix 秒）
-    reserved 2;              // 老项目 dev_code 回复字段（照抄保留，不实现）
+    reserved 2;              // 老项目 dev_code 回复字段（保留，不实现）
 }
 
 message LoginWithPhoneCodeReq {
