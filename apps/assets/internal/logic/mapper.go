@@ -56,6 +56,17 @@ func toPayment(p *store.Payment) *assets.PaymentOrder {
 	}
 }
 
+func toRefund(r *store.Refund) *assets.RefundOrder {
+	if r == nil {
+		return nil
+	}
+	return &assets.RefundOrder{
+		RequestId: r.RequestID, PaymentId: r.PaymentID, AmountFen: r.AmountFen,
+		Status: assets.RefundStatus(r.Status + 1), Reason: r.Reason,
+		ProviderRefundId: r.ProviderRefundID, CreatedAt: r.CreatedAt.Unix(),
+	}
+}
+
 func toWallet(w *store.Wallet) *assets.Wallet {
 	if w == nil {
 		return nil

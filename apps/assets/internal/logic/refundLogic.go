@@ -16,15 +16,13 @@ type RefundLogic struct {
 }
 
 func NewRefundLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RefundLogic {
-	return &RefundLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &RefundLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *RefundLogic) Refund(in *assets.RefundRequest) (*assets.RefundResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &assets.RefundResponse{}, nil
+	refund, err := l.svcCtx.Store.Refund(l.ctx, in.RequestId, in.PaymentId, in.AmountFen, in.Reason)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &assets.RefundResponse{Refund: toRefund(refund)}, nil
 }

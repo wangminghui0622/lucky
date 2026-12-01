@@ -87,8 +87,19 @@ func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) 
 			RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID, Count: order.Count,
 			PaymentMethod: infinitepb.PaymentMethod(order.PaymentMethod), PaymentId: order.PaymentID,
 		}); err != nil {
-			_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 2, 9, order.PaymentID)
-			_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, 9, "infinite draw failed after payment")
+			refund, refundErr := f.svcCtx.Assets.Refund(ctx, &assets.RefundRequest{
+				RequestId: order.RequestID, PaymentId: order.PaymentID,
+				AmountFen: order.AmountFen, Reason: "infinite draw failed after payment",
+			})
+			if refundErr == nil && refund.Refund != nil {
+				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 4, 8, order.PaymentID)
+				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, 8, "infinite draw failed, payment refunded")
+			} else {
+				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 2, 9, order.PaymentID)
+				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, 9, "infinite draw failed after payment")
+				f.Logger.Errorf("infinite draw failed and refund failed request_id=%s draw=%v refund=%v",
+					order.RequestID, err, refundErr)
+			}
 			return nil, err
 		}
 		if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 2, 4, order.PaymentID); err != nil {
@@ -112,7 +123,7 @@ func (f *paymentFlow) response(order *store.Order) (*trade.OrderResponse, error)
 		return nil, err
 	}
 	if order.Mode == 3 {
-		if synced.OrderStatus >= 4 {
+		if synced.OrderStatus == 4 || synced.OrderStatus == 5 {
 			resp, err := NewBuyLogic(f.ctx, f.svcCtx).responseInfinite(synced)
 			if err != nil {
 				return nil, err

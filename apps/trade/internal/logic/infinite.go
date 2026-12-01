@@ -142,6 +142,9 @@ func (l *BuyLogic) responseInfinite(order *store.Order) (*trade.BuyResponse, err
 		RequestId: order.RequestID, UserId: order.UserID,
 	})
 	if err != nil {
+		if status.Code(err) == codes.NotFound {
+			return l.responseInfiniteWith(order, nil)
+		}
 		return nil, err
 	}
 	return l.responseInfiniteWith(order, resp.Order)

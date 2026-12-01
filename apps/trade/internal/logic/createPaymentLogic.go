@@ -202,7 +202,7 @@ func (l *CreatePaymentLogic) infiniteResponse(ctx context.Context, order *store.
 		payment = p.Payment
 	}
 	resp := &trade.CreatePaymentResponse{Payment: toPaymentInfo(payment)}
-	if order.OrderStatus >= 4 {
+	if order.OrderStatus == 4 || order.OrderStatus == 5 {
 		buyResp, err := NewBuyLogic(l.ctx, l.svcCtx).responseInfinite(order)
 		if err != nil {
 			return nil, err

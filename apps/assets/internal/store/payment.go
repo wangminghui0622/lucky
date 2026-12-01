@@ -188,3 +188,80 @@ func (s *Store) getPaymentTx(ctx context.Context, tx *gorm.DB, tenant int64, req
 	}
 	return &p, nil
 }
+
+type Refund struct {
+	RequestID        string    `gorm:"column:request_id"`
+	PaymentID        string    `gorm:"column:payment_id"`
+	AmountFen        int64     `gorm:"column:amount_fen"`
+	Status           int32     `gorm:"column:status"`
+	Reason           string    `gorm:"column:reason"`
+	ProviderRefundID string    `gorm:"column:provider_refund_id"`
+	CreatedAt        time.Time `gorm:"column:created_at"`
+}
+
+func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountFen int64, reason string) (*Refund, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	requestID = strings.TrimSpace(requestID)
+	paymentID = strings.TrimSpace(paymentID)
+	if requestID == "" || paymentID == "" || amountFen <= 0 {
+		return nil, fmt.Errorf("%w: invalid refund request", ErrInvalid)
+	}
+	if existing, err := s.getRefund(ctx, tenant, requestID); err == nil {
+		if existing.PaymentID != paymentID || existing.AmountFen != amountFen {
+			return nil, ErrConflict
+		}
+		return existing, nil
+	} else if err != ErrNotFound {
+		return nil, err
+	}
+
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		p, err := s.getPaymentTx(ctx, tx, tenant, paymentID, true)
+		if err != nil {
+			return err
+		}
+		if p.Status != 2 {
+			return fmt.Errorf("%w: payment is not refundable", ErrConflict)
+		}
+		if amountFen > p.AmountFen {
+			return fmt.Errorf("%w: refund amount exceeds payment", ErrInvalid)
+		}
+		providerRefundID := "mock-refund-" + requestID
+		if err := tx.Exec(`INSERT INTO refunds
+			(tenant_id, request_id, payment_id, amount_fen, status, reason, provider_refund_id, created_at, updated_at)
+			VALUES (?, ?, ?, ?, 2, ?, ?, NOW(), NOW())`,
+			tenant, requestID, paymentID, amountFen, reason, providerRefundID).Error; err != nil {
+			return err
+		}
+		if err := tx.Exec(`UPDATE payment_orders SET status=6, updated_at=NOW()
+			WHERE tenant_id=? AND request_id=?`, tenant, paymentID).Error; err != nil {
+			return err
+		}
+		return saveOutbox(ctx, tx, tenant, "payment.refunded:"+requestID, requestID, "payment.refunded", map[string]any{
+			"request_id": requestID, "payment_id": paymentID, "amount_fen": amountFen, "reason": reason,
+		})
+	})
+	if err != nil {
+		if existing, e := s.getRefund(ctx, tenant, requestID); e == nil {
+			return existing, nil
+		}
+		return nil, err
+	}
+	return s.getRefund(ctx, tenant, requestID)
+}
+
+func (s *Store) getRefund(ctx context.Context, tenant int64, requestID string) (*Refund, error) {
+	var r Refund
+	res := s.db.WithContext(ctx).Raw(`SELECT request_id, payment_id, amount_fen, status, reason, provider_refund_id, created_at
+		FROM refunds WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&r)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, ErrNotFound
+	}
+	return &r, nil
+}
