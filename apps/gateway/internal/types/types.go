@@ -166,6 +166,7 @@ type RechargeResp struct {
 type RecordItem struct {
 	RequestId   string        `json:"requestId"`
 	PoolId      int64         `json:"poolId"`
+	PoolName    string        `json:"poolName"`
 	Count       int32         `json:"count"`
 	AmountFen   int64         `json:"amountFen"`
 	BucketNo    int32         `json:"bucketNo"`
@@ -182,7 +183,8 @@ type RecordListResp struct {
 
 type RecordsReq struct {
 	PageReq
-	PoolId int64 `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
+	PoolId    int64  `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
+	RequestId string `json:"requestId,optional" form:"requestId,optional" validate:"omitempty,min=1,max=64"`
 }
 
 type RegisterReq struct {
@@ -340,12 +342,14 @@ type InfinitePoolDetailResp struct {
 
 type InfiniteRecordsReq struct {
 	PageReq
-	PoolId int64 `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
+	PoolId    int64  `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
+	RequestId string `json:"requestId,optional" form:"requestId,optional" validate:"omitempty,min=1,max=64"`
 }
 
 type InfiniteRecordItem struct {
 	RequestId     string        `json:"requestId"`
 	PoolId        int64         `json:"poolId"`
+	PoolName      string        `json:"poolName"`
 	Count         int32         `json:"count"`
 	AmountFen     int64         `json:"amountFen"`
 	PaymentMethod string        `json:"paymentMethod"`

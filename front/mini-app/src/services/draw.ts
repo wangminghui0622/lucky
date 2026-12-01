@@ -68,6 +68,7 @@ interface ApiBuyResp {
 interface ApiDrawRecord {
   requestId: string
   poolId: number
+  poolName: string
   count: number
   amountFen: number
   ticketStart: number
@@ -83,6 +84,7 @@ interface ApiRecordList {
 interface ApiInfiniteRecord {
   requestId: string
   poolId: number
+  poolName: string
   count: number
   amountFen: number
   status: string
@@ -125,7 +127,7 @@ function mapDrawRecord(record: ApiDrawRecord): DrawRecordItem {
     recordId: record.ticketStart,
     requestId: record.requestId,
     boxId: record.poolId,
-    boxName: `赏池 ${record.poolId}`,
+    boxName: record.poolName || `赏池 ${record.poolId}`,
     entryName: prizeName(record.prizes ?? []),
     isPrize: hasPrize(record.prizes ?? []),
     price: yuan(record.amountFen),
@@ -139,7 +141,7 @@ function mapInfiniteRecord(record: ApiInfiniteRecord): DrawRecordItem {
     recordId: record.createdAt,
     requestId: record.requestId,
     boxId: record.poolId,
-    boxName: `赏池 ${record.poolId}`,
+    boxName: record.poolName || `赏池 ${record.poolId}`,
     entryName: prizeName(record.awards ?? []),
     isPrize: hasPrize(record.awards ?? []),
     price: yuan(record.amountFen),
@@ -213,13 +215,13 @@ export function getQuote(boxId: number): Promise<BoxQuoteResponse> {
 /** 按 requestId 查询记录：同时查吉祥赏与无限赏记录 */
 export function getRecordByRequestId(requestId: string): Promise<RecordsListResponse> {
   return Promise.all([
-    get<ApiRecordList>('/records', { page: 1, pageSize: 100 }),
-    get<ApiInfiniteRecordList>('/infinite/records', { page: 1, pageSize: 100 }),
+    get<ApiRecordList>('/records', { requestId }),
+    get<ApiInfiniteRecordList>('/infinite/records', { requestId }),
   ]).then(([gashapon, infinite]) => {
     const list = [
       ...(gashapon.list ?? []).map(mapDrawRecord),
       ...(infinite.list ?? []).map(mapInfiniteRecord),
-    ].filter((item) => item.requestId === requestId)
+    ]
     return { list, total: list.length }
   })
 }

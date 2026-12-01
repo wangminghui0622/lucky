@@ -159,9 +159,9 @@ export function gashaponBuy(configId: number, count: number, idempotencyKey: str
 export function listGashaponRecords(params?: { requestId?: string; page?: number; pageSize?: number }): Promise<GashaponRecordsResponse> {
   const page = params?.page ?? 1
   const pageSize = params?.pageSize ?? 20
-  return get<ApiRecordList>('/records', { page, pageSize }).then((res) => {
+  const query = params?.requestId ? { requestId: params.requestId } : { page, pageSize }
+  return get<ApiRecordList>('/records', query).then((res) => {
     const list = (res.list ?? [])
-      .filter((record) => !params?.requestId || record.requestId === params.requestId)
       .map((record) => ({
         recordId: record.ticketStart,
         requestId: record.requestId,

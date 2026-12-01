@@ -8,6 +8,8 @@ import (
 	"lucky/apps/gateway/internal/types"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type InfiniteRecordsLogic struct {
@@ -25,26 +27,62 @@ func (l *InfiniteRecordsLogic) InfiniteRecords(req *types.InfiniteRecordsReq) (*
 	if err != nil {
 		return nil, err
 	}
-	page := req.Page
-	if page <= 0 {
-		page = 1
+	var orders []*infinitepb.Order
+	if req.RequestId != "" {
+		resp, err := l.svcCtx.GachaRpc.Infinite().GetOrder(l.ctx, &infinitepb.GetOrderRequest{
+			RequestId: req.RequestId, UserId: userID,
+		})
+		if err != nil {
+			if status.Code(err) == codes.Unauthenticated || status.Code(err) == codes.PermissionDenied {
+				return nil, err
+			}
+			return &types.InfiniteRecordListResp{List: []types.InfiniteRecordItem{}}, nil
+		}
+		if resp.Order != nil {
+			orders = append(orders, resp.Order)
+		}
+	} else {
+		page := req.Page
+		if page <= 0 {
+			page = 1
+		}
+		size := req.PageSize
+		if size <= 0 {
+			size = 10
+		}
+		if size > 100 {
+			size = 100
+		}
+		resp, err := l.svcCtx.GachaRpc.Infinite().ListRecords(l.ctx, &infinitepb.ListRecordsRequest{
+			UserId: userID, PoolId: req.PoolId, PageSize: int32(size), PageToken: pageToken(page, size),
+		})
+		if err != nil {
+			return nil, err
+		}
+		orders = resp.Records
 	}
-	size := req.PageSize
-	if size <= 0 {
-		size = 10
+	out := &types.InfiniteRecordListResp{List: make([]types.InfiniteRecordItem, 0, len(orders))}
+	for _, order := range orders {
+		if order != nil {
+			out.List = append(out.List, toInfiniteRecord(order))
+		}
 	}
-	if size > 100 {
-		size = 100
-	}
-	resp, err := l.svcCtx.GachaRpc.Infinite().ListRecords(l.ctx, &infinitepb.ListRecordsRequest{
-		UserId: userID, PoolId: req.PoolId, PageSize: int32(size), PageToken: pageToken(page, size),
-	})
-	if err != nil {
-		return nil, err
-	}
-	out := &types.InfiniteRecordListResp{NextPageToken: resp.NextPageToken}
-	for _, order := range resp.Records {
-		out.List = append(out.List, toInfiniteRecord(order))
-	}
+	l.fillPoolNames(out.List)
 	return out, nil
+}
+
+func (l *InfiniteRecordsLogic) fillPoolNames(items []types.InfiniteRecordItem) {
+	cache := map[int64]string{}
+	for i := range items {
+		poolID := items[i].PoolId
+		name, ok := cache[poolID]
+		if !ok {
+			resp, err := l.svcCtx.GachaRpc.Infinite().GetPool(l.ctx, &infinitepb.GetPoolRequest{PoolId: poolID})
+			if err == nil && resp.Pool != nil {
+				name = resp.Pool.Name
+			}
+			cache[poolID] = name
+		}
+		items[i].PoolName = name
+	}
 }
