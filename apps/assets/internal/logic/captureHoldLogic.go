@@ -16,15 +16,12 @@ type CaptureHoldLogic struct {
 }
 
 func NewCaptureHoldLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CaptureHoldLogic {
-	return &CaptureHoldLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &CaptureHoldLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *CaptureHoldLogic) CaptureHold(in *assets.CaptureHoldRequest) (*assets.CaptureHoldResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &assets.CaptureHoldResponse{}, nil
+	if err := l.svcCtx.Store.CaptureHold(l.ctx, in.RequestId, in.PaymentId); err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &assets.CaptureHoldResponse{Captured: true}, nil
 }

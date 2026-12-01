@@ -8,6 +8,7 @@ import (
 	"lucky/apps/base/internal/config"
 	"lucky/apps/base/internal/server"
 	"lucky/apps/base/internal/svc"
+	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/service"
@@ -33,6 +34,7 @@ func main() {
 		}
 	})
 	defer s.Stop()
+	s.AddUnaryInterceptors(tenantctx.UnaryServerInterceptor())
 
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
 	s.Start()

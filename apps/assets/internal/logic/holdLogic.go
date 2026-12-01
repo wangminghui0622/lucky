@@ -16,15 +16,16 @@ type HoldLogic struct {
 }
 
 func NewHoldLogic(ctx context.Context, svcCtx *svc.ServiceContext) *HoldLogic {
-	return &HoldLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &HoldLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *HoldLogic) Hold(in *assets.HoldRequest) (*assets.HoldResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &assets.HoldResponse{}, nil
+	result, err := l.svcCtx.Store.Hold(l.ctx, in.RequestId, in.UserId, int32(in.WalletKind), in.AmountFen, in.BizType, in.BizId)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &assets.HoldResponse{
+		RequestId: result.RequestID, Status: assets.HoldStatus(result.Status),
+		AvailableFen: result.AvailableFen, HeldFen: result.HeldFen,
+	}, nil
 }

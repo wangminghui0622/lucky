@@ -20,6 +20,24 @@ BizRedis:
   PoolSize: 100
   MinIdleConns: 10
 
+GachaRpc:
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: gacha.rpc
+
+AssetsRpc:
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: assets.rpc
+
+BaseRpc:
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: base.rpc
+
 Log:
   ServiceName: trade-rpc
   Mode: console

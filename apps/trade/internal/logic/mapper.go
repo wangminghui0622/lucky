@@ -1,0 +1,68 @@
+package logic
+
+import (
+	"context"
+	"errors"
+
+	"lucky/apps/gacha/gacha"
+	"lucky/apps/trade/internal/store"
+	"lucky/apps/trade/trade"
+	"lucky/pkg/utils/tenantctx"
+
+	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+func tenantID(ctx context.Context) (int64, error) {
+	id, err := tenantctx.FromContext(ctx)
+	if err != nil || id <= 0 {
+		return 0, status.Error(codes.Unauthenticated, "tenant_id missing")
+	}
+	return id, nil
+}
+
+func mapError(ctx context.Context, err error) error {
+	if err == nil {
+		return nil
+	}
+	logx.WithContext(ctx).Errorf("trade: %v", err)
+	if _, ok := status.FromError(err); ok {
+		return err
+	}
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return status.Error(codes.NotFound, "order not found")
+	case errors.Is(err, store.ErrConflict):
+		return status.Error(codes.FailedPrecondition, "order state conflict")
+	case errors.Is(err, store.ErrUnauthenticated):
+		return status.Error(codes.Unauthenticated, "tenant_id missing")
+	default:
+		return status.Error(codes.Internal, "internal error")
+	}
+}
+
+func toOrder(o *store.Order, g *gacha.Order) *trade.Order {
+	out := &trade.Order{
+		RequestId: o.RequestID, UserId: o.UserID, PoolId: o.PoolID, Count: o.Count,
+		AmountFen: o.AmountFen, PaymentMethod: trade.PaymentMethod(o.PaymentMethod),
+		PaymentStatus: trade.PaymentStatus(o.PaymentStatus + 1),
+		OrderStatus:   trade.OrderStatus(o.OrderStatus + 1),
+		PaymentId:     o.PaymentID, ExpireAt: o.ExpireAt.Unix(),
+		CreatedAt: o.CreatedAt.Unix(), UpdatedAt: o.UpdatedAt.Unix(),
+	}
+	if g != nil {
+		out.TicketStart = g.TicketStart
+		out.TicketEnd = g.TicketEnd
+		out.RemainingTickets = g.RemainingTickets
+		for _, a := range g.Awards {
+			out.Prizes = append(out.Prizes, &trade.PrizeResult{
+				PrizeIndex: a.PrizeIndex, Unit: a.Unit, Name: a.Name, Grade: a.Grade,
+				SpecialKind: int32(a.SpecialKind), PrizeKind: int32(a.PrizeKind),
+				CashFen: a.CashFen, PointsAmount: a.PointsAmount,
+				CouponTemplateNo: a.CouponTemplateNo, SkuId: a.SkuId,
+			})
+		}
+	}
+	return out
+}

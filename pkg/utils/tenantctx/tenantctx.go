@@ -20,6 +20,10 @@ func WithTenant(ctx context.Context, tenantID int64) context.Context {
 	return context.WithValue(ctx, ctxKey{}, tenantID)
 }
 
+func Outgoing(ctx context.Context, tenantID int64) context.Context {
+	return metadata.AppendToOutgoingContext(ctx, "x-tenant-id", strconv.FormatInt(tenantID, 10))
+}
+
 func FromContext(ctx context.Context) (int64, error) {
 	v := ctx.Value(ctxKey{})
 	id, ok := v.(int64)

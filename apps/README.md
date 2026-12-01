@@ -27,12 +27,13 @@ apps/
 4. 配置统一放 pkg/etcs
 5. 通用工具放 pkg/utils
 6. 前端在 front/
+7. gateway / admin-gateway 只做 HTTP、鉴权、路由和 RPC 调用，不直接连 MySQL/Redis
 ```
 
 对应关系：
 
 ```text
-assets       <- money.proto
-gacha        <- play.proto
-integration  <- thirdparty.proto
+assets       <- assets.proto
+gacha        <- gacha.proto + infinite.proto + match.proto
+integration  <- integration.proto
 ```

@@ -1,0 +1,44 @@
+package logic
+
+import (
+	"context"
+	"errors"
+
+	"lucky/apps/assets/assets"
+	"lucky/apps/assets/internal/store"
+
+	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+func mapError(ctx context.Context, err error) error {
+	if err == nil {
+		return nil
+	}
+	logx.WithContext(ctx).Errorf("assets store: %v", err)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return status.Error(codes.NotFound, "not found")
+	case errors.Is(err, store.ErrInsufficient):
+		return status.Error(codes.FailedPrecondition, "insufficient balance")
+	case errors.Is(err, store.ErrConflict):
+		return status.Error(codes.FailedPrecondition, "state conflict")
+	case errors.Is(err, store.ErrInvalid):
+		return status.Error(codes.InvalidArgument, "invalid request")
+	case errors.Is(err, store.ErrUnauthenticated):
+		return status.Error(codes.Unauthenticated, "tenant_id missing")
+	default:
+		return status.Error(codes.Internal, "internal error")
+	}
+}
+
+func toWallet(w *store.Wallet) *assets.Wallet {
+	if w == nil {
+		return nil
+	}
+	return &assets.Wallet{
+		UserId: w.UserID, WalletKind: assets.WalletKind(w.WalletKind), Currency: w.Currency,
+		AvailableFen: w.AvailableFen, HeldFen: w.HeldFen, Version: w.Version,
+	}
+}

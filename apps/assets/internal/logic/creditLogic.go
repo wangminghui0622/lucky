@@ -16,15 +16,16 @@ type CreditLogic struct {
 }
 
 func NewCreditLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CreditLogic {
-	return &CreditLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &CreditLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *CreditLogic) Credit(in *assets.CreditRequest) (*assets.CreditResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &assets.CreditResponse{}, nil
+	if err := l.svcCtx.Store.Credit(l.ctx, in.RequestId, in.UserId, int32(in.WalletKind), in.AmountFen, in.BizType, in.BizId); err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	w, err := l.svcCtx.Store.GetWallet(l.ctx, in.UserId, int32(in.WalletKind))
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &assets.CreditResponse{LedgerNo: "cr:" + in.RequestId, AvailableFen: w.AvailableFen}, nil
 }

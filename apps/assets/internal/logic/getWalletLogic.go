@@ -16,15 +16,13 @@ type GetWalletLogic struct {
 }
 
 func NewGetWalletLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetWalletLogic {
-	return &GetWalletLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetWalletLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GetWalletLogic) GetWallet(in *assets.GetWalletRequest) (*assets.WalletResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &assets.WalletResponse{}, nil
+	w, err := l.svcCtx.Store.GetWallet(l.ctx, in.UserId, int32(in.WalletKind))
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &assets.WalletResponse{Wallet: toWallet(w)}, nil
 }

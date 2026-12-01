@@ -8,11 +8,9 @@ import (
 	"lucky/pkg/utils/redisx"
 )
 
-// GatewayConfig 是 HTTP 网关通用配置。
+// GatewayConfig 是 HTTP 网关配置；网关只调用 RPC，不直接连 MySQL/Redis。
 type GatewayConfig struct {
 	rest.RestConf
-	MySQL    dbx.Config    `json:"MySQL,optional"`
-	BizRedis redisx.Config `json:"BizRedis,optional"`
 }
 
 // RPCConfig 是 RPC 服务通用配置。
