@@ -362,28 +362,62 @@
       v-model:open="chestCreateOpen"
       title="新建宝箱"
       :confirm-loading="chestSaving"
-      width="520px"
+      width="760px"
       :mask-closable="false"
       @ok="submitChest"
     >
-      <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
+      <a-form :label-col="{ span: 4 }" :wrapper-col="{ span: 19 }">
         <a-form-item label="宝箱名称" required>
           <a-input v-model:value="chestForm.name" :maxlength="128" placeholder="如：新春限定宝箱" />
         </a-form-item>
-        <a-form-item label="掉落商品" required>
-          <a-select
-            v-model:value="chestForm.productIds"
-            mode="multiple"
-            show-search
-            option-filter-prop="label"
-            :options="chestProductOptions"
-            placeholder="选择宝箱内会开出的商品"
-          />
-        </a-form-item>
-        <a-form-item label="说明">
-          <span class="chest-tip">默认每个商品权重 1、不限量；需要细调可到宝箱管理编辑。</span>
+        <a-form-item label="掉落商品">
+          <div class="chest-drop-picker">
+            <a-select
+              v-model:value="chestDraftProductId"
+              show-search
+              option-filter-prop="label"
+              :options="chestProductOptions"
+              placeholder="选择要加入宝箱的商品"
+              style="flex: 1"
+            />
+            <a-button type="primary" ghost @click="addChestDrop">添加</a-button>
+          </div>
         </a-form-item>
       </a-form>
+
+      <div class="chest-drop-header">
+        <span class="chest-drop-title">掉落列表</span>
+        <span class="chest-tip">开箱按权重抽取；库存 -1 表示不限量</span>
+      </div>
+      <a-table
+        :data-source="chestForm.dropItems"
+        :pagination="false"
+        :row-key="(row: ChestDropRow) => row.key"
+        size="small"
+        :locale="{ emptyText: '还没有掉落商品' }"
+      >
+        <a-table-column title="商品" min-width="260">
+          <template #default="{ record }">{{ record.name }}</template>
+        </a-table-column>
+        <a-table-column title="权重" width="100" align="center">
+          <template #default="{ record }">
+            <a-input-number v-model:value="record.weight" size="small" :min="0" :precision="0" style="width: 100%" />
+          </template>
+        </a-table-column>
+        <a-table-column title="库存(-1不限)" width="120" align="center">
+          <template #default="{ record }">
+            <a-input-number v-model:value="record.quantity" size="small" :min="-1" :precision="0" style="width: 100%" />
+          </template>
+        </a-table-column>
+        <a-table-column title="概率" width="90" align="center">
+          <template #default="{ record }">{{ chestDropProbability(record) }}</template>
+        </a-table-column>
+        <a-table-column title="操作" width="80" align="center">
+          <template #default="{ record }">
+            <a-button type="link" danger size="small" @click="removeChestDrop(record)">删除</a-button>
+          </template>
+        </a-table-column>
+      </a-table>
     </a-modal>
   </div>
 </template>
@@ -764,20 +798,69 @@ watch(
 const isGroupBuy = computed(() => playModeFormModule(form.mode)?.prizeTable === 'groupbuy')
 const isBoxMode = computed(() => form.mode === 'box')
 
+interface ChestDropRow {
+  key: number
+  skuId: number
+  name: string
+  imageUrl: string
+  weight: number
+  quantity: number
+}
+
 const chests = ref<InfiniteBoxTemplate[]>([])
 const chestLoading = ref(false)
 const chestCreateOpen = ref(false)
 const chestSaving = ref(false)
 const chestProducts = ref<AdminProductItem[]>([])
+const chestDraftProductId = ref<number | undefined>(undefined)
+let chestDropKey = 1
 const chestForm = reactive({
   name: '',
-  productIds: [] as number[],
+  dropItems: [] as ChestDropRow[],
 })
 const chestProductOptions = computed(() =>
   chestProducts.value
     .filter((item) => item.productId)
     .map((item) => ({ label: `${item.title || '未命名'} (ID ${item.productId})`, value: Number(item.productId) })),
 )
+const chestTotalWeight = computed(() =>
+  chestForm.dropItems.reduce((sum, item) => sum + Math.max(0, Number(item.weight ?? 0)), 0),
+)
+
+function chestDropProbability(row: ChestDropRow): string {
+  if (chestTotalWeight.value <= 0 || row.weight <= 0) return '0.00'
+  return ((row.weight * 100) / chestTotalWeight.value).toFixed(2)
+}
+
+function addChestDrop() {
+  const productId = chestDraftProductId.value
+  if (!productId) {
+    message.warning('请选择要加入宝箱的商品')
+    return
+  }
+  const product = chestProducts.value.find((item) => Number(item.productId) === productId)
+  if (!product) {
+    message.warning('未找到所选商品')
+    return
+  }
+  if (chestForm.dropItems.some((item) => item.skuId === productId)) {
+    message.warning('该商品已在掉落列表中')
+    return
+  }
+  chestForm.dropItems.push({
+    key: chestDropKey++,
+    skuId: productId,
+    name: product.title || `商品 ${productId}`,
+    imageUrl: product.coverUrl || '',
+    weight: 1,
+    quantity: -1,
+  })
+  chestDraftProductId.value = undefined
+}
+
+function removeChestDrop(row: ChestDropRow) {
+  chestForm.dropItems = chestForm.dropItems.filter((item) => item !== row)
+}
 
 async function loadChests() {
   chestLoading.value = true
@@ -816,7 +899,9 @@ async function loadChestProducts() {
 
 function openChestCreate() {
   chestForm.name = ''
-  chestForm.productIds = []
+  chestForm.dropItems = []
+  chestDraftProductId.value = undefined
+  chestDropKey = 1
   void loadChestProducts()
   chestCreateOpen.value = true
 }
@@ -852,15 +937,24 @@ async function submitChest() {
     message.warning('请输入宝箱名称')
     return
   }
-  if (chestForm.productIds.length === 0) {
-    message.warning('请选择宝箱掉落商品')
+  if (chestForm.dropItems.length === 0) {
+    message.warning('请至少添加一个掉落商品')
     return
   }
-  const selected = chestForm.productIds
-    .map((id) => chestProducts.value.find((item) => Number(item.productId) === id))
-    .filter((item): item is AdminProductItem => !!item)
-  if (selected.length === 0) {
-    message.warning('未找到所选商品')
+  for (let i = 0; i < chestForm.dropItems.length; i += 1) {
+    const item = chestForm.dropItems[i]
+    if (!item) continue
+    if (item.weight < 0) {
+      message.warning(`第 ${i + 1} 个掉落权重不能为负`)
+      return
+    }
+    if (item.quantity !== -1 && item.quantity < 0) {
+      message.warning(`第 ${i + 1} 个掉落库存必须为 -1 或非负整数`)
+      return
+    }
+  }
+  if (chestTotalWeight.value <= 0) {
+    message.warning('掉落权重合计必须大于 0')
     return
   }
   chestSaving.value = true
@@ -873,14 +967,14 @@ async function submitChest() {
       expiresDays: 0,
       dailyOpenLimit: 0,
       status: 1,
-      dropItems: selected.map((item, index) => ({
+      dropItems: chestForm.dropItems.map((item, index) => ({
         itemNo: index + 1,
-        skuId: Number(item.productId),
-        name: item.title || `商品 ${item.productId}`,
-        imageUrl: item.coverUrl || '',
-        weight: 1,
-        quantity: -1,
-        remaining: -1,
+        skuId: item.skuId,
+        name: item.name,
+        imageUrl: item.imageUrl,
+        weight: Math.max(0, Math.trunc(item.weight || 0)),
+        quantity: item.quantity === -1 ? -1 : Math.max(0, Math.trunc(item.quantity || 0)),
+        remaining: item.quantity === -1 ? -1 : Math.max(0, Math.trunc(item.quantity || 0)),
       })),
     })
     chests.value = [created, ...chests.value]
@@ -2357,5 +2451,23 @@ onMounted(async () => {
 .chest-tip {
   font-size: 12px;
   color: #909399;
+}
+
+.chest-drop-picker {
+  display: flex;
+  gap: 8px;
+}
+
+.chest-drop-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+
+.chest-drop-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
 }
 </style>
