@@ -16,8 +16,8 @@ outbox/     outbox 读写与 worker 通用逻辑
 
 ```text
 1. 不依赖具体业务服务
-2. 不引用 app/ 下的包
-3. 服务私有逻辑放 app/<service>/internal
+2. 不引用 apps/ 下的包
+3. 服务私有逻辑放 apps/<service>/internal
 4. 只有被两个以上服务复用的代码才下沉到 pkg/utils
 ```
 

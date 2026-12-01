@@ -3,6 +3,7 @@ module lucky
 go 1.25.0
 
 require (
+	github.com/SpectatorNan/gorm-zero v1.9.1
 	github.com/redis/go-redis/v9 v9.21.0
 	github.com/zeromicro/go-zero v1.10.2
 	gorm.io/driver/mysql v1.6.0

@@ -70,7 +70,7 @@ Redis 6+
 ## 目录
 
 ```text
-app/
+apps/
   gateway/
   admin-gateway/
   identity/
