@@ -1,5 +1,6 @@
 Name: base.rpc
 ListenOn: 0.0.0.0:9314
+Timeout: 5000
 Mode: dev
 
 Etcd:

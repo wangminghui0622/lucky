@@ -87,6 +87,9 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 		if existing.UserID != userID || existing.WalletKind != walletKind || existing.AmountFen != amount {
 			return nil, ErrConflict
 		}
+		if existing.Status != 1 && existing.Status != 2 {
+			return nil, ErrConflict
+		}
 		w, _ := s.GetWallet(ctx, userID, walletKind)
 		return &HoldResult{RequestID: requestID, Status: existing.Status, AvailableFen: w.AvailableFen, HeldFen: w.HeldFen}, nil
 	} else if !errors.Is(err, ErrNotFound) {
@@ -308,6 +311,7 @@ func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID
 	}
 	return tx.WithContext(ctx).Exec(`INSERT INTO outbox_events
 		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())`,
+		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())
+		ON DUPLICATE KEY UPDATE id=id`,
 		tenant, key, aggregateID, eventType, string(b)).Error
 }

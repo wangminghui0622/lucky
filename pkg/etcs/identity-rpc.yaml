@@ -1,5 +1,6 @@
 Name: identity.rpc
 ListenOn: 0.0.0.0:9311
+Timeout: 5000
 Mode: dev
 
 Etcd:

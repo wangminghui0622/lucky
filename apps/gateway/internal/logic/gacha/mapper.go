@@ -91,6 +91,9 @@ func toBuyResp(order *trade.Order, payment *trade.PaymentInfo) *types.BuyResp {
 		ExpireAt:         order.ExpireAt,
 		CreatedAt:        order.CreatedAt,
 	}
+	if resp.Status == "pending" {
+		resp.RetryAfterMs = 1000
+	}
 	for _, prize := range order.Prizes {
 		resp.Prizes = append(resp.Prizes, prizeResult(prize))
 	}

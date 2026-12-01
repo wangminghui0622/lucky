@@ -30,8 +30,7 @@ func NewBuyLogic(ctx context.Context, svcCtx *svc.ServiceContext) *BuyLogic {
 }
 
 func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
-	tenant, err := tenantID(l.ctx)
-	if err != nil {
+	if _, err := tenantID(l.ctx); err != nil {
 		return nil, err
 	}
 	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
@@ -56,11 +55,7 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 			existing.PaymentMethod != int32(in.PaymentMethod) {
 			return nil, status.Error(codes.FailedPrecondition, "request_id already used with different parameters")
 		}
-		if existing.OrderStatus == 4 && existing.PaymentStatus != 2 {
-			_ = l.capture(l.ctx, tenant, in.RequestId, existing.AmountFen)
-			existing, _ = l.svcCtx.Store.Get(l.ctx, in.RequestId)
-		}
-		return l.response(existing)
+		return l.run(existing)
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, mapError(l.ctx, err)
 	}
@@ -70,104 +65,169 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 		in.UserId, in.PoolId, 1, in.Count, 0, int32(in.PaymentMethod), expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
-			return l.response(existing)
+			return l.run(existing)
 		}
 		return nil, mapError(l.ctx, err)
 	}
-	ctx := tenantctx.Outgoing(l.ctx, tenant)
-
-	// Eligibility and risk checks must run before creating/reserving capacity.
-	if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
-	}); err != nil {
-		_ = l.fail(ctx, order, "eligibility check failed")
-		return nil, err
-	}
-	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
-	}); err != nil {
-		_ = l.fail(ctx, order, "risk check failed")
-		return nil, err
-	}
-
-	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
-		RequestId: in.RequestId, PoolId: in.PoolId, UserId: in.UserId,
-		Count: in.Count, PaymentMethod: gacha.PaymentMethod(in.PaymentMethod),
-		ExpireAt: expireAt.Unix(),
-	})
-	if err != nil {
-		_ = l.fail(ctx, order, "reserve failed")
-		return nil, err
-	}
-	amount := reserve.Order.AmountFen
-	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, amount, 1, 1, ""); err != nil {
-		return nil, mapError(l.ctx, err)
-	}
-
-	if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
-		RequestId: in.RequestId, UserId: in.UserId, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
-		AmountFen: amount, BizType: "trade", BizId: in.RequestId,
-	}); err != nil {
-		_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: in.RequestId, Reason: "hold failed"})
-		_ = l.fail(ctx, order, "wallet hold failed")
-		return nil, err
-	}
-	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, amount, 1, 2, ""); err != nil {
-		return nil, mapError(l.ctx, err)
-	}
-
-	if _, err := l.svcCtx.Gacha.Draw(ctx, &gacha.DrawRequest{RequestId: in.RequestId, UserId: in.UserId}); err != nil {
-		_, _ = l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: in.RequestId, Reason: "draw failed"})
-		_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: in.RequestId, Reason: "draw failed"})
-		_ = l.fail(ctx, order, "draw failed")
-		return nil, err
-	}
-	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, amount, 1, 4, ""); err != nil {
-		return nil, mapError(l.ctx, err)
-	}
-
-	if err := l.capture(ctx, tenant, in.RequestId, amount); err != nil {
-		// The draw already succeeded. Leave the order in DRAWN/PAYING so a retry can capture again.
-		logx.WithContext(ctx).Errorf("capture failed request_id=%s: %v", in.RequestId, err)
-		updated, _ := l.svcCtx.Store.Get(l.ctx, in.RequestId)
-		if updated != nil {
-			return l.response(updated)
-		}
-		return nil, status.Error(codes.Internal, "capture failed")
-	}
-	updated, err := l.svcCtx.Store.Get(l.ctx, in.RequestId)
-	if err != nil {
-		return nil, mapError(l.ctx, err)
-	}
-	_ = l.svcCtx.Store.AddLog(l.ctx, in.RequestId, 0, 5, "wallet purchase granted")
-	return l.response(updated)
+	return l.run(order)
 }
 
-func (l *BuyLogic) capture(ctx context.Context, tenant int64, requestID string, amount int64) error {
-	ctx = tenantctx.Outgoing(ctx, tenant)
-	if _, err := l.svcCtx.Assets.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: requestID}); err != nil {
+// run 是可重入的钱包购买状态机。每一步都按 request_id 幂等，
+// 超时或崩溃后可以用同一个 request_id 继续，不会重复扣款或重复发奖。
+// 中间状态不单独落库，只在成功或最终失败时写一次订单状态，降低事务次数。
+func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
+	tenant, err := tenantID(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	ctx := tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant)
+	from := order.OrderStatus
+
+	switch order.OrderStatus {
+	case 0, 1, 2, 4:
+	default:
+		return l.response(order)
+	}
+
+	var gOrder *gacha.Order
+
+	if order.OrderStatus == 0 {
+		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
+			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
+		}); err != nil {
+			_ = l.fail(ctx, order, "eligibility check failed")
+			return nil, err
+		}
+		if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
+			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
+		}); err != nil {
+			_ = l.fail(ctx, order, "risk check failed")
+			return nil, err
+		}
+		reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
+			RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID,
+			Count: order.Count, PaymentMethod: gacha.PaymentMethod(order.PaymentMethod),
+			ExpireAt: order.ExpireAt.Unix(),
+		})
+		if err != nil {
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "reserve failed")
+			}
+			return nil, err
+		}
+		if reserve.Order == nil {
+			_ = l.fail(ctx, order, "reserve returned empty order")
+			return nil, status.Error(codes.Internal, "reserve returned empty order")
+		}
+		order.AmountFen = reserve.Order.AmountFen
+		order.OrderStatus, order.PaymentStatus = 1, 1
+	}
+
+	if order.OrderStatus == 1 {
+		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
+			RequestId: order.RequestID, UserId: order.UserID, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
+			AmountFen: order.AmountFen, BizType: "trade", BizId: order.RequestID,
+		}); err != nil {
+			if isDefinite(err) {
+				if abortErr := l.abort(ctx, order, "wallet hold failed"); abortErr != nil {
+					return nil, abortErr
+				}
+			}
+			return nil, err
+		}
+		order.OrderStatus = 2
+	}
+
+	if order.OrderStatus == 2 {
+		drawn, err := l.svcCtx.Gacha.Draw(ctx, &gacha.DrawRequest{RequestId: order.RequestID, UserId: order.UserID})
+		if err != nil {
+			if isDefinite(err) {
+				if abortErr := l.abort(ctx, order, "draw failed"); abortErr != nil {
+					return nil, abortErr
+				}
+			}
+			return nil, err
+		}
+		gOrder = drawn.Order
+		order.OrderStatus = 4
+	}
+
+	if order.OrderStatus == 4 {
+		if err := l.capture(ctx, order.RequestID); err != nil {
+			// 奖品已经产生，不能回滚。下一次同 request_id 查询会继续 capture。
+			l.Logger.Errorf("capture failed request_id=%s: %v", order.RequestID, err)
+			return l.responseWith(order, gOrder)
+		}
+		if err := l.svcCtx.Store.Grant(ctx, order.RequestID, order.AmountFen, from); err != nil {
+			return nil, mapError(l.ctx, err)
+		}
+		order.OrderStatus, order.PaymentStatus = 5, 2
+	}
+	return l.responseWith(order, gOrder)
+}
+
+func (l *BuyLogic) abort(ctx context.Context, order *store.Order, reason string) error {
+	if _, err := l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{
+		RequestId: order.RequestID, Reason: reason,
+	}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
+		// 释放失败时保持当前状态，等待重试，避免留下冻结资金。
 		return err
 	}
-	return l.svcCtx.Store.Update(l.ctx, requestID, amount, 2, 5, "")
+	if _, err := l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{
+		RequestId: order.RequestID, Reason: reason,
+	}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
+		return err
+	}
+	return l.fail(ctx, order, reason)
+}
+
+func (l *BuyLogic) capture(ctx context.Context, requestID string) error {
+	_, err := l.svcCtx.Assets.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: requestID})
+	return err
 }
 
 func (l *BuyLogic) fail(ctx context.Context, order *store.Order, reason string) error {
-	_ = l.svcCtx.Store.Update(l.ctx, order.RequestID, order.AmountFen, 0, 9, "")
-	_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, order.OrderStatus, 9, reason)
-	return nil
+	return l.svcCtx.Store.Fail(ctx, order.RequestID, order.AmountFen, order.OrderStatus, reason)
 }
 
 func (l *BuyLogic) response(order *store.Order) (*trade.BuyResponse, error) {
 	if order == nil {
 		return nil, status.Error(codes.NotFound, "order not found")
 	}
-	ctx := tenantctx.Outgoing(l.ctx, mustTenant(l.ctx))
+	tenant, err := tenantID(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	ctx := tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant)
 	g, _ := l.svcCtx.Gacha.GetOrder(ctx, &gacha.GetOrderRequest{RequestId: order.RequestID, UserId: order.UserID})
 	var gOrder *gacha.Order
 	if g != nil {
 		gOrder = g.Order
 	}
+	return l.responseWith(order, gOrder)
+}
+
+func (l *BuyLogic) responseWith(order *store.Order, gOrder *gacha.Order) (*trade.BuyResponse, error) {
+	if gOrder == nil && order.OrderStatus >= 4 {
+		tenant, err := tenantID(l.ctx)
+		if err == nil {
+			ctx := tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant)
+			if g, e := l.svcCtx.Gacha.GetOrder(ctx, &gacha.GetOrderRequest{RequestId: order.RequestID, UserId: order.UserID}); e == nil {
+				gOrder = g.Order
+			}
+		}
+	}
 	return &trade.BuyResponse{Order: toOrder(order, gOrder)}, nil
+}
+
+func isDefinite(err error) bool {
+	switch status.Code(err) {
+	case codes.InvalidArgument, codes.NotFound, codes.FailedPrecondition,
+		codes.ResourceExhausted, codes.PermissionDenied, codes.AlreadyExists:
+		return true
+	default:
+		return false
+	}
 }
 
 func mustTenant(ctx context.Context) int64 {

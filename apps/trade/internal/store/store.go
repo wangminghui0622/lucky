@@ -93,6 +93,40 @@ func (s *Store) Update(ctx context.Context, requestID string, amount int64, paym
 		amount, paymentStatus, orderStatus, paymentID, tenant, requestID).Error
 }
 
+func (s *Store) Grant(ctx context.Context, requestID string, amount int64, from int32) error {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`UPDATE orders SET amount_fen=?, payment_status=2, order_status=5, updated_at=NOW()
+			WHERE tenant_id=? AND request_id=?`, amount, tenant, requestID).Error; err != nil {
+			return err
+		}
+		return tx.Exec(`INSERT INTO order_state_logs
+			(tenant_id, request_id, from_status, to_status, reason, operator, created_at)
+			VALUES (?, ?, ?, 5, 'wallet purchase granted', 'trade-rpc', NOW())`,
+			tenant, requestID, from).Error
+	})
+}
+
+func (s *Store) Fail(ctx context.Context, requestID string, amount int64, from int32, reason string) error {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`UPDATE orders SET amount_fen=?, payment_status=0, order_status=9, updated_at=NOW()
+			WHERE tenant_id=? AND request_id=?`, amount, tenant, requestID).Error; err != nil {
+			return err
+		}
+		return tx.Exec(`INSERT INTO order_state_logs
+			(tenant_id, request_id, from_status, to_status, reason, operator, created_at)
+			VALUES (?, ?, ?, 9, ?, 'trade-rpc', NOW())`,
+			tenant, requestID, from, reason).Error
+	})
+}
+
 func (s *Store) AddLog(ctx context.Context, requestID string, from, to int32, reason string) error {
 	tenant, err := tenantID(ctx)
 	if err != nil {
