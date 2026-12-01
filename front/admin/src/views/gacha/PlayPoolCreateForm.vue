@@ -408,7 +408,9 @@
       :title="editingChest ? '编辑宝箱' : '新建宝箱'"
       :confirm-loading="chestSaving"
       width="760px"
+      wrap-class-name="chest-editor-modal"
       :mask-closable="false"
+      :body-style="chestEditorBodyStyle"
       @ok="submitChest"
     >
       <a-form :label-col="{ span: 4 }" :wrapper-col="{ span: 19 }">
@@ -460,6 +462,7 @@
         :pagination="false"
         :row-key="(row: ChestDropRow) => row.key"
         size="small"
+        :scroll="{ y: chestEditorTableHeight }"
         :locale="{ emptyText: '还没有掉落商品' }"
       >
         <a-table-column title="商品" min-width="260">
@@ -884,6 +887,15 @@ const chestListBodyStyle = computed<Record<string, string>>(() => ({
   height: chestBodyHeight.value ? `${chestBodyHeight.value}px` : 'calc(100vh - 150px)',
   overflowY: 'auto',
   '--chest-table-height': `${chestTableHeight.value}px`,
+}))
+const chestEditorBodyHeight = computed(() =>
+  chestBodyHeight.value ? Math.max(420, chestBodyHeight.value - 44) : null,
+)
+const chestEditorTableHeight = computed(() => Math.max(240, (chestEditorBodyHeight.value ?? 720) - 400))
+const chestEditorBodyStyle = computed<Record<string, string>>(() => ({
+  height: chestEditorBodyHeight.value ? `${chestEditorBodyHeight.value}px` : 'calc(100vh - 220px)',
+  overflowY: 'auto',
+  '--chest-editor-table-height': `${chestEditorTableHeight.value}px`,
 }))
 const chestKeyword = ref('')
 const filteredChests = computed(() => {
@@ -2579,6 +2591,13 @@ onMounted(loadOptions)
   height: var(--chest-table-height, 480px) !important;
   max-height: none !important;
   min-height: 320px;
+  overflow-y: auto;
+}
+
+:global(.chest-editor-modal .ant-table-body) {
+  height: var(--chest-editor-table-height, 420px) !important;
+  max-height: none !important;
+  min-height: 240px;
   overflow-y: auto;
 }
 
