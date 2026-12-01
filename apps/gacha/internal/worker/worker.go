@@ -15,9 +15,10 @@ import (
 )
 
 const (
-	eventPrizeGrant = "prize.grant"
-	batchSize       = 20
-	maxAttempts     = 5
+	eventPrizeGrant         = "prize.grant"
+	eventInfinitePrizeGrant = "infinite.prize.grant"
+	batchSize               = 20
+	maxAttempts             = 5
 )
 
 // Start 启动奖品履约 worker：消费 prize.grant 事件，
@@ -33,6 +34,11 @@ func Start(svcCtx *svc.ServiceContext) {
 }
 
 func tick(svcCtx *svc.ServiceContext) {
+	tickGashapon(svcCtx)
+	tickInfinite(svcCtx)
+}
+
+func tickGashapon(svcCtx *svc.ServiceContext) {
 	ctx := context.Background()
 	tenants, err := svcCtx.Store.OutboxTenants(ctx)
 	if err != nil {
@@ -109,4 +115,113 @@ func fulfill(svcCtx *svc.ServiceContext, tenantID int64, award *store.Award) err
 		Remark:     award.Name,
 	})
 	return err
+}
+
+type infiniteGrant struct {
+	RequestID        string
+	PoolID           int64
+	UserID           int64
+	PrizeIndex       int32
+	Unit             int32
+	Name             string
+	Grade            string
+	PrizeKind        int32
+	CashFen          int64
+	PointsAmount     int64
+	CouponTemplateNo string
+	SkuID            int64
+	BoxTemplateID    int64
+}
+
+func tickInfinite(svcCtx *svc.ServiceContext) {
+	ctx := context.Background()
+	tenants, err := svcCtx.Store.InfiniteOutboxTenants(ctx)
+	if err != nil {
+		logx.Errorf("infinite outbox tenants: %v", err)
+		return
+	}
+	for _, tenantID := range tenants {
+		events, err := svcCtx.Store.ClaimInfiniteOutbox(ctx, tenantID, eventInfinitePrizeGrant, batchSize)
+		if err != nil {
+			logx.Errorf("claim infinite outbox tenant=%d: %v", tenantID, err)
+			continue
+		}
+		for i := range events {
+			processInfinite(svcCtx, tenantID, &events[i])
+		}
+	}
+}
+
+func processInfinite(svcCtx *svc.ServiceContext, tenantID int64, event *store.InfiniteOutboxEvent) {
+	var award infiniteGrant
+	if err := json.Unmarshal([]byte(event.Payload), &award); err != nil {
+		_ = svcCtx.Store.RetryInfiniteOutbox(context.Background(), tenantID, event.ID, event.Attempts, "invalid payload: "+err.Error(), true)
+		return
+	}
+	if err := fulfillInfinite(svcCtx, tenantID, &award); err != nil {
+		final := event.Attempts >= maxAttempts
+		logx.Errorf("infinite fulfill request=%s unit=%d prize=%d: %v (final=%v)",
+			award.RequestID, award.Unit, award.PrizeIndex, err, final)
+		_ = svcCtx.Store.RetryInfiniteOutbox(context.Background(), tenantID, event.ID, event.Attempts, err.Error(), final)
+		return
+	}
+	if err := svcCtx.Store.MarkInfiniteAwardGranted(context.Background(), tenantID, award.RequestID, award.Unit); err != nil {
+		logx.Errorf("mark infinite award granted request=%s unit=%d: %v", award.RequestID, award.Unit, err)
+		return
+	}
+	if err := svcCtx.Store.CompleteInfiniteOutbox(context.Background(), tenantID, event.ID); err != nil {
+		logx.Errorf("complete infinite outbox id=%d: %v", event.ID, err)
+	}
+}
+
+func fulfillInfinite(svcCtx *svc.ServiceContext, tenantID int64, award *infiniteGrant) error {
+	if award.RequestID == "" || award.Unit <= 0 {
+		return fmt.Errorf("invalid infinite award")
+	}
+	switch award.PrizeKind {
+	case 0:
+		return nil
+	case 1, 2:
+		walletKind := assets.WalletKind_WALLET_KIND_CASH
+		amount := award.CashFen
+		if award.PrizeKind == 2 {
+			walletKind, amount = assets.WalletKind_WALLET_KIND_POINTS, award.PointsAmount
+		}
+		if amount <= 0 {
+			return nil
+		}
+		ctx := tenantctx.Outgoing(context.Background(), tenantID)
+		_, err := svcCtx.Assets.Credit(ctx, &assets.CreditRequest{
+			RequestId:  fmt.Sprintf("infinite-grant:%s:%d", award.RequestID, award.Unit),
+			UserId:     award.UserID,
+			WalletKind: walletKind,
+			AmountFen:  amount,
+			BizType:    "infinite_prize",
+			BizId:      award.RequestID,
+			Remark:     award.Name,
+		})
+		return err
+	case 3:
+		return fmt.Errorf("coupon grant not implemented: template=%s", award.CouponTemplateNo)
+	case 4:
+		ctx := tenantctx.WithTenant(context.Background(), tenantID)
+		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{
+			SourceKey:       fmt.Sprintf("infinite:%s:%d:%d", award.RequestID, award.PrizeIndex, award.Unit),
+			UserID:          award.UserID,
+			ItemType:        store.WarehouseItemGoods,
+			SourceType:      "infinite",
+			SourceRequestID: award.RequestID,
+			PoolID:          award.PoolID,
+			PrizeIndex:      award.PrizeIndex,
+			SkuID:           award.SkuID,
+			Name:            award.Name,
+			Quantity:        1,
+		})
+		return err
+	case 5:
+		// 宝箱已在 draw 事务内写入吉仓。
+		return nil
+	default:
+		return fmt.Errorf("unknown infinite prize kind %d", award.PrizeKind)
+	}
 }
