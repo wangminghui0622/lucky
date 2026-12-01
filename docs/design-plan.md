@@ -556,6 +556,67 @@ m.BroadcastFilter(payload, func(s *melody.Session) bool {
 - 不允许把 WebSocket 当唯一结果通道
 ```
 
+### 8.5 Redis Pub/Sub 会丢消息
+
+Redis Pub/Sub 是 **at-most-once**，消息不持久化，以下情况都会丢：
+
+```text
+gateway 不在线 / 连接断开
+Redis 重启 / 主从切换
+客户端慢 / 发送缓冲满
+gateway 副本重启
+```
+
+因此：
+
+```text
+抽奖结果必须先落 MySQL
+outbox 必须持久化
+WebSocket 只做“低延迟通知”
+客户端断线/重连必须查订单
+```
+
+客户端兜底：
+
+```text
+连接成功/重连：
+  GET /api/v1/gacha/orders/{requestId}
+
+状态 PAYING：
+  1s 轮询，指数退避，最长 60s
+
+状态 DRAWN/EXPIRED/REFUNDED：
+  直接展示最终结果
+
+事件带 eventId，客户端去重
+```
+
+关键事件不能只靠 Pub/Sub：
+
+```text
+支付回调 -> 先写 MySQL payment_callbacks
+发奖/退款 -> outbox + worker
+通知用户 -> Redis Pub/Sub
+```
+
+如果要求推送本身 at-least-once：
+
+```text
+Redis Streams + consumer group + ack + AOF
+或 Kafka
+```
+
+但即使使用 Streams/Kafka，客户端仍然要能按 requestId 查询最终状态，避免“消息到了但业务没落库”或“业务落库了但消息没到”。
+
+原则：
+
+```text
+MySQL 是事实源
+outbox 是可靠事件源
+Redis Pub/Sub 只是通知加速器
+轮询是最终兜底
+```
+
 ---
 
 ## 9. 并发与容量

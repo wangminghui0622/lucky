@@ -267,6 +267,16 @@ WS 独立端口，避免 go-zero rest 超时中间件
 
 多副本时每个 gateway 都订阅 `lucky:ws`，只推给本机持有的 session；不要求 sticky session。
 
+Redis Pub/Sub 是 at-most-once、不持久化，只做通知加速：
+
+```text
+结果先落 MySQL
+outbox 持久化关键事件
+断线/重连按 requestId 查订单
+支付回调/发奖不依赖 Pub/Sub
+```
+
+
 ## 10. 验收
 
 ```text
