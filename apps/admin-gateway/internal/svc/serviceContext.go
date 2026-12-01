@@ -4,6 +4,7 @@ import (
 	"lucky/apps/admin-gateway/internal/config"
 	"lucky/apps/admin-gateway/internal/middleware"
 	gachaclient "lucky/apps/gacha/gachaClient"
+	opsclient "lucky/apps/ops/opsClient"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -16,6 +17,7 @@ type ServiceContext struct {
 	ConsoleAuth      rest.Middleware
 	ConsoleAuthorize rest.Middleware
 	GachaRpc         gachaclient.Gacha
+	OpsRpc           opsclient.Ops
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -23,8 +25,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	return &ServiceContext{
 		Config:           c,
 		RequestId:        middleware.NewRequestIdMiddleware().Handle,
-		ConsoleAuth:      middleware.NewConsoleAuthMiddleware(c.AdminToken).Handle,
+		ConsoleAuth:      middleware.NewConsoleAuthMiddleware(c.AdminToken, c.Console.PublicKeyBase64, c.Console.Issuer, c.Console.Audience).Handle,
 		ConsoleAuthorize: middleware.NewConsoleAuthorizeMiddleware().Handle,
 		GachaRpc:         gachaclient.NewGacha(zrpc.MustNewClient(c.GachaRpc, interceptor)),
+		OpsRpc:           opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc)),
 	}
 }

@@ -54,6 +54,21 @@ type ConsoleTotpChallenge struct {
 	TotpUri       string `json:"totpUri"`
 }
 
+type ConsoleTab struct {
+	Path     string `json:"path"`
+	TitleKey string `json:"titleKey"`
+}
+
+type ConsoleTabsResp struct {
+	Tabs       []ConsoleTab `json:"tabs"`
+	ActivePath string       `json:"activePath"`
+}
+
+type PutConsoleTabsReq struct {
+	Tabs       []ConsoleTab `json:"tabs"`
+	ActivePath string       `json:"activePath"`
+}
+
 type CreateCampaignDraftReq struct {
 	TenantId int64 `json:"tenantId,optional"`
 }

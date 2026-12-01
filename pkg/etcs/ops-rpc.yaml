@@ -20,6 +20,22 @@ BizRedis:
   PoolSize: 100
   MinIdleConns: 10
 
+# 控制台会话：EdDSA JWT 由 ops-rpc 私钥签发，admin-gateway 用公钥本地验签。
+Console:
+  # 本地开发固定密钥（与 admin-gateway-api.yaml 的公钥配对）；生产部署由注入替换。
+  PrivateKeyBase64: "WIdW8dlR5g3iINm4pord5o5Cu+4343+O7pBzm1t/RFA1anhCgLHpRLI1U1xGp3hNo9xVPHKwLCN6V4q+wYaunw=="
+  PublicKeyBase64: "NWp4QoCx6USyNVNcRqd4TaPcVTxysCwjeleKvsGGrp8="
+  Issuer: luckybox-console
+  Audience: console-api
+  AccessTtlSeconds: 86400
+  RefreshTtlSeconds: 604800
+  InitialAdminUsername: admin
+  InitialAdminPassword: admin12345678
+  InitialAdminDisplayName: 超级管理员
+  InitialAdminRoleCode: super_admin
+  # 本地开发跳过 TOTP；生产必须 false。
+  SkipTotp: true
+
 Log:
   ServiceName: ops-rpc
   Mode: console

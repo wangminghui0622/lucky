@@ -1,13 +1,12 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package session
 
 import (
 	"context"
 
+	"lucky/apps/admin-gateway/internal/consoleauth"
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +17,20 @@ type ConsoleLogoutLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 退出登录（吊销指定会话）
 func NewConsoleLogoutLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ConsoleLogoutLogic {
-	return &ConsoleLogoutLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &ConsoleLogoutLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ConsoleLogoutLogic) ConsoleLogout(req *types.ConsoleLogoutReq) (resp *types.ConsoleLogoutResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ConsoleLogoutLogic) ConsoleLogout(req *types.ConsoleLogoutReq) (*types.ConsoleLogoutResp, error) {
+	sessionID := req.SessionId
+	if sessionID == "" {
+		if claims := consoleauth.ClaimsFrom(l.ctx); claims != nil {
+			sessionID = claims.SessionID
+		}
+	}
+	reply, err := l.svcCtx.OpsRpc.ConsoleLogout(l.ctx, &ops.ConsoleLogoutRequest{SessionId: sessionID})
+	if err != nil {
+		return nil, err
+	}
+	return &types.ConsoleLogoutResp{Revoked: reply.Revoked}, nil
 }

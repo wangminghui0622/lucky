@@ -1,13 +1,13 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package session
 
 import (
 	"context"
+	"errors"
 
+	"lucky/apps/admin-gateway/internal/consoleauth"
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +18,20 @@ type ConsolePermissionsLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 当前有效权限
 func NewConsolePermissionsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ConsolePermissionsLogic {
-	return &ConsolePermissionsLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &ConsolePermissionsLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ConsolePermissionsLogic) ConsolePermissions() (resp *types.ListEffectiveGrantsResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ConsolePermissionsLogic) ConsolePermissions() (*types.ListEffectiveGrantsResp, error) {
+	claims := consoleauth.ClaimsFrom(l.ctx)
+	if claims == nil {
+		return nil, errors.New("缺少会话")
+	}
+	reply, err := l.svcCtx.OpsRpc.ListEffectiveGrants(l.ctx, &ops.ListEffectiveGrantsRequest{
+		ActorId: claims.ActorID, TenantId: claims.TenantID, RoleIds: claims.Roles,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return toGrants(reply), nil
 }

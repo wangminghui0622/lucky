@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package session
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,17 @@ type ConsoleRefreshLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 刷新令牌（旋转 + 指纹校验 + 重放家族吊销）
 func NewConsoleRefreshLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ConsoleRefreshLogic {
-	return &ConsoleRefreshLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &ConsoleRefreshLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ConsoleRefreshLogic) ConsoleRefresh(req *types.ConsoleRefreshReq) (resp *types.ConsoleSessionTokens, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ConsoleRefreshLogic) ConsoleRefresh(req *types.ConsoleRefreshReq) (*types.ConsoleSessionTokens, error) {
+	tokens, err := l.svcCtx.OpsRpc.ConsoleRefresh(l.ctx, &ops.ConsoleRefreshRequest{
+		RefreshToken: req.RefreshToken, ClientFingerprint: req.ClientFingerprint,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toSessionTokens(tokens)
+	return &out, nil
 }

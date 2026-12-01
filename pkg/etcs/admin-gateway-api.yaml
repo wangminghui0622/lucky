@@ -12,6 +12,19 @@ GachaRpc:
       - ${ETCD_ENDPOINTS}
     Key: gacha.rpc
 
+OpsRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: ops.rpc
+
+# 控制台 JWT 本地验签（公钥与 ops-rpc Console.PrivateKeyBase64 配对）。
+Console:
+  PublicKeyBase64: "NWp4QoCx6USyNVNcRqd4TaPcVTxysCwjeleKvsGGrp8="
+  Issuer: luckybox-console
+  Audience: console-api
+
 Log:
   ServiceName: admin-gateway-api
   Mode: console
