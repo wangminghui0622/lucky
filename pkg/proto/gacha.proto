@@ -328,6 +328,60 @@ message ListBoxOpenRecordsResponse {
   string                 next_page_token = 2;
 }
 
+message BoxTemplate {
+  int64  id               = 1;
+  string name             = 2;
+  string description      = 3;
+  string image_url        = 4;
+  int32  expires_days     = 5;
+  int32  daily_open_limit = 6;
+  int32  status           = 7;
+  repeated BoxDropItem drop_items = 8;
+  int64  created_at       = 9;
+  int64  updated_at       = 10;
+}
+
+message ListBoxTemplatesRequest {
+  int32  page_size  = 1;
+  string page_token = 2;
+}
+
+message ListBoxTemplatesResponse {
+  repeated BoxTemplate templates       = 1;
+  string               next_page_token = 2;
+}
+
+message GetBoxTemplateRequest {
+  int64 template_id = 1;
+}
+
+message CreateBoxTemplateRequest {
+  string request_id       = 1;
+  string name             = 2;
+  string description      = 3;
+  string image_url        = 4;
+  int32  expires_days     = 5;
+  int32  daily_open_limit = 6;
+  int32  status           = 7;
+  repeated BoxDropItem drop_items = 8;
+}
+
+message UpdateBoxTemplateRequest {
+  int64  template_id      = 1;
+  string request_id       = 2;
+  string name             = 3;
+  string description      = 4;
+  string image_url        = 5;
+  int32  expires_days     = 6;
+  int32  daily_open_limit = 7;
+  int32  status           = 8;
+  repeated BoxDropItem drop_items = 9;
+}
+
+message BoxTemplateResponse {
+  BoxTemplate template = 1;
+}
+
 service Gacha {
   // 玩家
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
@@ -343,6 +397,12 @@ service Gacha {
   rpc GetWarehouseItem(GetWarehouseItemRequest) returns (WarehouseItemResponse);
   rpc OpenBox(OpenBoxRequest) returns (OpenBoxResponse);
   rpc ListBoxOpenRecords(ListBoxOpenRecordsRequest) returns (ListBoxOpenRecordsResponse);
+
+  // 宝箱模板管理
+  rpc ListBoxTemplates(ListBoxTemplatesRequest) returns (ListBoxTemplatesResponse);
+  rpc GetBoxTemplate(GetBoxTemplateRequest) returns (BoxTemplateResponse);
+  rpc CreateBoxTemplate(CreateBoxTemplateRequest) returns (BoxTemplateResponse);
+  rpc UpdateBoxTemplate(UpdateBoxTemplateRequest) returns (BoxTemplateResponse);
 
   // 管理后台
   rpc CreatePool(CreatePoolRequest) returns (PoolResponse);

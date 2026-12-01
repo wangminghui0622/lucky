@@ -2,6 +2,7 @@ package infinite
 
 import (
 	"lucky/apps/admin-gateway/internal/types"
+	gachapb "lucky/apps/gacha/gacha"
 	infinitepb "lucky/apps/gacha/infinite"
 )
 
@@ -63,6 +64,35 @@ func toPrizes(prizes []types.InfinitePrize) []*infinitepb.Prize {
 			Remaining: p.Remaining, IsPrize: p.IsPrize, PrizeKind: infinitepb.PrizeKind(p.PrizeKind),
 			CashFen: p.CashFen, PointsAmount: p.PointsAmount, CouponTemplateNo: p.CouponTemplateNo,
 			SkuId: p.SkuId, BoxTemplateId: p.BoxTemplateId, GroupCode: p.GroupCode,
+		})
+	}
+	return out
+}
+
+func toBoxTemplate(t *gachapb.BoxTemplate) types.InfiniteBoxTemplate {
+	if t == nil {
+		return types.InfiniteBoxTemplate{}
+	}
+	out := types.InfiniteBoxTemplate{
+		Id: t.Id, Name: t.Name, Description: t.Description, ImageUrl: t.ImageUrl,
+		ExpiresDays: t.ExpiresDays, DailyOpenLimit: t.DailyOpenLimit, Status: t.Status,
+		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt,
+	}
+	for _, d := range t.DropItems {
+		out.DropItems = append(out.DropItems, types.InfiniteBoxDropItem{
+			ItemNo: d.ItemNo, SkuId: d.SkuId, Name: d.Name, ImageUrl: d.ImageUrl,
+			Weight: d.Weight, Quantity: d.Quantity, Remaining: d.Remaining,
+		})
+	}
+	return out
+}
+
+func toBoxDropItems(items []types.InfiniteBoxDropItem) []*gachapb.BoxDropItem {
+	out := make([]*gachapb.BoxDropItem, 0, len(items))
+	for _, d := range items {
+		out = append(out, &gachapb.BoxDropItem{
+			ItemNo: d.ItemNo, SkuId: d.SkuId, Name: d.Name, ImageUrl: d.ImageUrl,
+			Weight: d.Weight, Quantity: d.Quantity, Remaining: d.Remaining,
 		})
 	}
 	return out

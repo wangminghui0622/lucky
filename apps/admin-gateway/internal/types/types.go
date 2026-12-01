@@ -572,3 +572,58 @@ type UpdateInfinitePoolReq struct {
 	Groups     []InfinitePrizeGroup `json:"groups,optional"`
 	Prizes     []InfinitePrize      `json:"prizes,optional"`
 }
+
+type InfiniteBoxDropItem struct {
+	ItemNo    int32  `json:"itemNo" validate:"gte=1"`
+	SkuId     int64  `json:"skuId,optional"`
+	Name      string `json:"name" validate:"required,max=128"`
+	ImageUrl  string `json:"imageUrl,optional,max=512"`
+	Weight    int32  `json:"weight" validate:"gte=0"`
+	Quantity  int32  `json:"quantity"`
+	Remaining int32  `json:"remaining"`
+}
+
+type InfiniteBoxTemplate struct {
+	Id             int64                 `json:"id"`
+	Name           string                `json:"name"`
+	Description    string                `json:"description"`
+	ImageUrl       string                `json:"imageUrl"`
+	ExpiresDays    int32                 `json:"expiresDays"`
+	DailyOpenLimit int32                 `json:"dailyOpenLimit"`
+	Status         int32                 `json:"status"`
+	DropItems      []InfiniteBoxDropItem `json:"dropItems"`
+	CreatedAt      int64                 `json:"createdAt"`
+	UpdatedAt      int64                 `json:"updatedAt"`
+}
+
+type InfiniteBoxTemplateListResp struct {
+	List          []InfiniteBoxTemplate `json:"list"`
+	NextPageToken string                `json:"nextPageToken"`
+}
+
+type InfiniteBoxTemplateReq struct {
+	TemplateId int64 `path:"templateId" validate:"gte=1"`
+}
+
+type CreateInfiniteBoxTemplateReq struct {
+	RequestId      string                `json:"requestId" validate:"required,max=64"`
+	Name           string                `json:"name" validate:"required,max=128"`
+	Description    string                `json:"description,optional,max=512"`
+	ImageUrl       string                `json:"imageUrl,optional,max=512"`
+	ExpiresDays    int32                 `json:"expiresDays,optional"`
+	DailyOpenLimit int32                 `json:"dailyOpenLimit,optional"`
+	Status         int32                 `json:"status,optional"`
+	DropItems      []InfiniteBoxDropItem `json:"dropItems" validate:"required,min=1,dive"`
+}
+
+type UpdateInfiniteBoxTemplateReq struct {
+	TemplateId     int64                 `path:"templateId" validate:"gte=1"`
+	RequestId      string                `json:"requestId" validate:"required,max=64"`
+	Name           string                `json:"name" validate:"required,max=128"`
+	Description    string                `json:"description,optional,max=512"`
+	ImageUrl       string                `json:"imageUrl,optional,max=512"`
+	ExpiresDays    int32                 `json:"expiresDays,optional"`
+	DailyOpenLimit int32                 `json:"dailyOpenLimit,optional"`
+	Status         int32                 `json:"status,optional"`
+	DropItems      []InfiniteBoxDropItem `json:"dropItems" validate:"required,min=1,dive"`
+}

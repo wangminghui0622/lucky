@@ -30,6 +30,10 @@ const (
 	Gacha_GetWarehouseItem_FullMethodName   = "/gacha.Gacha/GetWarehouseItem"
 	Gacha_OpenBox_FullMethodName            = "/gacha.Gacha/OpenBox"
 	Gacha_ListBoxOpenRecords_FullMethodName = "/gacha.Gacha/ListBoxOpenRecords"
+	Gacha_ListBoxTemplates_FullMethodName   = "/gacha.Gacha/ListBoxTemplates"
+	Gacha_GetBoxTemplate_FullMethodName     = "/gacha.Gacha/GetBoxTemplate"
+	Gacha_CreateBoxTemplate_FullMethodName  = "/gacha.Gacha/CreateBoxTemplate"
+	Gacha_UpdateBoxTemplate_FullMethodName  = "/gacha.Gacha/UpdateBoxTemplate"
 	Gacha_CreatePool_FullMethodName         = "/gacha.Gacha/CreatePool"
 	Gacha_UpdatePool_FullMethodName         = "/gacha.Gacha/UpdatePool"
 	Gacha_PublishPool_FullMethodName        = "/gacha.Gacha/PublishPool"
@@ -55,6 +59,11 @@ type GachaClient interface {
 	GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
 	OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
 	ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
+	// 宝箱模板管理
+	ListBoxTemplates(ctx context.Context, in *ListBoxTemplatesRequest, opts ...grpc.CallOption) (*ListBoxTemplatesResponse, error)
+	GetBoxTemplate(ctx context.Context, in *GetBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
+	CreateBoxTemplate(ctx context.Context, in *CreateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
+	UpdateBoxTemplate(ctx context.Context, in *UpdateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
 	// 管理后台
 	CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	UpdatePool(ctx context.Context, in *UpdatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
@@ -171,6 +180,42 @@ func (c *gachaClient) ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRec
 	return out, nil
 }
 
+func (c *gachaClient) ListBoxTemplates(ctx context.Context, in *ListBoxTemplatesRequest, opts ...grpc.CallOption) (*ListBoxTemplatesResponse, error) {
+	out := new(ListBoxTemplatesResponse)
+	err := c.cc.Invoke(ctx, Gacha_ListBoxTemplates_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) GetBoxTemplate(ctx context.Context, in *GetBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error) {
+	out := new(BoxTemplateResponse)
+	err := c.cc.Invoke(ctx, Gacha_GetBoxTemplate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) CreateBoxTemplate(ctx context.Context, in *CreateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error) {
+	out := new(BoxTemplateResponse)
+	err := c.cc.Invoke(ctx, Gacha_CreateBoxTemplate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) UpdateBoxTemplate(ctx context.Context, in *UpdateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error) {
+	out := new(BoxTemplateResponse)
+	err := c.cc.Invoke(ctx, Gacha_UpdateBoxTemplate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *gachaClient) CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error) {
 	out := new(PoolResponse)
 	err := c.cc.Invoke(ctx, Gacha_CreatePool_FullMethodName, in, out, opts...)
@@ -242,6 +287,11 @@ type GachaServer interface {
 	GetWarehouseItem(context.Context, *GetWarehouseItemRequest) (*WarehouseItemResponse, error)
 	OpenBox(context.Context, *OpenBoxRequest) (*OpenBoxResponse, error)
 	ListBoxOpenRecords(context.Context, *ListBoxOpenRecordsRequest) (*ListBoxOpenRecordsResponse, error)
+	// 宝箱模板管理
+	ListBoxTemplates(context.Context, *ListBoxTemplatesRequest) (*ListBoxTemplatesResponse, error)
+	GetBoxTemplate(context.Context, *GetBoxTemplateRequest) (*BoxTemplateResponse, error)
+	CreateBoxTemplate(context.Context, *CreateBoxTemplateRequest) (*BoxTemplateResponse, error)
+	UpdateBoxTemplate(context.Context, *UpdateBoxTemplateRequest) (*BoxTemplateResponse, error)
 	// 管理后台
 	CreatePool(context.Context, *CreatePoolRequest) (*PoolResponse, error)
 	UpdatePool(context.Context, *UpdatePoolRequest) (*PoolResponse, error)
@@ -288,6 +338,18 @@ func (UnimplementedGachaServer) OpenBox(context.Context, *OpenBoxRequest) (*Open
 }
 func (UnimplementedGachaServer) ListBoxOpenRecords(context.Context, *ListBoxOpenRecordsRequest) (*ListBoxOpenRecordsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListBoxOpenRecords not implemented")
+}
+func (UnimplementedGachaServer) ListBoxTemplates(context.Context, *ListBoxTemplatesRequest) (*ListBoxTemplatesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBoxTemplates not implemented")
+}
+func (UnimplementedGachaServer) GetBoxTemplate(context.Context, *GetBoxTemplateRequest) (*BoxTemplateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBoxTemplate not implemented")
+}
+func (UnimplementedGachaServer) CreateBoxTemplate(context.Context, *CreateBoxTemplateRequest) (*BoxTemplateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateBoxTemplate not implemented")
+}
+func (UnimplementedGachaServer) UpdateBoxTemplate(context.Context, *UpdateBoxTemplateRequest) (*BoxTemplateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateBoxTemplate not implemented")
 }
 func (UnimplementedGachaServer) CreatePool(context.Context, *CreatePoolRequest) (*PoolResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreatePool not implemented")
@@ -518,6 +580,78 @@ func _Gacha_ListBoxOpenRecords_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Gacha_ListBoxTemplates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBoxTemplatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ListBoxTemplates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ListBoxTemplates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ListBoxTemplates(ctx, req.(*ListBoxTemplatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_GetBoxTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBoxTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).GetBoxTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_GetBoxTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).GetBoxTemplate(ctx, req.(*GetBoxTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_CreateBoxTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBoxTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).CreateBoxTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_CreateBoxTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).CreateBoxTemplate(ctx, req.(*CreateBoxTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_UpdateBoxTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateBoxTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).UpdateBoxTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_UpdateBoxTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).UpdateBoxTemplate(ctx, req.(*UpdateBoxTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Gacha_CreatePool_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreatePoolRequest)
 	if err := dec(in); err != nil {
@@ -676,6 +810,22 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListBoxOpenRecords",
 			Handler:    _Gacha_ListBoxOpenRecords_Handler,
+		},
+		{
+			MethodName: "ListBoxTemplates",
+			Handler:    _Gacha_ListBoxTemplates_Handler,
+		},
+		{
+			MethodName: "GetBoxTemplate",
+			Handler:    _Gacha_GetBoxTemplate_Handler,
+		},
+		{
+			MethodName: "CreateBoxTemplate",
+			Handler:    _Gacha_CreateBoxTemplate_Handler,
+		},
+		{
+			MethodName: "UpdateBoxTemplate",
+			Handler:    _Gacha_UpdateBoxTemplate_Handler,
 		},
 		{
 			MethodName: "CreatePool",

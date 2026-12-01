@@ -80,6 +80,27 @@ func (s *GachaServer) ListBoxOpenRecords(ctx context.Context, in *gacha.ListBoxO
 	return l.ListBoxOpenRecords(in)
 }
 
+// 宝箱模板管理
+func (s *GachaServer) ListBoxTemplates(ctx context.Context, in *gacha.ListBoxTemplatesRequest) (*gacha.ListBoxTemplatesResponse, error) {
+	l := logic.NewListBoxTemplatesLogic(ctx, s.svcCtx)
+	return l.ListBoxTemplates(in)
+}
+
+func (s *GachaServer) GetBoxTemplate(ctx context.Context, in *gacha.GetBoxTemplateRequest) (*gacha.BoxTemplateResponse, error) {
+	l := logic.NewGetBoxTemplateLogic(ctx, s.svcCtx)
+	return l.GetBoxTemplate(in)
+}
+
+func (s *GachaServer) CreateBoxTemplate(ctx context.Context, in *gacha.CreateBoxTemplateRequest) (*gacha.BoxTemplateResponse, error) {
+	l := logic.NewCreateBoxTemplateLogic(ctx, s.svcCtx)
+	return l.CreateBoxTemplate(in)
+}
+
+func (s *GachaServer) UpdateBoxTemplate(ctx context.Context, in *gacha.UpdateBoxTemplateRequest) (*gacha.BoxTemplateResponse, error) {
+	l := logic.NewUpdateBoxTemplateLogic(ctx, s.svcCtx)
+	return l.UpdateBoxTemplate(in)
+}
+
 // 管理后台
 func (s *GachaServer) CreatePool(ctx context.Context, in *gacha.CreatePoolRequest) (*gacha.PoolResponse, error) {
 	l := logic.NewCreatePoolLogic(ctx, s.svcCtx)

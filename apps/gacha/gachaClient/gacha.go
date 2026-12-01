@@ -18,8 +18,12 @@ type (
 	Award                      = gacha.Award
 	BoxDropItem                = gacha.BoxDropItem
 	BoxOpenRecord              = gacha.BoxOpenRecord
+	BoxTemplate                = gacha.BoxTemplate
+	BoxTemplateResponse        = gacha.BoxTemplateResponse
+	CreateBoxTemplateRequest   = gacha.CreateBoxTemplateRequest
 	CreatePoolRequest          = gacha.CreatePoolRequest
 	DrawRequest                = gacha.DrawRequest
+	GetBoxTemplateRequest      = gacha.GetBoxTemplateRequest
 	GetOrderRequest            = gacha.GetOrderRequest
 	GetPoolRequest             = gacha.GetPoolRequest
 	GetWarehouseItemRequest    = gacha.GetWarehouseItemRequest
@@ -27,6 +31,8 @@ type (
 	ListAdminPoolsResponse     = gacha.ListAdminPoolsResponse
 	ListBoxOpenRecordsRequest  = gacha.ListBoxOpenRecordsRequest
 	ListBoxOpenRecordsResponse = gacha.ListBoxOpenRecordsResponse
+	ListBoxTemplatesRequest    = gacha.ListBoxTemplatesRequest
+	ListBoxTemplatesResponse   = gacha.ListBoxTemplatesResponse
 	ListPoolsRequest           = gacha.ListPoolsRequest
 	ListPoolsResponse          = gacha.ListPoolsResponse
 	ListRecordsRequest         = gacha.ListRecordsRequest
@@ -45,6 +51,7 @@ type (
 	ReleaseResponse            = gacha.ReleaseResponse
 	ReserveRequest             = gacha.ReserveRequest
 	RetirePoolRequest          = gacha.RetirePoolRequest
+	UpdateBoxTemplateRequest   = gacha.UpdateBoxTemplateRequest
 	UpdatePoolRequest          = gacha.UpdatePoolRequest
 	VoidPoolRequest            = gacha.VoidPoolRequest
 	WarehouseItem              = gacha.WarehouseItem
@@ -64,6 +71,11 @@ type (
 		GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
 		OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
 		ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
+		// 宝箱模板管理
+		ListBoxTemplates(ctx context.Context, in *ListBoxTemplatesRequest, opts ...grpc.CallOption) (*ListBoxTemplatesResponse, error)
+		GetBoxTemplate(ctx context.Context, in *GetBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
+		CreateBoxTemplate(ctx context.Context, in *CreateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
+		UpdateBoxTemplate(ctx context.Context, in *UpdateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
 		Infinite() infinitepb.InfiniteClient
 		// 管理后台
 		CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
@@ -143,6 +155,26 @@ func (m *defaultGacha) OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...
 func (m *defaultGacha) ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ListBoxOpenRecords(ctx, in, opts...)
+}
+
+func (m *defaultGacha) ListBoxTemplates(ctx context.Context, in *ListBoxTemplatesRequest, opts ...grpc.CallOption) (*ListBoxTemplatesResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.ListBoxTemplates(ctx, in, opts...)
+}
+
+func (m *defaultGacha) GetBoxTemplate(ctx context.Context, in *GetBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.GetBoxTemplate(ctx, in, opts...)
+}
+
+func (m *defaultGacha) CreateBoxTemplate(ctx context.Context, in *CreateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.CreateBoxTemplate(ctx, in, opts...)
+}
+
+func (m *defaultGacha) UpdateBoxTemplate(ctx context.Context, in *UpdateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.UpdateBoxTemplate(ctx, in, opts...)
 }
 
 // 管理后台

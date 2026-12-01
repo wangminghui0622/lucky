@@ -141,6 +141,38 @@ func toBoxOpenRecord(r *store.BoxOpenRecord) *gacha.BoxOpenRecord {
 	}
 }
 
+func toBoxTemplate(t *store.BoxTemplate) *gacha.BoxTemplate {
+	if t == nil {
+		return nil
+	}
+	out := &gacha.BoxTemplate{
+		Id: t.ID, Name: t.Name, Description: t.Description, ImageUrl: t.ImageURL,
+		ExpiresDays: t.ExpiresDays, DailyOpenLimit: t.DailyOpenLimit, Status: t.Status,
+		CreatedAt: t.CreatedAt.Unix(), UpdatedAt: t.UpdatedAt.Unix(),
+	}
+	for _, d := range t.DropItems {
+		out.DropItems = append(out.DropItems, &gacha.BoxDropItem{
+			ItemNo: d.ItemNo, SkuId: d.SkuID, Name: d.Name, ImageUrl: d.ImageURL,
+			Weight: d.Weight, Probability: d.Probability, Quantity: d.Quantity, Remaining: d.Remaining,
+		})
+	}
+	return out
+}
+
+func fromBoxDropItems(items []*gacha.BoxDropItem) []store.BoxDropInput {
+	out := make([]store.BoxDropInput, 0, len(items))
+	for _, d := range items {
+		if d == nil {
+			continue
+		}
+		out = append(out, store.BoxDropInput{
+			ItemNo: d.ItemNo, SkuID: d.SkuId, Name: d.Name, ImageURL: d.ImageUrl,
+			Weight: d.Weight, Quantity: d.Quantity, Remaining: d.Remaining,
+		})
+	}
+	return out
+}
+
 func toPrizeInputs(prizes []*gacha.Prize) []store.PrizeInput {
 	out := make([]store.PrizeInput, 0, len(prizes))
 	for _, p := range prizes {
