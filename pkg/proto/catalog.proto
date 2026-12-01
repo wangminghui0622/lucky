@@ -4,9 +4,8 @@ package catalog;
 
 option go_package = "./catalog";
 
-// 商城服务（catalog 9316）：SPU/SKU 商品目录控制台（M14c）。
-// CatalogService：草稿（live 表）→ 发布（快照只读）→
-// 修订/变体修订（草稿 blob）→ 修订发布（版本前进 + 幂等重放）。
+// 商城服务（catalog 9316）：SPU/SKU 商品目录控制台。
+// 草稿（live 表）→ 发布（快照只读）→ 修订/变体修订（草稿 blob）→ 修订发布。
 // 错误码段 4000：4001 商品不存在 / 4002 版本或状态冲突 / 4003 校验失败。
 
 

@@ -6,9 +6,8 @@ option go_package = "./ops";
 import "google/protobuf/timestamp.proto";
 
 // ────────────────────────────────────────────────────────────────
-// 运营服务（ops-rpc 9320）：管理控制台地基（M14a）
-// 唯一 ops 服务：app_admin/ops 原样迁移 → 新仓 app/ops（admin-gateway 专用；玩家网关不调 ops）。
-// proto_admin/ops.proto 已并入本文件（内容一致），新仓统一单 proto 目录 pkg/proto。
+// 运营服务（ops-rpc 9320）：控制台会话 / 授权 / 任务计划 / 看板 / 报表。
+// admin-gateway 专用；玩家网关不调用 ops。
 // 控制台契约：
 //   - 控制台会话 = identity v2 ConsoleSessionService
 //     （EdDSA JWT / refresh 旋转 / TOTP 两步登录 / 会话吊销）

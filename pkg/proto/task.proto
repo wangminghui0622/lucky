@@ -4,12 +4,10 @@ package task;
 option go_package = "./task";
 
 // 玩家任务服务（9317）：任务/签到/通行证/会员。
-// 从game.proto 拆出（玩法/promotion/campaign RPC 分别归 play/promotion/campaign），
-// RPC 形状与字段序号不变。
 // 语义 api/v2/task：period 键 once/2006-01-02/%04d-W%02d（Asia/Shanghai）；
-// SIGN_IN 非外部事件（Apply 拒绝）；claim requestId 幂等重放原样回；legacy 字符串奖励只记录不发放
-// （结构化奖励在计划发布侧被 7019 拒绝）。计划快照跨库只读 gacha_ops（控制台发布即生效）。
-// ListTasksResp.tasks/nextPageToken 与老项目字段一致；passes/member 为本仓前端展示扩展。
+// SIGN_IN 非外部事件（Apply 拒绝）；claim requestId 幂等重放；字符串奖励只记录不发放
+// （结构化奖励在计划发布侧被 7019 拒绝）。计划快照跨库只读 gacha_ops。
+// ListTasksResp.tasks/nextPageToken 为列表契约；passes/member 为前端展示扩展。
 service Task {
     // ApplyTaskProgress/UnlockPass 为内部 RPC（网关购买挂钩/通行证解锁，无 HTTP 路由）
     rpc ListTasks(ListTasksReq) returns (ListTasksResp);

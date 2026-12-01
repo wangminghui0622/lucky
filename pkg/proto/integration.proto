@@ -5,10 +5,9 @@ option go_package = "./integration";
 
 import "google/protobuf/timestamp.proto";
 
-// 第三方服务（激活，9317）：验证码收发 + 微信 code 交换；补 integration 全套：
-// 微信小程序全家（access_token/手机号/二维码/urllink）+ 支付宝 OAuth + 腾讯广告点击 +
-// provider 指标接入（gacha_thirdparty 首建库）。
-// integration（captcha/wechat/thirdparty/metrics）：
+// 集成服务（9319）：验证码收发 + 微信登录/小程序 + 支付宝 OAuth + 腾讯广告点击 +
+// provider 指标接入（gacha_thirdparty）。
+// 契约要点：
 //   SendCaptcha/CheckCaptcha：Redis 存储（TTL 15min、Lua 一次性消费、
 //     频控 60s 内重发/24h 超 10 次 → busy、DryRun 跳过真实短信、
 //     888 前缀测试号跳过阿里云、两通道都关且非 DryRun → disabled）
@@ -20,10 +19,10 @@ import "google/protobuf/timestamp.proto";
 //   GenerateWeChatMiniProgramQrCode：scene 必填、page 空用 DefaultPage、width 0→430
 //   TxAdClick：按 wechat_open_id 去重落库（CountByOpenID>0 跳过，uk 仲裁并发）
 //   GetAliPayOauthToken：authorization_code/refresh_token 换 token，union_id=open_id
-//   GetAliPayUserInfo：老项目空回复 stub（）
+//   GetAliPayUserInfo：返回空结构
 //   IngestProviderMetrics：校验 + 幂等（request_id/idempotency_key + request_hash）
-//     + 新旧修订仲裁（current 严格大于才更新）+ outbox 事件
-// kuaidi100 承接方 delivery 属 B 类不克隆，留占位。
+//     + 修订号仲裁（current 严格大于才更新）+ outbox 事件
+// delivery 物流查询留占位。
 service Integration {
     rpc SendCaptcha(SendCaptchaReq) returns (SendCaptchaResp);
     rpc CheckCaptcha(CheckCaptchaReq) returns (CheckCaptchaResp);
@@ -127,7 +126,7 @@ message GenerateWeChatMiniProgramUrlLinkResp {
     string urlLink = 1; // url_link
 }
 
-// ==================== ：支付宝 OAuth（ thirdparty.proto） ====================
+// ==================== 支付宝 OAuth ====================
 
 enum AliPayOAuthGrantType {
     ALIPAY_OAUTH_GRANT_TYPE_UNSPECIFIED = 0;
@@ -153,21 +152,21 @@ message GetAliPayUserInfoReq {
     string accessToken = 1; // access_token
 }
 
-// 老项目空回复 stub（：RPC 存在、返回空结构）
+// 返回空结构（RPC 存在，字段保留）
 message GetAliPayUserInfoResp {
     string openId = 1;
     string avatar = 2;
     string nickName = 3;
 }
 
-// ==================== ：腾讯广告点击（ thirdparty.proto；ReportAction 死代码不搬） ====================
+// ==================== 腾讯广告点击 ====================
 
 message TxAdClickReq {
     int64 tenantId = 1;         // 租户ID
     string accountId = 2;       // 广告账户ID
     string callback = 3;        // 回传地址（原样保存语义，本仓不落库）
     string clickId = 4;         // 点击ID
-    string clickTime = 5;       // 点击时间（unix 秒字符串，老项目字段类型）
+    string clickTime = 5;       // 点击时间（unix 秒字符串）
     string promotedObjectId = 6; // 推广对象ID（原样保存语义，本仓不落库）
     string wechatOpenId = 7;    // 微信 openid（必填，去重键）
     string deviceOsType = 8;    // 设备系统类型
@@ -176,7 +175,7 @@ message TxAdClickReq {
 message TxAdClickResp {
 }
 
-// ==================== ：provider 指标接入（ metrics.proto） ====================
+// ==================== provider 指标接入 ====================
 
 // 标准指标（adapter 与报表共用语义）
 enum StandardMetric {

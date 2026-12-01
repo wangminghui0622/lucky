@@ -4,7 +4,6 @@ package identity;
 option go_package = "./identity";
 
 // 账号服务：注册登录（JWT 在本服务签发校验）、手机号/微信登录与第三方身份绑定。
-// 从user.proto 拆出（资金/资产 RPC 归 asset.proto），RPC 形状与字段序号不变。
 
 service Identity {
     rpc Register(RegisterReq) returns (RegisterResp);
@@ -126,7 +125,7 @@ message ListInviteRecordsResp {
 
 // ══════════ 手机号/微信登录（identity，字段序号一致）══════════
 
-// 第三方类型（ ThirdPartyKind）
+// 第三方类型（ThirdPartyKind）
 enum ThirdPartyKind {
     THIRD_PARTY_KIND_UNSPECIFIED = 0;
     THIRD_PARTY_KIND_WECHAT_MINI_PROGRAM = 1; // 微信小程序
