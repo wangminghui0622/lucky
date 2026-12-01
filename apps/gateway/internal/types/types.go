@@ -258,3 +258,72 @@ type BoxOpenRecordsResp struct {
 	List          []BoxOpenRecord `json:"list"`
 	NextPageToken string          `json:"nextPageToken"`
 }
+
+type InfinitePrize struct {
+	PrizeIndex       int32  `json:"prizeIndex"`
+	Name             string `json:"name"`
+	Grade            string `json:"grade"`
+	Weight           int32  `json:"weight"`
+	StockMode        string `json:"stockMode"`
+	Quantity         int32  `json:"quantity"`
+	Remaining        int32  `json:"remaining"`
+	IsPrize          bool   `json:"isPrize"`
+	PrizeKind        string `json:"prizeKind"`
+	CashFen          int64  `json:"cashFen"`
+	PointsAmount     int64  `json:"pointsAmount"`
+	CouponTemplateNo string `json:"couponTemplateNo"`
+	SkuId            int64  `json:"skuId"`
+	BoxTemplateId    int64  `json:"boxTemplateId"`
+	Probability      string `json:"probability"`
+}
+
+type InfinitePoolItem struct {
+	PoolId      int64  `json:"poolId"`
+	Name        string `json:"name"`
+	Status      string `json:"status"`
+	PriceFen    int64  `json:"priceFen"`
+	ConfigJson  string `json:"configJson"`
+	Version     int32  `json:"version"`
+	PublishedAt int64  `json:"publishedAt"`
+}
+
+type InfinitePoolListResp struct {
+	List          []InfinitePoolItem `json:"list"`
+	NextPageToken string             `json:"nextPageToken"`
+}
+
+type InfinitePoolDetailReq struct {
+	PoolId int64 `path:"poolId" validate:"gte=1"`
+}
+
+type InfinitePoolDetailResp struct {
+	PoolId      int64           `json:"poolId"`
+	Name        string          `json:"name"`
+	Status      string          `json:"status"`
+	PriceFen    int64           `json:"priceFen"`
+	ConfigJson  string          `json:"configJson"`
+	Version     int32           `json:"version"`
+	PublishedAt int64           `json:"publishedAt"`
+	Prizes      []InfinitePrize `json:"prizes"`
+}
+
+type InfiniteRecordsReq struct {
+	PageReq
+	PoolId int64 `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
+}
+
+type InfiniteRecordItem struct {
+	RequestId     string        `json:"requestId"`
+	PoolId        int64         `json:"poolId"`
+	Count         int32         `json:"count"`
+	AmountFen     int64         `json:"amountFen"`
+	PaymentMethod string        `json:"paymentMethod"`
+	Status        string        `json:"status"`
+	CreatedAt     int64         `json:"createdAt"`
+	Awards        []PrizeResult `json:"awards"`
+}
+
+type InfiniteRecordListResp struct {
+	List          []InfiniteRecordItem `json:"list"`
+	NextPageToken string               `json:"nextPageToken"`
+}

@@ -2,9 +2,11 @@ package gacha
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"lucky/apps/gacha/gacha"
+	infinitepb "lucky/apps/gacha/infinite"
 	"lucky/apps/gateway/internal/types"
 	"lucky/apps/trade/trade"
 	"lucky/pkg/utils/tenantctx"
@@ -269,4 +271,92 @@ func toRecord(o *gacha.Order) types.RecordItem {
 		})
 	}
 	return item
+}
+
+func infinitePoolStatus(status infinitepb.PoolStatus) string {
+	switch status {
+	case infinitepb.PoolStatus_POOL_STATUS_LIVE:
+		return "LIVE"
+	case infinitepb.PoolStatus_POOL_STATUS_OFFLINE:
+		return "OFFLINE"
+	case infinitepb.PoolStatus_POOL_STATUS_VOID:
+		return "VOID"
+	default:
+		return "DRAFT"
+	}
+}
+
+func infiniteStockMode(mode infinitepb.StockMode) string {
+	if mode == infinitepb.StockMode_STOCK_MODE_UNLIMITED {
+		return "UNLIMITED"
+	}
+	return "FINITE"
+}
+
+func infiniteOrderStatus(status infinitepb.OrderStatus) string {
+	switch status {
+	case infinitepb.OrderStatus_ORDER_STATUS_DRAWN, infinitepb.OrderStatus_ORDER_STATUS_GRANTED:
+		return "success"
+	case infinitepb.OrderStatus_ORDER_STATUS_CLOSED,
+		infinitepb.OrderStatus_ORDER_STATUS_EXPIRED,
+		infinitepb.OrderStatus_ORDER_STATUS_FAILED:
+		return "failed"
+	case infinitepb.OrderStatus_ORDER_STATUS_REFUNDED:
+		return "refunded"
+	default:
+		return "pending"
+	}
+}
+
+func toInfinitePoolItem(pool *infinitepb.Pool) types.InfinitePoolItem {
+	return types.InfinitePoolItem{
+		PoolId: pool.Id, Name: pool.Name, Status: infinitePoolStatus(pool.Status),
+		PriceFen: pool.PriceFen, ConfigJson: pool.ConfigJson, Version: pool.Version,
+		PublishedAt: pool.PublishedAt,
+	}
+}
+
+func toInfinitePoolDetail(pool *infinitepb.Pool) *types.InfinitePoolDetailResp {
+	out := &types.InfinitePoolDetailResp{
+		PoolId: pool.Id, Name: pool.Name, Status: infinitePoolStatus(pool.Status),
+		PriceFen: pool.PriceFen, ConfigJson: pool.ConfigJson, Version: pool.Version,
+		PublishedAt: pool.PublishedAt,
+	}
+	var totalWeight int64
+	for _, prize := range pool.Prizes {
+		if prize.Weight > 0 {
+			totalWeight += int64(prize.Weight)
+		}
+	}
+	for _, prize := range pool.Prizes {
+		probability := ""
+		if totalWeight > 0 && prize.Weight > 0 {
+			probability = fmt.Sprintf("%.2f%%", float64(prize.Weight)*100/float64(totalWeight))
+		}
+		out.Prizes = append(out.Prizes, types.InfinitePrize{
+			PrizeIndex: prize.PrizeIndex, Name: prize.Name, Grade: prize.Grade, Weight: prize.Weight,
+			StockMode: infiniteStockMode(prize.StockMode), Quantity: prize.Quantity,
+			Remaining: prize.Remaining, IsPrize: prize.IsPrize,
+			PrizeKind: prizeKindName(int32(prize.PrizeKind)), CashFen: prize.CashFen,
+			PointsAmount: prize.PointsAmount, CouponTemplateNo: prize.CouponTemplateNo,
+			SkuId: prize.SkuId, BoxTemplateId: prize.BoxTemplateId, Probability: probability,
+		})
+	}
+	return out
+}
+
+func toInfiniteRecord(order *infinitepb.Order) types.InfiniteRecordItem {
+	out := types.InfiniteRecordItem{
+		RequestId: order.RequestId, PoolId: order.PoolId, Count: order.Count,
+		AmountFen: order.AmountFen, PaymentMethod: paymentMethodName(trade.PaymentMethod(order.PaymentMethod)),
+		Status: infiniteOrderStatus(order.Status), CreatedAt: order.CreatedAt,
+	}
+	for _, award := range order.Awards {
+		out.Awards = append(out.Awards, types.PrizeResult{
+			PrizeIndex: award.PrizeIndex, Unit: award.Unit, Name: award.Name, Grade: award.Grade,
+			PrizeKind: prizeKindName(int32(award.PrizeKind)), CashFen: award.CashFen,
+			PointsAmount: award.PointsAmount, CouponTemplateNo: award.CouponTemplateNo, SkuId: award.SkuId,
+		})
+	}
+	return out
 }
