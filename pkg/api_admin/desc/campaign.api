@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 活动控制台（ConsoleCampaignHTTPService 契约照抄 server_v2）：
+// 活动控制台（ConsoleCampaignHTTPService 控制台契约）：
 // 创建草稿（追加下一版）→ 发布最新 DRAFT → 查看。
 // 请求/响应线格式（protojson camelCase）由各 handler 用 restx.ParseProto/
 // WriteProto 直接收发 game proto 消息，此处类型仅驱动 goctl 路由表生成。

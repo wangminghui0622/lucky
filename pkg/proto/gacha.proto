@@ -1,0 +1,248 @@
+syntax = "proto3";
+
+package gacha;
+
+option go_package = "./gacha";
+
+// 单池抽赏服务。
+// 热路径：预占分桶容量 -> 支付确认 -> 本地事务分配票号/抽奖/写 outbox。
+// 金额统一 int64 分；request_id 全局幂等。
+
+enum PoolStatus {
+  POOL_STATUS_UNSPECIFIED = 0;
+  POOL_STATUS_DRAFT       = 1;
+  POOL_STATUS_LIVE        = 2;
+  POOL_STATUS_SOLD_OUT    = 3;
+  POOL_STATUS_SETTLED     = 4;
+  POOL_STATUS_VOID        = 5;
+}
+
+enum PaymentMethod {
+  PAYMENT_METHOD_UNSPECIFIED = 0;
+  PAYMENT_METHOD_WALLET      = 1;
+  PAYMENT_METHOD_ALIPAY      = 2;
+  PAYMENT_METHOD_WECHAT      = 3;
+  PAYMENT_METHOD_BANK_CARD   = 4;
+}
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_CREATED      = 1;
+  ORDER_STATUS_RESERVED     = 2;
+  ORDER_STATUS_PAYING       = 3;
+  ORDER_STATUS_PAID         = 4;
+  ORDER_STATUS_DRAWN        = 5;
+  ORDER_STATUS_GRANTED      = 6;
+  ORDER_STATUS_CLOSED       = 7;
+  ORDER_STATUS_EXPIRED      = 8;
+  ORDER_STATUS_REFUNDED     = 9;
+  ORDER_STATUS_FAILED       = 10;
+}
+
+enum PrizeKind {
+  PRIZE_KIND_NONE   = 0;
+  PRIZE_KIND_CASH    = 1;
+  PRIZE_KIND_POINTS  = 2;
+  PRIZE_KIND_COUPON  = 3;
+  PRIZE_KIND_GOODS   = 4;
+}
+
+enum SpecialKind {
+  SPECIAL_KIND_NONE  = 0;
+  SPECIAL_KIND_LAST  = 1;
+  SPECIAL_KIND_LUCKY = 2;
+  SPECIAL_KIND_MVP   = 3;
+}
+
+message Prize {
+  int32       prize_index         = 1;
+  string      name                = 2;
+  string      grade               = 3;
+  int32       weight              = 4;
+  int32       quantity            = 5;
+  int32       remaining           = 6;
+  bool        is_prize            = 7;
+  PrizeKind   prize_kind          = 8;
+  int64       cash_fen            = 9;
+  int64       points_amount       = 10;
+  string      coupon_template_no  = 11;
+  int64       sku_id              = 12;
+  SpecialKind special_kind        = 13;
+  int32       stage_order         = 14;
+  string      target_value        = 15;
+}
+
+message Pool {
+  int64       id                = 1;
+  string      name              = 2;
+  PoolStatus  status            = 3;
+  int32       total_tickets     = 4;
+  int64       price_fen         = 5;
+  int32       bucket_count      = 6;
+  int32       remaining_tickets = 7;
+  int32       version           = 8;
+  int64       published_at      = 9;
+  repeated Prize prizes         = 10;
+}
+
+message Award {
+  int32       prize_index        = 1;
+  int32       unit               = 2;
+  string      name               = 3;
+  string      grade              = 4;
+  SpecialKind special_kind       = 5;
+  PrizeKind   prize_kind         = 6;
+  int64       cash_fen           = 7;
+  int64       points_amount      = 8;
+  string      coupon_template_no = 9;
+  int64       sku_id             = 10;
+}
+
+message Order {
+  string          request_id        = 1;
+  int64           pool_id           = 2;
+  int64           user_id           = 3;
+  int32           count             = 4;
+  int64           amount_fen        = 5;
+  PaymentMethod   payment_method    = 6;
+  OrderStatus     status            = 7;
+  int64           ticket_start      = 8;
+  int64           ticket_end        = 9;
+  int32           bucket_no         = 10;
+  string          payment_id        = 11;
+  int64           expire_at         = 12;
+  int64           created_at        = 13;
+  int32           remaining_tickets = 14;
+  repeated Award  awards            = 15;
+}
+
+message GetPoolRequest {
+  int64 pool_id = 1;
+}
+
+message ListPoolsRequest {
+  int32  page_size  = 1;
+  string page_token = 2;
+}
+
+message ListPoolsResponse {
+  repeated Pool pools          = 1;
+  string        next_page_token = 2;
+}
+
+message ReserveRequest {
+  string        request_id     = 1;
+  int64         pool_id        = 2;
+  int64         user_id        = 3;
+  int32         count          = 4;
+  PaymentMethod payment_method = 5;
+  int64         expire_at      = 6;
+}
+
+message ReleaseRequest {
+  string request_id = 1;
+  string reason     = 2;
+}
+
+message DrawRequest {
+  string request_id = 1;
+  int64  user_id    = 2;
+  string payment_id = 3;
+  int64  paid_at    = 4;
+}
+
+message GetOrderRequest {
+  string request_id = 1;
+  int64  user_id    = 2;
+}
+
+message ListRecordsRequest {
+  int64  pool_id    = 1;
+  int64  user_id    = 2;
+  int32  page_size  = 3;
+  string page_token = 4;
+}
+
+message ListRecordsResponse {
+  repeated Order records        = 1;
+  string        next_page_token = 2;
+}
+
+message PoolResponse {
+  Pool pool = 1;
+}
+
+message OrderResponse {
+  Order order = 1;
+}
+
+message ReleaseResponse {
+  bool released = 1;
+}
+
+message CreatePoolRequest {
+  string        request_id    = 1;
+  string        name          = 2;
+  int32         total_tickets = 3;
+  int64         price_fen     = 4;
+  int32         bucket_count  = 5;
+  string        config_json   = 6;
+  repeated Prize prizes       = 7;
+}
+
+message UpdatePoolRequest {
+  int64         pool_id       = 1;
+  string        request_id    = 2;
+  string        name          = 3;
+  int32         total_tickets = 4;
+  int64         price_fen     = 5;
+  int32         bucket_count  = 6;
+  string        config_json   = 7;
+  repeated Prize prizes       = 8;
+}
+
+message PublishPoolRequest {
+  int64  pool_id    = 1;
+  string request_id = 2;
+}
+
+message RetirePoolRequest {
+  int64  pool_id    = 1;
+  string request_id = 2;
+}
+
+message VoidPoolRequest {
+  int64  pool_id    = 1;
+  string request_id = 2;
+  string reason     = 3;
+}
+
+message ListAdminPoolsRequest {
+  int32      page_size  = 1;
+  string     page_token = 2;
+  PoolStatus status     = 3;
+}
+
+message ListAdminPoolsResponse {
+  repeated Pool pools           = 1;
+  string        next_page_token = 2;
+}
+
+service Gacha {
+  // 玩家
+  rpc GetPool(GetPoolRequest) returns (PoolResponse);
+  rpc ListPools(ListPoolsRequest) returns (ListPoolsResponse);
+  rpc Reserve(ReserveRequest) returns (OrderResponse);
+  rpc Release(ReleaseRequest) returns (ReleaseResponse);
+  rpc Draw(DrawRequest) returns (OrderResponse);
+  rpc GetOrder(GetOrderRequest) returns (OrderResponse);
+  rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
+
+  // 管理后台
+  rpc CreatePool(CreatePoolRequest) returns (PoolResponse);
+  rpc UpdatePool(UpdatePoolRequest) returns (PoolResponse);
+  rpc PublishPool(PublishPoolRequest) returns (PoolResponse);
+  rpc RetirePool(RetirePoolRequest) returns (PoolResponse);
+  rpc VoidPool(VoidPoolRequest) returns (PoolResponse);
+  rpc ListAdminPools(ListAdminPoolsRequest) returns (ListAdminPoolsResponse);
+}

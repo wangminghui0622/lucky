@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # lucky 代码生成脚本
-# 用法：在项目根目录执行 bash script/goctl.sh <all|identity|base|marketing|gacha|task|catalog|integration|ops|assets|gateway|admin-gateway>
+# 用法：在项目根目录执行 bash script/goctl.sh <all|identity|base|marketing|gacha|trade|task|catalog|integration|ops|assets|gateway|admin-gateway>
 #
 # 映射：
-#   assets      -> pkg/proto/money.proto
-#   gacha       -> pkg/proto/play.proto
-#   integration -> pkg/proto/thirdparty.proto
+#   assets      -> pkg/proto/assets.proto
+#   gacha       -> pkg/proto/gacha.proto
+#   trade       -> pkg/proto/trade.proto
+#   integration -> pkg/proto/integration.proto
 #
 # 生成文件禁止手改；业务实现写在 apps/<svc>/internal。
 set -eu
@@ -19,12 +20,13 @@ SERVICES="
 identity:identity
 base:base
 marketing:marketing
-gacha:play
+gacha:gacha
+trade:trade
 task:task
 catalog:catalog
-integration:thirdparty
+integration:integration
 ops:ops
-assets:money
+assets:assets
 "
 
 gen_gateway() {
@@ -79,11 +81,12 @@ case "${1:-}" in
     identity|base|marketing|task|catalog|ops)
         gen_rpc "$1" "$1"
         ;;
-    assets) gen_rpc assets money ;;
-    gacha) gen_rpc gacha play ;;
-    integration) gen_rpc integration thirdparty ;;
+    assets) gen_rpc assets assets ;;
+    gacha) gen_rpc gacha gacha ;;
+    trade) gen_rpc trade trade ;;
+    integration) gen_rpc integration integration ;;
     *)
-        echo "用法：bash script/goctl.sh <all|identity|base|marketing|gacha|task|catalog|integration|ops|assets|gateway|admin-gateway>"
+        echo "用法：bash script/goctl.sh <all|identity|base|marketing|gacha|trade|task|catalog|integration|ops|assets|gateway|admin-gateway>"
         exit 1
         ;;
 esac

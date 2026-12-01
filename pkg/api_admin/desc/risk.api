@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 风控案件控制台（ConsoleRiskHTTPService 契约照抄 server_v2）：
+// 风控案件控制台（ConsoleRiskHTTPService 控制台契约）：
 // 列表（游标）→ 认领（无 body，Idempotency-Key=operationId）→ 解决（body）。
 // 请求/响应线格式（protojson camelCase）由各 handler 用 restx.ParseProto/
 // WriteProto 直接收发 base proto 消息，此处类型仅驱动 goctl 路由表生成。
@@ -13,7 +13,7 @@ type (
 		BeforeCreatedAtUnixMillis int64  `form:"beforeCreatedAtUnixMillis,optional"`
 		BeforeCaseId              string `form:"beforeCaseId,optional"`
 	}
-	// 认领：无 body（server_v2 同款）；caseId 取路径，operationId 取 Idempotency-Key 头
+	// 认领：无 body（同款）；caseId 取路径，operationId 取 Idempotency-Key 头
 	ClaimRiskCaseReq {
 		CaseId string `path:"caseId"`
 	}

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 商品目录控制台（ConsoleCatalogHTTPService 契约照抄 server_v2）：
+// 商品目录控制台（ConsoleCatalogHTTPService 控制台契约）：
 // 创建商品（DRAFT）→ 首次发布（快照只读）→ 修订/变体修订（草稿 blob）
 // → 修订发布（版本前进）。请求/响应线格式（protojson camelCase）由各 handler
 // 用 restx.ParseProto/WriteProto 直接收发 catalog proto 消息，

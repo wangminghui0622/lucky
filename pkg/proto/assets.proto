@@ -1,0 +1,227 @@
+syntax = "proto3";
+
+package assets;
+
+option go_package = "./assets";
+
+// 资产与支付服务。
+// 钱包：available/held 双余额；hold/capture/release。
+// 支付：支付宝 / 微信 / 银行卡；回调幂等 + 退款。
+// 金额统一 int64 分。
+
+enum WalletKind {
+  WALLET_KIND_UNSPECIFIED = 0;
+  WALLET_KIND_CASH        = 1;
+  WALLET_KIND_BONUS       = 2;
+  WALLET_KIND_POINTS      = 3;
+}
+
+enum HoldStatus {
+  HOLD_STATUS_UNSPECIFIED = 0;
+  HOLD_STATUS_HELD        = 1;
+  HOLD_STATUS_CAPTURED    = 2;
+  HOLD_STATUS_RELEASED    = 3;
+  HOLD_STATUS_EXPIRED     = 4;
+}
+
+enum PaymentMethod {
+  PAYMENT_METHOD_UNSPECIFIED = 0;
+  PAYMENT_METHOD_WALLET      = 1;
+  PAYMENT_METHOD_ALIPAY      = 2;
+  PAYMENT_METHOD_WECHAT      = 3;
+  PAYMENT_METHOD_BANK_CARD   = 4;
+}
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_CREATED     = 1;
+  PAYMENT_STATUS_PAYING      = 2;
+  PAYMENT_STATUS_PAID        = 3;
+  PAYMENT_STATUS_FAILED      = 4;
+  PAYMENT_STATUS_CLOSED      = 5;
+  PAYMENT_STATUS_REFUNDING   = 6;
+  PAYMENT_STATUS_REFUNDED    = 7;
+}
+
+enum RefundStatus {
+  REFUND_STATUS_UNSPECIFIED = 0;
+  REFUND_STATUS_CREATED     = 1;
+  REFUND_STATUS_PROCESSING  = 2;
+  REFUND_STATUS_SUCCEEDED   = 3;
+  REFUND_STATUS_FAILED      = 4;
+}
+
+message Wallet {
+  int64      user_id      = 1;
+  WalletKind wallet_kind  = 2;
+  string     currency     = 3;
+  int64      available_fen = 4;
+  int64      held_fen      = 5;
+  int64      version       = 6;
+  int64      updated_at    = 7;
+}
+
+message GetWalletRequest {
+  int64      user_id     = 1;
+  WalletKind wallet_kind = 2;
+}
+
+message WalletResponse {
+  Wallet wallet = 1;
+}
+
+message HoldRequest {
+  string     request_id  = 1;
+  int64      user_id     = 2;
+  WalletKind wallet_kind = 3;
+  int64      amount_fen  = 4;
+  string     biz_type    = 5;
+  string     biz_id      = 6;
+  int64      expire_at   = 7;
+}
+
+message HoldResponse {
+  string     request_id  = 1;
+  HoldStatus status      = 2;
+  int64      available_fen = 3;
+  int64      held_fen      = 4;
+}
+
+message ReleaseHoldRequest {
+  string request_id = 1;
+  string reason     = 2;
+}
+
+message ReleaseHoldResponse {
+  bool released = 1;
+}
+
+message CaptureHoldRequest {
+  string request_id = 1;
+  string payment_id = 2;
+}
+
+message CaptureHoldResponse {
+  bool  captured      = 1;
+  int64 available_fen = 2;
+  int64 held_fen      = 3;
+}
+
+message CreditRequest {
+  string     request_id  = 1;
+  int64      user_id     = 2;
+  WalletKind wallet_kind = 3;
+  int64      amount_fen  = 4;
+  string     biz_type    = 5;
+  string     biz_id      = 6;
+  string     remark      = 7;
+}
+
+message CreditResponse {
+  string ledger_no     = 1;
+  int64  available_fen = 2;
+}
+
+message CreatePaymentRequest {
+  string        request_id = 1;
+  int64         user_id    = 2;
+  int64         amount_fen = 3;
+  PaymentMethod method     = 4;
+  string        subject    = 5;
+  int64         expire_at  = 6;
+}
+
+message PaymentOrder {
+  string        request_id        = 1;
+  int64         user_id           = 2;
+  int64         amount_fen        = 3;
+  PaymentMethod method            = 4;
+  string        provider          = 5;
+  string        provider_order_id = 6;
+  PaymentStatus status            = 7;
+  string        pay_url           = 8;
+  int64         expire_at         = 9;
+  int64         paid_at           = 10;
+  int64         created_at        = 11;
+}
+
+message PaymentResponse {
+  PaymentOrder payment = 1;
+}
+
+message GetPaymentRequest {
+  string request_id = 1;
+}
+
+message PaymentCallbackRequest {
+  string provider          = 1;
+  string payment_id        = 2;
+  string request_id        = 3;
+  string provider_event_id = 4;
+  string payload           = 5;
+}
+
+message PaymentCallbackResponse {
+  bool          accepted = 1;
+  PaymentStatus status   = 2;
+}
+
+message RefundRequest {
+  string request_id = 1;
+  string payment_id = 2;
+  int64  amount_fen = 3;
+  string reason     = 4;
+}
+
+message RefundOrder {
+  string       request_id         = 1;
+  string       payment_id         = 2;
+  int64        amount_fen         = 3;
+  RefundStatus status             = 4;
+  string       reason             = 5;
+  string       provider_refund_id = 6;
+  int64        created_at         = 7;
+}
+
+message RefundResponse {
+  RefundOrder refund = 1;
+}
+
+message Ledger {
+  string     ledger_no     = 1;
+  string     request_id    = 2;
+  int64      user_id       = 3;
+  WalletKind wallet_kind   = 4;
+  int64      amount_fen    = 5;
+  int32      direction     = 6;
+  int64      balance_after = 7;
+  string     biz_type      = 8;
+  string     biz_id        = 9;
+  int64      created_at    = 10;
+}
+
+message ListLedgersRequest {
+  int64  user_id    = 1;
+  int32  page_size  = 2;
+  string page_token = 3;
+}
+
+message ListLedgersResponse {
+  repeated Ledger ledgers         = 1;
+  string          next_page_token = 2;
+}
+
+service Assets {
+  rpc GetWallet(GetWalletRequest) returns (WalletResponse);
+  rpc Hold(HoldRequest) returns (HoldResponse);
+  rpc ReleaseHold(ReleaseHoldRequest) returns (ReleaseHoldResponse);
+  rpc CaptureHold(CaptureHoldRequest) returns (CaptureHoldResponse);
+  rpc Credit(CreditRequest) returns (CreditResponse);
+
+  rpc CreatePayment(CreatePaymentRequest) returns (PaymentResponse);
+  rpc GetPayment(GetPaymentRequest) returns (PaymentResponse);
+  rpc HandlePaymentCallback(PaymentCallbackRequest) returns (PaymentCallbackResponse);
+  rpc Refund(RefundRequest) returns (RefundResponse);
+
+  rpc ListLedgers(ListLedgersRequest) returns (ListLedgersResponse);
+}

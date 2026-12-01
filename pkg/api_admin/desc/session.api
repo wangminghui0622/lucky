@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 会话域（ConsoleSessionService 契约照抄 server_v2）：
+// 会话域（ConsoleSessionService 控制台契约）：
 // 登录（TOTP 两步）/ 刷新（旋转+指纹）/ 退出 / 有效权限 /
 // 开通控制台账号 / 重置 TOTP
 // ════════════════════════════════════════════════════════════════
@@ -81,7 +81,7 @@ type (
 		PrincipalId uint64 `json:"principalId"`
 		TenantId    uint64 `json:"tenantId"`
 		Username    string `json:"username"`
-		// server_v2 契约常量："promotion-admin"
+		// 契约常量："promotion-admin"
 		RoleCode string `json:"roleCode"`
 	}
 	// 重置账号 TOTP 请求

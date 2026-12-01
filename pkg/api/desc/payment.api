@@ -1,0 +1,29 @@
+// ════════════════════════════════════════════════════════════════
+// 支付回调：支付宝 / 微信 / 银行卡
+// 原始请求体由 handler 读取后交给 assets-rpc 验签与幂等处理。
+// ════════════════════════════════════════════════════════════════
+
+type (
+	// 支付回调路径参数
+	PaymentCallbackReq {
+		// 渠道：alipay/wechat/bank
+		Provider string `path:"provider" validate:"required,oneof=alipay wechat bank"`
+	}
+	// 支付回调响应
+	PaymentCallbackResp {
+		// 处理结果：success/ignored/rejected
+		Status string `json:"status"`
+	}
+)
+
+// 公开接口：渠道回调（验签在 assets-rpc）
+@server (
+	prefix: /gacha/api/v1
+	group:  payment
+	tags:   "支付"
+)
+service gateway-api {
+	@doc "支付回调"
+	@handler PaymentCallback
+	post /payment/callback/:provider (PaymentCallbackReq) returns (PaymentCallbackResp)
+}

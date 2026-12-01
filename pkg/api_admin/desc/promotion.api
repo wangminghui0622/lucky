@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 营销控制台（ConsolePromotionHTTPService 契约照抄 server_v2）：
+// 营销控制台（ConsolePromotionHTTPService 控制台契约）：
 // 券模板发布/列表/详情、发券、忠诚度默认值 Get/Put。
 // 线格式（protojson camelCase）由各 handler 用 restx.ParseProto/WriteProto
 // 直接收发 game proto 消息，此处类型仅驱动 goctl 路由表生成。

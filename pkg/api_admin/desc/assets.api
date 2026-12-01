@@ -1,40 +1,45 @@
 // ════════════════════════════════════════════════════════════════
-// 支付路由控制台（ConsolePaymentRouteService 契约照抄 server_v2）：
-// GET /payment/routes（query channel/scene）→ 读取路由策略 + 候选；
-// PUT /payment/routes（body=channel/scene/policy/candidates/expectedVersion）→
-// CAS 存管 + 审计。operatorUserId 取会话主体（不接受客户端传入）。
-// 线格式（protojson camelCase）由各 handler 用 restx.ParseProto/WriteProto
-// 直接收发 payment proto 消息，此处类型仅驱动 goctl 路由表生成。
+// 资产与支付：支付路由配置
+// 钱包/支付单归属 assets-rpc；金额统一 int64 分。
 // ════════════════════════════════════════════════════════════════
 
 type (
+	// 支付路由查询
 	GetPaymentRouteReq {
+		// 渠道
 		Channel int64 `form:"channel,optional"`
-		Scene   int64 `form:"scene,optional"`
+		// 场景
+		Scene int64 `form:"scene,optional"`
 	}
-	// body=PutPaymentRouteRequest 形状（channel/scene/policy/candidates/expectedVersion）
+	// 支付路由配置
 	PutPaymentRouteReq {
+		// 渠道
 		Channel int64 `json:"channel,optional"`
-		Scene   int64 `json:"scene,optional"`
+		// 场景
+		Scene int64 `json:"scene,optional"`
+		// 期望版本（CAS）
+		ExpectedVersion int64 `json:"expectedVersion,optional"`
 	}
-	// 响应由 handler 用 payment.GetPaymentRoutePolicyReply 输出（protojson），
-	// 此处类型仅占位驱动路由生成
+	// 支付路由响应占位（handler 输出完整策略）
 	PaymentRouteResp {
+		// 策略 ID
 		PolicyId int64 `json:"policyId"`
+		// 版本
+		Version int64 `json:"version"`
 	}
 )
 
 // 全部需会话 + 权限点（resource: payment.route）
 @server (
 	prefix:     /console/v2/api
-	group: money
+	group:      assets
 	middleware: RequestId
 	middleware: ConsoleAuth
 	middleware: ConsoleAuthorize
-	tags:       "支付路由"
+	tags:       "资产与支付"
 )
 service admin-api {
-	@doc "读取支付路由（payment.route:read；query channel/scene）"
+	@doc "读取支付路由（payment.route:read）"
 	@handler GetPaymentRoute
 	get /payment/routes (GetPaymentRouteReq) returns (PaymentRouteResp)
 

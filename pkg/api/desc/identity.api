@@ -39,23 +39,23 @@ type (
 		Username string `json:"username"`
 		// 昵称
 		Nickname string `json:"nickname"`
-		// 余额（元，两位小数字符串）
-		Balance string `json:"balance"`
+		// 可用余额（分）
+		BalanceFen int64 `json:"balanceFen"`
 	}
 	// 充值请求（mock：直接加款）
 	RechargeReq {
-		// 充值金额（元，两位小数，必须大于 0）
-		Amount string `json:"amount" validate:"required,dgt=0"`
+		// 充值金额（分，必须大于 0）
+		AmountFen int64 `json:"amountFen" validate:"required,gt=0"`
 	}
 	// 充值响应
 	RechargeResp {
-		// 充值后余额（元）
-		Balance string `json:"balance"`
+		// 充值后可用余额（分）
+		BalanceFen int64 `json:"balanceFen"`
 	}
 	// 余额响应
 	BalanceResp {
-		// 余额（元）
-		Balance string `json:"balance"`
+		// 可用余额（分）
+		BalanceFen int64 `json:"balanceFen"`
 	}
 )
 

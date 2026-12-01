@@ -185,7 +185,7 @@ MVP:
 ### 5.1 站内钱包
 
 ```text
-POST /api/v1/gacha/buy
+POST /gacha/api/v1/buy
   gateway
     -> trade 创建订单
     -> gacha 预占 bucket 容量
@@ -226,7 +226,7 @@ p99 目标 < 1s
 ### 5.2 支付宝 / 微信 / 银行卡
 
 ```text
-POST /api/v1/gacha/buy
+POST /gacha/api/v1/buy
   gateway
     -> trade 创建支付单
     -> gacha 预占容量（TTL 5 分钟）
@@ -440,7 +440,7 @@ notification.push
 ### 8.1 购买
 
 ```http
-POST /api/v1/gacha/buy
+POST /gacha/api/v1/buy
 Authorization: Bearer <token>
 Idempotency-Key: <request_id>
 Content-Type: application/json
@@ -487,7 +487,7 @@ Content-Type: application/json
 ### 8.2 订单查询
 
 ```http
-GET /api/v1/gacha/orders/{requestId}
+GET /gacha/api/v1/orders/{requestId}
 ```
 
 返回：
@@ -514,7 +514,7 @@ PAYING 返回 retryAfterMs
 ### 8.3 支付回调
 
 ```http
-POST /api/v1/payment/callback/{provider}
+POST /gacha/api/v1/payment/callback/{provider}
 ```
 
 验签 -> 幂等 -> 更新支付单 -> 通知 trade。

@@ -1,14 +1,14 @@
 syntax = "proto3";
 
-package thirdparty;
-option go_package = "./thirdparty";
+package integration;
+option go_package = "./integration";
 
 import "google/protobuf/timestamp.proto";
 
-// 第三方服务（M15a 激活，9317）：验证码收发 + 微信 code 交换；M15d 补 integration 全套：
+// 第三方服务（激活，9317）：验证码收发 + 微信 code 交换；补 integration 全套：
 // 微信小程序全家（access_token/手机号/二维码/urllink）+ 支付宝 OAuth + 腾讯广告点击 +
 // provider 指标接入（gacha_thirdparty 首建库）。
-// 契约照抄 server_v2 integration（captcha/wechat/thirdparty/metrics）：
+// integration（captcha/wechat/thirdparty/metrics）：
 //   SendCaptcha/CheckCaptcha：Redis 存储（TTL 15min、Lua 一次性消费、
 //     频控 60s 内重发/24h 超 10 次 → busy、DryRun 跳过真实短信、
 //     888 前缀测试号跳过阿里云、两通道都关且非 DryRun → disabled）
@@ -24,7 +24,7 @@ import "google/protobuf/timestamp.proto";
 //   IngestProviderMetrics：校验 + 幂等（request_id/idempotency_key + request_hash）
 //     + 新旧修订仲裁（current 严格大于才更新）+ outbox 事件
 // kuaidi100 承接方 delivery 属 B 类不克隆，留占位。
-service Thirdparty {
+service Integration {
     rpc SendCaptcha(SendCaptchaReq) returns (SendCaptchaResp);
     rpc CheckCaptcha(CheckCaptchaReq) returns (CheckCaptchaResp);
     rpc ExchangeWeChatCode(ExchangeWeChatCodeReq) returns (ExchangeWeChatCodeResp);
@@ -40,7 +40,7 @@ service Thirdparty {
     rpc UploadObject(UploadObjectReq) returns (UploadObjectResp);
 }
 
-// 验证码场景（照抄 server_v2 CaptchaScene；UNSPECIFIED 也按 LOGIN 处理）
+// 验证码场景（照抄 CaptchaScene；UNSPECIFIED 也按 LOGIN 处理）
 enum CaptchaScene {
     CAPTCHA_SCENE_UNSPECIFIED = 0;
     CAPTCHA_SCENE_LOGIN = 1; // 登录验证码
@@ -66,7 +66,7 @@ message CheckCaptchaReq {
 message CheckCaptchaResp {
 }
 
-// 微信 OAuth 场景（照抄 server_v2 WeChatOAuthScene）
+// 微信 OAuth 场景（照抄 WeChatOAuthScene）
 enum WeChatOAuthScene {
     WECHAT_OAUTH_SCENE_UNSPECIFIED = 0;
     WECHAT_OAUTH_SCENE_APP = 1;          // App：GET {OAuthBase}/sns/oauth2/access_token
@@ -85,7 +85,7 @@ message ExchangeWeChatCodeResp {
     string sessionKey = 3; // session_key（小程序场景返回）
 }
 
-// ==================== M15d：微信小程序全家（照抄 server_v2 wechat.proto） ====================
+// ==================== ：微信小程序全家（照抄 wechat.proto） ====================
 
 message GetWeChatMiniProgramAccessTokenReq {
     int64 tenantId = 1; // 租户ID
@@ -127,7 +127,7 @@ message GenerateWeChatMiniProgramUrlLinkResp {
     string urlLink = 1; // url_link
 }
 
-// ==================== M15d：支付宝 OAuth（照抄 server_v2 thirdparty.proto） ====================
+// ==================== ：支付宝 OAuth（照抄 thirdparty.proto） ====================
 
 enum AliPayOAuthGrantType {
     ALIPAY_OAUTH_GRANT_TYPE_UNSPECIFIED = 0;
@@ -160,7 +160,7 @@ message GetAliPayUserInfoResp {
     string nickName = 3;
 }
 
-// ==================== M15d：腾讯广告点击（照抄 server_v2 thirdparty.proto；ReportAction 死代码不搬） ====================
+// ==================== ：腾讯广告点击（照抄 thirdparty.proto；ReportAction 死代码不搬） ====================
 
 message TxAdClickReq {
     int64 tenantId = 1;         // 租户ID
@@ -176,7 +176,7 @@ message TxAdClickReq {
 message TxAdClickResp {
 }
 
-// ==================== M15d：provider 指标接入（照抄 server_v2 metrics.proto） ====================
+// ==================== ：provider 指标接入（照抄 metrics.proto） ====================
 
 // 标准指标（adapter 与报表共用语义）
 enum StandardMetric {

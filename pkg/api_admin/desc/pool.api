@@ -1,147 +1,199 @@
 // ════════════════════════════════════════════════════════════════
-// 赏池控制台（ConsolePoolHTTPService 契约照抄 server_v2）：
-// 草稿 → 提请发布 → 审批（单审批人，≠ 申请人）→ 发布（物化线上表）；
-// 箱子读取（getbox/getboxview 均映射本仓 BoxDetail）；
-// 幸运指派（server_v2 路径 /gacha/boxes/:boxId/lucky-assignment 适配为
-// 扭蛋配置 /gacha/gashapons/:configId/lucky-assignment，本仓指派实体是扭蛋 LUCKY 奖）。
-// 不实现 console.pool.createbox：server_v2 的 box-instance 概念本仓无对应物
-// （本仓箱子即 draw_boxes，由赏池发布物化，不做独立箱子实例）。
-// 请求/响应线格式（protojson camelCase）由各 handler 用 restx.ParseProto/WriteProto
-// 直接收发 proto 消息，此处类型仅驱动 goctl 路由表生成。
+// 赏池管理：创建 / 编辑 / 发布 / 停售 / 作废
+// 字段以 gacha_play 库为准；金额统一 int64 分。
 // ════════════════════════════════════════════════════════════════
+import "common.api"
 
 type (
-	// 创建赏池草稿请求（body=BoxDraft 形状；幂等键走 Idempotency-Key 头）
-	CreatePoolDraftReq {
-		PoolId               int64              `json:"poolId,optional"`
-		Version              int64              `json:"version,optional"`
-		Status               string             `json:"status,optional"`
-		BoxName              string             `json:"boxName"`
-		Price                int64              `json:"price"`
-		Description          string             `json:"description,optional"`
-		Entries              []PoolEntryDraft   `json:"entries"`
-		RollingRulesJson     string             `json:"rollingRulesJson,optional"`
-		ConfigHash           string             `json:"configHash,optional"`
-		PublishedAtUnixMillis int64             `json:"publishedAtUnixMillis,optional"`
+	// 管理端奖品配置
+	PoolPrizeDraft {
+		// 奖池内序号
+		PrizeIndex int32 `json:"prizeIndex" validate:"required,gte=1"`
+		// 奖品名称
+		Name string `json:"name" validate:"required,min=1,max=128"`
+		// 奖品等级
+		Grade string `json:"grade,optional" validate:"omitempty,max=32"`
+		// 抽取权重
+		Weight int32 `json:"weight" validate:"gte=0"`
+		// 总数量
+		Quantity int32 `json:"quantity" validate:"required,gte=0"`
+		// 是否中奖
+		IsPrize bool `json:"isPrize"`
+		// 奖品类型：NONE/CASH/POINTS/COUPON/GOODS
+		PrizeKind string `json:"prizeKind,optional" validate:"omitempty,oneof=NONE CASH POINTS COUPON GOODS"`
+		// 现金金额（分）
+		CashFen int64 `json:"cashFen,optional" validate:"gte=0"`
+		// 积分数量
+		PointsAmount int64 `json:"pointsAmount,optional" validate:"gte=0"`
+		// 券模板号
+		CouponTemplateNo string `json:"couponTemplateNo,optional" validate:"omitempty,max=64"`
+		// 商品 SKU ID
+		SkuId int64 `json:"skuId,optional" validate:"gte=0"`
+		// 特别奖：NONE/LAST/LUCKY/MVP
+		SpecialKind string `json:"specialKind,optional" validate:"omitempty,oneof=NONE LAST LUCKY MVP"`
+		// 阶段顺序
+		StageOrder int32 `json:"stageOrder,optional" validate:"gte=0"`
+		// 特别奖目标值
+		TargetValue string `json:"targetValue,optional" validate:"omitempty,max=64"`
 	}
-	PoolEntryDraft {
-		EntryId          int64  `json:"entryId,optional"`
-		Name             string `json:"name"`
-		Weight           int64  `json:"weight"`
-		Quantity         int64  `json:"quantity"`
-		IsPrize          bool   `json:"isPrize"`
-		DisplayValueFen  int64  `json:"displayValueFen,optional"`
-		RollingLimited   bool   `json:"rollingLimited,optional"`
+	// 创建赏池
+	CreatePoolReq {
+		// 幂等键（可选）
+		RequestId string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
+		// 赏池名称
+		Name string `json:"name" validate:"required,min=1,max=64"`
+		// 总票数
+		TotalTickets int32 `json:"totalTickets" validate:"required,gt=0"`
+		// 单票价格（分）
+		PriceFen int64 `json:"priceFen" validate:"required,gt=0"`
+		// 库存桶数量
+		BucketCount int32 `json:"bucketCount" validate:"required,gte=1,lte=256"`
+		// 扩展配置 JSON
+		ConfigJson string `json:"configJson,optional"`
+		// 奖品配置
+		Prizes []PoolPrizeDraft `json:"prizes" validate:"required,min=1,dive"`
 	}
-	// 版本/审批请求体（expectedConfigHash base64）
+	// 编辑赏池
+	UpdatePoolReq {
+		// 赏池 ID
+		PoolId int64 `path:"poolId" validate:"gte=1"`
+		// 幂等键（可选）
+		RequestId string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
+		// 赏池名称
+		Name string `json:"name,optional" validate:"omitempty,min=1,max=64"`
+		// 总票数
+		TotalTickets int32 `json:"totalTickets,optional" validate:"omitempty,gt=0"`
+		// 单票价格（分）
+		PriceFen int64 `json:"priceFen,optional" validate:"omitempty,gt=0"`
+		// 库存桶数量
+		BucketCount int32 `json:"bucketCount,optional" validate:"omitempty,gte=1,lte=256"`
+		// 扩展配置 JSON
+		ConfigJson string `json:"configJson,optional"`
+		// 奖品配置（传则整体替换）
+		Prizes []PoolPrizeDraft `json:"prizes,optional" validate:"omitempty,min=1,dive"`
+	}
+	// 赏池路径参数
 	PoolKeyReq {
-		PoolId             int64  `path:"poolId"`
-		Version            int64  `path:"version"`
-		ExpectedConfigHash string `json:"expectedConfigHash"`
+		// 赏池 ID
+		PoolId int64 `path:"poolId" validate:"gte=1"`
 	}
-	// 提请发布（requesterId 由网关从会话注入，不接受客户端传入）
-	RequestPoolPublicationReq {
-		PoolId             int64  `path:"poolId"`
-		Version            int64  `path:"version"`
-		ExpectedConfigHash string `json:"expectedConfigHash"`
+	// 作废赏池
+	VoidPoolReq {
+		// 赏池 ID
+		PoolId int64 `path:"poolId" validate:"gte=1"`
+		// 作废原因
+		Reason string `json:"reason,optional" validate:"omitempty,max=255"`
 	}
-	// 审批发布（approverId 由网关从会话注入）
-	ApprovePoolPublicationReq {
-		PoolId             int64  `path:"poolId"`
-		Version            int64  `path:"version"`
-		ExpectedConfigHash string `json:"expectedConfigHash"`
+	// 管理端赏池列表查询
+	ListPoolsReq {
+		PageReq
+		// 状态：DRAFT/LIVE/SOLD_OUT/SETTLED/VOID（可选）
+		Status string `json:"status,optional" form:"status,optional" validate:"omitempty,oneof=DRAFT LIVE SOLD_OUT SETTLED VOID"`
 	}
-	// 发布
-	PublishPoolReq {
-		PoolId             int64  `path:"poolId"`
-		Version            int64  `path:"version"`
-		ExpectedConfigHash string `json:"expectedConfigHash"`
+	// 管理端奖品
+	PoolPrize {
+		// 奖池内序号
+		PrizeIndex int32 `json:"prizeIndex"`
+		// 奖品名称
+		Name string `json:"name"`
+		// 奖品等级
+		Grade string `json:"grade"`
+		// 抽取权重
+		Weight int32 `json:"weight"`
+		// 总数量
+		Quantity int32 `json:"quantity"`
+		// 剩余数量
+		Remaining int32 `json:"remaining"`
+		// 是否中奖
+		IsPrize bool `json:"isPrize"`
+		// 奖品类型
+		PrizeKind string `json:"prizeKind"`
+		// 现金金额（分）
+		CashFen int64 `json:"cashFen"`
+		// 积分数量
+		PointsAmount int64 `json:"pointsAmount"`
+		// 券模板号
+		CouponTemplateNo string `json:"couponTemplateNo"`
+		// 商品 SKU ID
+		SkuId int64 `json:"skuId"`
+		// 特别奖
+		SpecialKind string `json:"specialKind"`
+		// 阶段顺序
+		StageOrder int32 `json:"stageOrder"`
+		// 特别奖目标值
+		TargetValue string `json:"targetValue"`
 	}
-	// 版本详情
-	GetPoolVersionReq {
-		PoolId  int64 `path:"poolId"`
-		Version int64 `path:"version"`
-	}
-	// 版本列表（游标）
-	ListPoolVersionsReq {
-		AfterPoolId  int64 `form:"afterPoolId,optional"`
-		AfterVersion int64 `form:"afterVersion,optional"`
-		PageSize     int64 `form:"pageSize,optional"`
-	}
-	// 箱子读取
-	GetBoxReq {
-		BoxId int64 `path:"boxId"`
-	}
-	GetBoxViewReq {
-		BoxId int64 `path:"boxId"`
-	}
-	// 幸运指派（扭蛋 LUCKY 奖；userId=0 清除指派）
-	AssignGashaponLuckyUserReq {
-		ConfigId   int64 `path:"configId"`
-		PrizeIndex int64 `json:"prizeIndex"`
-		UserId     int64 `json:"userId"`
-	}
-	// 各响应由 handler 用 proto 消息输出（protojson），此处类型仅占位驱动路由生成
-	BoxDraftResp {
+	// 管理端赏池详情
+	PoolDetail {
+		// 赏池 ID
 		PoolId int64 `json:"poolId"`
-	}
-	PoolPublicationApprovalResp {
-		PoolId int64 `json:"poolId"`
-	}
-	ListPoolVersionsResp {
-		Versions []string `json:"versions"`
-	}
-	AssignGashaponLuckyUserResp {
+		// 赏池名称
+		Name string `json:"name"`
+		// 状态
 		Status string `json:"status"`
+		// 总票数
+		TotalTickets int32 `json:"totalTickets"`
+		// 单票价格（分）
+		PriceFen int64 `json:"priceFen"`
+		// 库存桶数量
+		BucketCount int32 `json:"bucketCount"`
+		// 剩余票数
+		RemainingTickets int32 `json:"remainingTickets"`
+		// 配置版本
+		Version int32 `json:"version"`
+		// 发布时间（unix 秒）
+		PublishedAt int64 `json:"publishedAt"`
+		// 创建时间（unix 秒）
+		CreatedAt int64 `json:"createdAt"`
+		// 扩展配置 JSON
+		ConfigJson string `json:"configJson"`
+		// 奖品列表
+		Prizes []PoolPrize `json:"prizes"`
 	}
-	BoxDetailResp {
-		BoxId int64 `json:"boxId"`
+	// 管理端赏池列表
+	PoolListResp {
+		// 列表
+		List []PoolDetail `json:"list"`
+		// 总数
+		Total int64 `json:"total"`
 	}
 )
 
-// 全部需会话 + 权限点（resource: gacha.pool）
+// 赏池管理：全部需会话 + 权限点
 @server (
 	prefix:     /console/v2/api
-	group:      pool
+	group:      gacha
 	middleware: RequestId
 	middleware: ConsoleAuth
 	middleware: ConsoleAuthorize
 	tags:       "赏池"
 )
 service admin-api {
-	@doc "创建赏池草稿（gacha.pool:create；幂等键走 Idempotency-Key 头）"
-	@handler CreatePoolDraft
-	post /gacha/pools/drafts (CreatePoolDraftReq) returns (BoxDraftResp)
+	@doc "创建赏池（gacha.pool:create）"
+	@handler CreatePool
+	post /gacha/pools (CreatePoolReq) returns (PoolDetail)
 
-	@doc "赏池版本列表（gacha.pool:read；游标分页）"
-	@handler ListPoolVersions
-	get /gacha/pools (ListPoolVersionsReq) returns (ListPoolVersionsResp)
+	@doc "赏池列表（gacha.pool:read）"
+	@handler ListPools
+	get /gacha/pools (ListPoolsReq) returns (PoolListResp)
 
-	@doc "赏池版本详情（gacha.pool:read）"
-	@handler GetPoolVersion
-	get /gacha/pools/:poolId/versions/:version (GetPoolVersionReq) returns (BoxDraftResp)
+	@doc "赏池详情（gacha.pool:read）"
+	@handler GetPool
+	get /gacha/pools/:poolId (PoolKeyReq) returns (PoolDetail)
+
+	@doc "编辑赏池（gacha.pool:write；仅 DRAFT）"
+	@handler UpdatePool
+	put /gacha/pools/:poolId (UpdatePoolReq) returns (PoolDetail)
 
 	@doc "发布赏池（gacha.pool:publish）"
 	@handler PublishPool
-	post /gacha/pools/:poolId/versions/:version/publish (PublishPoolReq) returns (BoxDraftResp)
+	post /gacha/pools/:poolId/publish (PoolKeyReq) returns (PoolDetail)
 
-	@doc "提请发布赏池（gacha.pool:request_publication；申请人=会话主体）"
-	@handler RequestPoolPublication
-	post /gacha/pools/:poolId/versions/:version/publication-request (RequestPoolPublicationReq) returns (PoolPublicationApprovalResp)
+	@doc "停售赏池（gacha.pool:publish）"
+	@handler RetirePool
+	post /gacha/pools/:poolId/retire (PoolKeyReq) returns (PoolDetail)
 
-	@doc "审批赏池发布（gacha.pool:approve_publication；审批人=会话主体，≠ 申请人）"
-	@handler ApprovePoolPublication
-	post /gacha/pools/:poolId/versions/:version/approval (ApprovePoolPublicationReq) returns (PoolPublicationApprovalResp)
-
-	@doc "读取箱子（gacha.pool:read）"
-	@handler GetBox
-	get /gacha/boxes/:boxId (GetBoxReq) returns (BoxDetailResp)
-
-	@doc "箱子库存与玩法状态（gacha.pool:read）"
-	@handler GetBoxView
-	get /gacha/boxes/:boxId/view (GetBoxViewReq) returns (BoxDetailResp)
-
-	@doc "指定幸运用户（gacha.pool:assign_lucky；扭蛋 LUCKY 奖，userId=0 清除）"
-	@handler AssignGashaponLuckyUser
-	post /gacha/gashapons/:configId/lucky-assignment (AssignGashaponLuckyUserReq) returns (AssignGashaponLuckyUserResp)
+	@doc "作废赏池（gacha.pool:void）"
+	@handler VoidPool
+	post /gacha/pools/:poolId/void (VoidPoolReq) returns (PoolDetail)
 }

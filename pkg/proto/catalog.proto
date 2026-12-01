@@ -5,7 +5,7 @@ package catalog;
 option go_package = "./catalog";
 
 // 商城服务（catalog 9316）：SPU/SKU 商品目录控制台（M14c）。
-// 契约照抄 server_v2 CatalogService：草稿（live 表）→ 发布（快照只读）→
+// CatalogService：草稿（live 表）→ 发布（快照只读）→
 // 修订/变体修订（草稿 blob）→ 修订发布（版本前进 + 幂等重放）。
 // 错误码段 4000：4001 商品不存在 / 4002 版本或状态冲突 / 4003 校验失败。
 
@@ -63,7 +63,7 @@ rpc GetSKU(GetSKURequest) returns (SKU);
 
 
 
-// ProductStatus 商品状态（与 server_v2 同值）
+// ProductStatus 商品状态（与 同值）
 enum ProductStatus {
   PRODUCT_STATUS_UNSPECIFIED = 0;
   PRODUCT_STATUS_DRAFT = 1;
@@ -71,7 +71,7 @@ enum ProductStatus {
   PRODUCT_STATUS_ARCHIVED = 3;
 }
 
-// FulfillmentMode 履约方式（与 server_v2 同值）
+// FulfillmentMode 履约方式（与 同值）
 enum FulfillmentMode {
   FULFILLMENT_MODE_UNSPECIFIED = 0;
   FULFILLMENT_MODE_PHYSICAL = 1;

@@ -333,7 +333,7 @@ DRAWN / EXPIRED / REFUNDED：终态直接返回
 订单查询：
 
 ```http
-GET /api/v1/gacha/orders/{requestId}
+GET /gacha/api/v1/orders/{requestId}
 ```
 
 要求：

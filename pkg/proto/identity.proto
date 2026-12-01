@@ -15,15 +15,15 @@ service Identity {
     rpc GetInviteInfo(GetInviteInfoReq) returns (GetInviteInfoResp);
     rpc BindInviteCode(BindInviteCodeReq) returns (BindInviteCodeResp);
     rpc ListInviteRecords(ListInviteRecordsReq) returns (ListInviteRecordsResp);
-    // ── M15a 手机号/微信登录（请求形状照抄 server_v2，响应维持本仓 LoginResp）──
+    // ── 手机号/微信登录（请求形状照抄，响应维持本仓 LoginResp）──
     rpc RequestPhoneLoginCode(RequestPhoneLoginCodeReq) returns (RequestPhoneLoginCodeResp);
     rpc LoginWithPhoneCode(LoginWithPhoneCodeReq) returns (LoginResp);
     rpc LoginWithWeChatCode(LoginWithWeChatCodeReq) returns (LoginResp);
-    // ── M15a 手机号绑定（内部 RPC，无网关路由——绑定入口照抄 server_v2）──
+    // ── 手机号绑定（内部 RPC，无网关路由——绑定入口照抄）──
     rpc SetUserPhone(SetUserPhoneReq) returns (SetUserPhoneResp);
     rpc FindUserPhoneExact(FindUserPhoneExactReq) returns (FindUserPhoneExactResp);
     rpc SearchUserPhones(SearchUserPhonesReq) returns (SearchUserPhonesResp);
-    // ── M15a 第三方身份（Link 为内部 RPC，无网关路由；登录靠 Resolve）──
+    // ── 第三方身份（Link 为内部 RPC，无网关路由；登录靠 Resolve）──
     rpc LinkThirdPartyIdentity(LinkThirdPartyIdentityReq) returns (LinkThirdPartyIdentityResp);
     rpc ResolveUserByThirdParty(ResolveUserByThirdPartyReq) returns (ResolveUserByThirdPartyResp);
     rpc GetThirdPartyIdentity(GetThirdPartyIdentityReq) returns (GetThirdPartyIdentityResp);
@@ -124,16 +124,16 @@ message ListInviteRecordsResp {
     repeated InviteRecordItem items = 1;
 }
 
-// ══════════ M15a 手机号/微信登录（契约照抄 server_v2 identity，字段序号一致）══════════
+// ══════════ 手机号/微信登录（identity，字段序号一致）══════════
 
-// 第三方类型（照抄 server_v2 ThirdPartyKind）
+// 第三方类型（照抄 ThirdPartyKind）
 enum ThirdPartyKind {
     THIRD_PARTY_KIND_UNSPECIFIED = 0;
     THIRD_PARTY_KIND_WECHAT_MINI_PROGRAM = 1; // 微信小程序
     THIRD_PARTY_KIND_WECHAT_APP = 2;          // 微信 App
 }
 
-// 微信 OAuth 场景（照抄 server_v2 WeChatOAuthScene）
+// 微信 OAuth 场景（照抄 WeChatOAuthScene）
 enum WeChatOAuthScene {
     WECHAT_OAUTH_SCENE_UNSPECIFIED = 0;
     WECHAT_OAUTH_SCENE_APP = 1;          // App：oauth2 access_token 交换
@@ -142,7 +142,7 @@ enum WeChatOAuthScene {
 
 message RequestPhoneLoginCodeReq {
     int64 tenantId = 1; // 租户ID（本仓单租户，网关注入 1）
-    string phone = 2;   // 手机号（须已绑定，发送前校验——server_v2 语义）
+    string phone = 2;   // 手机号（须已绑定，发送前校验——语义）
 }
 
 message RequestPhoneLoginCodeResp {
@@ -204,7 +204,7 @@ message LinkThirdPartyIdentityReq {
     int64 userId = 2;      // 用户ID
     ThirdPartyKind kind = 3; // 第三方类型
     string openId = 4;     // openid
-    string unionId = 5;    // unionid（空时以 openid 回填——server_v2 Link 语义）
+    string unionId = 5;    // unionid（空时以 openid 回填——Link 语义）
 }
 
 message LinkThirdPartyIdentityResp {

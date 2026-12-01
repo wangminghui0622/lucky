@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 条件政策控制台（ConsoleEligibilityHTTPService 契约照抄 server_v2）：
+// 条件政策控制台（ConsoleEligibilityHTTPService 控制台契约）：
 // 创建政策草稿 → 修订（CAS）→ 发布（config_hash CAS）→ 列表/详情。
 // 请求/响应线格式（protojson camelCase）由各 handler 用 restx.ParseProto/
 // WriteProto 直接收发 base proto 消息，此处类型仅驱动 goctl 路由表生成。

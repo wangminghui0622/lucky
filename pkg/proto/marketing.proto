@@ -4,22 +4,19 @@ package marketing;
 option go_package = "./marketing";
 
 // 营销服务（9315）：促销（报价/券/忠诚度）+ 活动（签到/兑换码/转盘/活动宝箱资格）。
-// 由旧仓 game.proto 拆出，promotion 与 campaign 两域合并（用户拍板 2026-11-09），
-// RPC 形状与字段序号不变。
-// SAGA 分支 03：LockQuote（正向）/ ReleaseQuote（补偿，barrier 内 FOR UPDATE）。
-// CommitQuote 由 money 捕获分支（07）sub-call：幂等、无 barrier（USED 直接成功）。
-// 报价安全不变式：价格一律服务端算（gross 由网关取自 draw 服务端定价或挖宝箱配置），客户端只传选择。
-// 活动发奖无 outbox/Kafka：本地事务先落 participation+PENDING 流水，事务外幂等外部发放，失败重试补发 PENDING。
+// 报价使用本地事务 + 幂等状态机：OPEN -> LOCKED -> USED / RELEASED / EXPIRED。
+// 报价安全不变式：价格一律服务端算，客户端只传选择。
+// 活动发奖使用本地事务 + outbox，消费端幂等。
 service Marketing {
     // QuoteCheckout 报价试算：券/积分抵扣/活动宝箱资格全抵计算 + 落 OPEN 报价锁（幂等 uk request_id：撞键读回原报价）
     rpc QuoteCheckout(QuoteCheckoutReq) returns (QuoteCheckoutResp);
-    // LockQuote SAGA 03 正向：quote OPEN→LOCKED、券/资格 AVAILABLE→LOCKED（barrier + FOR UPDATE）
+    // LockQuote：quote OPEN→LOCKED、券/资格 AVAILABLE→LOCKED（幂等）
     rpc LockQuote(LockQuoteReq) returns (LockQuoteResp);
-    // ReleaseQuote SAGA 03 补偿：quote LOCKED→RELEASED、券/资格 LOCKED→AVAILABLE（USED 不回退）
+    // ReleaseQuote：quote LOCKED→RELEASED、券/资格 LOCKED→AVAILABLE（USED 不回退）
     rpc ReleaseQuote(ReleaseQuoteReq) returns (ReleaseQuoteResp);
-    // CommitQuote SAGA 07 sub-call：quote LOCKED→USED（幂等）
+    // CommitQuote：quote LOCKED→USED（幂等）
     rpc CommitQuote(CommitQuoteReq) returns (CommitQuoteResp);
-    // ── 玩法域跨服务只读（play-rpc 拆分后经 RPC 读报价/券模板，不直连营销库）──
+    // ── 玩法域跨服务只读 ──
     // GetQuote 读报价状态与锁定信息（玩法 lock 校验/readback/memorymatch 实付展示）
     rpc GetQuote(GetQuoteReq) returns (GetQuoteResp);
     // GetCouponTemplateByNo 按模板单号查券模板（玩法发奖展示券名；NotFound 调用方静默降级）
@@ -32,11 +29,11 @@ service Marketing {
     rpc ListUserCoupons(ListUserCouponsReq) returns (ListUserCouponsResp);
     // ListCouponTemplates 券模板列表（领取页；claimed=该用户是否已领过）
     rpc ListCouponTemplates(ListCouponTemplatesReq) returns (ListCouponTemplatesResp);
-    // ── M14d 控制台：券模板不可变版本/发券/忠诚度默认值（消息形状照抄 server_v2 promotion）──
+    // ── 控制台：券模板不可变版本/发券/忠诚度默认值（消息形状照抄 promotion）──
     rpc PublishCouponTemplate(PublishCouponTemplateRequest) returns (CouponTemplate);
     rpc GetCouponTemplate(GetCouponTemplateRequest) returns (CouponTemplate);
     rpc ListCouponTemplateVersions(ListCouponTemplateVersionsRequest) returns (ListCouponTemplateVersionsReply);
-    // ── M14d 券池（券池记录与券模板分离）──
+    // ── 券池（券池记录与券模板分离）──
     // ListCouponPoolEntries 券池列表（关联最新券模板名称）
     rpc ListCouponPoolEntries(ListCouponPoolEntriesRequest) returns (ListCouponPoolEntriesReply);
     // GetCouponPoolEntry 查看券池记录
@@ -80,7 +77,7 @@ service Marketing {
     // ---- 活动宝箱资格 ----
     rpc ListCampaignBoxEntitlements(ListCampaignBoxEntitlementsReq) returns (ListCampaignBoxEntitlementsResp);
     rpc GetCampaignBoxEntitlement(GetCampaignBoxEntitlementReq) returns (GetCampaignBoxEntitlementResp);
-    // ── M14d 控制台：活动版本化（消息形状照抄 server_v2 campaign）──
+    // ── 控制台：活动版本化（消息形状照抄 campaign）──
     rpc CreateCampaignDraft(CreateCampaignDraftRequest) returns (Campaign);
     rpc PublishCampaign(PublishCampaignRequest) returns (Campaign);
     rpc GetCampaign(GetCampaignRequest) returns (Campaign);
@@ -111,7 +108,7 @@ message QuoteCheckoutResp {
 }
 
 message LockQuoteReq {
-    string requestId = 1;  // 全局事务 gid（DTM 屏障键）
+    string requestId = 1;  // 业务请求ID（幂等键）
     string quoteToken = 2; // 报价令牌
 }
 
@@ -153,7 +150,7 @@ message GrantPlayCouponResp {
 }
 
 message ReleaseQuoteReq {
-    string requestId = 1;  // 全局事务 gid（DTM 屏障键）
+    string requestId = 1;  // 业务请求ID（幂等键）
     string quoteToken = 2; // 报价令牌
 }
 
@@ -163,7 +160,7 @@ message ReleaseQuoteResp {
 }
 
 message CommitQuoteReq {
-    string quoteToken = 1; // 报价令牌（07 捕获 sub-call；无 barrier，幂等）
+    string quoteToken = 1; // 报价令牌（幂等）
 }
 
 message CommitQuoteResp {
@@ -335,7 +332,7 @@ message GetCampaignBoxEntitlementResp {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// M14d 控制台：活动版本化（server_v2 campaign 形状，字段名/编号/枚举名照抄）
+// 控制台：活动版本化（campaign 形状，字段名/编号/枚举名照抄）
 // 仅实现 SIGN_IN/REDEMPTION_CODE/PRIZE_WHEEL 三种活动，其余枚举值保留用于 JSON 形状兼容。
 // ══════════════════════════════════════════════════════════════════════════
 
@@ -430,7 +427,7 @@ message PrizeWheelConfig {
     uint32 dailyLimit = 2; // 每人每日次数，0=不限
 }
 
-// 仅含本仓实现的三种活动配置；字段号与 server_v2 CampaignConfig 对齐（13=PRIZE_WHEEL）
+// 仅含本仓实现的三种活动配置；字段号与 CampaignConfig 对齐（13=PRIZE_WHEEL）
 message CampaignConfig {
     SignInConfig signIn = 1;
     RedemptionConfig redemption = 2;
@@ -473,7 +470,7 @@ message GetCampaignRequest {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
-// M14d 控制台：券模板不可变版本/发券/忠诚度默认值（server_v2 promotion 形状）
+// 控制台：券模板不可变版本/发券/忠诚度默认值（promotion 形状）
 // ══════════════════════════════════════════════════════════════════════════
 
 enum CouponTemplateStatus {

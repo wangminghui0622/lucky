@@ -9,12 +9,12 @@ import "google/protobuf/timestamp.proto";
 // 运营服务（ops-rpc 9320）：管理控制台地基（M14a）
 // 唯一 ops 服务：旧仓 app_admin/ops 原样迁移 → 新仓 app/ops（admin-gateway 专用；玩家网关不调 ops）。
 // 旧仓 proto_admin/ops.proto 已并入本文件（内容一致），新仓统一单 proto 目录 pkg/proto。
-// 契约照抄 server_v2：
+// 控制台契约：
 //   - 控制台会话 = identity v2 ConsoleSessionService
 //     （EdDSA JWT / refresh 旋转 / TOTP 两步登录 / 会话吊销）
 //   - 权限 = authorization v2 AuthorizationService
 //     （角色 CRUD / 角色权限 / 主体角色 / Authorize 决策 / 权限目录 / 有效权限）
-// 服务划分可调整（两者合一为 ops-rpc），请求/响应字段与 server_v2 同名同构。
+// 服务划分可调整（两者合一为 ops-rpc），请求/响应字段与 同名同构。
 // ────────────────────────────────────────────────────────────────
 
 
@@ -43,7 +43,7 @@ service Ops {
     rpc PutPrincipalRoles(PutPrincipalRolesRequest) returns (PrincipalRoles);
     // 审计（内部：网关异步写）
     rpc WriteAudit(WriteAuditRequest) returns (WriteAuditReply);
-    // 任务计划（M14e，TaskService 控制台侧）
+    // 任务计划（，TaskService 控制台侧）
     rpc ListTasks(ListTasksRequest) returns (ListTasksReply);
     rpc CreateTaskPlanDraft(CreateTaskPlanDraftRequest) returns (TaskPlan);
     rpc GetTaskPlan(GetTaskPlanRequest) returns (TaskPlan);
@@ -52,7 +52,7 @@ service Ops {
     rpc ApproveTaskPlanPublication(ApproveTaskPlanPublicationRequest) returns (TaskPlanPublicationApproval);
     rpc GetTaskPlanPublicationApproval(GetTaskPlanPublicationApprovalRequest) returns (TaskPlanPublicationApproval);
     rpc PublishTaskPlan(PublishTaskPlanRequest) returns (TaskPlan);
-    // 报表（M14e，ReportingService）
+    // 报表（，ReportingService）
     rpc ListMetricDefinitions(ListMetricDefinitionsRequest) returns (ListMetricDefinitionsReply);
     rpc SaveDashboard(SaveDashboardRequest) returns (Dashboard);
     rpc PublishDashboard(PublishDashboardRequest) returns (Dashboard);
@@ -71,12 +71,12 @@ service Ops {
     rpc GetMarketReport(MarketReportRequest) returns (MarketReportReply);
     // 订单报表（按日期+用户聚合抽赏订单成本价）
     rpc GetOrderReport(OrderReportRequest) returns (OrderReportReply);
-    // 指标事件应用（M15d：integration 指标管线接入；内部 RPC 无 HTTP 路由）
+    // 指标事件应用（：integration 指标管线接入；内部 RPC 无 HTTP 路由）
     rpc ApplyMetricEvent(ApplyMetricEventRequest) returns (ApplyMetricEventReply);
 }
 
 
-// ── 枚举（与 server_v2 authorization v2 同值同序）──
+// ── 枚举（与 authorization v2 同值同序）──
 enum DataScope {
     DATA_SCOPE_UNSPECIFIED = 0;
     DATA_SCOPE_SELF = 1;
@@ -335,7 +335,7 @@ message WriteAuditReply {
 }
 
 // ════════════════════════════════════════════════════════════════
-// M14e 任务计划/调度（契约照抄 server_v2 task v2 控制台侧：
+// 任务计划/调度（task v2 控制台侧：
 // task_plan 版本化 + 提请/审批/发布；ListTasks 进度列表空数据就位。
 // 玩家侧进度管线 ApplyProgress/ClaimTask/SignIn/ClaimPass/ClaimMember
 // 不在本仓范围）
@@ -492,7 +492,7 @@ message TaskPlanPublicationApproval {
 }
 
 // ════════════════════════════════════════════════════════════════
-// M14e 报表聚合（契约照抄 server_v2 reporting v2：
+// 报表聚合（reporting v2：
 // 指标目录/看板保存/发布/查询 + 用户盈亏曲线（半成品空态）。
 // 集成侧指标摄取管线不在本仓范围——看板查询数据恒空）
 // ════════════════════════════════════════════════════════════════
@@ -605,8 +605,8 @@ message QueryDashboardReply {
     google.protobuf.Timestamp generated_at = 4;
 }
 
-// 指标事件应用（M15d，内部 RPC）：integration outbox dispatcher 直连；
-// inbox event_id 幂等去重 + snapshot 修订号守卫 + 货币差量入桶（server_v2 ApplyMetric 同款）。
+// 指标事件应用（，内部 RPC）：integration outbox dispatcher 直连；
+// inbox event_id 幂等去重 + snapshot 修订号守卫 + 货币差量入桶（ApplyMetric 同款）。
 message ApplyMetricEventRequest {
     uint64 event_id = 1;      // 事件ID（outbox 行 id，inbox 去重键）
     uint64 tenant_id = 2;     // 租户ID
@@ -641,7 +641,7 @@ message QueryUserProfitCurveRequest {
 }
 message QueryUserProfitCurveReply {
     repeated UserProfitCurvePoint points = 1;
-    bool data_ready = 2; // false = 空态（照抄 server_v2：投影未迁入，前端展示空态）
+    bool data_ready = 2; // false = 空态（照抄：投影未迁入，前端展示空态）
 }
 
 // ── 经营日报（读 gacha_report 读模型）──

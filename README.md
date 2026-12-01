@@ -84,6 +84,11 @@ apps/
   ops/
   integration/
 pkg/
+  api/
+  api_admin/
+  proto/
+  model/
+  model_nocache/
   config/
   utils/
     dbx/
