@@ -90,6 +90,7 @@ pkg/
   model/
   model_nocache/
   config/
+  etcs/
   utils/
     dbx/
     redisx/
@@ -111,12 +112,34 @@ test/
 docs/
   architecture.md
   design-plan.md
+  service-flow.md
 ```
+
+## 本地启动
+
+```powershell
+$env:MYSQL_HOST="127.0.0.1"
+$env:MYSQL_PORT="3306"
+$env:MYSQL_USER="root"
+$env:MYSQL_PASSWORD="***"
+$env:REDIS_HOST="127.0.0.1"
+$env:REDIS_PORT="6379"
+$env:REDIS_PASSWORD=""
+$env:ETCD_ENDPOINTS="127.0.0.1:2379"
+```
+
+```bash
+go run ./apps/gacha -f pkg/etcs/gacha-rpc.yaml
+go run ./apps/trade -f pkg/etcs/trade-rpc.yaml
+go run ./apps/gateway -f pkg/etcs/gateway-api.yaml
+```
+
+端口与数据库映射见 `pkg/etcs/README.md`。
 
 ## 阶段
 
 ```text
-M0 项目骨架 + 目标架构
+M0 项目骨架 + 目标架构 + 12 个服务骨架
 M1 gacha 单池热路径 POC
 M2 trade + assets 支付状态机
 M3 其他玩法接入
