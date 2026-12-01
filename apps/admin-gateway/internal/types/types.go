@@ -207,8 +207,9 @@ type ListPoliciesResp struct {
 }
 
 type ListPoolsReq struct {
-	PageReq
-	Status string `json:"status,optional" form:"status,optional" validate:"omitempty,oneof=DRAFT LIVE SOLD_OUT SETTLED VOID"`
+	Page     int    `json:"page,default=1" form:"page,default=1"`
+	PageSize int    `json:"pageSize,default=20" form:"pageSize,default=20"`
+	Status   string `json:"status,optional" form:"status,optional" validate:"omitempty,oneof=DRAFT LIVE SOLD_OUT SETTLED VOID"`
 }
 
 type ListProductsReq struct {

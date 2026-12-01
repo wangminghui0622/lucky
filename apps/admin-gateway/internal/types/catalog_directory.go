@@ -1,9 +1,10 @@
 package types
 
 type CatalogListReq struct {
-	PageReq
-	Keyword string `form:"keyword,optional"`
-	BrandId uint64 `form:"brandId,optional"`
+	Page     int    `form:"page,default=1"`
+	PageSize int    `form:"pageSize,default=15"`
+	Keyword  string `form:"keyword,optional"`
+	BrandId  uint64 `form:"brandId,optional"`
 }
 
 type CatalogIp struct {

@@ -140,6 +140,36 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
+					// 商品管理列表
+					Method:  http.MethodGet,
+					Path:    "/catalog/admin/products",
+					Handler: catalog.ListAdminProductsHandler(serverCtx),
+				},
+				{
+					// 创建商品（后台商品页）
+					Method:  http.MethodPost,
+					Path:    "/catalog/admin/products",
+					Handler: catalog.CreateAdminProductHandler(serverCtx),
+				},
+				{
+					// 商品详情（后台商品页）
+					Method:  http.MethodGet,
+					Path:    "/catalog/admin/products/:productId",
+					Handler: catalog.GetAdminProductHandler(serverCtx),
+				},
+				{
+					// 编辑商品（后台商品页）
+					Method:  http.MethodPut,
+					Path:    "/catalog/admin/products/:productId",
+					Handler: catalog.UpdateAdminProductHandler(serverCtx),
+				},
+				{
+					// 复制商品
+					Method:  http.MethodPost,
+					Path:    "/catalog/admin/products/:productId/copy",
+					Handler: catalog.CopyAdminProductHandler(serverCtx),
+				},
+				{
 					// IP 列表
 					Method:  http.MethodGet,
 					Path:    "/catalog/ips",

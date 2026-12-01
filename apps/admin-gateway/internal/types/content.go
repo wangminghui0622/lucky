@@ -1,12 +1,14 @@
 package types
 
 type ContentListReq struct {
-	PageReq
+	Page     int `form:"page,default=1"`
+	PageSize int `form:"pageSize,default=15"`
 }
 
 type ActivityListReq struct {
-	PageReq
-	Keyword string `form:"keyword,optional"`
+	Page     int    `form:"page,default=1"`
+	PageSize int    `form:"pageSize,default=15"`
+	Keyword  string `form:"keyword,optional"`
 }
 
 type Activity struct {

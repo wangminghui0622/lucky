@@ -20,12 +20,10 @@ func New(ctx context.Context, svcCtx *svc.ServiceContext) *Logic {
 	return &Logic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func pageParams(req types.PageReq) (uint32, uint32) {
-	page := req.Page
+func pageParams(page, size int) (uint32, uint32) {
 	if page <= 0 {
 		page = 1
 	}
-	size := req.PageSize
 	if size <= 0 {
 		size = 15
 	}
@@ -36,7 +34,7 @@ func pageParams(req types.PageReq) (uint32, uint32) {
 }
 
 func (l *Logic) ListActivities(req *types.ActivityListReq) (*types.ActivityListResp, error) {
-	page, size := pageParams(req.PageReq)
+	page, size := pageParams(req.Page, req.PageSize)
 	reply, err := l.svcCtx.MarketingRpc.ListActivities(l.ctx, &marketingpb.ListActivitiesRequest{
 		Page: page, PageSize: size, Keyword: req.Keyword,
 	})
@@ -76,7 +74,7 @@ func (l *Logic) UpsertActivity(req *types.ActivityUpsertReq) (*types.Activity, e
 }
 
 func (l *Logic) ListAnnouncements(req *types.ContentListReq) (*types.AnnouncementListResp, error) {
-	page, size := pageParams(req.PageReq)
+	page, size := pageParams(req.Page, req.PageSize)
 	reply, err := l.svcCtx.MarketingRpc.ListAnnouncements(l.ctx, &marketingpb.ListAnnouncementsRequest{Page: page, PageSize: size})
 	if err != nil {
 		return nil, err
@@ -112,7 +110,7 @@ func (l *Logic) UpsertAnnouncement(req *types.AnnouncementUpsertReq) (*types.Ann
 }
 
 func (l *Logic) ListBanners(req *types.ContentListReq) (*types.BannerListResp, error) {
-	page, size := pageParams(req.PageReq)
+	page, size := pageParams(req.Page, req.PageSize)
 	reply, err := l.svcCtx.MarketingRpc.ListBanners(l.ctx, &marketingpb.ListBannersRequest{Page: page, PageSize: size})
 	if err != nil {
 		return nil, err
@@ -149,7 +147,7 @@ func (l *Logic) UpsertBanner(req *types.BannerUpsertReq) (*types.Banner, error) 
 }
 
 func (l *Logic) ListPopups(req *types.ContentListReq) (*types.PopupListResp, error) {
-	page, size := pageParams(req.PageReq)
+	page, size := pageParams(req.Page, req.PageSize)
 	reply, err := l.svcCtx.MarketingRpc.ListPopups(l.ctx, &marketingpb.ListPopupsRequest{Page: page, PageSize: size})
 	if err != nil {
 		return nil, err

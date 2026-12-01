@@ -21,7 +21,7 @@ func NewListIpsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListIpsLo
 }
 
 func (l *ListIpsLogic) ListIps(req *types.CatalogListReq) (*types.CatalogIpListResp, error) {
-	page, size := pageParams(req.PageReq)
+	page, size := pageParams(req.Page, req.PageSize)
 	resp, err := l.svcCtx.CatalogRpc.ListIPs(l.ctx, &catalogpb.ListIPsRequest{
 		Keyword: req.Keyword, Page: uint32(page), PageSize: uint32(size),
 	})
@@ -84,7 +84,7 @@ func NewListBrandsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListBr
 }
 
 func (l *ListBrandsLogic) ListBrands(req *types.CatalogListReq) (*types.CatalogBrandListResp, error) {
-	page, size := pageParams(req.PageReq)
+	page, size := pageParams(req.Page, req.PageSize)
 	resp, err := l.svcCtx.CatalogRpc.ListBrands(l.ctx, &catalogpb.ListBrandsRequest{
 		Keyword: req.Keyword, Page: uint32(page), PageSize: uint32(size),
 	})
@@ -147,7 +147,7 @@ func NewListSeriesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListSe
 }
 
 func (l *ListSeriesLogic) ListSeries(req *types.CatalogListReq) (*types.CatalogSeriesListResp, error) {
-	page, size := pageParams(req.PageReq)
+	page, size := pageParams(req.Page, req.PageSize)
 	resp, err := l.svcCtx.CatalogRpc.ListSeries(l.ctx, &catalogpb.ListSeriesRequest{
 		Keyword: req.Keyword, BrandId: req.BrandId, Page: uint32(page), PageSize: uint32(size),
 	})
@@ -207,12 +207,10 @@ func (l *UpdateSeriesLogic) UpdateSeries(req *types.UpdateCatalogSeriesReq) (*ty
 	}, nil
 }
 
-func pageParams(req types.PageReq) (int, int) {
-	page := req.Page
+func pageParams(page, size int) (int, int) {
 	if page <= 0 {
 		page = 1
 	}
-	size := req.PageSize
 	if size <= 0 {
 		size = 15
 	}
