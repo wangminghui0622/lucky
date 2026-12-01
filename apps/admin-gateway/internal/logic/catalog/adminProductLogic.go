@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"strings"
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
@@ -34,7 +35,7 @@ func (l *AdminProductLogic) List(req *types.AdminProductListReq) (*types.AdminPr
 		SortOrder:     req.SortOrder,
 		Page:          uint32(page),
 		PageSize:      uint32(size),
-		Status:        catalogpb.ProductStatus(req.Status),
+		Status:        productStatusValue(req.Status),
 	})
 	if err != nil {
 		return nil, err
@@ -131,6 +132,19 @@ func (l *AdminProductLogic) Copy(req *types.CopyAdminProductReq) (*types.AdminPr
 	}
 	out := adminProductToType(reply)
 	return &out, nil
+}
+
+func productStatusValue(status string) catalogpb.ProductStatus {
+	switch strings.ToUpper(strings.TrimSpace(status)) {
+	case "1", "DRAFT", "PRODUCT_STATUS_DRAFT":
+		return catalogpb.ProductStatus_PRODUCT_STATUS_DRAFT
+	case "2", "ACTIVE", "PRODUCT_STATUS_ACTIVE":
+		return catalogpb.ProductStatus_PRODUCT_STATUS_ACTIVE
+	case "3", "ARCHIVED", "PRODUCT_STATUS_ARCHIVED":
+		return catalogpb.ProductStatus_PRODUCT_STATUS_ARCHIVED
+	default:
+		return catalogpb.ProductStatus_PRODUCT_STATUS_UNSPECIFIED
+	}
 }
 
 func adminProductToType(item *catalogpb.AdminProduct) types.AdminProductItem {

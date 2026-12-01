@@ -173,15 +173,12 @@ function statusNumber(status: string): number {
   }
 }
 
-function prizeKindValue(type?: number, kind?: string): string {
-  if (kind) return kind
-  switch (type) {
-    case 1: return 'CASH'
-    case 2: return 'POINTS'
-    case 3: return 'COUPON'
-    case 5: return 'GOODS'
-    default: return 'NONE'
-  }
+function prizeKindValue(prize: PlayPoolPrize): string {
+  if (prize.prizeType === 2 || prize.prizeType === 3) return 'GOODS'
+  if (Number(prize.cashFen ?? 0) > 0) return 'CASH'
+  if (Number(prize.pointsAmount ?? 0) > 0) return 'POINTS'
+  if (prize.couponTemplateNo) return 'COUPON'
+  return 'NONE'
 }
 
 // axios 响应拦截器已解包 data，这里显式声明返回类型。
@@ -236,6 +233,7 @@ function toPlayPoolDetail(pool: ApiPoolDetail): PlayPoolDetail {
       prizeIndex: prize.prizeIndex,
       prizeGrade: prize.grade,
       specialKind: prize.specialKind,
+      prizeType: prize.prizeKind === 'GOODS' ? 2 : 0,
       name: prize.name,
       skuId: prize.skuId,
       weight: prize.weight,
@@ -333,13 +331,13 @@ export const playPoolClient = {
       return Promise.reject(new Error('当前仅支持吉祥赏'))
     }
     const prizes = payload.prizes.map((prize, index) => ({
-      prizeIndex: prize.prizeIndex > 0 ? prize.prizeIndex : index + 1,
+      prizeIndex: index + 1,
       name: prize.name,
       grade: prize.prizeGrade ?? '',
       weight: prize.weight ?? 0,
       quantity: Math.max(0, prize.quantity ?? 0),
       isPrize: prize.isPrize ?? false,
-      prizeKind: prizeKindValue(prize.prizeType),
+      prizeKind: prizeKindValue(prize),
       cashFen: prize.cashFen ?? 0,
       pointsAmount: prize.pointsAmount ?? 0,
       couponTemplateNo: prize.couponTemplateNo ?? '',

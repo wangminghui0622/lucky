@@ -12,7 +12,7 @@ type AdminProductListReq struct {
 	MaxPriceMinor int64  `form:"maxPriceMinor,optional"`
 	SortBy        string `form:"sortBy,optional"`
 	SortOrder     string `form:"sortOrder,optional"`
-	Status        int32  `form:"status,optional"`
+	Status        string `form:"status,optional"`
 }
 
 type AdminProductItem struct {

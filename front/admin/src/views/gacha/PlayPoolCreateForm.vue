@@ -134,7 +134,7 @@
                 :probability="probability"
                 :custom-row="prizeCustomRow"
                 :show-target="form.mode === 'memorymatch'"
-                :show-special="form.mode === 'fullcar'"
+                :show-special="form.mode === 'gashapon' || form.mode === 'fullcar'"
                 :show-reward="form.mode === 'fullcar'"
                 :show-record="isBoxMode"
                 :show-quantity-input="isBoxMode || form.mode === 'gashapon'"
