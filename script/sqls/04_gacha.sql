@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_prizes` (
   `quantity` int NOT NULL DEFAULT '0' COMMENT '总数量',
   `remaining` int NOT NULL DEFAULT '0' COMMENT '剩余数量',
   `is_prize` tinyint NOT NULL DEFAULT '1' COMMENT '是否中奖：1 是 0 谢谢参与',
-  `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS',
+  `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX',
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金金额（分）',
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分数量',
   `coupon_template_no` varchar(64) NOT NULL DEFAULT '' COMMENT '券模板号',
@@ -273,11 +273,12 @@ CREATE TABLE IF NOT EXISTS `infinite_prizes` (
   `quantity` int NOT NULL DEFAULT '-1' COMMENT '总数量（UNLIMITED=-1）',
   `remaining` int NOT NULL DEFAULT '-1' COMMENT '剩余数量（UNLIMITED=-1）',
   `is_prize` tinyint NOT NULL DEFAULT '1' COMMENT '是否中奖',
-  `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS',
+  `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX',
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金（分）',
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分',
   `coupon_template_no` varchar(64) NOT NULL DEFAULT '' COMMENT '券模板号',
   `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU',
+  `box_template_id` bigint NOT NULL DEFAULT '0' COMMENT '宝箱模板ID / box template ID',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
@@ -381,6 +382,86 @@ CREATE TABLE IF NOT EXISTS `infinite_outbox_events` (
 -- 对对碰（记忆配对）
 -- ============================================================
 
+CREATE TABLE IF NOT EXISTS `box_templates` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '宝箱模板ID / box template ID',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID / tenant ID',
+  `name` varchar(128) NOT NULL COMMENT '宝箱名称 / box name',
+  `description` varchar(512) NOT NULL DEFAULT '' COMMENT '宝箱说明 / description',
+  `image_url` varchar(512) NOT NULL DEFAULT '' COMMENT '宝箱图片 / image URL',
+  `expires_days` int NOT NULL DEFAULT '0' COMMENT '有效天数，0=不过期 / validity days, 0=never',
+  `daily_open_limit` int NOT NULL DEFAULT '0' COMMENT '单用户每日开箱上限，0=不限 / daily open limit, 0=unlimited',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态：1 启用，0 停用 / status: 1 active, 0 disabled',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间 / created at',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间 / updated at',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_name` (`tenant_id`,`name`),
+  KEY `idx_tenant_status` (`tenant_id`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='宝箱模板 / box templates';
+
+CREATE TABLE IF NOT EXISTS `box_drop_items` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键 / primary key',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID / tenant ID',
+  `template_id` bigint NOT NULL COMMENT '宝箱模板ID / box template ID',
+  `item_no` int NOT NULL COMMENT '箱内序号 / item number inside box',
+  `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU / product SKU',
+  `name` varchar(128) NOT NULL COMMENT '物品名称 / item name',
+  `image_url` varchar(512) NOT NULL DEFAULT '' COMMENT '物品图片 / image URL',
+  `weight` int NOT NULL DEFAULT '1' COMMENT '抽取权重 / draw weight',
+  `quantity` int NOT NULL DEFAULT '-1' COMMENT '数量，-1=不限 / quantity, -1=unlimited',
+  `remaining` int NOT NULL DEFAULT '-1' COMMENT '剩余数量，-1=不限 / remaining, -1=unlimited',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间 / created at',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间 / updated at',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_template_item` (`template_id`,`item_no`),
+  KEY `idx_tenant_template` (`tenant_id`,`template_id`),
+  CONSTRAINT `chk_box_drop_weight` CHECK (`weight` >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='宝箱掉落列表 / box drop items';
+
+CREATE TABLE IF NOT EXISTS `user_warehouse_items` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '吉仓物品ID / warehouse item ID',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID / tenant ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID / user ID',
+  `item_type` tinyint NOT NULL COMMENT '类型：1 商品，2 宝箱 / type: 1 goods, 2 box',
+  `source_type` varchar(32) NOT NULL DEFAULT '' COMMENT '来源玩法 / source gameplay',
+  `source_request_id` varchar(64) NOT NULL DEFAULT '' COMMENT '来源请求ID / source request ID',
+  `source_key` varchar(160) NOT NULL COMMENT '来源幂等键 / source idempotency key',
+  `pool_id` bigint NOT NULL DEFAULT '0' COMMENT '来源赏池ID / source pool ID',
+  `prize_index` int NOT NULL DEFAULT '0' COMMENT '来源奖品序号 / source prize index',
+  `box_template_id` bigint NOT NULL DEFAULT '0' COMMENT '宝箱模板ID / box template ID',
+  `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU / product SKU',
+  `name` varchar(128) NOT NULL COMMENT '物品名称 / item name',
+  `image_url` varchar(512) NOT NULL DEFAULT '' COMMENT '物品图片 / image URL',
+  `quantity` int NOT NULL DEFAULT '1' COMMENT '数量 / quantity',
+  `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态：1 在吉仓，2 已开箱，3 已过期，4 已发货 / status',
+  `expires_at` datetime DEFAULT NULL COMMENT '过期时间 / expires at',
+  `opened_at` datetime DEFAULT NULL COMMENT '开箱时间 / opened at',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间 / created at',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间 / updated at',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_source` (`tenant_id`,`source_key`),
+  KEY `idx_tenant_user_status_created` (`tenant_id`,`user_id`,`status`,`created_at`),
+  KEY `idx_tenant_user_type_status` (`tenant_id`,`user_id`,`item_type`,`status`),
+  CONSTRAINT `chk_warehouse_item_type` CHECK (`item_type` IN (1,2)),
+  CONSTRAINT `chk_warehouse_quantity` CHECK (`quantity` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户吉仓 / user warehouse items';
+
+CREATE TABLE IF NOT EXISTS `box_open_records` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键 / primary key',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID / tenant ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID / user ID',
+  `box_item_id` bigint NOT NULL COMMENT '宝箱吉仓ID / warehouse box item ID',
+  `request_id` varchar(64) NOT NULL COMMENT '开箱请求ID / open request ID',
+  `result_item_id` bigint NOT NULL DEFAULT '0' COMMENT '开出的吉仓物品ID / result warehouse item ID',
+  `item_no` int NOT NULL COMMENT '箱内序号 / dropped item number',
+  `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU / product SKU',
+  `name` varchar(128) NOT NULL COMMENT '开出的物品名称 / dropped item name',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '开箱时间 / opened at',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_box` (`tenant_id`,`box_item_id`),
+  UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
+  KEY `idx_tenant_user_created` (`tenant_id`,`user_id`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='宝箱开箱记录 / box open records';
+
 CREATE TABLE IF NOT EXISTS `match_pools` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '赏池ID（3000001 起）',
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
@@ -410,7 +491,7 @@ CREATE TABLE IF NOT EXISTS `match_prizes` (
   `total_pair_count` int NOT NULL COMMENT '总配对数档位',
   `name` varchar(128) NOT NULL COMMENT '奖品名称',
   `grade` varchar(32) NOT NULL DEFAULT '' COMMENT '奖品等级',
-  `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS',
+  `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX',
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金（分）',
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分',
   `coupon_template_no` varchar(64) NOT NULL DEFAULT '' COMMENT '券模板号',

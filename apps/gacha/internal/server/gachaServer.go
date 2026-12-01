@@ -59,6 +59,27 @@ func (s *GachaServer) ListRecords(ctx context.Context, in *gacha.ListRecordsRequ
 	return l.ListRecords(in)
 }
 
+// 吉仓 / 宝箱
+func (s *GachaServer) ListWarehouse(ctx context.Context, in *gacha.ListWarehouseRequest) (*gacha.ListWarehouseResponse, error) {
+	l := logic.NewListWarehouseLogic(ctx, s.svcCtx)
+	return l.ListWarehouse(in)
+}
+
+func (s *GachaServer) GetWarehouseItem(ctx context.Context, in *gacha.GetWarehouseItemRequest) (*gacha.WarehouseItemResponse, error) {
+	l := logic.NewGetWarehouseItemLogic(ctx, s.svcCtx)
+	return l.GetWarehouseItem(in)
+}
+
+func (s *GachaServer) OpenBox(ctx context.Context, in *gacha.OpenBoxRequest) (*gacha.OpenBoxResponse, error) {
+	l := logic.NewOpenBoxLogic(ctx, s.svcCtx)
+	return l.OpenBox(in)
+}
+
+func (s *GachaServer) ListBoxOpenRecords(ctx context.Context, in *gacha.ListBoxOpenRecordsRequest) (*gacha.ListBoxOpenRecordsResponse, error) {
+	l := logic.NewListBoxOpenRecordsLogic(ctx, s.svcCtx)
+	return l.ListBoxOpenRecords(in)
+}
+
 // 管理后台
 func (s *GachaServer) CreatePool(ctx context.Context, in *gacha.CreatePoolRequest) (*gacha.PoolResponse, error) {
 	l := logic.NewCreatePoolLogic(ctx, s.svcCtx)

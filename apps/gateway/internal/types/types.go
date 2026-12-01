@@ -182,3 +182,79 @@ type UserProfile struct {
 	Nickname   string `json:"nickname"`
 	BalanceFen int64  `json:"balanceFen"`
 }
+
+type BoxDropItem struct {
+	ItemNo      int32  `json:"itemNo"`
+	SkuId       int64  `json:"skuId"`
+	Name        string `json:"name"`
+	ImageUrl    string `json:"imageUrl"`
+	Weight      int32  `json:"weight"`
+	Probability string `json:"probability"`
+	Quantity    int32  `json:"quantity"`
+	Remaining   int32  `json:"remaining"`
+}
+
+type WarehouseItem struct {
+	Id              int64         `json:"id"`
+	UserId          int64         `json:"userId"`
+	ItemType        int32         `json:"itemType"`
+	SourceType      string        `json:"sourceType"`
+	SourceRequestId string        `json:"sourceRequestId"`
+	PoolId          int64         `json:"poolId"`
+	PrizeIndex      int32         `json:"prizeIndex"`
+	BoxTemplateId   int64         `json:"boxTemplateId"`
+	SkuId           int64         `json:"skuId"`
+	Name            string        `json:"name"`
+	ImageUrl        string        `json:"imageUrl"`
+	Quantity        int32         `json:"quantity"`
+	Status          int32         `json:"status"`
+	ExpiresAt       int64         `json:"expiresAt"`
+	CreatedAt       int64         `json:"createdAt"`
+	OpenedAt        int64         `json:"openedAt"`
+	DropItems       []BoxDropItem `json:"dropItems"`
+}
+
+type WarehouseListReq struct {
+	PageReq
+	ItemType int32 `json:"itemType,optional" form:"itemType,optional"`
+	Status   int32 `json:"status,optional" form:"status,optional"`
+}
+
+type WarehouseListResp struct {
+	List          []WarehouseItem `json:"list"`
+	NextPageToken string          `json:"nextPageToken"`
+}
+
+type WarehouseItemReq struct {
+	ItemId int64 `path:"itemId" validate:"gte=1"`
+}
+
+type WarehouseItemResp struct {
+	Item WarehouseItem `json:"item"`
+}
+
+type OpenBoxReq struct {
+	RequestId string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
+	ItemId    int64  `path:"itemId" validate:"gte=1"`
+}
+
+type OpenBoxResp struct {
+	Box  WarehouseItem `json:"box"`
+	Item WarehouseItem `json:"item"`
+}
+
+type BoxOpenRecord struct {
+	Id           int64  `json:"id"`
+	BoxItemId    int64  `json:"boxItemId"`
+	RequestId    string `json:"requestId"`
+	ItemNo       int32  `json:"itemNo"`
+	SkuId        int64  `json:"skuId"`
+	Name         string `json:"name"`
+	CreatedAt    int64  `json:"createdAt"`
+	ResultItemId int64  `json:"resultItemId"`
+}
+
+type BoxOpenRecordsResp struct {
+	List          []BoxOpenRecord `json:"list"`
+	NextPageToken string          `json:"nextPageToken"`
+}

@@ -19,19 +19,23 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Gacha_GetPool_FullMethodName        = "/gacha.Gacha/GetPool"
-	Gacha_ListPools_FullMethodName      = "/gacha.Gacha/ListPools"
-	Gacha_Reserve_FullMethodName        = "/gacha.Gacha/Reserve"
-	Gacha_Release_FullMethodName        = "/gacha.Gacha/Release"
-	Gacha_Draw_FullMethodName           = "/gacha.Gacha/Draw"
-	Gacha_GetOrder_FullMethodName       = "/gacha.Gacha/GetOrder"
-	Gacha_ListRecords_FullMethodName    = "/gacha.Gacha/ListRecords"
-	Gacha_CreatePool_FullMethodName     = "/gacha.Gacha/CreatePool"
-	Gacha_UpdatePool_FullMethodName     = "/gacha.Gacha/UpdatePool"
-	Gacha_PublishPool_FullMethodName    = "/gacha.Gacha/PublishPool"
-	Gacha_RetirePool_FullMethodName     = "/gacha.Gacha/RetirePool"
-	Gacha_VoidPool_FullMethodName       = "/gacha.Gacha/VoidPool"
-	Gacha_ListAdminPools_FullMethodName = "/gacha.Gacha/ListAdminPools"
+	Gacha_GetPool_FullMethodName            = "/gacha.Gacha/GetPool"
+	Gacha_ListPools_FullMethodName          = "/gacha.Gacha/ListPools"
+	Gacha_Reserve_FullMethodName            = "/gacha.Gacha/Reserve"
+	Gacha_Release_FullMethodName            = "/gacha.Gacha/Release"
+	Gacha_Draw_FullMethodName               = "/gacha.Gacha/Draw"
+	Gacha_GetOrder_FullMethodName           = "/gacha.Gacha/GetOrder"
+	Gacha_ListRecords_FullMethodName        = "/gacha.Gacha/ListRecords"
+	Gacha_ListWarehouse_FullMethodName      = "/gacha.Gacha/ListWarehouse"
+	Gacha_GetWarehouseItem_FullMethodName   = "/gacha.Gacha/GetWarehouseItem"
+	Gacha_OpenBox_FullMethodName            = "/gacha.Gacha/OpenBox"
+	Gacha_ListBoxOpenRecords_FullMethodName = "/gacha.Gacha/ListBoxOpenRecords"
+	Gacha_CreatePool_FullMethodName         = "/gacha.Gacha/CreatePool"
+	Gacha_UpdatePool_FullMethodName         = "/gacha.Gacha/UpdatePool"
+	Gacha_PublishPool_FullMethodName        = "/gacha.Gacha/PublishPool"
+	Gacha_RetirePool_FullMethodName         = "/gacha.Gacha/RetirePool"
+	Gacha_VoidPool_FullMethodName           = "/gacha.Gacha/VoidPool"
+	Gacha_ListAdminPools_FullMethodName     = "/gacha.Gacha/ListAdminPools"
 )
 
 // GachaClient is the client API for Gacha service.
@@ -46,6 +50,11 @@ type GachaClient interface {
 	Draw(ctx context.Context, in *DrawRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 	GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 	ListRecords(ctx context.Context, in *ListRecordsRequest, opts ...grpc.CallOption) (*ListRecordsResponse, error)
+	// 吉仓 / 宝箱
+	ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error)
+	GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
+	OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
+	ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
 	// 管理后台
 	CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	UpdatePool(ctx context.Context, in *UpdatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
@@ -126,6 +135,42 @@ func (c *gachaClient) ListRecords(ctx context.Context, in *ListRecordsRequest, o
 	return out, nil
 }
 
+func (c *gachaClient) ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error) {
+	out := new(ListWarehouseResponse)
+	err := c.cc.Invoke(ctx, Gacha_ListWarehouse_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error) {
+	out := new(WarehouseItemResponse)
+	err := c.cc.Invoke(ctx, Gacha_GetWarehouseItem_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error) {
+	out := new(OpenBoxResponse)
+	err := c.cc.Invoke(ctx, Gacha_OpenBox_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error) {
+	out := new(ListBoxOpenRecordsResponse)
+	err := c.cc.Invoke(ctx, Gacha_ListBoxOpenRecords_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *gachaClient) CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error) {
 	out := new(PoolResponse)
 	err := c.cc.Invoke(ctx, Gacha_CreatePool_FullMethodName, in, out, opts...)
@@ -192,6 +237,11 @@ type GachaServer interface {
 	Draw(context.Context, *DrawRequest) (*OrderResponse, error)
 	GetOrder(context.Context, *GetOrderRequest) (*OrderResponse, error)
 	ListRecords(context.Context, *ListRecordsRequest) (*ListRecordsResponse, error)
+	// 吉仓 / 宝箱
+	ListWarehouse(context.Context, *ListWarehouseRequest) (*ListWarehouseResponse, error)
+	GetWarehouseItem(context.Context, *GetWarehouseItemRequest) (*WarehouseItemResponse, error)
+	OpenBox(context.Context, *OpenBoxRequest) (*OpenBoxResponse, error)
+	ListBoxOpenRecords(context.Context, *ListBoxOpenRecordsRequest) (*ListBoxOpenRecordsResponse, error)
 	// 管理后台
 	CreatePool(context.Context, *CreatePoolRequest) (*PoolResponse, error)
 	UpdatePool(context.Context, *UpdatePoolRequest) (*PoolResponse, error)
@@ -226,6 +276,18 @@ func (UnimplementedGachaServer) GetOrder(context.Context, *GetOrderRequest) (*Or
 }
 func (UnimplementedGachaServer) ListRecords(context.Context, *ListRecordsRequest) (*ListRecordsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListRecords not implemented")
+}
+func (UnimplementedGachaServer) ListWarehouse(context.Context, *ListWarehouseRequest) (*ListWarehouseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListWarehouse not implemented")
+}
+func (UnimplementedGachaServer) GetWarehouseItem(context.Context, *GetWarehouseItemRequest) (*WarehouseItemResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetWarehouseItem not implemented")
+}
+func (UnimplementedGachaServer) OpenBox(context.Context, *OpenBoxRequest) (*OpenBoxResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OpenBox not implemented")
+}
+func (UnimplementedGachaServer) ListBoxOpenRecords(context.Context, *ListBoxOpenRecordsRequest) (*ListBoxOpenRecordsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBoxOpenRecords not implemented")
 }
 func (UnimplementedGachaServer) CreatePool(context.Context, *CreatePoolRequest) (*PoolResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreatePool not implemented")
@@ -384,6 +446,78 @@ func _Gacha_ListRecords_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Gacha_ListWarehouse_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListWarehouseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ListWarehouse(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ListWarehouse_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ListWarehouse(ctx, req.(*ListWarehouseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_GetWarehouseItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWarehouseItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).GetWarehouseItem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_GetWarehouseItem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).GetWarehouseItem(ctx, req.(*GetWarehouseItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_OpenBox_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenBoxRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).OpenBox(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_OpenBox_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).OpenBox(ctx, req.(*OpenBoxRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_ListBoxOpenRecords_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBoxOpenRecordsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ListBoxOpenRecords(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ListBoxOpenRecords_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ListBoxOpenRecords(ctx, req.(*ListBoxOpenRecordsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Gacha_CreatePool_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreatePoolRequest)
 	if err := dec(in); err != nil {
@@ -526,6 +660,22 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListRecords",
 			Handler:    _Gacha_ListRecords_Handler,
+		},
+		{
+			MethodName: "ListWarehouse",
+			Handler:    _Gacha_ListWarehouse_Handler,
+		},
+		{
+			MethodName: "GetWarehouseItem",
+			Handler:    _Gacha_GetWarehouseItem_Handler,
+		},
+		{
+			MethodName: "OpenBox",
+			Handler:    _Gacha_OpenBox_Handler,
+		},
+		{
+			MethodName: "ListBoxOpenRecords",
+			Handler:    _Gacha_ListBoxOpenRecords_Handler,
 		},
 		{
 			MethodName: "CreatePool",

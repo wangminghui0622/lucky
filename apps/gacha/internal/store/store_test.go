@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -340,5 +341,64 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 	}
 	if used != 1 {
 		t.Fatalf("expected 1 used prize unit, got %d", used)
+	}
+}
+
+func TestStoreOpenBox(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	now := time.Now().UnixNano()
+	templateID := int64(9901)
+	for _, q := range []string{
+		"DELETE FROM box_open_records WHERE tenant_id=1 AND box_item_id IN (SELECT id FROM user_warehouse_items WHERE source_key=?)",
+		"DELETE FROM user_warehouse_items WHERE tenant_id=1 AND source_key LIKE ?",
+		"DELETE FROM box_drop_items WHERE tenant_id=1 AND template_id=?",
+		"DELETE FROM box_templates WHERE tenant_id=1 AND id=?",
+	} {
+		args := []any{templateID}
+		if strings.Contains(q, "source_key") {
+			args = []any{fmt.Sprintf("testbox:%d:%%", now)}
+		}
+		_ = s.db.Exec(q, args...).Error
+	}
+	t.Cleanup(func() {
+		_ = s.db.Exec("DELETE FROM box_open_records WHERE tenant_id=1 AND box_item_id IN (SELECT id FROM user_warehouse_items WHERE source_key LIKE ?)", fmt.Sprintf("testbox:%d:%%", now)).Error
+		_ = s.db.Exec("DELETE FROM user_warehouse_items WHERE tenant_id=1 AND source_key LIKE ?", fmt.Sprintf("testbox:%d:%%", now)).Error
+		_ = s.db.Exec("DELETE FROM box_drop_items WHERE tenant_id=1 AND template_id=?", templateID).Error
+		_ = s.db.Exec("DELETE FROM box_templates WHERE tenant_id=1 AND id=?", templateID).Error
+	})
+	if err := s.db.Exec(`INSERT INTO box_templates (id, tenant_id, name, status, created_at, updated_at)
+		VALUES (?, 1, 'test box', 1, NOW(), NOW())`, templateID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.Exec(`INSERT INTO box_drop_items
+		(tenant_id, template_id, item_no, sku_id, name, weight, quantity, remaining, created_at, updated_at)
+		VALUES (1, ?, 1, 7001, 'DROP ITEM', 1, -1, -1, NOW(), NOW())`, templateID).Error; err != nil {
+		t.Fatal(err)
+	}
+	box, err := s.AddWarehouseItem(ctx, AddWarehouseItemInput{
+		SourceKey:     fmt.Sprintf("testbox:%d:1", now),
+		UserID:        4001,
+		ItemType:      WarehouseItemBox,
+		SourceType:    "test",
+		BoxTemplateID: templateID,
+		Name:          "TEST BOX",
+	})
+	if err != nil {
+		t.Fatalf("add box: %v", err)
+	}
+	opened, item, err := s.OpenBox(ctx, 4001, box.ID, fmt.Sprintf("open-%d", now))
+	if err != nil {
+		t.Fatalf("open box: %v", err)
+	}
+	if opened.Status != WarehouseStatusOpened || item == nil || item.Name != "DROP ITEM" || item.ItemType != WarehouseItemGoods {
+		t.Fatalf("unexpected open result: box=%+v item=%+v", opened, item)
+	}
+	retryBox, retryItem, err := s.OpenBox(ctx, 4001, box.ID, fmt.Sprintf("open-%d", now))
+	if err != nil || retryBox.ID != opened.ID || retryItem.ID != item.ID {
+		t.Fatalf("idempotent retry failed: %v %+v %+v", err, retryBox, retryItem)
+	}
+	if _, _, err := s.OpenBox(ctx, 4001, box.ID, fmt.Sprintf("open-other-%d", now)); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected conflict on second open, got %v", err)
 	}
 }

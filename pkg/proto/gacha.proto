@@ -228,6 +228,106 @@ message ListAdminPoolsResponse {
   string        next_page_token = 2;
 }
 
+enum WarehouseItemType {
+  WAREHOUSE_ITEM_TYPE_UNSPECIFIED = 0;
+  WAREHOUSE_ITEM_TYPE_GOODS       = 1;
+  WAREHOUSE_ITEM_TYPE_BOX         = 2;
+}
+
+enum WarehouseStatus {
+  WAREHOUSE_STATUS_UNSPECIFIED  = 0;
+  WAREHOUSE_STATUS_IN_WAREHOUSE = 1;
+  WAREHOUSE_STATUS_OPENED       = 2;
+  WAREHOUSE_STATUS_EXPIRED      = 3;
+  WAREHOUSE_STATUS_SHIPPED      = 4;
+}
+
+message BoxDropItem {
+  int32  item_no     = 1;
+  int64  sku_id      = 2;
+  string name        = 3;
+  string image_url   = 4;
+  int32  weight      = 5;
+  string probability = 6;
+  int32  quantity    = 7;
+  int32  remaining   = 8;
+}
+
+message WarehouseItem {
+  int64             id                = 1;
+  int64             user_id           = 2;
+  WarehouseItemType item_type         = 3;
+  string            source_type       = 4;
+  string            source_request_id = 5;
+  int64             pool_id           = 6;
+  int32             prize_index       = 7;
+  int64             box_template_id   = 8;
+  int64             sku_id            = 9;
+  string            name              = 10;
+  string            image_url         = 11;
+  int32             quantity          = 12;
+  WarehouseStatus   status            = 13;
+  int64             expires_at        = 14;
+  int64             created_at        = 15;
+  int64             opened_at         = 16;
+  repeated BoxDropItem drop_items     = 17;
+}
+
+message ListWarehouseRequest {
+  int64             user_id    = 1;
+  WarehouseItemType item_type  = 2;
+  WarehouseStatus   status     = 3;
+  int32             page_size  = 4;
+  string            page_token = 5;
+}
+
+message ListWarehouseResponse {
+  repeated WarehouseItem items           = 1;
+  string                next_page_token = 2;
+}
+
+message GetWarehouseItemRequest {
+  int64 user_id = 1;
+  int64 item_id = 2;
+}
+
+message WarehouseItemResponse {
+  WarehouseItem item = 1;
+}
+
+message OpenBoxRequest {
+  int64  user_id    = 1;
+  int64  item_id    = 2;
+  string request_id = 3;
+}
+
+message OpenBoxResponse {
+  WarehouseItem box  = 1;
+  WarehouseItem item = 2;
+}
+
+message BoxOpenRecord {
+  int64  id           = 1;
+  int64  box_item_id  = 2;
+  string request_id   = 3;
+  int32  item_no      = 4;
+  int64  sku_id       = 5;
+  string name         = 6;
+  int64  created_at   = 7;
+  int64  result_item_id = 8;
+}
+
+message ListBoxOpenRecordsRequest {
+  int64  user_id    = 1;
+  int32  page_size  = 2;
+  string page_token = 3;
+}
+
+message ListBoxOpenRecordsResponse {
+  repeated BoxOpenRecord records          = 1;
+  string                 next_page_token = 2;
+}
+
 service Gacha {
   // 玩家
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
@@ -237,6 +337,12 @@ service Gacha {
   rpc Draw(DrawRequest) returns (OrderResponse);
   rpc GetOrder(GetOrderRequest) returns (OrderResponse);
   rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
+
+  // 吉仓 / 宝箱
+  rpc ListWarehouse(ListWarehouseRequest) returns (ListWarehouseResponse);
+  rpc GetWarehouseItem(GetWarehouseItemRequest) returns (WarehouseItemResponse);
+  rpc OpenBox(OpenBoxRequest) returns (OpenBoxResponse);
+  rpc ListBoxOpenRecords(ListBoxOpenRecordsRequest) returns (ListBoxOpenRecordsResponse);
 
   // 管理后台
   rpc CreatePool(CreatePoolRequest) returns (PoolResponse);

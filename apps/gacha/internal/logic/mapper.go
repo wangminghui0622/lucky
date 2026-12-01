@@ -103,6 +103,44 @@ func toAward(a store.Award) *gacha.Award {
 	}
 }
 
+func toWarehouseItem(item *store.WarehouseItem) *gacha.WarehouseItem {
+	if item == nil {
+		return nil
+	}
+	out := &gacha.WarehouseItem{
+		Id:              item.ID,
+		UserId:          item.UserID,
+		ItemType:        gacha.WarehouseItemType(item.ItemType),
+		SourceType:      item.SourceType,
+		SourceRequestId: item.SourceRequestID,
+		PoolId:          item.PoolID,
+		PrizeIndex:      item.PrizeIndex,
+		BoxTemplateId:   item.BoxTemplateID,
+		SkuId:           item.SkuID,
+		Name:            item.Name,
+		ImageUrl:        item.ImageURL,
+		Quantity:        item.Quantity,
+		Status:          gacha.WarehouseStatus(item.Status),
+		ExpiresAt:       unixPtr(item.ExpiresAt),
+		CreatedAt:       item.CreatedAt.Unix(),
+		OpenedAt:        unixPtr(item.OpenedAt),
+	}
+	for _, d := range item.DropItems {
+		out.DropItems = append(out.DropItems, &gacha.BoxDropItem{
+			ItemNo: d.ItemNo, SkuId: d.SkuID, Name: d.Name, ImageUrl: d.ImageURL,
+			Weight: d.Weight, Probability: d.Probability, Quantity: d.Quantity, Remaining: d.Remaining,
+		})
+	}
+	return out
+}
+
+func toBoxOpenRecord(r *store.BoxOpenRecord) *gacha.BoxOpenRecord {
+	return &gacha.BoxOpenRecord{
+		Id: r.ID, BoxItemId: r.BoxItemID, RequestId: r.RequestID, ResultItemId: r.ResultItemID,
+		ItemNo: r.ItemNo, SkuId: r.SkuID, Name: r.Name, CreatedAt: r.CreatedAt.Unix(),
+	}
+}
+
 func toPrizeInputs(prizes []*gacha.Prize) []store.PrizeInput {
 	out := make([]store.PrizeInput, 0, len(prizes))
 	for _, p := range prizes {

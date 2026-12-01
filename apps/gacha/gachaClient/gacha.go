@@ -14,29 +14,40 @@ import (
 )
 
 type (
-	Award                  = gacha.Award
-	CreatePoolRequest      = gacha.CreatePoolRequest
-	DrawRequest            = gacha.DrawRequest
-	GetOrderRequest        = gacha.GetOrderRequest
-	GetPoolRequest         = gacha.GetPoolRequest
-	ListAdminPoolsRequest  = gacha.ListAdminPoolsRequest
-	ListAdminPoolsResponse = gacha.ListAdminPoolsResponse
-	ListPoolsRequest       = gacha.ListPoolsRequest
-	ListPoolsResponse      = gacha.ListPoolsResponse
-	ListRecordsRequest     = gacha.ListRecordsRequest
-	ListRecordsResponse    = gacha.ListRecordsResponse
-	Order                  = gacha.Order
-	OrderResponse          = gacha.OrderResponse
-	Pool                   = gacha.Pool
-	PoolResponse           = gacha.PoolResponse
-	Prize                  = gacha.Prize
-	PublishPoolRequest     = gacha.PublishPoolRequest
-	ReleaseRequest         = gacha.ReleaseRequest
-	ReleaseResponse        = gacha.ReleaseResponse
-	ReserveRequest         = gacha.ReserveRequest
-	RetirePoolRequest      = gacha.RetirePoolRequest
-	UpdatePoolRequest      = gacha.UpdatePoolRequest
-	VoidPoolRequest        = gacha.VoidPoolRequest
+	Award                      = gacha.Award
+	BoxDropItem                = gacha.BoxDropItem
+	BoxOpenRecord              = gacha.BoxOpenRecord
+	CreatePoolRequest          = gacha.CreatePoolRequest
+	DrawRequest                = gacha.DrawRequest
+	GetOrderRequest            = gacha.GetOrderRequest
+	GetPoolRequest             = gacha.GetPoolRequest
+	GetWarehouseItemRequest    = gacha.GetWarehouseItemRequest
+	ListAdminPoolsRequest      = gacha.ListAdminPoolsRequest
+	ListAdminPoolsResponse     = gacha.ListAdminPoolsResponse
+	ListBoxOpenRecordsRequest  = gacha.ListBoxOpenRecordsRequest
+	ListBoxOpenRecordsResponse = gacha.ListBoxOpenRecordsResponse
+	ListPoolsRequest           = gacha.ListPoolsRequest
+	ListPoolsResponse          = gacha.ListPoolsResponse
+	ListRecordsRequest         = gacha.ListRecordsRequest
+	ListRecordsResponse        = gacha.ListRecordsResponse
+	ListWarehouseRequest       = gacha.ListWarehouseRequest
+	ListWarehouseResponse      = gacha.ListWarehouseResponse
+	OpenBoxRequest             = gacha.OpenBoxRequest
+	OpenBoxResponse            = gacha.OpenBoxResponse
+	Order                      = gacha.Order
+	OrderResponse              = gacha.OrderResponse
+	Pool                       = gacha.Pool
+	PoolResponse               = gacha.PoolResponse
+	Prize                      = gacha.Prize
+	PublishPoolRequest         = gacha.PublishPoolRequest
+	ReleaseRequest             = gacha.ReleaseRequest
+	ReleaseResponse            = gacha.ReleaseResponse
+	ReserveRequest             = gacha.ReserveRequest
+	RetirePoolRequest          = gacha.RetirePoolRequest
+	UpdatePoolRequest          = gacha.UpdatePoolRequest
+	VoidPoolRequest            = gacha.VoidPoolRequest
+	WarehouseItem              = gacha.WarehouseItem
+	WarehouseItemResponse      = gacha.WarehouseItemResponse
 
 	Gacha interface {
 		// 玩家
@@ -47,6 +58,11 @@ type (
 		Draw(ctx context.Context, in *DrawRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 		GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 		ListRecords(ctx context.Context, in *ListRecordsRequest, opts ...grpc.CallOption) (*ListRecordsResponse, error)
+		// 吉仓 / 宝箱
+		ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error)
+		GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
+		OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
+		ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
 		// 管理后台
 		CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 		UpdatePool(ctx context.Context, in *UpdatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
@@ -101,6 +117,26 @@ func (m *defaultGacha) GetOrder(ctx context.Context, in *GetOrderRequest, opts .
 func (m *defaultGacha) ListRecords(ctx context.Context, in *ListRecordsRequest, opts ...grpc.CallOption) (*ListRecordsResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ListRecords(ctx, in, opts...)
+}
+
+func (m *defaultGacha) ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.ListWarehouse(ctx, in, opts...)
+}
+
+func (m *defaultGacha) GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.GetWarehouseItem(ctx, in, opts...)
+}
+
+func (m *defaultGacha) OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.OpenBox(ctx, in, opts...)
+}
+
+func (m *defaultGacha) ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.ListBoxOpenRecords(ctx, in, opts...)
 }
 
 // 管理后台

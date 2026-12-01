@@ -314,6 +314,110 @@ func (SpecialKind) EnumDescriptor() ([]byte, []int) {
 	return file_gacha_proto_rawDescGZIP(), []int{4}
 }
 
+type WarehouseItemType int32
+
+const (
+	WarehouseItemType_WAREHOUSE_ITEM_TYPE_UNSPECIFIED WarehouseItemType = 0
+	WarehouseItemType_WAREHOUSE_ITEM_TYPE_GOODS       WarehouseItemType = 1
+	WarehouseItemType_WAREHOUSE_ITEM_TYPE_BOX         WarehouseItemType = 2
+)
+
+// Enum value maps for WarehouseItemType.
+var (
+	WarehouseItemType_name = map[int32]string{
+		0: "WAREHOUSE_ITEM_TYPE_UNSPECIFIED",
+		1: "WAREHOUSE_ITEM_TYPE_GOODS",
+		2: "WAREHOUSE_ITEM_TYPE_BOX",
+	}
+	WarehouseItemType_value = map[string]int32{
+		"WAREHOUSE_ITEM_TYPE_UNSPECIFIED": 0,
+		"WAREHOUSE_ITEM_TYPE_GOODS":       1,
+		"WAREHOUSE_ITEM_TYPE_BOX":         2,
+	}
+)
+
+func (x WarehouseItemType) Enum() *WarehouseItemType {
+	p := new(WarehouseItemType)
+	*p = x
+	return p
+}
+
+func (x WarehouseItemType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WarehouseItemType) Descriptor() protoreflect.EnumDescriptor {
+	return file_gacha_proto_enumTypes[5].Descriptor()
+}
+
+func (WarehouseItemType) Type() protoreflect.EnumType {
+	return &file_gacha_proto_enumTypes[5]
+}
+
+func (x WarehouseItemType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WarehouseItemType.Descriptor instead.
+func (WarehouseItemType) EnumDescriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{5}
+}
+
+type WarehouseStatus int32
+
+const (
+	WarehouseStatus_WAREHOUSE_STATUS_UNSPECIFIED  WarehouseStatus = 0
+	WarehouseStatus_WAREHOUSE_STATUS_IN_WAREHOUSE WarehouseStatus = 1
+	WarehouseStatus_WAREHOUSE_STATUS_OPENED       WarehouseStatus = 2
+	WarehouseStatus_WAREHOUSE_STATUS_EXPIRED      WarehouseStatus = 3
+	WarehouseStatus_WAREHOUSE_STATUS_SHIPPED      WarehouseStatus = 4
+)
+
+// Enum value maps for WarehouseStatus.
+var (
+	WarehouseStatus_name = map[int32]string{
+		0: "WAREHOUSE_STATUS_UNSPECIFIED",
+		1: "WAREHOUSE_STATUS_IN_WAREHOUSE",
+		2: "WAREHOUSE_STATUS_OPENED",
+		3: "WAREHOUSE_STATUS_EXPIRED",
+		4: "WAREHOUSE_STATUS_SHIPPED",
+	}
+	WarehouseStatus_value = map[string]int32{
+		"WAREHOUSE_STATUS_UNSPECIFIED":  0,
+		"WAREHOUSE_STATUS_IN_WAREHOUSE": 1,
+		"WAREHOUSE_STATUS_OPENED":       2,
+		"WAREHOUSE_STATUS_EXPIRED":      3,
+		"WAREHOUSE_STATUS_SHIPPED":      4,
+	}
+)
+
+func (x WarehouseStatus) Enum() *WarehouseStatus {
+	p := new(WarehouseStatus)
+	*p = x
+	return p
+}
+
+func (x WarehouseStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WarehouseStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_gacha_proto_enumTypes[6].Descriptor()
+}
+
+func (WarehouseStatus) Type() protoreflect.EnumType {
+	return &file_gacha_proto_enumTypes[6]
+}
+
+func (x WarehouseStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WarehouseStatus.Descriptor instead.
+func (WarehouseStatus) EnumDescriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{6}
+}
+
 type Prize struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	PrizeIndex       int32                  `protobuf:"varint,1,opt,name=prize_index,json=prizeIndex,proto3" json:"prize_index,omitempty"`
@@ -1982,6 +2086,826 @@ func (x *ListAdminPoolsResponse) GetNextPageToken() string {
 	return ""
 }
 
+type BoxDropItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemNo        int32                  `protobuf:"varint,1,opt,name=item_no,json=itemNo,proto3" json:"item_no,omitempty"`
+	SkuId         int64                  `protobuf:"varint,2,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	ImageUrl      string                 `protobuf:"bytes,4,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	Weight        int32                  `protobuf:"varint,5,opt,name=weight,proto3" json:"weight,omitempty"`
+	Probability   string                 `protobuf:"bytes,6,opt,name=probability,proto3" json:"probability,omitempty"`
+	Quantity      int32                  `protobuf:"varint,7,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Remaining     int32                  `protobuf:"varint,8,opt,name=remaining,proto3" json:"remaining,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoxDropItem) Reset() {
+	*x = BoxDropItem{}
+	mi := &file_gacha_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoxDropItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoxDropItem) ProtoMessage() {}
+
+func (x *BoxDropItem) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoxDropItem.ProtoReflect.Descriptor instead.
+func (*BoxDropItem) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *BoxDropItem) GetItemNo() int32 {
+	if x != nil {
+		return x.ItemNo
+	}
+	return 0
+}
+
+func (x *BoxDropItem) GetSkuId() int64 {
+	if x != nil {
+		return x.SkuId
+	}
+	return 0
+}
+
+func (x *BoxDropItem) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *BoxDropItem) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
+func (x *BoxDropItem) GetWeight() int32 {
+	if x != nil {
+		return x.Weight
+	}
+	return 0
+}
+
+func (x *BoxDropItem) GetProbability() string {
+	if x != nil {
+		return x.Probability
+	}
+	return ""
+}
+
+func (x *BoxDropItem) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *BoxDropItem) GetRemaining() int32 {
+	if x != nil {
+		return x.Remaining
+	}
+	return 0
+}
+
+type WarehouseItem struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId          int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ItemType        WarehouseItemType      `protobuf:"varint,3,opt,name=item_type,json=itemType,proto3,enum=gacha.WarehouseItemType" json:"item_type,omitempty"`
+	SourceType      string                 `protobuf:"bytes,4,opt,name=source_type,json=sourceType,proto3" json:"source_type,omitempty"`
+	SourceRequestId string                 `protobuf:"bytes,5,opt,name=source_request_id,json=sourceRequestId,proto3" json:"source_request_id,omitempty"`
+	PoolId          int64                  `protobuf:"varint,6,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	PrizeIndex      int32                  `protobuf:"varint,7,opt,name=prize_index,json=prizeIndex,proto3" json:"prize_index,omitempty"`
+	BoxTemplateId   int64                  `protobuf:"varint,8,opt,name=box_template_id,json=boxTemplateId,proto3" json:"box_template_id,omitempty"`
+	SkuId           int64                  `protobuf:"varint,9,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	Name            string                 `protobuf:"bytes,10,opt,name=name,proto3" json:"name,omitempty"`
+	ImageUrl        string                 `protobuf:"bytes,11,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	Quantity        int32                  `protobuf:"varint,12,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Status          WarehouseStatus        `protobuf:"varint,13,opt,name=status,proto3,enum=gacha.WarehouseStatus" json:"status,omitempty"`
+	ExpiresAt       int64                  `protobuf:"varint,14,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	CreatedAt       int64                  `protobuf:"varint,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	OpenedAt        int64                  `protobuf:"varint,16,opt,name=opened_at,json=openedAt,proto3" json:"opened_at,omitempty"`
+	DropItems       []*BoxDropItem         `protobuf:"bytes,17,rep,name=drop_items,json=dropItems,proto3" json:"drop_items,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *WarehouseItem) Reset() {
+	*x = WarehouseItem{}
+	mi := &file_gacha_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WarehouseItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WarehouseItem) ProtoMessage() {}
+
+func (x *WarehouseItem) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WarehouseItem.ProtoReflect.Descriptor instead.
+func (*WarehouseItem) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *WarehouseItem) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetItemType() WarehouseItemType {
+	if x != nil {
+		return x.ItemType
+	}
+	return WarehouseItemType_WAREHOUSE_ITEM_TYPE_UNSPECIFIED
+}
+
+func (x *WarehouseItem) GetSourceType() string {
+	if x != nil {
+		return x.SourceType
+	}
+	return ""
+}
+
+func (x *WarehouseItem) GetSourceRequestId() string {
+	if x != nil {
+		return x.SourceRequestId
+	}
+	return ""
+}
+
+func (x *WarehouseItem) GetPoolId() int64 {
+	if x != nil {
+		return x.PoolId
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetPrizeIndex() int32 {
+	if x != nil {
+		return x.PrizeIndex
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetBoxTemplateId() int64 {
+	if x != nil {
+		return x.BoxTemplateId
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetSkuId() int64 {
+	if x != nil {
+		return x.SkuId
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *WarehouseItem) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
+func (x *WarehouseItem) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetStatus() WarehouseStatus {
+	if x != nil {
+		return x.Status
+	}
+	return WarehouseStatus_WAREHOUSE_STATUS_UNSPECIFIED
+}
+
+func (x *WarehouseItem) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetOpenedAt() int64 {
+	if x != nil {
+		return x.OpenedAt
+	}
+	return 0
+}
+
+func (x *WarehouseItem) GetDropItems() []*BoxDropItem {
+	if x != nil {
+		return x.DropItems
+	}
+	return nil
+}
+
+type ListWarehouseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ItemType      WarehouseItemType      `protobuf:"varint,2,opt,name=item_type,json=itemType,proto3,enum=gacha.WarehouseItemType" json:"item_type,omitempty"`
+	Status        WarehouseStatus        `protobuf:"varint,3,opt,name=status,proto3,enum=gacha.WarehouseStatus" json:"status,omitempty"`
+	PageSize      int32                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,5,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWarehouseRequest) Reset() {
+	*x = ListWarehouseRequest{}
+	mi := &file_gacha_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWarehouseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWarehouseRequest) ProtoMessage() {}
+
+func (x *ListWarehouseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWarehouseRequest.ProtoReflect.Descriptor instead.
+func (*ListWarehouseRequest) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ListWarehouseRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ListWarehouseRequest) GetItemType() WarehouseItemType {
+	if x != nil {
+		return x.ItemType
+	}
+	return WarehouseItemType_WAREHOUSE_ITEM_TYPE_UNSPECIFIED
+}
+
+func (x *ListWarehouseRequest) GetStatus() WarehouseStatus {
+	if x != nil {
+		return x.Status
+	}
+	return WarehouseStatus_WAREHOUSE_STATUS_UNSPECIFIED
+}
+
+func (x *ListWarehouseRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListWarehouseRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListWarehouseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*WarehouseItem       `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWarehouseResponse) Reset() {
+	*x = ListWarehouseResponse{}
+	mi := &file_gacha_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWarehouseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWarehouseResponse) ProtoMessage() {}
+
+func (x *ListWarehouseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWarehouseResponse.ProtoReflect.Descriptor instead.
+func (*ListWarehouseResponse) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListWarehouseResponse) GetItems() []*WarehouseItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListWarehouseResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+type GetWarehouseItemRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ItemId        int64                  `protobuf:"varint,2,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWarehouseItemRequest) Reset() {
+	*x = GetWarehouseItemRequest{}
+	mi := &file_gacha_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWarehouseItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWarehouseItemRequest) ProtoMessage() {}
+
+func (x *GetWarehouseItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWarehouseItemRequest.ProtoReflect.Descriptor instead.
+func (*GetWarehouseItemRequest) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *GetWarehouseItemRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *GetWarehouseItemRequest) GetItemId() int64 {
+	if x != nil {
+		return x.ItemId
+	}
+	return 0
+}
+
+type WarehouseItemResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Item          *WarehouseItem         `protobuf:"bytes,1,opt,name=item,proto3" json:"item,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WarehouseItemResponse) Reset() {
+	*x = WarehouseItemResponse{}
+	mi := &file_gacha_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WarehouseItemResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WarehouseItemResponse) ProtoMessage() {}
+
+func (x *WarehouseItemResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WarehouseItemResponse.ProtoReflect.Descriptor instead.
+func (*WarehouseItemResponse) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *WarehouseItemResponse) GetItem() *WarehouseItem {
+	if x != nil {
+		return x.Item
+	}
+	return nil
+}
+
+type OpenBoxRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ItemId        int64                  `protobuf:"varint,2,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenBoxRequest) Reset() {
+	*x = OpenBoxRequest{}
+	mi := &file_gacha_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenBoxRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenBoxRequest) ProtoMessage() {}
+
+func (x *OpenBoxRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenBoxRequest.ProtoReflect.Descriptor instead.
+func (*OpenBoxRequest) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *OpenBoxRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *OpenBoxRequest) GetItemId() int64 {
+	if x != nil {
+		return x.ItemId
+	}
+	return 0
+}
+
+func (x *OpenBoxRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+type OpenBoxResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Box           *WarehouseItem         `protobuf:"bytes,1,opt,name=box,proto3" json:"box,omitempty"`
+	Item          *WarehouseItem         `protobuf:"bytes,2,opt,name=item,proto3" json:"item,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenBoxResponse) Reset() {
+	*x = OpenBoxResponse{}
+	mi := &file_gacha_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenBoxResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenBoxResponse) ProtoMessage() {}
+
+func (x *OpenBoxResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenBoxResponse.ProtoReflect.Descriptor instead.
+func (*OpenBoxResponse) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *OpenBoxResponse) GetBox() *WarehouseItem {
+	if x != nil {
+		return x.Box
+	}
+	return nil
+}
+
+func (x *OpenBoxResponse) GetItem() *WarehouseItem {
+	if x != nil {
+		return x.Item
+	}
+	return nil
+}
+
+type BoxOpenRecord struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	BoxItemId     int64                  `protobuf:"varint,2,opt,name=box_item_id,json=boxItemId,proto3" json:"box_item_id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	ItemNo        int32                  `protobuf:"varint,4,opt,name=item_no,json=itemNo,proto3" json:"item_no,omitempty"`
+	SkuId         int64                  `protobuf:"varint,5,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	Name          string                 `protobuf:"bytes,6,opt,name=name,proto3" json:"name,omitempty"`
+	CreatedAt     int64                  `protobuf:"varint,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ResultItemId  int64                  `protobuf:"varint,8,opt,name=result_item_id,json=resultItemId,proto3" json:"result_item_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoxOpenRecord) Reset() {
+	*x = BoxOpenRecord{}
+	mi := &file_gacha_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoxOpenRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoxOpenRecord) ProtoMessage() {}
+
+func (x *BoxOpenRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoxOpenRecord.ProtoReflect.Descriptor instead.
+func (*BoxOpenRecord) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *BoxOpenRecord) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *BoxOpenRecord) GetBoxItemId() int64 {
+	if x != nil {
+		return x.BoxItemId
+	}
+	return 0
+}
+
+func (x *BoxOpenRecord) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *BoxOpenRecord) GetItemNo() int32 {
+	if x != nil {
+		return x.ItemNo
+	}
+	return 0
+}
+
+func (x *BoxOpenRecord) GetSkuId() int64 {
+	if x != nil {
+		return x.SkuId
+	}
+	return 0
+}
+
+func (x *BoxOpenRecord) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *BoxOpenRecord) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+func (x *BoxOpenRecord) GetResultItemId() int64 {
+	if x != nil {
+		return x.ResultItemId
+	}
+	return 0
+}
+
+type ListBoxOpenRecordsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBoxOpenRecordsRequest) Reset() {
+	*x = ListBoxOpenRecordsRequest{}
+	mi := &file_gacha_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBoxOpenRecordsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBoxOpenRecordsRequest) ProtoMessage() {}
+
+func (x *ListBoxOpenRecordsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBoxOpenRecordsRequest.ProtoReflect.Descriptor instead.
+func (*ListBoxOpenRecordsRequest) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *ListBoxOpenRecordsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ListBoxOpenRecordsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListBoxOpenRecordsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListBoxOpenRecordsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Records       []*BoxOpenRecord       `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBoxOpenRecordsResponse) Reset() {
+	*x = ListBoxOpenRecordsResponse{}
+	mi := &file_gacha_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBoxOpenRecordsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBoxOpenRecordsResponse) ProtoMessage() {}
+
+func (x *ListBoxOpenRecordsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBoxOpenRecordsResponse.ProtoReflect.Descriptor instead.
+func (*ListBoxOpenRecordsResponse) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *ListBoxOpenRecordsResponse) GetRecords() []*BoxOpenRecord {
+	if x != nil {
+		return x.Records
+	}
+	return nil
+}
+
+func (x *ListBoxOpenRecordsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
 var File_gacha_proto protoreflect.FileDescriptor
 
 const file_gacha_proto_rawDesc = "" +
@@ -2143,6 +3067,81 @@ const file_gacha_proto_rawDesc = "" +
 	"\x06status\x18\x03 \x01(\x0e2\x11.gacha.PoolStatusR\x06status\"c\n" +
 	"\x16ListAdminPoolsResponse\x12!\n" +
 	"\x05pools\x18\x01 \x03(\v2\v.gacha.PoolR\x05pools\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xe2\x01\n" +
+	"\vBoxDropItem\x12\x17\n" +
+	"\aitem_no\x18\x01 \x01(\x05R\x06itemNo\x12\x15\n" +
+	"\x06sku_id\x18\x02 \x01(\x03R\x05skuId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1b\n" +
+	"\timage_url\x18\x04 \x01(\tR\bimageUrl\x12\x16\n" +
+	"\x06weight\x18\x05 \x01(\x05R\x06weight\x12 \n" +
+	"\vprobability\x18\x06 \x01(\tR\vprobability\x12\x1a\n" +
+	"\bquantity\x18\a \x01(\x05R\bquantity\x12\x1c\n" +
+	"\tremaining\x18\b \x01(\x05R\tremaining\"\xc0\x04\n" +
+	"\rWarehouseItem\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x125\n" +
+	"\titem_type\x18\x03 \x01(\x0e2\x18.gacha.WarehouseItemTypeR\bitemType\x12\x1f\n" +
+	"\vsource_type\x18\x04 \x01(\tR\n" +
+	"sourceType\x12*\n" +
+	"\x11source_request_id\x18\x05 \x01(\tR\x0fsourceRequestId\x12\x17\n" +
+	"\apool_id\x18\x06 \x01(\x03R\x06poolId\x12\x1f\n" +
+	"\vprize_index\x18\a \x01(\x05R\n" +
+	"prizeIndex\x12&\n" +
+	"\x0fbox_template_id\x18\b \x01(\x03R\rboxTemplateId\x12\x15\n" +
+	"\x06sku_id\x18\t \x01(\x03R\x05skuId\x12\x12\n" +
+	"\x04name\x18\n" +
+	" \x01(\tR\x04name\x12\x1b\n" +
+	"\timage_url\x18\v \x01(\tR\bimageUrl\x12\x1a\n" +
+	"\bquantity\x18\f \x01(\x05R\bquantity\x12.\n" +
+	"\x06status\x18\r \x01(\x0e2\x16.gacha.WarehouseStatusR\x06status\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x0e \x01(\x03R\texpiresAt\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x0f \x01(\x03R\tcreatedAt\x12\x1b\n" +
+	"\topened_at\x18\x10 \x01(\x03R\bopenedAt\x121\n" +
+	"\n" +
+	"drop_items\x18\x11 \x03(\v2\x12.gacha.BoxDropItemR\tdropItems\"\xd2\x01\n" +
+	"\x14ListWarehouseRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x125\n" +
+	"\titem_type\x18\x02 \x01(\x0e2\x18.gacha.WarehouseItemTypeR\bitemType\x12.\n" +
+	"\x06status\x18\x03 \x01(\x0e2\x16.gacha.WarehouseStatusR\x06status\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x05 \x01(\tR\tpageToken\"k\n" +
+	"\x15ListWarehouseResponse\x12*\n" +
+	"\x05items\x18\x01 \x03(\v2\x14.gacha.WarehouseItemR\x05items\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"K\n" +
+	"\x17GetWarehouseItemRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x17\n" +
+	"\aitem_id\x18\x02 \x01(\x03R\x06itemId\"A\n" +
+	"\x15WarehouseItemResponse\x12(\n" +
+	"\x04item\x18\x01 \x01(\v2\x14.gacha.WarehouseItemR\x04item\"a\n" +
+	"\x0eOpenBoxRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x17\n" +
+	"\aitem_id\x18\x02 \x01(\x03R\x06itemId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\"c\n" +
+	"\x0fOpenBoxResponse\x12&\n" +
+	"\x03box\x18\x01 \x01(\v2\x14.gacha.WarehouseItemR\x03box\x12(\n" +
+	"\x04item\x18\x02 \x01(\v2\x14.gacha.WarehouseItemR\x04item\"\xe7\x01\n" +
+	"\rBoxOpenRecord\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1e\n" +
+	"\vbox_item_id\x18\x02 \x01(\x03R\tboxItemId\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\x03 \x01(\tR\trequestId\x12\x17\n" +
+	"\aitem_no\x18\x04 \x01(\x05R\x06itemNo\x12\x15\n" +
+	"\x06sku_id\x18\x05 \x01(\x03R\x05skuId\x12\x12\n" +
+	"\x04name\x18\x06 \x01(\tR\x04name\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\a \x01(\x03R\tcreatedAt\x12$\n" +
+	"\x0eresult_item_id\x18\b \x01(\x03R\fresultItemId\"p\n" +
+	"\x19ListBoxOpenRecordsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\"t\n" +
+	"\x1aListBoxOpenRecordsResponse\x12.\n" +
+	"\arecords\x18\x01 \x03(\v2\x14.gacha.BoxOpenRecordR\arecords\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*\x9f\x01\n" +
 	"\n" +
 	"PoolStatus\x12\x1b\n" +
@@ -2181,7 +3180,17 @@ const file_gacha_proto_rawDesc = "" +
 	"\x11SPECIAL_KIND_NONE\x10\x00\x12\x15\n" +
 	"\x11SPECIAL_KIND_LAST\x10\x01\x12\x16\n" +
 	"\x12SPECIAL_KIND_LUCKY\x10\x02\x12\x14\n" +
-	"\x10SPECIAL_KIND_MVP\x10\x032\xa0\x06\n" +
+	"\x10SPECIAL_KIND_MVP\x10\x03*t\n" +
+	"\x11WarehouseItemType\x12#\n" +
+	"\x1fWAREHOUSE_ITEM_TYPE_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19WAREHOUSE_ITEM_TYPE_GOODS\x10\x01\x12\x1b\n" +
+	"\x17WAREHOUSE_ITEM_TYPE_BOX\x10\x02*\xaf\x01\n" +
+	"\x0fWarehouseStatus\x12 \n" +
+	"\x1cWAREHOUSE_STATUS_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dWAREHOUSE_STATUS_IN_WAREHOUSE\x10\x01\x12\x1b\n" +
+	"\x17WAREHOUSE_STATUS_OPENED\x10\x02\x12\x1c\n" +
+	"\x18WAREHOUSE_STATUS_EXPIRED\x10\x03\x12\x1c\n" +
+	"\x18WAREHOUSE_STATUS_SHIPPED\x10\x042\xd3\b\n" +
 	"\x05Gacha\x125\n" +
 	"\aGetPool\x12\x15.gacha.GetPoolRequest\x1a\x13.gacha.PoolResponse\x12>\n" +
 	"\tListPools\x12\x17.gacha.ListPoolsRequest\x1a\x18.gacha.ListPoolsResponse\x126\n" +
@@ -2189,7 +3198,11 @@ const file_gacha_proto_rawDesc = "" +
 	"\aRelease\x12\x15.gacha.ReleaseRequest\x1a\x16.gacha.ReleaseResponse\x120\n" +
 	"\x04Draw\x12\x12.gacha.DrawRequest\x1a\x14.gacha.OrderResponse\x128\n" +
 	"\bGetOrder\x12\x16.gacha.GetOrderRequest\x1a\x14.gacha.OrderResponse\x12D\n" +
-	"\vListRecords\x12\x19.gacha.ListRecordsRequest\x1a\x1a.gacha.ListRecordsResponse\x12;\n" +
+	"\vListRecords\x12\x19.gacha.ListRecordsRequest\x1a\x1a.gacha.ListRecordsResponse\x12J\n" +
+	"\rListWarehouse\x12\x1b.gacha.ListWarehouseRequest\x1a\x1c.gacha.ListWarehouseResponse\x12P\n" +
+	"\x10GetWarehouseItem\x12\x1e.gacha.GetWarehouseItemRequest\x1a\x1c.gacha.WarehouseItemResponse\x128\n" +
+	"\aOpenBox\x12\x15.gacha.OpenBoxRequest\x1a\x16.gacha.OpenBoxResponse\x12Y\n" +
+	"\x12ListBoxOpenRecords\x12 .gacha.ListBoxOpenRecordsRequest\x1a!.gacha.ListBoxOpenRecordsResponse\x12;\n" +
 	"\n" +
 	"CreatePool\x12\x18.gacha.CreatePoolRequest\x1a\x13.gacha.PoolResponse\x12;\n" +
 	"\n" +
@@ -2212,88 +3225,119 @@ func file_gacha_proto_rawDescGZIP() []byte {
 	return file_gacha_proto_rawDescData
 }
 
-var file_gacha_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_gacha_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_gacha_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
+var file_gacha_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_gacha_proto_goTypes = []any{
-	(PoolStatus)(0),                // 0: gacha.PoolStatus
-	(PaymentMethod)(0),             // 1: gacha.PaymentMethod
-	(OrderStatus)(0),               // 2: gacha.OrderStatus
-	(PrizeKind)(0),                 // 3: gacha.PrizeKind
-	(SpecialKind)(0),               // 4: gacha.SpecialKind
-	(*Prize)(nil),                  // 5: gacha.Prize
-	(*Pool)(nil),                   // 6: gacha.Pool
-	(*Award)(nil),                  // 7: gacha.Award
-	(*Order)(nil),                  // 8: gacha.Order
-	(*GetPoolRequest)(nil),         // 9: gacha.GetPoolRequest
-	(*ListPoolsRequest)(nil),       // 10: gacha.ListPoolsRequest
-	(*ListPoolsResponse)(nil),      // 11: gacha.ListPoolsResponse
-	(*ReserveRequest)(nil),         // 12: gacha.ReserveRequest
-	(*ReleaseRequest)(nil),         // 13: gacha.ReleaseRequest
-	(*DrawRequest)(nil),            // 14: gacha.DrawRequest
-	(*GetOrderRequest)(nil),        // 15: gacha.GetOrderRequest
-	(*ListRecordsRequest)(nil),     // 16: gacha.ListRecordsRequest
-	(*ListRecordsResponse)(nil),    // 17: gacha.ListRecordsResponse
-	(*PoolResponse)(nil),           // 18: gacha.PoolResponse
-	(*OrderResponse)(nil),          // 19: gacha.OrderResponse
-	(*ReleaseResponse)(nil),        // 20: gacha.ReleaseResponse
-	(*CreatePoolRequest)(nil),      // 21: gacha.CreatePoolRequest
-	(*UpdatePoolRequest)(nil),      // 22: gacha.UpdatePoolRequest
-	(*PublishPoolRequest)(nil),     // 23: gacha.PublishPoolRequest
-	(*RetirePoolRequest)(nil),      // 24: gacha.RetirePoolRequest
-	(*VoidPoolRequest)(nil),        // 25: gacha.VoidPoolRequest
-	(*ListAdminPoolsRequest)(nil),  // 26: gacha.ListAdminPoolsRequest
-	(*ListAdminPoolsResponse)(nil), // 27: gacha.ListAdminPoolsResponse
+	(PoolStatus)(0),                    // 0: gacha.PoolStatus
+	(PaymentMethod)(0),                 // 1: gacha.PaymentMethod
+	(OrderStatus)(0),                   // 2: gacha.OrderStatus
+	(PrizeKind)(0),                     // 3: gacha.PrizeKind
+	(SpecialKind)(0),                   // 4: gacha.SpecialKind
+	(WarehouseItemType)(0),             // 5: gacha.WarehouseItemType
+	(WarehouseStatus)(0),               // 6: gacha.WarehouseStatus
+	(*Prize)(nil),                      // 7: gacha.Prize
+	(*Pool)(nil),                       // 8: gacha.Pool
+	(*Award)(nil),                      // 9: gacha.Award
+	(*Order)(nil),                      // 10: gacha.Order
+	(*GetPoolRequest)(nil),             // 11: gacha.GetPoolRequest
+	(*ListPoolsRequest)(nil),           // 12: gacha.ListPoolsRequest
+	(*ListPoolsResponse)(nil),          // 13: gacha.ListPoolsResponse
+	(*ReserveRequest)(nil),             // 14: gacha.ReserveRequest
+	(*ReleaseRequest)(nil),             // 15: gacha.ReleaseRequest
+	(*DrawRequest)(nil),                // 16: gacha.DrawRequest
+	(*GetOrderRequest)(nil),            // 17: gacha.GetOrderRequest
+	(*ListRecordsRequest)(nil),         // 18: gacha.ListRecordsRequest
+	(*ListRecordsResponse)(nil),        // 19: gacha.ListRecordsResponse
+	(*PoolResponse)(nil),               // 20: gacha.PoolResponse
+	(*OrderResponse)(nil),              // 21: gacha.OrderResponse
+	(*ReleaseResponse)(nil),            // 22: gacha.ReleaseResponse
+	(*CreatePoolRequest)(nil),          // 23: gacha.CreatePoolRequest
+	(*UpdatePoolRequest)(nil),          // 24: gacha.UpdatePoolRequest
+	(*PublishPoolRequest)(nil),         // 25: gacha.PublishPoolRequest
+	(*RetirePoolRequest)(nil),          // 26: gacha.RetirePoolRequest
+	(*VoidPoolRequest)(nil),            // 27: gacha.VoidPoolRequest
+	(*ListAdminPoolsRequest)(nil),      // 28: gacha.ListAdminPoolsRequest
+	(*ListAdminPoolsResponse)(nil),     // 29: gacha.ListAdminPoolsResponse
+	(*BoxDropItem)(nil),                // 30: gacha.BoxDropItem
+	(*WarehouseItem)(nil),              // 31: gacha.WarehouseItem
+	(*ListWarehouseRequest)(nil),       // 32: gacha.ListWarehouseRequest
+	(*ListWarehouseResponse)(nil),      // 33: gacha.ListWarehouseResponse
+	(*GetWarehouseItemRequest)(nil),    // 34: gacha.GetWarehouseItemRequest
+	(*WarehouseItemResponse)(nil),      // 35: gacha.WarehouseItemResponse
+	(*OpenBoxRequest)(nil),             // 36: gacha.OpenBoxRequest
+	(*OpenBoxResponse)(nil),            // 37: gacha.OpenBoxResponse
+	(*BoxOpenRecord)(nil),              // 38: gacha.BoxOpenRecord
+	(*ListBoxOpenRecordsRequest)(nil),  // 39: gacha.ListBoxOpenRecordsRequest
+	(*ListBoxOpenRecordsResponse)(nil), // 40: gacha.ListBoxOpenRecordsResponse
 }
 var file_gacha_proto_depIdxs = []int32{
 	3,  // 0: gacha.Prize.prize_kind:type_name -> gacha.PrizeKind
 	4,  // 1: gacha.Prize.special_kind:type_name -> gacha.SpecialKind
 	0,  // 2: gacha.Pool.status:type_name -> gacha.PoolStatus
-	5,  // 3: gacha.Pool.prizes:type_name -> gacha.Prize
+	7,  // 3: gacha.Pool.prizes:type_name -> gacha.Prize
 	4,  // 4: gacha.Award.special_kind:type_name -> gacha.SpecialKind
 	3,  // 5: gacha.Award.prize_kind:type_name -> gacha.PrizeKind
 	1,  // 6: gacha.Order.payment_method:type_name -> gacha.PaymentMethod
 	2,  // 7: gacha.Order.status:type_name -> gacha.OrderStatus
-	7,  // 8: gacha.Order.awards:type_name -> gacha.Award
-	6,  // 9: gacha.ListPoolsResponse.pools:type_name -> gacha.Pool
+	9,  // 8: gacha.Order.awards:type_name -> gacha.Award
+	8,  // 9: gacha.ListPoolsResponse.pools:type_name -> gacha.Pool
 	1,  // 10: gacha.ReserveRequest.payment_method:type_name -> gacha.PaymentMethod
-	8,  // 11: gacha.ListRecordsResponse.records:type_name -> gacha.Order
-	6,  // 12: gacha.PoolResponse.pool:type_name -> gacha.Pool
-	8,  // 13: gacha.OrderResponse.order:type_name -> gacha.Order
-	5,  // 14: gacha.CreatePoolRequest.prizes:type_name -> gacha.Prize
-	5,  // 15: gacha.UpdatePoolRequest.prizes:type_name -> gacha.Prize
+	10, // 11: gacha.ListRecordsResponse.records:type_name -> gacha.Order
+	8,  // 12: gacha.PoolResponse.pool:type_name -> gacha.Pool
+	10, // 13: gacha.OrderResponse.order:type_name -> gacha.Order
+	7,  // 14: gacha.CreatePoolRequest.prizes:type_name -> gacha.Prize
+	7,  // 15: gacha.UpdatePoolRequest.prizes:type_name -> gacha.Prize
 	0,  // 16: gacha.ListAdminPoolsRequest.status:type_name -> gacha.PoolStatus
-	6,  // 17: gacha.ListAdminPoolsResponse.pools:type_name -> gacha.Pool
-	9,  // 18: gacha.Gacha.GetPool:input_type -> gacha.GetPoolRequest
-	10, // 19: gacha.Gacha.ListPools:input_type -> gacha.ListPoolsRequest
-	12, // 20: gacha.Gacha.Reserve:input_type -> gacha.ReserveRequest
-	13, // 21: gacha.Gacha.Release:input_type -> gacha.ReleaseRequest
-	14, // 22: gacha.Gacha.Draw:input_type -> gacha.DrawRequest
-	15, // 23: gacha.Gacha.GetOrder:input_type -> gacha.GetOrderRequest
-	16, // 24: gacha.Gacha.ListRecords:input_type -> gacha.ListRecordsRequest
-	21, // 25: gacha.Gacha.CreatePool:input_type -> gacha.CreatePoolRequest
-	22, // 26: gacha.Gacha.UpdatePool:input_type -> gacha.UpdatePoolRequest
-	23, // 27: gacha.Gacha.PublishPool:input_type -> gacha.PublishPoolRequest
-	24, // 28: gacha.Gacha.RetirePool:input_type -> gacha.RetirePoolRequest
-	25, // 29: gacha.Gacha.VoidPool:input_type -> gacha.VoidPoolRequest
-	26, // 30: gacha.Gacha.ListAdminPools:input_type -> gacha.ListAdminPoolsRequest
-	18, // 31: gacha.Gacha.GetPool:output_type -> gacha.PoolResponse
-	11, // 32: gacha.Gacha.ListPools:output_type -> gacha.ListPoolsResponse
-	19, // 33: gacha.Gacha.Reserve:output_type -> gacha.OrderResponse
-	20, // 34: gacha.Gacha.Release:output_type -> gacha.ReleaseResponse
-	19, // 35: gacha.Gacha.Draw:output_type -> gacha.OrderResponse
-	19, // 36: gacha.Gacha.GetOrder:output_type -> gacha.OrderResponse
-	17, // 37: gacha.Gacha.ListRecords:output_type -> gacha.ListRecordsResponse
-	18, // 38: gacha.Gacha.CreatePool:output_type -> gacha.PoolResponse
-	18, // 39: gacha.Gacha.UpdatePool:output_type -> gacha.PoolResponse
-	18, // 40: gacha.Gacha.PublishPool:output_type -> gacha.PoolResponse
-	18, // 41: gacha.Gacha.RetirePool:output_type -> gacha.PoolResponse
-	18, // 42: gacha.Gacha.VoidPool:output_type -> gacha.PoolResponse
-	27, // 43: gacha.Gacha.ListAdminPools:output_type -> gacha.ListAdminPoolsResponse
-	31, // [31:44] is the sub-list for method output_type
-	18, // [18:31] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	8,  // 17: gacha.ListAdminPoolsResponse.pools:type_name -> gacha.Pool
+	5,  // 18: gacha.WarehouseItem.item_type:type_name -> gacha.WarehouseItemType
+	6,  // 19: gacha.WarehouseItem.status:type_name -> gacha.WarehouseStatus
+	30, // 20: gacha.WarehouseItem.drop_items:type_name -> gacha.BoxDropItem
+	5,  // 21: gacha.ListWarehouseRequest.item_type:type_name -> gacha.WarehouseItemType
+	6,  // 22: gacha.ListWarehouseRequest.status:type_name -> gacha.WarehouseStatus
+	31, // 23: gacha.ListWarehouseResponse.items:type_name -> gacha.WarehouseItem
+	31, // 24: gacha.WarehouseItemResponse.item:type_name -> gacha.WarehouseItem
+	31, // 25: gacha.OpenBoxResponse.box:type_name -> gacha.WarehouseItem
+	31, // 26: gacha.OpenBoxResponse.item:type_name -> gacha.WarehouseItem
+	38, // 27: gacha.ListBoxOpenRecordsResponse.records:type_name -> gacha.BoxOpenRecord
+	11, // 28: gacha.Gacha.GetPool:input_type -> gacha.GetPoolRequest
+	12, // 29: gacha.Gacha.ListPools:input_type -> gacha.ListPoolsRequest
+	14, // 30: gacha.Gacha.Reserve:input_type -> gacha.ReserveRequest
+	15, // 31: gacha.Gacha.Release:input_type -> gacha.ReleaseRequest
+	16, // 32: gacha.Gacha.Draw:input_type -> gacha.DrawRequest
+	17, // 33: gacha.Gacha.GetOrder:input_type -> gacha.GetOrderRequest
+	18, // 34: gacha.Gacha.ListRecords:input_type -> gacha.ListRecordsRequest
+	32, // 35: gacha.Gacha.ListWarehouse:input_type -> gacha.ListWarehouseRequest
+	34, // 36: gacha.Gacha.GetWarehouseItem:input_type -> gacha.GetWarehouseItemRequest
+	36, // 37: gacha.Gacha.OpenBox:input_type -> gacha.OpenBoxRequest
+	39, // 38: gacha.Gacha.ListBoxOpenRecords:input_type -> gacha.ListBoxOpenRecordsRequest
+	23, // 39: gacha.Gacha.CreatePool:input_type -> gacha.CreatePoolRequest
+	24, // 40: gacha.Gacha.UpdatePool:input_type -> gacha.UpdatePoolRequest
+	25, // 41: gacha.Gacha.PublishPool:input_type -> gacha.PublishPoolRequest
+	26, // 42: gacha.Gacha.RetirePool:input_type -> gacha.RetirePoolRequest
+	27, // 43: gacha.Gacha.VoidPool:input_type -> gacha.VoidPoolRequest
+	28, // 44: gacha.Gacha.ListAdminPools:input_type -> gacha.ListAdminPoolsRequest
+	20, // 45: gacha.Gacha.GetPool:output_type -> gacha.PoolResponse
+	13, // 46: gacha.Gacha.ListPools:output_type -> gacha.ListPoolsResponse
+	21, // 47: gacha.Gacha.Reserve:output_type -> gacha.OrderResponse
+	22, // 48: gacha.Gacha.Release:output_type -> gacha.ReleaseResponse
+	21, // 49: gacha.Gacha.Draw:output_type -> gacha.OrderResponse
+	21, // 50: gacha.Gacha.GetOrder:output_type -> gacha.OrderResponse
+	19, // 51: gacha.Gacha.ListRecords:output_type -> gacha.ListRecordsResponse
+	33, // 52: gacha.Gacha.ListWarehouse:output_type -> gacha.ListWarehouseResponse
+	35, // 53: gacha.Gacha.GetWarehouseItem:output_type -> gacha.WarehouseItemResponse
+	37, // 54: gacha.Gacha.OpenBox:output_type -> gacha.OpenBoxResponse
+	40, // 55: gacha.Gacha.ListBoxOpenRecords:output_type -> gacha.ListBoxOpenRecordsResponse
+	20, // 56: gacha.Gacha.CreatePool:output_type -> gacha.PoolResponse
+	20, // 57: gacha.Gacha.UpdatePool:output_type -> gacha.PoolResponse
+	20, // 58: gacha.Gacha.PublishPool:output_type -> gacha.PoolResponse
+	20, // 59: gacha.Gacha.RetirePool:output_type -> gacha.PoolResponse
+	20, // 60: gacha.Gacha.VoidPool:output_type -> gacha.PoolResponse
+	29, // 61: gacha.Gacha.ListAdminPools:output_type -> gacha.ListAdminPoolsResponse
+	45, // [45:62] is the sub-list for method output_type
+	28, // [28:45] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_gacha_proto_init() }
@@ -2306,8 +3350,8 @@ func file_gacha_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gacha_proto_rawDesc), len(file_gacha_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   23,
+			NumEnums:      7,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

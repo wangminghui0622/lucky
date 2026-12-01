@@ -215,6 +215,33 @@ func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
 	return resp
 }
 
+func toWarehouseItem(item *gacha.WarehouseItem) types.WarehouseItem {
+	if item == nil {
+		return types.WarehouseItem{}
+	}
+	out := types.WarehouseItem{
+		Id: item.Id, UserId: item.UserId, ItemType: int32(item.ItemType),
+		SourceType: item.SourceType, SourceRequestId: item.SourceRequestId,
+		PoolId: item.PoolId, PrizeIndex: item.PrizeIndex, BoxTemplateId: item.BoxTemplateId,
+		SkuId: item.SkuId, Name: item.Name, ImageUrl: item.ImageUrl, Quantity: item.Quantity,
+		Status: int32(item.Status), ExpiresAt: item.ExpiresAt, CreatedAt: item.CreatedAt, OpenedAt: item.OpenedAt,
+	}
+	for _, d := range item.DropItems {
+		out.DropItems = append(out.DropItems, types.BoxDropItem{
+			ItemNo: d.ItemNo, SkuId: d.SkuId, Name: d.Name, ImageUrl: d.ImageUrl,
+			Weight: d.Weight, Probability: d.Probability, Quantity: d.Quantity, Remaining: d.Remaining,
+		})
+	}
+	return out
+}
+
+func toBoxOpenRecord(r *gacha.BoxOpenRecord) types.BoxOpenRecord {
+	return types.BoxOpenRecord{
+		Id: r.Id, BoxItemId: r.BoxItemId, RequestId: r.RequestId,
+		ItemNo: r.ItemNo, SkuId: r.SkuId, Name: r.Name, CreatedAt: r.CreatedAt, ResultItemId: r.ResultItemId,
+	}
+}
+
 func toRecord(o *gacha.Order) types.RecordItem {
 	item := types.RecordItem{
 		RequestId:   o.RequestId,

@@ -55,6 +55,30 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/records",
 					Handler: gacha.RecordsHandler(serverCtx),
 				},
+				{
+					// 吉仓列表
+					Method:  http.MethodGet,
+					Path:    "/warehouse",
+					Handler: gacha.WarehouseHandler(serverCtx),
+				},
+				{
+					// 开箱记录
+					Method:  http.MethodGet,
+					Path:    "/warehouse/records",
+					Handler: gacha.BoxRecordsHandler(serverCtx),
+				},
+				{
+					// 吉仓物品详情（宝箱含掉落列表）
+					Method:  http.MethodGet,
+					Path:    "/warehouse/:itemId",
+					Handler: gacha.WarehouseItemHandler(serverCtx),
+				},
+				{
+					// 开宝箱
+					Method:  http.MethodPost,
+					Path:    "/warehouse/:itemId/open",
+					Handler: gacha.OpenBoxHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/gacha/api/v1"),
