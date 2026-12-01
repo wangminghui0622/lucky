@@ -248,6 +248,25 @@ WebSocket pub/sub
 
 Redis 单点/哨兵；AOF 开启。
 
+### 9.1 WebSocket：Melody
+
+```text
+github.com/olahol/melody v1.4.0
+gateway 内置
+WS 独立端口，避免 go-zero rest 超时中间件
+```
+
+```text
+/ws?token=...&requestId=...
+  -> JWT 校验
+  -> HandleRequestWithKeys 写入 userId/requestId
+  -> 结果通过 Redis pub/sub lucky:ws 分发
+  -> gateway BroadcastFilter 按 requestId 推给本地 session
+  -> 断线后轮询订单接口兜底
+```
+
+多副本时每个 gateway 都订阅 `lucky:ws`，只推给本机持有的 session；不要求 sticky session。
+
 ## 10. 验收
 
 ```text

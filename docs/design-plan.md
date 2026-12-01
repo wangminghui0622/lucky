@@ -483,13 +483,78 @@ POST /api/v1/payment/callback/{provider}
 
 验签 -> 幂等 -> 更新支付单 -> 通知 trade。
 
-### 8.4 WebSocket/SSE
+### 8.4 WebSocket：Melody
+
+依赖：
 
 ```text
-/ws/orders?requestId=...
+github.com/olahol/melody v1.4.0
 ```
 
-支付确认/抽奖完成后推送结果；断线时走轮询。
+gateway 内置 Melody，WebSocket 独立端口，避免 go-zero `rest` 的超时中间件杀掉长连接。
+
+```text
+HTTP API   :9310
+WebSocket  :9331  /ws?token=...&requestId=...
+```
+
+连接：
+
+```text
+1. 校验 JWT / 会话
+2. 提取 userId、requestId
+3. HandleRequestWithKeys 写入 session keys
+4. 连接建立后订阅该 requestId 的结果
+```
+
+Melody 配置：
+
+```go
+m := melody.New()
+m.Config.WriteWait = 10 * time.Second
+m.Config.PongWait = 60 * time.Second
+m.Config.PingPeriod = 54 * time.Second
+m.Config.MaxMessageSize = 4096
+m.Config.MessageBufferSize = 256
+```
+
+多副本：
+
+```text
+每个 gateway 副本都有自己的 Melody 实例
+结果事件写 Redis pub/sub: lucky:ws
+每个 gateway 订阅 lucky:ws
+收到事件后按 requestId 过滤本地 session 并推送
+```
+
+事件格式：
+
+```json
+{
+  "type": "order.result",
+  "requestId": "req_123",
+  "status": "DRAWN",
+  "payload": {}
+}
+```
+
+推送：
+
+```go
+m.BroadcastFilter(payload, func(s *melody.Session) bool {
+    v, ok := s.Get("requestId")
+    return ok && v == targetRequestID
+})
+```
+
+断线/超时：
+
+```text
+- 客户端定时 ping，服务端 pong
+- 写超时或缓冲满则关闭连接
+- 断线后客户端按 requestId 轮询订单接口兜底
+- 不允许把 WebSocket 当唯一结果通道
+```
 
 ---
 
