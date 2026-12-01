@@ -380,7 +380,7 @@
               placeholder="选择要加入宝箱的商品"
               style="flex: 1"
             />
-            <a-button type="primary" ghost @click="addChestDrop">添加</a-button>
+            <a-button type="primary" ghost @click="addChestDrop">选择商品</a-button>
           </div>
         </a-form-item>
       </a-form>
