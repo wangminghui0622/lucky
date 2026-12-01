@@ -1,6 +1,6 @@
 -- ============================================================
 -- gacha_assets - 资产与支付域
--- assets-rpc 唯一写入方；金额统一整数分。
+-- assets-rpc 唯一写入方；金额统一整数分；所有表按 tenant_id 隔离。
 -- ============================================================
 
 SET NAMES utf8mb4;
@@ -12,6 +12,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE IF NOT EXISTS `wallet_accounts` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `wallet_kind` tinyint NOT NULL DEFAULT '1' COMMENT '钱包类型：1 CASH 2 BONUS 3 POINTS',
   `currency` varchar(8) NOT NULL DEFAULT 'CNY' COMMENT '币种',
@@ -21,7 +22,7 @@ CREATE TABLE IF NOT EXISTS `wallet_accounts` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_user_kind` (`user_id`,`wallet_kind`),
+  UNIQUE KEY `uk_tenant_user_kind` (`tenant_id`,`user_id`,`wallet_kind`),
   CONSTRAINT `chk_wallet_available` CHECK (`available` >= 0),
   CONSTRAINT `chk_wallet_held` CHECK (`held` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='钱包账户';
@@ -29,6 +30,7 @@ CREATE TABLE IF NOT EXISTS `wallet_accounts` (
 
 CREATE TABLE IF NOT EXISTS `wallet_holds` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `request_id` varchar(64) NOT NULL COMMENT '业务请求ID（幂等键）',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `wallet_kind` tinyint NOT NULL DEFAULT '1' COMMENT '钱包类型',
@@ -40,16 +42,17 @@ CREATE TABLE IF NOT EXISTS `wallet_holds` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_request_id` (`request_id`),
-  KEY `idx_user_status` (`user_id`,`status`),
-  KEY `idx_status_expires` (`status`,`expires_at`),
+  UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
+  KEY `idx_tenant_user_status` (`tenant_id`,`user_id`,`status`),
+  KEY `idx_tenant_status_expires` (`tenant_id`,`status`,`expires_at`),
   CONSTRAINT `chk_hold_amount` CHECK (`amount_fen` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='钱包冻结';
 
 
 CREATE TABLE IF NOT EXISTS `wallet_ledgers` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `ledger_no` varchar(64) NOT NULL COMMENT '流水号（唯一）',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `ledger_no` varchar(64) NOT NULL COMMENT '流水号',
   `request_id` varchar(64) NOT NULL COMMENT '业务请求ID',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `wallet_kind` tinyint NOT NULL DEFAULT '1' COMMENT '钱包类型',
@@ -60,14 +63,15 @@ CREATE TABLE IF NOT EXISTS `wallet_ledgers` (
   `biz_id` varchar(64) NOT NULL DEFAULT '' COMMENT '业务单号',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_ledger_no` (`ledger_no`),
-  KEY `idx_request_id` (`request_id`),
-  KEY `idx_user_created` (`user_id`,`created_at`)
+  UNIQUE KEY `uk_tenant_ledger_no` (`tenant_id`,`ledger_no`),
+  KEY `idx_tenant_request` (`tenant_id`,`request_id`),
+  KEY `idx_tenant_user_created` (`tenant_id`,`user_id`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='钱包流水';
 
 
 CREATE TABLE IF NOT EXISTS `payment_orders` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `request_id` varchar(64) NOT NULL COMMENT '业务请求ID（幂等键）',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `amount_fen` bigint NOT NULL COMMENT '支付金额（分）',
@@ -81,16 +85,17 @@ CREATE TABLE IF NOT EXISTS `payment_orders` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_request_id` (`request_id`),
-  KEY `idx_provider_order` (`provider`,`provider_order_id`),
-  KEY `idx_user_created` (`user_id`,`created_at`),
-  KEY `idx_status_expire` (`status`,`expire_at`),
+  UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
+  KEY `idx_tenant_provider_order` (`tenant_id`,`provider`,`provider_order_id`),
+  KEY `idx_tenant_user_created` (`tenant_id`,`user_id`,`created_at`),
+  KEY `idx_tenant_status_expire` (`tenant_id`,`status`,`expire_at`),
   CONSTRAINT `chk_payment_amount` CHECK (`amount_fen` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='支付单';
 
 
 CREATE TABLE IF NOT EXISTS `payment_callbacks` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `payment_id` varchar(64) NOT NULL COMMENT '支付单号',
   `request_id` varchar(64) NOT NULL COMMENT '业务请求ID',
   `provider` varchar(32) NOT NULL COMMENT '渠道标识',
@@ -99,13 +104,14 @@ CREATE TABLE IF NOT EXISTS `payment_callbacks` (
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0 RECEIVED 1 PROCESSED 2 IGNORED 3 REJECTED',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_payment_request` (`payment_id`,`request_id`),
-  KEY `idx_provider_event` (`provider`,`provider_event_id`)
+  UNIQUE KEY `uk_tenant_payment_request` (`tenant_id`,`payment_id`,`request_id`),
+  KEY `idx_tenant_provider_event` (`tenant_id`,`provider`,`provider_event_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='支付回调幂等记录';
 
 
 CREATE TABLE IF NOT EXISTS `refunds` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `request_id` varchar(64) NOT NULL COMMENT '退款请求ID（幂等键）',
   `payment_id` varchar(64) NOT NULL COMMENT '原支付单号',
   `amount_fen` bigint NOT NULL COMMENT '退款金额（分）',
@@ -115,14 +121,15 @@ CREATE TABLE IF NOT EXISTS `refunds` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_request_id` (`request_id`),
-  KEY `idx_payment_id` (`payment_id`),
+  UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
+  KEY `idx_tenant_payment` (`tenant_id`,`payment_id`),
   CONSTRAINT `chk_refund_amount` CHECK (`amount_fen` > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='退款单';
 
 
 CREATE TABLE IF NOT EXISTS `outbox_events` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `event_key` varchar(128) NOT NULL COMMENT '事件幂等键',
   `aggregate_id` varchar(64) NOT NULL DEFAULT '' COMMENT '聚合ID',
   `event_type` varchar(64) NOT NULL COMMENT '事件类型',
@@ -134,9 +141,9 @@ CREATE TABLE IF NOT EXISTS `outbox_events` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_event_key` (`event_key`),
-  KEY `idx_status_next` (`status`,`next_at`),
-  KEY `idx_aggregate` (`aggregate_id`),
+  UNIQUE KEY `uk_tenant_event_key` (`tenant_id`,`event_key`),
+  KEY `idx_tenant_status_next` (`tenant_id`,`status`,`next_at`),
+  KEY `idx_tenant_aggregate` (`tenant_id`,`aggregate_id`),
   CONSTRAINT `chk_outbox_attempts` CHECK (`attempts` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='事务发件箱';
 

@@ -25,7 +25,10 @@
 gacha_identity    identity-rpc
 gacha_assets      assets-rpc：钱包、hold、支付、回调、退款、outbox
 gacha_trade       trade-rpc：订单状态机、状态流水、outbox
-gacha_play        gacha-rpc：赏池、分桶库存、票号、订单、参与、中奖、outbox
+gacha_play        gacha-rpc：
+                    gashapon_*  吉祥赏
+                    infinite_*  无限赏
+                    match_*     对对碰
 gacha_base        base-rpc
 gacha_marketing   marketing-rpc
 gacha_task        task-rpc
@@ -38,11 +41,14 @@ gacha_report      reporting
 约定：
 
 ```text
-1. 不放测试数据、demo 数据、重置脚本
-2. 测试 SQL 放 test/sql
+1. 所有核心业务表带 tenant_id
+2. 一种玩法一批表，不共用玩法表
 3. 金额统一整数分
 4. request_id / event_key 作为幂等键
-5. 抽奖热路径只写 gacha_play
+5. 玩法 ID 分段：
+   吉祥赏 1000001-1999999
+   无限赏 2000001-2999999
+   对对碰 3000001-3999999
 6. 新表变更按编号追加或修改对应文件
 7. 执行前先备份
 ```

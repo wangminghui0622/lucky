@@ -1,6 +1,6 @@
 -- ============================================================
 -- gacha_trade - 交易域
--- trade-rpc 唯一写入方；订单状态机 + 支付编排。
+-- trade-rpc 唯一写入方；所有表按 tenant_id 隔离。
 -- ============================================================
 
 SET NAMES utf8mb4;
@@ -12,11 +12,13 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE IF NOT EXISTS `orders` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `request_id` varchar(64) NOT NULL COMMENT '业务请求ID（幂等键）',
-  `request_hash` varchar(64) NOT NULL DEFAULT '' COMMENT '请求参数摘要，用于幂等冲突检测',
+  `request_hash` varchar(64) NOT NULL DEFAULT '' COMMENT '请求参数摘要',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `pool_id` bigint NOT NULL COMMENT '赏池ID',
-  `count` int NOT NULL COMMENT '购买票数',
+  `mode` tinyint NOT NULL DEFAULT '1' COMMENT '玩法：1 GASHAPON 2 INFINITE 3 MATCH',
+  `count` int NOT NULL COMMENT '购买数量',
   `amount_fen` bigint NOT NULL COMMENT '订单金额（分）',
   `payment_method` tinyint NOT NULL COMMENT '支付方式：1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD',
   `payment_status` tinyint NOT NULL DEFAULT '0' COMMENT '支付状态：0 UNPAID 1 PAYING 2 PAID 3 REFUNDING 4 REFUNDED 5 CLOSED',
@@ -26,10 +28,10 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_request_id` (`request_id`),
-  KEY `idx_user_created` (`user_id`,`created_at`),
-  KEY `idx_status_expire` (`order_status`,`expire_at`),
-  KEY `idx_pool_status` (`pool_id`,`order_status`),
+  UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
+  KEY `idx_tenant_user_created` (`tenant_id`,`user_id`,`created_at`),
+  KEY `idx_tenant_status_expire` (`tenant_id`,`order_status`,`expire_at`),
+  KEY `idx_tenant_pool_status` (`tenant_id`,`pool_id`,`order_status`),
   CONSTRAINT `chk_order_count` CHECK (`count` >= 1 AND `count` <= 100),
   CONSTRAINT `chk_order_amount` CHECK (`amount_fen` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='交易订单';
@@ -37,6 +39,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
 
 CREATE TABLE IF NOT EXISTS `order_state_logs` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `request_id` varchar(64) NOT NULL COMMENT '业务请求ID',
   `from_status` tinyint NOT NULL COMMENT '原订单状态',
   `to_status` tinyint NOT NULL COMMENT '新订单状态',
@@ -44,12 +47,13 @@ CREATE TABLE IF NOT EXISTS `order_state_logs` (
   `operator` varchar(64) NOT NULL DEFAULT '' COMMENT '操作者',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
-  KEY `idx_request_created` (`request_id`,`created_at`)
+  KEY `idx_tenant_request_created` (`tenant_id`,`request_id`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单状态流水';
 
 
 CREATE TABLE IF NOT EXISTS `outbox_events` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `event_key` varchar(128) NOT NULL COMMENT '事件幂等键',
   `aggregate_id` varchar(64) NOT NULL DEFAULT '' COMMENT '聚合ID',
   `event_type` varchar(64) NOT NULL COMMENT '事件类型',
@@ -61,9 +65,9 @@ CREATE TABLE IF NOT EXISTS `outbox_events` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_event_key` (`event_key`),
-  KEY `idx_status_next` (`status`,`next_at`),
-  KEY `idx_aggregate` (`aggregate_id`),
+  UNIQUE KEY `uk_tenant_event_key` (`tenant_id`,`event_key`),
+  KEY `idx_tenant_status_next` (`tenant_id`,`status`,`next_at`),
+  KEY `idx_tenant_aggregate` (`tenant_id`,`aggregate_id`),
   CONSTRAINT `chk_outbox_attempts` CHECK (`attempts` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='事务发件箱';
 
