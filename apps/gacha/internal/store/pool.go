@@ -334,8 +334,19 @@ func (s *Store) VoidPool(ctx context.Context, poolID int64) (*Pool, error) {
 		if pool.Status == poolVoid {
 			return nil
 		}
+		// DRAFT 直接作废；LIVE 但尚未售出任何票的池也允许作废。
+		// 已售票池的作废涉及退款/履约，必须走专门流程，这里拒绝。
 		if pool.Status != poolDraft {
-			return fmt.Errorf("%w: only DRAFT pool can be voided", ErrConflict)
+			var sold int64
+			if err := tx.WithContext(ctx).Raw(
+				"SELECT COALESCE(SUM(ticket_next - ticket_start), 0) FROM gashapon_buckets WHERE tenant_id=? AND pool_id=?",
+				tenant, poolID,
+			).Scan(&sold).Error; err != nil {
+				return err
+			}
+			if pool.Status != poolLive || sold != 0 {
+				return fmt.Errorf("%w: only DRAFT or unsold LIVE pool can be voided", ErrConflict)
+			}
 		}
 		return tx.Exec("UPDATE gashapon_pools SET status=?, version=version+1, updated_at=NOW() WHERE tenant_id=? AND id=?",
 			poolVoid, tenant, poolID).Error
