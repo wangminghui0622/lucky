@@ -5,6 +5,9 @@
 ```text
 dbx/        MySQL / gorm 连接
 redisx/     Redis 连接
+tenantctx/  租户上下文与 gRPC 拦截器
+publicid/   对外用户 ID 编解码
+numcrypt/   数字 ID 可逆混淆
 errorx/     错误码与 HTTP/gRPC 映射
 validate/   通用参数校验
 idgen/      requestId / 雪花 / 序列
