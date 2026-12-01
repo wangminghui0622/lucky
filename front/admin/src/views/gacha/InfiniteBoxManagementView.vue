@@ -10,8 +10,6 @@
       />
       <a-button class="btn-query" type="primary" :loading="loading" @click="search">查询</a-button>
       <a-button class="btn-plain" :loading="loading" @click="load">刷新</a-button>
-      <a-button v-if="canCreate" class="btn-plain" @click="openCreate">创建无限赏</a-button>
-      <a-button class="btn-plain" @click="router.push('/gacha/box-templates')">宝箱管理</a-button>
       <a-button class="btn-plain" @click="router.push('/gacha')">返回赏池管理</a-button>
     </div>
 
@@ -47,10 +45,9 @@
       <a-table-column title="发布时间" width="170" align="center">
         <template #default="{ record }">{{ formatTime(record.publishedAt) }}</template>
       </a-table-column>
-      <a-table-column title="操作" width="260" align="center" fixed="right">
+      <a-table-column title="操作" width="160" align="center" fixed="right">
         <template #default="{ record }">
           <a-space :size="4">
-            <a-button v-if="record.status === 'DRAFT'" size="small" @click="openEdit(record)">编辑</a-button>
             <a-button v-if="record.status === 'DRAFT'" size="small" type="primary" @click="publish(record)">发布</a-button>
             <a-button v-if="record.status === 'LIVE'" size="small" @click="offline(record)">下线</a-button>
           </a-space>
@@ -69,22 +66,6 @@
         show-less-items
       />
     </div>
-
-    <a-modal
-      v-if="formOpen"
-      v-model:open="formOpen"
-      centered
-      width="96vw"
-      :style="{ maxWidth: '1700px', top: '24px' }"
-      :footer="null"
-      :destroy-on-close="true"
-      :body-style="{ maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }"
-    >
-      <template #title>
-        <div class="form-title">{{ formInitial?.poolId ? '编辑无限赏' : '创建无限赏' }}</div>
-      </template>
-      <InfinitePoolForm :initial="formInitial" @success="onFormSuccess" @cancel="formOpen = false" />
-    </a-modal>
   </div>
 </template>
 
@@ -93,15 +74,9 @@ import { computed, onMounted, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
 
-import { allows } from '@/access/grants'
-import { useSessionStore } from '@/stores/session'
 import { infiniteClient, type InfinitePool } from '@/api/infinite'
-import InfinitePoolForm from '@/views/gacha/InfinitePoolForm.vue'
 
-const session = useSessionStore()
 const router = useRouter()
-
-const canCreate = computed(() => allows(session.permissionNodes, 'gacha.pool', 'create'))
 const keyword = ref('')
 const searchKeyword = ref('')
 const items = ref<InfinitePool[]>([])
@@ -109,8 +84,6 @@ const page = ref(1)
 const pageSize = ref(20)
 const pageSizeOptions = ['10', '20', '50', '100']
 const loading = ref(false)
-const formOpen = ref(false)
-const formInitial = ref<InfinitePool | null>(null)
 
 const filteredItems = computed(() => {
   const key = searchKeyword.value.trim().toLowerCase()
@@ -180,26 +153,6 @@ async function load() {
 function search() {
   searchKeyword.value = keyword.value
   page.value = 1
-}
-
-function openCreate() {
-  formInitial.value = null
-  formOpen.value = true
-}
-
-async function openEdit(record: InfinitePool) {
-  try {
-    formInitial.value = await infiniteClient.GetPool(record.poolId)
-    formOpen.value = true
-  } catch {
-    message.error('奖池详情加载失败')
-  }
-}
-
-function onFormSuccess() {
-  formOpen.value = false
-  page.value = 1
-  void load()
 }
 
 function publish(record: InfinitePool) {
@@ -278,11 +231,5 @@ onMounted(load)
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
-}
-
-.form-title {
-  text-align: center;
-  font-size: 16px;
-  font-weight: 600;
 }
 </style>
