@@ -63,6 +63,7 @@ message Prize {
   int64     points_amount      = 11;
   string    coupon_template_no = 12;
   int64     sku_id             = 13;
+  int64     box_template_id    = 14;
 }
 
 message Pool {
@@ -86,6 +87,7 @@ message Award {
   int64     points_amount      = 7;
   string    coupon_template_no = 8;
   int64     sku_id             = 9;
+  int64     box_template_id    = 10;
 }
 
 message Order {

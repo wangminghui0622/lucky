@@ -345,6 +345,7 @@ CREATE TABLE IF NOT EXISTS `infinite_awards` (
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分',
   `coupon_template_no` varchar(64) NOT NULL DEFAULT '' COMMENT '券模板号',
   `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU',
+  `box_template_id` bigint NOT NULL DEFAULT '0' COMMENT '宝箱模板ID / box template ID',
   `grant_status` tinyint NOT NULL DEFAULT '0' COMMENT '0 PENDING 1 GRANTED 2 FAILED',
   `granted_at` datetime DEFAULT NULL COMMENT '发奖完成时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

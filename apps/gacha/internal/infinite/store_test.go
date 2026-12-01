@@ -147,3 +147,67 @@ func TestInfiniteFiniteStock(t *testing.T) {
 		t.Fatal("expected prize exhausted")
 	}
 }
+
+func TestInfiniteBoxAwardCreatesWarehouseItem(t *testing.T) {
+	s := testServer(t)
+	ctx := testCtx()
+	templateID := int64(9902)
+	_ = s.db.Exec("DELETE FROM box_drop_items WHERE tenant_id=1 AND template_id=?", templateID).Error
+	_ = s.db.Exec("DELETE FROM box_templates WHERE tenant_id=1 AND id=?", templateID).Error
+	if err := s.db.Exec(`INSERT INTO box_templates (id, tenant_id, name, status, expires_days, created_at, updated_at)
+		VALUES (?, 1, 'infinite box', 1, 7, NOW(), NOW())`, templateID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.Exec(`INSERT INTO box_drop_items
+		(tenant_id, template_id, item_no, sku_id, name, weight, quantity, remaining, created_at, updated_at)
+		VALUES (1, ?, 1, 8001, 'BOX DROP', 1, -1, -1, NOW(), NOW())`, templateID).Error; err != nil {
+		t.Fatal(err)
+	}
+	pool, err := s.CreatePool(ctx, &infinitepb.CreatePoolRequest{
+		Name:       fmt.Sprintf("infinite-box-%d", time.Now().UnixNano()),
+		PriceFen:   100,
+		ConfigJson: "{}",
+		Prizes: []*infinitepb.Prize{{
+			PrizeIndex: 1, Name: "BOX PRIZE", Grade: "SP", Weight: 1,
+			StockMode: infinitepb.StockMode_STOCK_MODE_UNLIMITED, Quantity: -1, Remaining: -1,
+			IsPrize: true, PrizeKind: infinitepb.PrizeKind(5), BoxTemplateId: templateID,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("create pool: %v", err)
+	}
+	if _, err := s.PublishPool(ctx, &infinitepb.PoolKeyRequest{PoolId: pool.Pool.Id}); err != nil {
+		t.Fatalf("publish pool: %v", err)
+	}
+	req := fmt.Sprintf("infinite-box-%d", time.Now().UnixNano())
+	t.Cleanup(func() {
+		_ = s.db.Exec("DELETE FROM user_warehouse_items WHERE tenant_id=1 AND source_request_id=?", req).Error
+		_ = s.db.Exec("DELETE FROM box_drop_items WHERE tenant_id=1 AND template_id=?", templateID).Error
+		_ = s.db.Exec("DELETE FROM box_templates WHERE tenant_id=1 AND id=?", templateID).Error
+		cleanupInfinite(t, s, pool.Pool.Id)
+	})
+	resp, err := s.Draw(ctx, &infinitepb.DrawRequest{
+		RequestId: req, PoolId: pool.Pool.Id, UserId: 5001, Count: 1,
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET,
+	})
+	if err != nil {
+		t.Fatalf("draw: %v", err)
+	}
+	if len(resp.Order.Awards) != 1 || resp.Order.Awards[0].BoxTemplateId != templateID {
+		t.Fatalf("unexpected award: %+v", resp.Order.Awards)
+	}
+	var item struct {
+		ID            int64
+		ItemType      int32
+		BoxTemplateID int64
+		Status        int32
+	}
+	res := s.db.Raw(`SELECT id, item_type, box_template_id, status FROM user_warehouse_items
+		WHERE tenant_id=1 AND source_type='infinite' AND source_request_id=?`, req).Scan(&item)
+	if res.Error != nil || res.RowsAffected == 0 {
+		t.Fatalf("warehouse item missing: %v", res.Error)
+	}
+	if item.ItemType != 2 || item.BoxTemplateID != templateID || item.Status != 1 {
+		t.Fatalf("unexpected warehouse item: %+v", item)
+	}
+}

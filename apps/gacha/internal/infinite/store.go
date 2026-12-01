@@ -59,6 +59,7 @@ type prizeRow struct {
 	PointsAmount     int64  `gorm:"column:points_amount"`
 	CouponTemplateNo string `gorm:"column:coupon_template_no"`
 	SkuID            int64  `gorm:"column:sku_id"`
+	BoxTemplateID    int64  `gorm:"column:box_template_id"`
 }
 
 type orderRow struct {
@@ -89,6 +90,7 @@ type awardRow struct {
 	PointsAmount     int64  `gorm:"column:points_amount"`
 	CouponTemplateNo string `gorm:"column:coupon_template_no"`
 	SkuID            int64  `gorm:"column:sku_id"`
+	BoxTemplateID    int64  `gorm:"column:box_template_id"`
 }
 
 func tenantID(ctx context.Context) (int64, error) {
@@ -211,13 +213,27 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 			return err
 		}
 		for _, a := range awards {
+			grantStatus := 0
+			var grantedAt any
+			if a.BoxTemplateID > 0 {
+				grantStatus = 1
+				grantedAt = time.Now()
+			}
 			if err := tx.Exec(`INSERT INTO infinite_awards
 				(tenant_id, request_id, pool_id, user_id, prize_index, unit, prize_kind,
-				 cash_fen, points_amount, coupon_template_no, sku_id, grant_status, created_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NOW())`,
+				 cash_fen, points_amount, coupon_template_no, sku_id, box_template_id,
+				 grant_status, granted_at, created_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
 				tenant, in.RequestId, in.PoolId, in.UserId, a.PrizeIndex, a.Unit, a.PrizeKind,
-				a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.SkuID).Error; err != nil {
+				a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.SkuID, a.BoxTemplateID,
+				grantStatus, grantedAt).Error; err != nil {
 				return err
+			}
+			if a.BoxTemplateID > 0 {
+				if err := addInfiniteBoxToWarehouse(ctx, tx, tenant, in.RequestId, in.PoolId, in.UserId, a); err != nil {
+					return err
+				}
+				continue
 			}
 			if err := saveOutbox(ctx, tx, tenant, fmt.Sprintf("infinite.prize.grant:%s:%d", in.RequestId, a.Unit),
 				in.RequestId, "infinite.prize.grant", a); err != nil {
@@ -243,6 +259,34 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		return nil, err
 	}
 	return &infinitepb.OrderResponse{Order: toOrder(out)}, nil
+}
+
+func addInfiniteBoxToWarehouse(ctx context.Context, tx *gorm.DB, tenant int64, requestID string, poolID, userID int64, a awardRow) error {
+	var tpl struct {
+		ExpiresDays int32  `gorm:"column:expires_days"`
+		ImageURL    string `gorm:"column:image_url"`
+	}
+	res := tx.WithContext(ctx).Raw(`SELECT expires_days, image_url FROM box_templates
+		WHERE tenant_id = ? AND id = ? AND status = 1`, tenant, a.BoxTemplateID).Scan(&tpl)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return fmt.Errorf("%w: box template not found", errNotFound)
+	}
+	var expiresAt *time.Time
+	if tpl.ExpiresDays > 0 {
+		t := time.Now().AddDate(0, 0, int(tpl.ExpiresDays))
+		expiresAt = &t
+	}
+	sourceKey := fmt.Sprintf("infinite:%s:%d:%d", requestID, a.PrizeIndex, a.Unit)
+	return tx.WithContext(ctx).Exec(`INSERT INTO user_warehouse_items
+		(tenant_id, user_id, item_type, source_type, source_request_id, source_key, pool_id, prize_index,
+		 box_template_id, sku_id, name, image_url, quantity, status, expires_at, created_at, updated_at)
+		VALUES (?, ?, 2, 'infinite', ?, ?, ?, ?, ?, 0, ?, ?, 1, 1, ?, NOW(), NOW())
+		ON DUPLICATE KEY UPDATE id=id`,
+		tenant, userID, requestID, sourceKey, poolID, a.PrizeIndex, a.BoxTemplateID,
+		a.Name, tpl.ImageURL, expiresAt).Error
 }
 
 func (s *Server) GetOrder(ctx context.Context, in *infinitepb.GetOrderRequest) (*infinitepb.OrderResponse, error) {
@@ -326,12 +370,15 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			} else if stockMode != 1 || quantity < 0 || remaining < 0 || remaining > quantity {
 				return errInvalid
 			}
+			if p.PrizeKind == 5 && p.BoxTemplateId <= 0 {
+				return errInvalid
+			}
 			if err := tx.Exec(`INSERT INTO infinite_prizes
 				(tenant_id, pool_id, prize_index, name, grade, weight, stock_mode, quantity, remaining,
-				 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+				 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id, created_at, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
 				tenant, poolID, p.PrizeIndex, p.Name, p.Grade, p.Weight, stockMode, quantity, remaining,
-				p.IsPrize, int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuId).Error; err != nil {
+				p.IsPrize, int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuId, p.BoxTemplateId).Error; err != nil {
 				return err
 			}
 		}
@@ -389,13 +436,16 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 				} else if stockMode != 1 || quantity < 0 || remaining < 0 || remaining > quantity {
 					return errInvalid
 				}
+				if prize.PrizeKind == 5 && prize.BoxTemplateId <= 0 {
+					return errInvalid
+				}
 				if err := tx.Exec(`INSERT INTO infinite_prizes
 					(tenant_id, pool_id, prize_index, name, grade, weight, stock_mode, quantity, remaining,
-					 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, created_at, updated_at)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+					 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id, created_at, updated_at)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
 					tenant, in.PoolId, prize.PrizeIndex, prize.Name, prize.Grade, prize.Weight, stockMode,
 					quantity, remaining, prize.IsPrize, int32(prize.PrizeKind), prize.CashFen, prize.PointsAmount,
-					prize.CouponTemplateNo, prize.SkuId).Error; err != nil {
+					prize.CouponTemplateNo, prize.SkuId, prize.BoxTemplateId).Error; err != nil {
 					return err
 				}
 			}
@@ -476,7 +526,7 @@ func (s *Server) loadPrizes(ctx context.Context, tenant, poolID int64) ([]prizeR
 func (s *Server) loadPrizesTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64) ([]prizeRow, error) {
 	var rows []prizeRow
 	err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight, stock_mode,
-		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id
+		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, box_template_id
 		FROM infinite_prizes WHERE tenant_id = ? AND pool_id = ? ORDER BY prize_index`, tenant, poolID).Scan(&rows).Error
 	return rows, err
 }
@@ -499,7 +549,7 @@ func (s *Server) loadOrder(ctx context.Context, tx *gorm.DB, tenant int64, reque
 func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string, userID int64) ([]awardRow, error) {
 	var rows []awardRow
 	err := s.db.WithContext(ctx).Raw(`SELECT a.id, a.request_id, a.pool_id, a.user_id, a.prize_index, a.unit,
-		p.name, p.grade, a.prize_kind, a.cash_fen, a.points_amount, a.coupon_template_no, a.sku_id
+		p.name, p.grade, a.prize_kind, a.cash_fen, a.points_amount, a.coupon_template_no, a.sku_id, a.box_template_id
 		FROM infinite_awards a
 		LEFT JOIN infinite_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
 		WHERE a.tenant_id=? AND a.request_id=? AND a.user_id=? ORDER BY a.unit`,
@@ -524,7 +574,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRo
 			RequestID: requestID, PoolID: p.PoolID, UserID: userID, PrizeIndex: p.PrizeIndex,
 			Unit: int32(unit), Name: p.Name, Grade: p.Grade, PrizeKind: p.PrizeKind,
 			CashFen: p.CashFen, PointsAmount: p.PointsAmount,
-			CouponTemplateNo: p.CouponTemplateNo, SkuID: p.SkuID,
+			CouponTemplateNo: p.CouponTemplateNo, SkuID: p.SkuID, BoxTemplateID: p.BoxTemplateID,
 		})
 	}
 	return awards, nil
@@ -613,6 +663,7 @@ func toPool(p poolRow, prizes []prizeRow) *infinitepb.Pool {
 			Quantity: prize.Quantity, Remaining: prize.Remaining, IsPrize: prize.IsPrize,
 			PrizeKind: infinitepb.PrizeKind(prize.PrizeKind), CashFen: prize.CashFen,
 			PointsAmount: prize.PointsAmount, CouponTemplateNo: prize.CouponTemplateNo, SkuId: prize.SkuID,
+			BoxTemplateId: prize.BoxTemplateID,
 		})
 	}
 	return out
@@ -630,6 +681,7 @@ func toOrder(o *orderRow) *infinitepb.Order {
 			PrizeIndex: a.PrizeIndex, Unit: a.Unit, Name: a.Name, Grade: a.Grade,
 			PrizeKind: infinitepb.PrizeKind(a.PrizeKind), CashFen: a.CashFen,
 			PointsAmount: a.PointsAmount, CouponTemplateNo: a.CouponTemplateNo, SkuId: a.SkuID,
+			BoxTemplateId: a.BoxTemplateID,
 		})
 	}
 	return out

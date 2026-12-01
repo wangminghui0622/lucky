@@ -317,6 +317,7 @@ type Prize struct {
 	PointsAmount     int64                  `protobuf:"varint,11,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"`
 	CouponTemplateNo string                 `protobuf:"bytes,12,opt,name=coupon_template_no,json=couponTemplateNo,proto3" json:"coupon_template_no,omitempty"`
 	SkuId            int64                  `protobuf:"varint,13,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	BoxTemplateId    int64                  `protobuf:"varint,14,opt,name=box_template_id,json=boxTemplateId,proto3" json:"box_template_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -442,6 +443,13 @@ func (x *Prize) GetSkuId() int64 {
 	return 0
 }
 
+func (x *Prize) GetBoxTemplateId() int64 {
+	if x != nil {
+		return x.BoxTemplateId
+	}
+	return 0
+}
+
 type Pool struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -553,6 +561,7 @@ type Award struct {
 	PointsAmount     int64                  `protobuf:"varint,7,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"`
 	CouponTemplateNo string                 `protobuf:"bytes,8,opt,name=coupon_template_no,json=couponTemplateNo,proto3" json:"coupon_template_no,omitempty"`
 	SkuId            int64                  `protobuf:"varint,9,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	BoxTemplateId    int64                  `protobuf:"varint,10,opt,name=box_template_id,json=boxTemplateId,proto3" json:"box_template_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -646,6 +655,13 @@ func (x *Award) GetCouponTemplateNo() string {
 func (x *Award) GetSkuId() int64 {
 	if x != nil {
 		return x.SkuId
+	}
+	return 0
+}
+
+func (x *Award) GetBoxTemplateId() int64 {
+	if x != nil {
+		return x.BoxTemplateId
 	}
 	return 0
 }
@@ -1586,7 +1602,7 @@ var File_infinite_proto protoreflect.FileDescriptor
 
 const file_infinite_proto_rawDesc = "" +
 	"\n" +
-	"\x0einfinite.proto\x12\binfinite\"\xac\x03\n" +
+	"\x0einfinite.proto\x12\binfinite\"\xd4\x03\n" +
 	"\x05Prize\x12\x1f\n" +
 	"\vprize_index\x18\x01 \x01(\x05R\n" +
 	"prizeIndex\x12\x12\n" +
@@ -1604,7 +1620,8 @@ const file_infinite_proto_rawDesc = "" +
 	" \x01(\x03R\acashFen\x12#\n" +
 	"\rpoints_amount\x18\v \x01(\x03R\fpointsAmount\x12,\n" +
 	"\x12coupon_template_no\x18\f \x01(\tR\x10couponTemplateNo\x12\x15\n" +
-	"\x06sku_id\x18\r \x01(\x03R\x05skuId\"\xfc\x01\n" +
+	"\x06sku_id\x18\r \x01(\x03R\x05skuId\x12&\n" +
+	"\x0fbox_template_id\x18\x0e \x01(\x03R\rboxTemplateId\"\xfc\x01\n" +
 	"\x04Pool\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12,\n" +
@@ -1614,7 +1631,7 @@ const file_infinite_proto_rawDesc = "" +
 	"configJson\x12\x18\n" +
 	"\aversion\x18\x06 \x01(\x05R\aversion\x12!\n" +
 	"\fpublished_at\x18\a \x01(\x03R\vpublishedAt\x12'\n" +
-	"\x06prizes\x18\b \x03(\v2\x0f.infinite.PrizeR\x06prizes\"\x9f\x02\n" +
+	"\x06prizes\x18\b \x03(\v2\x0f.infinite.PrizeR\x06prizes\"\xc7\x02\n" +
 	"\x05Award\x12\x1f\n" +
 	"\vprize_index\x18\x01 \x01(\x05R\n" +
 	"prizeIndex\x12\x12\n" +
@@ -1626,7 +1643,9 @@ const file_infinite_proto_rawDesc = "" +
 	"\bcash_fen\x18\x06 \x01(\x03R\acashFen\x12#\n" +
 	"\rpoints_amount\x18\a \x01(\x03R\fpointsAmount\x12,\n" +
 	"\x12coupon_template_no\x18\b \x01(\tR\x10couponTemplateNo\x12\x15\n" +
-	"\x06sku_id\x18\t \x01(\x03R\x05skuId\"\xe3\x02\n" +
+	"\x06sku_id\x18\t \x01(\x03R\x05skuId\x12&\n" +
+	"\x0fbox_template_id\x18\n" +
+	" \x01(\x03R\rboxTemplateId\"\xe3\x02\n" +
 	"\x05Order\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
