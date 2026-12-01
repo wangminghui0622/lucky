@@ -5,9 +5,13 @@ import (
 	"fmt"
 
 	"lucky/apps/gacha/gacha"
+	infinitepb "lucky/apps/gacha/infinite"
 	"lucky/apps/gacha/internal/config"
+	"lucky/apps/gacha/internal/infinite"
+	"lucky/apps/gacha/internal/match"
 	"lucky/apps/gacha/internal/server"
 	"lucky/apps/gacha/internal/svc"
+	matchpb "lucky/apps/gacha/match"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -28,6 +32,8 @@ func main() {
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		gacha.RegisterGachaServer(grpcServer, server.NewGachaServer(ctx))
+		infinitepb.RegisterInfiniteServer(grpcServer, infinite.NewServer(ctx.DB))
+		matchpb.RegisterMatchServer(grpcServer, match.NewServer())
 
 		if c.Mode == service.DevMode || c.Mode == service.TestMode {
 			reflection.Register(grpcServer)

@@ -1,0 +1,274 @@
+syntax = "proto3";
+
+package match;
+
+option go_package = "lucky/apps/gacha/match";
+
+// 对对碰（记忆配对）：
+// 购买一次获得若干回合；每回合 54 张牌、9 张手牌、同图案配对；
+// 全部回合结束后按总配对数命中奖品档位发奖。
+
+enum PoolStatus {
+  POOL_STATUS_UNSPECIFIED = 0;
+  POOL_STATUS_DRAFT       = 1;
+  POOL_STATUS_LIVE        = 2;
+  POOL_STATUS_OFFLINE     = 3;
+  POOL_STATUS_VOID        = 4;
+}
+
+enum SessionState {
+  SESSION_STATE_UNSPECIFIED             = 0;
+  SESSION_STATE_AWAITING_DESTINY        = 1;
+  SESSION_STATE_AWAITING_SECOND_DESTINY = 2;
+  SESSION_STATE_PLAYING                 = 3;
+  SESSION_STATE_SETTLING                = 4;
+  SESSION_STATE_COMPLETED               = 5;
+  SESSION_STATE_EXPIRED                 = 6;
+}
+
+enum RoundState {
+  ROUND_STATE_UNSPECIFIED = 0;
+  ROUND_STATE_READY       = 1;
+  ROUND_STATE_PLAYING     = 2;
+  ROUND_STATE_RESOLVED    = 3;
+  ROUND_STATE_SKIPPED     = 4;
+}
+
+enum PrizeKind {
+  PRIZE_KIND_NONE   = 0;
+  PRIZE_KIND_CASH   = 1;
+  PRIZE_KIND_POINTS = 2;
+  PRIZE_KIND_COUPON = 3;
+  PRIZE_KIND_GOODS  = 4;
+}
+
+message Prize {
+  int32     prize_index        = 1;
+  int32     total_pair_count   = 2;
+  string    name               = 3;
+  string    grade              = 4;
+  PrizeKind prize_kind         = 5;
+  int64     cash_fen           = 6;
+  int64     points_amount      = 7;
+  string    coupon_template_no = 8;
+  int64     sku_id             = 9;
+}
+
+message Pool {
+  int64      id                  = 1;
+  string     name                = 2;
+  PoolStatus status              = 3;
+  int64      price_fen           = 4;
+  int32      rounds_per_purchase = 5;
+  int32      max_pair_count      = 6;
+  string     config_json         = 7;
+  int32      version             = 8;
+  int64      published_at        = 9;
+  repeated Prize prizes          = 10;
+}
+
+message Card {
+  int32 card_id    = 1;
+  int32 pattern_id = 2;
+  bool  matched    = 3;
+}
+
+message Round {
+  int64         session_id            = 1;
+  int32         round_no              = 2;
+  RoundState    state                 = 3;
+  int32         pair_count            = 4;
+  int32         max_pair_count        = 5;
+  int32         destiny_pattern       = 6;
+  int32         second_destiny_pattern = 7;
+  int32         available_destiny     = 8;
+  repeated Card hand                  = 9;
+  int32         deck_remaining        = 10;
+  bool          completed             = 11;
+}
+
+message Award {
+  int32     prize_index        = 1;
+  int32     unit               = 2;
+  string    name               = 3;
+  string    grade              = 4;
+  PrizeKind prize_kind         = 5;
+  int64     cash_fen           = 6;
+  int64     points_amount      = 7;
+  string    coupon_template_no = 8;
+  int64     sku_id             = 9;
+}
+
+message Session {
+  int64         id                   = 1;
+  string        request_id           = 2;
+  int64         pool_id              = 3;
+  int64         user_id              = 4;
+  SessionState  state                = 5;
+  int32         purchased_rounds     = 6;
+  int32         total_pair_count     = 7;
+  int32         current_round_no     = 8;
+  int64         created_at           = 9;
+  int64         updated_at           = 10;
+  repeated Award awards              = 11;
+}
+
+message Appearance {
+  int64 face_preset_id = 1;
+  int64 back_preset_id = 2;
+  int64 version        = 3;
+}
+
+message GetPoolRequest {
+  int64 pool_id = 1;
+}
+
+message ListPoolsRequest {
+  int32  page_size  = 1;
+  string page_token = 2;
+}
+
+message PoolResponse {
+  Pool pool = 1;
+}
+
+message ListPoolsResponse {
+  repeated Pool pools           = 1;
+  string        next_page_token = 2;
+}
+
+message StartSessionRequest {
+  string request_id     = 1;
+  int64  user_id        = 2;
+  int64  pool_id        = 3;
+  string payment_id     = 4;
+  int64  face_preset_id = 5;
+  int64  back_preset_id = 6;
+}
+
+message SessionResponse {
+  Session session = 1;
+}
+
+message GetSessionRequest {
+  int64 session_id = 1;
+  int64 user_id    = 2;
+}
+
+message GetSessionByRequestRequest {
+  string request_id = 1;
+  int64  user_id    = 2;
+}
+
+message SelectDestinyRequest {
+  int64 session_id = 1;
+  int32 round_no   = 2;
+  int32 pattern_id = 3;
+}
+
+message GetRoundRequest {
+  int64 session_id = 1;
+  int32 round_no   = 2;
+}
+
+message RoundResponse {
+  Round round = 1;
+}
+
+message ApplyPairRequest {
+  int64 session_id = 1;
+  int32 round_no   = 2;
+  int32 card_a     = 3;
+  int32 card_b     = 4;
+}
+
+message ApplyDestinyDrawRequest {
+  int64 session_id = 1;
+  int32 round_no   = 2;
+}
+
+message CompleteRoundRequest {
+  int64 session_id = 1;
+  int32 round_no   = 2;
+}
+
+message SkipMatchRequest {
+  int64 session_id = 1;
+  int64 user_id    = 2;
+}
+
+message GetAppearanceRequest {
+  int64 user_id = 1;
+  int64 pool_id = 2;
+}
+
+message AppearanceResponse {
+  Appearance appearance = 1;
+}
+
+message SetAppearanceRequest {
+  int64 user_id        = 1;
+  int64 pool_id        = 2;
+  int64 face_preset_id = 3;
+  int64 back_preset_id = 4;
+}
+
+message CreatePoolRequest {
+  string request_id           = 1;
+  string name                 = 2;
+  int64  price_fen            = 3;
+  int32  rounds_per_purchase  = 4;
+  int32  max_pair_count       = 5;
+  string config_json          = 6;
+  repeated Prize prizes       = 7;
+}
+
+message UpdatePoolRequest {
+  int64  pool_id              = 1;
+  string request_id           = 2;
+  string name                 = 3;
+  int64  price_fen            = 4;
+  int32  rounds_per_purchase  = 5;
+  int32  max_pair_count       = 6;
+  string config_json          = 7;
+  repeated Prize prizes       = 8;
+}
+
+message PoolKeyRequest {
+  int64  pool_id    = 1;
+  string request_id = 2;
+}
+
+message ListAdminPoolsRequest {
+  int32      page_size  = 1;
+  string     page_token = 2;
+  PoolStatus status     = 3;
+}
+
+message ListAdminPoolsResponse {
+  repeated Pool pools           = 1;
+  string        next_page_token = 2;
+}
+
+service Match {
+  rpc GetPool(GetPoolRequest) returns (PoolResponse);
+  rpc ListPools(ListPoolsRequest) returns (ListPoolsResponse);
+  rpc StartSession(StartSessionRequest) returns (SessionResponse);
+  rpc GetSession(GetSessionRequest) returns (SessionResponse);
+  rpc GetSessionByRequest(GetSessionByRequestRequest) returns (SessionResponse);
+  rpc SelectDestiny(SelectDestinyRequest) returns (SessionResponse);
+  rpc SelectSecondDestiny(SelectDestinyRequest) returns (SessionResponse);
+  rpc GetRound(GetRoundRequest) returns (RoundResponse);
+  rpc ApplyPair(ApplyPairRequest) returns (RoundResponse);
+  rpc ApplyDestinyDraw(ApplyDestinyDrawRequest) returns (RoundResponse);
+  rpc CompleteRound(CompleteRoundRequest) returns (SessionResponse);
+  rpc SkipMatch(SkipMatchRequest) returns (SessionResponse);
+  rpc GetAppearance(GetAppearanceRequest) returns (AppearanceResponse);
+  rpc SetAppearance(SetAppearanceRequest) returns (AppearanceResponse);
+
+  rpc CreatePool(CreatePoolRequest) returns (PoolResponse);
+  rpc UpdatePool(UpdatePoolRequest) returns (PoolResponse);
+  rpc PublishPool(PoolKeyRequest) returns (PoolResponse);
+  rpc OfflinePool(PoolKeyRequest) returns (PoolResponse);
+  rpc ListAdminPools(ListAdminPoolsRequest) returns (ListAdminPoolsResponse);
+}

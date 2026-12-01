@@ -1,0 +1,197 @@
+syntax = "proto3";
+
+package infinite;
+
+option go_package = "lucky/apps/gacha/infinite";
+
+// 无限赏：没有总库存/桶/票号，支付确认后按权重直接抽。
+// 奖品可配置为不限量，或单独限量。
+
+enum PoolStatus {
+  POOL_STATUS_UNSPECIFIED = 0;
+  POOL_STATUS_DRAFT       = 1;
+  POOL_STATUS_LIVE        = 2;
+  POOL_STATUS_OFFLINE     = 3;
+  POOL_STATUS_VOID        = 4;
+}
+
+enum StockMode {
+  STOCK_MODE_UNSPECIFIED = 0;
+  STOCK_MODE_FINITE      = 1;
+  STOCK_MODE_UNLIMITED   = 2;
+}
+
+enum PaymentMethod {
+  PAYMENT_METHOD_UNSPECIFIED = 0;
+  PAYMENT_METHOD_WALLET      = 1;
+  PAYMENT_METHOD_ALIPAY      = 2;
+  PAYMENT_METHOD_WECHAT      = 3;
+  PAYMENT_METHOD_BANK_CARD   = 4;
+}
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_CREATED     = 1;
+  ORDER_STATUS_PAID        = 2;
+  ORDER_STATUS_DRAWN       = 3;
+  ORDER_STATUS_GRANTED     = 4;
+  ORDER_STATUS_CLOSED      = 5;
+  ORDER_STATUS_EXPIRED     = 6;
+  ORDER_STATUS_REFUNDED    = 7;
+  ORDER_STATUS_FAILED      = 8;
+}
+
+enum PrizeKind {
+  PRIZE_KIND_NONE   = 0;
+  PRIZE_KIND_CASH   = 1;
+  PRIZE_KIND_POINTS = 2;
+  PRIZE_KIND_COUPON = 3;
+  PRIZE_KIND_GOODS  = 4;
+}
+
+message Prize {
+  int32     prize_index        = 1;
+  string    name               = 2;
+  string    grade              = 3;
+  int32     weight             = 4;
+  StockMode stock_mode         = 5;
+  int32     quantity           = 6;
+  int32     remaining          = 7;
+  bool      is_prize           = 8;
+  PrizeKind prize_kind         = 9;
+  int64     cash_fen           = 10;
+  int64     points_amount      = 11;
+  string    coupon_template_no = 12;
+  int64     sku_id             = 13;
+}
+
+message Pool {
+  int64       id           = 1;
+  string      name         = 2;
+  PoolStatus  status       = 3;
+  int64       price_fen    = 4;
+  string      config_json  = 5;
+  int32       version      = 6;
+  int64       published_at = 7;
+  repeated Prize prizes    = 8;
+}
+
+message Award {
+  int32     prize_index        = 1;
+  int32     unit               = 2;
+  string    name               = 3;
+  string    grade              = 4;
+  PrizeKind prize_kind         = 5;
+  int64     cash_fen           = 6;
+  int64     points_amount      = 7;
+  string    coupon_template_no = 8;
+  int64     sku_id             = 9;
+}
+
+message Order {
+  string        request_id     = 1;
+  int64         pool_id        = 2;
+  int64         user_id        = 3;
+  int32         count          = 4;
+  int64         amount_fen     = 5;
+  PaymentMethod payment_method = 6;
+  OrderStatus   status         = 7;
+  string        payment_id     = 8;
+  int64         created_at     = 9;
+  repeated Award awards        = 10;
+}
+
+message GetPoolRequest {
+  int64 pool_id = 1;
+}
+
+message ListPoolsRequest {
+  int32  page_size  = 1;
+  string page_token = 2;
+}
+
+message PoolResponse {
+  Pool pool = 1;
+}
+
+message ListPoolsResponse {
+  repeated Pool pools           = 1;
+  string        next_page_token = 2;
+}
+
+message DrawRequest {
+  string        request_id     = 1;
+  int64         pool_id        = 2;
+  int64         user_id        = 3;
+  int32         count          = 4;
+  PaymentMethod payment_method = 5;
+  string        payment_id     = 6;
+}
+
+message OrderResponse {
+  Order order = 1;
+}
+
+message GetOrderRequest {
+  string request_id = 1;
+  int64  user_id    = 2;
+}
+
+message ListRecordsRequest {
+  int64  user_id    = 1;
+  int64  pool_id    = 2;
+  int32  page_size  = 3;
+  string page_token = 4;
+}
+
+message ListRecordsResponse {
+  repeated Order records         = 1;
+  string        next_page_token = 2;
+}
+
+message CreatePoolRequest {
+  string  request_id  = 1;
+  string  name        = 2;
+  int64   price_fen   = 3;
+  string  config_json = 4;
+  repeated Prize prizes = 5;
+}
+
+message UpdatePoolRequest {
+  int64  pool_id     = 1;
+  string request_id  = 2;
+  string name        = 3;
+  int64  price_fen   = 4;
+  string config_json = 5;
+  repeated Prize prizes = 6;
+}
+
+message PoolKeyRequest {
+  int64  pool_id    = 1;
+  string request_id = 2;
+}
+
+message ListAdminPoolsRequest {
+  int32      page_size  = 1;
+  string     page_token = 2;
+  PoolStatus status     = 3;
+}
+
+message ListAdminPoolsResponse {
+  repeated Pool pools           = 1;
+  string        next_page_token = 2;
+}
+
+service Infinite {
+  rpc GetPool(GetPoolRequest) returns (PoolResponse);
+  rpc ListPools(ListPoolsRequest) returns (ListPoolsResponse);
+  rpc Draw(DrawRequest) returns (OrderResponse);
+  rpc GetOrder(GetOrderRequest) returns (OrderResponse);
+  rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
+
+  rpc CreatePool(CreatePoolRequest) returns (PoolResponse);
+  rpc UpdatePool(UpdatePoolRequest) returns (PoolResponse);
+  rpc PublishPool(PoolKeyRequest) returns (PoolResponse);
+  rpc OfflinePool(PoolKeyRequest) returns (PoolResponse);
+  rpc ListAdminPools(ListAdminPoolsRequest) returns (ListAdminPoolsResponse);
+}
