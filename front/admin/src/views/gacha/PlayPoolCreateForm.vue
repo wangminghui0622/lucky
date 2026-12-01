@@ -94,7 +94,7 @@
 
       <div class="form-right">
         <div class="prize-section">
-          <div class="prize-label">{{ form.mode === 'memorymatch' ? '奖档配置：' : '赏品配置：' }}</div>
+          <div class="prize-label">{{ form.mode === 'memorymatch' ? '奖档配置：' : '商品配置：' }}</div>
           <div v-if="form.mode === 'memorymatch'" class="prize-hint">
             <span>每个目标碰数对应一个奖档（数量为库存份数，牌桌不会展开成多行），必须唯一；总碰数上限 {{ memoryTargetMax }}；未配置的档位不会中奖。</span>
             <a-button type="link" size="small" @click="autoAssignTargets">自动填目标碰数</a-button>
@@ -167,13 +167,13 @@
               />
               <div class="prize-picker">
                 <template v-if="prizeDraft.prizeType === 2">
-                  <a-button @click="openSkuPicker()">选择赏品</a-button>
+                  <a-button @click="openSkuPicker()">选择商品</a-button>
                 </template>
                 <template v-else-if="prizeDraft.prizeType === 3">
                   <a-input-number v-model:value="prizeDraft.childPoolId" :min="1" :precision="0" placeholder="赏箱ID" style="width: 120px" />
                   <a-button :loading="boxLoading" @click="useBoxId">使用赏箱ID</a-button>
                 </template>
-                <a-input v-else v-model:value="prizeDraft.name" placeholder="赏品名称" />
+                <a-input v-else v-model:value="prizeDraft.name" placeholder="商品名称" />
               </div>
               <a-button v-if="prizeDraft.prizeType === 0 || prizeDraft.prizeType === 1" @click="addManualPrize">添加</a-button>
               <span class="inline-label">中奖记录展示：</span>
@@ -209,7 +209,7 @@
       @cancel="onSkuPickerCancel"
     >
       <template #title>
-        <div class="sku-picker-title">选择赏品</div>
+        <div class="sku-picker-title">选择商品</div>
       </template>
       <div class="sku-picker">
         <a-alert
@@ -439,15 +439,8 @@
         </a-form-item>
         <a-form-item label="掉落商品">
           <div class="chest-drop-picker">
-            <a-select
-              v-model:value="chestDraftProductId"
-              show-search
-              option-filter-prop="label"
-              :options="chestProductOptions"
-              placeholder="选择要加入宝箱的商品"
-              style="flex: 1"
-            />
-            <a-button type="primary" ghost @click="addChestDrop">选择商品</a-button>
+            <a-button type="primary" ghost @click="openChestProductPicker">选择商品</a-button>
+            <span class="chest-tip">从商品库选择，加入下方掉落列表</span>
           </div>
         </a-form-item>
       </a-form>
@@ -746,7 +739,7 @@ if (form.mode === 'memorymatch') {
   prizeDraft.prizeGrade = 'PairCard'
 }
 
-// 对对碰奖档的目标碰数必须唯一；新加的赏品自动取当前未占用的最小值（从 1 开始）。
+// 对对碰奖档的目标碰数必须唯一；新加的商品自动取当前未占用的最小值（从 1 开始）。
 function nextMemoryTargetValue(): number {
   const used = new Set(prizes.value.map((prize) => Number(prize.targetValue ?? 0)))
   let value = 1
@@ -813,6 +806,7 @@ function removeMemoryMatchNoPrizeTier() {
   if (prizes.value.length !== before) reindexPrizes()
 }
 const skuModalOpen = ref(false)
+const skuPickerTarget = ref<'prize' | 'chest'>('prize')
 const childParent = ref<PlayPoolPrize | null>(null)
 const locatedSkuId = ref('')
 const skuTableWrap = ref<HTMLElement | null>(null)
@@ -901,8 +895,6 @@ const filteredChests = computed(() => {
 })
 const chestCreateOpen = ref(false)
 const chestSaving = ref(false)
-const chestProducts = ref<AdminProductItem[]>([])
-const chestDraftProductId = ref<number | undefined>(undefined)
 let chestDropKey = 1
 const chestForm = reactive({
   name: '',
@@ -913,11 +905,6 @@ const chestForm = reactive({
   enabled: true,
   dropItems: [] as ChestDropRow[],
 })
-const chestProductOptions = computed(() =>
-  chestProducts.value
-    .filter((item) => item.productId)
-    .map((item) => ({ label: `${item.title || '未命名'} (ID ${item.productId})`, value: Number(item.productId) })),
-)
 const chestTotalWeight = computed(() =>
   chestForm.dropItems.reduce((sum, item) => sum + Math.max(0, Number(item.weight ?? 0)), 0),
 )
@@ -927,30 +914,8 @@ function chestDropProbability(row: ChestDropRow): string {
   return ((row.weight * 100) / chestTotalWeight.value).toFixed(2)
 }
 
-function addChestDrop() {
-  const productId = chestDraftProductId.value
-  if (!productId) {
-    message.warning('请选择要加入宝箱的商品')
-    return
-  }
-  const product = chestProducts.value.find((item) => Number(item.productId) === productId)
-  if (!product) {
-    message.warning('未找到所选商品')
-    return
-  }
-  if (chestForm.dropItems.some((item) => item.skuId === productId)) {
-    message.warning('该商品已在掉落列表中')
-    return
-  }
-  chestForm.dropItems.push({
-    key: chestDropKey++,
-    skuId: productId,
-    name: product.title || `商品 ${productId}`,
-    imageUrl: product.coverUrl || '',
-    weight: 1,
-    quantity: -1,
-  })
-  chestDraftProductId.value = undefined
+function openChestProductPicker() {
+  openSkuPicker({ target: 'chest' })
 }
 
 function removeChestDrop(row: ChestDropRow) {
@@ -966,29 +931,6 @@ async function loadChests() {
     chests.value = []
   } finally {
     chestLoading.value = false
-  }
-}
-
-async function loadChestProducts() {
-  if (chestProducts.value.length > 0) return
-  try {
-    const reply = await catalogAdminProductClient.List({
-      keyword: '',
-      brandId: '',
-      seriesId: '',
-      ipId: '',
-      saleType: '',
-      minPriceMinor: 0,
-      maxPriceMinor: 0,
-      sortBy: '',
-      sortOrder: '',
-      page: 1,
-      pageSize: 100,
-      status: 'PRODUCT_STATUS_ACTIVE',
-    })
-    chestProducts.value = reply.products || []
-  } catch {
-    chestProducts.value = []
   }
 }
 
@@ -1009,9 +951,7 @@ function openChestCreate() {
   chestForm.dailyOpenLimit = 0
   chestForm.enabled = true
   chestForm.dropItems = []
-  chestDraftProductId.value = undefined
   chestDropKey = 1
-  void loadChestProducts()
   chestCreateOpen.value = true
 }
 
@@ -1032,8 +972,6 @@ function openChestEdit(chest: InfiniteBoxTemplate) {
     quantity: item.quantity,
     remaining: item.remaining,
   }))
-  chestDraftProductId.value = undefined
-  void loadChestProducts()
   chestCreateOpen.value = true
 }
 
@@ -1170,7 +1108,7 @@ const specialDraft = reactive({
 function addManualPrize() {
   const name = prizeDraft.name.trim()
   if (!name) {
-    message.warning('请输入赏品名称')
+    message.warning('请输入商品名称')
     return
   }
   const specialKind = form.mode === 'gashapon' ? gashaponSpecialKind() : ''
@@ -1194,7 +1132,7 @@ function addManualPrize() {
   })
   prizeDraft.name = ''
   if (form.mode === 'gashapon') prizeDraft.specialKind = ''
-  message.success('已添加赏品')
+  message.success('已添加商品')
 }
 
 function addSpecialPrize() {
@@ -1277,7 +1215,7 @@ watch(
     if (!prizes.value.some((prize) => prize.hasParent)) return
     Modal.confirm({
       title: '切换玩法将移除子赏',
-      content: '当前赏品中存在子赏，切换到非拼团玩法后会移除这些子赏，是否继续？',
+      content: '当前商品中存在子赏，切换到非拼团玩法后会移除这些子赏，是否继续？',
       okText: '继续',
       cancelText: '取消',
       okType: 'danger',
@@ -1421,7 +1359,7 @@ function togglePrizeExpand(prize: PlayPoolPrize) {
 function deleteConfirmTitle(record: PlayPoolPrize): string {
   if (record.hasParent) return '确定删除该子赏吗？'
   const hasChildren = prizes.value.some((item) => item.hasParent && item.parentIndex === record.prizeIndex)
-  return hasChildren ? '确定删除该赏品吗？其子赏会一并删除。' : '确定删除该赏品吗？'
+  return hasChildren ? '确定删除该商品吗？其子赏会一并删除。' : '确定删除该商品吗？'
 }
 
 function confirmRemove(record: PlayPoolPrize) {
@@ -1584,6 +1522,7 @@ interface SkuPickerOptions {
   page?: number
   childParent?: PlayPoolPrize | null
   locatedSkuId?: string
+  target?: 'prize' | 'chest'
 }
 
 function scrollToLocatedSku() {
@@ -1602,6 +1541,7 @@ function scrollToLocatedSku() {
 }
 
 function openSkuPicker(options: SkuPickerOptions = {}) {
+  skuPickerTarget.value = options.target ?? 'prize'
   childParent.value = options.childParent ?? null
   locatedSkuId.value = options.locatedSkuId ?? ''
   skuModalOpen.value = true
@@ -1629,6 +1569,7 @@ function openChildPicker(record: PlayPoolPrize) {
 
 function onSkuPickerCancel() {
   skuModalOpen.value = false
+  skuPickerTarget.value = 'prize'
   childParent.value = null
   resetSkuPickerState()
 }
@@ -1851,13 +1792,42 @@ function cancelSkuPicker() {
 }
 
 function confirmSkuSelection() {
+  if (skuPickerTarget.value === 'chest') {
+    const selected = selectedSkuKeys.value
+      .map((key) => skuProductCache.get(key))
+      .filter((item): item is AdminProductItem => !!item)
+    if (selected.length === 0) {
+      message.warning('请先勾选商品')
+      return
+    }
+    for (const item of selected) {
+      const id = Number(item.productId ?? 0)
+      if (!id) continue
+      if (chestForm.dropItems.some((row) => row.skuId === id)) continue
+      const quantity = Math.max(1, Math.trunc(Number(skuQuantities.value[item.productId ?? ''] ?? 1)))
+      chestForm.dropItems.push({
+        key: chestDropKey++,
+        skuId: id,
+        name: item.title?.trim() || `商品 ${id}`,
+        imageUrl: item.coverUrl || '',
+        weight: 1,
+        quantity,
+        remaining: quantity,
+      })
+    }
+    skuModalOpen.value = false
+    skuPickerTarget.value = 'prize'
+    resetSkuPickerState()
+    message.success('商品已加入掉落列表')
+    return
+  }
   if (childParent.value) {
     const parent = childParent.value
     const selected = selectedSkuKeys.value
       .map((key) => skuProductCache.get(key))
       .filter((item): item is AdminProductItem => !!item)
     if (selected.length === 0) {
-      message.warning('请先勾选赏品')
+      message.warning('请先勾选商品')
       return
     }
     for (const item of selected) {
@@ -1901,7 +1871,7 @@ function confirmSkuSelection() {
     .map((key) => skuProductCache.get(key))
     .filter((item): item is AdminProductItem => !!item)
   if (selected.length === 0 && skuRemovedIds.size === 0) {
-    message.warning('请先勾选赏品')
+    message.warning('请先勾选商品')
     return
   }
 
@@ -1916,7 +1886,7 @@ function confirmSkuSelection() {
     prize.imageUrl = item.coverUrl || prize.imageUrl || ''
   }
 
-  // 已存在但被取消勾选的商品：无论在哪一页，都从赏品表格移除。
+  // 已存在但被取消勾选的商品：无论在哪一页，都从商品表格移除。
   if (skuRemovedIds.size > 0) {
     prizes.value = prizes.value.filter((prize) => {
       const skuId = Number(prize.skuId ?? 0)
@@ -1925,7 +1895,7 @@ function confirmSkuSelection() {
     })
   }
 
-  // 新勾选的商品：追加到赏品表格。
+  // 新勾选的商品：追加到商品表格。
   for (const item of selected) {
     const id = Number(item.productId ?? 0)
     if (!id || existing.has(id)) continue
@@ -1953,7 +1923,7 @@ function confirmSkuSelection() {
   skuModalOpen.value = false
   resetSkuPickerState()
   if (form.mode === 'gashapon') prizeDraft.specialKind = ''
-  message.success('赏品选择已更新')
+  message.success('商品选择已更新')
   void nextTick(() => {
     window.setTimeout(() => {
       const wrap = prizeTableWrap.value
@@ -1993,7 +1963,7 @@ async function uploadImage(file: File, field: 'coverImage' | 'coverThumb'): Prom
 
 async function submitBoxDraft() {
   if (!prizes.value.some((prize) => prize.isPrize !== false)) {
-    message.warning('无限赏至少需要一个有奖赏品')
+    message.warning('无限赏至少需要一个有奖商品')
     return
   }
   let totalWeight = 0
@@ -2001,23 +1971,23 @@ async function submitBoxDraft() {
     const prize = prizes.value[i]
     if (!prize) continue
     if (!String(prize.name ?? '').trim()) {
-      message.warning(`第 ${i + 1} 个赏品名称不能为空`)
+      message.warning(`第 ${i + 1} 个商品名称不能为空`)
       return
     }
     const weight = Number(prize.weight ?? 1)
     if (!Number.isFinite(weight) || weight < 0) {
-      message.warning(`第 ${i + 1} 个赏品权重不能为负`)
+      message.warning(`第 ${i + 1} 个商品权重不能为负`)
       return
     }
     totalWeight += weight
     const quantity = Number(prize.quantity ?? 1)
     if (!Number.isInteger(quantity) || quantity < -1 || quantity === 0) {
-      message.warning(`第 ${i + 1} 个赏品总数必须是 -1（不限量）或正整数`)
+      message.warning(`第 ${i + 1} 个商品总数必须是 -1（不限量）或正整数`)
       return
     }
   }
   if (totalWeight <= 0) {
-    message.warning('赏品权重合计必须大于 0')
+    message.warning('商品权重合计必须大于 0')
     return
   }
   const tags: string[] = []
@@ -2093,7 +2063,7 @@ async function submitBoxDraft() {
     }
     emit('success', 'box')
   } catch {
-    message.error('创建失败，请检查赏品配置')
+    message.error('创建失败，请检查商品配置')
   } finally {
     saving.value = false
   }
@@ -2105,7 +2075,7 @@ async function submit() {
     return
   }
   if (prizes.value.length === 0) {
-    message.warning('请至少添加一个赏品')
+    message.warning('请至少添加一个商品')
     return
   }
   const tags: string[] = []
@@ -2181,7 +2151,7 @@ async function submit() {
     message.success(initialPoolId.value ? '赏池已更新' : '赏池已创建')
     emit('success', form.mode)
   } catch {
-    message.error('创建失败，请检查赏品配置')
+    message.error('创建失败，请检查商品配置')
   } finally {
     saving.value = false
   }

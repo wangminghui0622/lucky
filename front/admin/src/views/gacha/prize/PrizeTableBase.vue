@@ -45,7 +45,7 @@
         </div>
       </template>
     </a-table-column>
-    <a-table-column title="赏品" align="center">
+    <a-table-column title="商品" align="center">
       <template #default="{ record }">
         <slot name="name" :record="record">{{ record.name }}</slot>
       </template>
