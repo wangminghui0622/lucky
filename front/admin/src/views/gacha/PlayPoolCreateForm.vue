@@ -344,6 +344,7 @@
       v-model:open="chestListOpen"
       title="宝箱列表"
       width="1080px"
+      wrap-class-name="chest-list-modal"
       :style="{ maxWidth: '96vw' }"
       :footer="null"
       :mask-closable="false"
@@ -2482,6 +2483,14 @@ onMounted(loadOptions)
   font-size: 12px;
   color: #909399;
   text-align: right;
+}
+
+:global(.chest-list-modal .ant-modal-body) {
+  min-height: 580px;
+}
+
+:global(.chest-list-modal .ant-table-body) {
+  min-height: 440px;
 }
 
 .chest-tip {
