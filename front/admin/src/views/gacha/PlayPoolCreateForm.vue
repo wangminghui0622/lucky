@@ -348,7 +348,7 @@
       :style="{ maxWidth: '96vw' }"
       :footer="null"
       :mask-closable="false"
-      :body-style="{ maxHeight: 'calc(100vh - 160px)', overflowY: 'auto' }"
+      :body-style="{ height: 'calc(100vh - 150px)', overflowY: 'auto' }"
     >
       <div class="chest-list-toolbar">
         <a-input v-model:value="chestKeyword" class="chest-search" placeholder="搜索宝箱名称 / ID" allow-clear />
@@ -364,7 +364,7 @@
         :pagination="false"
         :row-key="(row: InfiniteBoxTemplate) => String(row.id)"
         size="small"
-        :scroll="{ x: 980, y: 440 }"
+        :scroll="{ x: 980, y: 800 }"
       >
         <a-table-column title="ID" data-index="id" width="80" align="center" />
         <a-table-column title="封面" width="80" align="center">
@@ -2486,11 +2486,14 @@ onMounted(loadOptions)
 }
 
 :global(.chest-list-modal .ant-modal-body) {
-  min-height: 580px;
+  height: calc(100vh - 150px);
 }
 
 :global(.chest-list-modal .ant-table-body) {
-  min-height: 440px;
+  height: calc(100vh - 310px) !important;
+  max-height: none !important;
+  min-height: 360px;
+  overflow-y: auto;
 }
 
 .chest-tip {
