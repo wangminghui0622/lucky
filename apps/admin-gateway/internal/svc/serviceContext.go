@@ -22,11 +22,12 @@ type ServiceContext struct {
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
+	auth := middleware.NewConsoleAuthMiddleware(c.AdminToken, c.Console.PublicKeyBase64, c.Console.Issuer, c.Console.Audience)
 	return &ServiceContext{
 		Config:           c,
 		RequestId:        middleware.NewRequestIdMiddleware().Handle,
-		ConsoleAuth:      middleware.NewConsoleAuthMiddleware(c.AdminToken, c.Console.PublicKeyBase64, c.Console.Issuer, c.Console.Audience).Handle,
-		ConsoleAuthorize: middleware.NewConsoleAuthorizeMiddleware().Handle,
+		ConsoleAuth:      auth.Handle,
+		ConsoleAuthorize: middleware.NewConsoleAuthorizeMiddleware(auth).Handle,
 		GachaRpc:         gachaclient.NewGacha(zrpc.MustNewClient(c.GachaRpc, interceptor)),
 		OpsRpc:           opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc)),
 	}

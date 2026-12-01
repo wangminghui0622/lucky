@@ -353,11 +353,6 @@ const weights = reactive<Record<string, number>>({})
 
 const modeOptions = computed(() => [
   { label: t('poolAdmin.modeGashapon'), value: 'gashapon' },
-  { label: t('poolAdmin.modeFullcar'), value: 'fullcar' },
-  { label: t('poolAdmin.modeCombochain'), value: 'combochain' },
-  { label: t('poolAdmin.modeDig'), value: 'dig' },
-  { label: t('poolAdmin.modeGroupbuy'), value: 'groupbuy' },
-  { label: t('poolAdmin.modeMemorymatch'), value: 'memorymatch' },
 ])
 const statusOptions = computed(() => [
   { label: t('poolAdmin.statusDraft'), value: 'draft' },

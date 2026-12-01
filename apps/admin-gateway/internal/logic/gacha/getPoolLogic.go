@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package gacha
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/gacha/gacha"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,14 @@ type GetPoolLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 赏池详情（gacha.pool:read）
 func NewGetPoolLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetPoolLogic {
-	return &GetPoolLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &GetPoolLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *GetPoolLogic) GetPool(req *types.PoolKeyReq) (resp *types.PoolDetail, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *GetPoolLogic) GetPool(req *types.PoolKeyReq) (*types.PoolDetail, error) {
+	resp, err := l.svcCtx.GachaRpc.GetPool(l.ctx, &gacha.GetPoolRequest{PoolId: req.PoolId})
+	if err != nil {
+		return nil, err
+	}
+	return toPoolDetail(resp.Pool), nil
 }

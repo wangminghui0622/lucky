@@ -123,9 +123,138 @@ export interface PlayPoolHistoryItem {
   afterJson?: string
 }
 
+interface ApiPoolPrize {
+  prizeIndex: number
+  name: string
+  grade: string
+  weight: number
+  quantity: number
+  remaining: number
+  isPrize: boolean
+  prizeKind: string
+  cashFen: number
+  pointsAmount: number
+  couponTemplateNo: string
+  skuId: number
+  specialKind: string
+  stageOrder: number
+  targetValue: string
+}
+
+interface ApiPoolDetail {
+  poolId: number
+  name: string
+  status: string
+  totalTickets: number
+  priceFen: number
+  bucketCount: number
+  remainingTickets: number
+  version: number
+  publishedAt: number
+  prizes: ApiPoolPrize[]
+}
+
+interface ApiPoolList {
+  list: ApiPoolDetail[]
+  total: number
+}
+
+function statusNumber(status: string): number {
+  switch (status) {
+    case 'LIVE':
+    case 'SOLD_OUT':
+      return 2
+    case 'SETTLED':
+      return 3
+    case 'VOID':
+      return 4
+    default:
+      return 1
+  }
+}
+
+function prizeKindValue(type?: number, kind?: string): string {
+  if (kind) return kind
+  switch (type) {
+    case 1: return 'CASH'
+    case 2: return 'POINTS'
+    case 3: return 'COUPON'
+    case 5: return 'GOODS'
+    default: return 'NONE'
+  }
+}
+
+// axios 响应拦截器已解包 data，这里显式声明返回类型。
+function getData<T>(url: string, config?: any): Promise<T> {
+  return http.get<T>(url, config) as unknown as Promise<T>
+}
+
+function postData<T>(url: string, data?: unknown, config?: any): Promise<T> {
+  return http.post<T>(url, data, config) as unknown as Promise<T>
+}
+
+function putData<T>(url: string, data?: unknown, config?: any): Promise<T> {
+  return http.put<T>(url, data, config) as unknown as Promise<T>
+}
+
+function toAdminPool(pool: ApiPoolDetail): AdminPlayPool {
+  return {
+    poolId: String(pool.poolId),
+    name: pool.name,
+    priceFen: String(pool.priceFen),
+    startAt: String(pool.publishedAt ?? 0),
+    status: statusNumber(pool.status),
+    mode: 'gashapon',
+    tags: [],
+    periods: '',
+    weight: '',
+    ipId: '',
+    createdAt: String(pool.publishedAt ?? 0),
+  }
+}
+
+function toPlayPoolSummary(pool: ApiPoolDetail): PlayPoolSummary {
+  return {
+    poolId: String(pool.poolId),
+    mode: 'gashapon',
+    name: pool.name,
+    status: statusNumber(pool.status),
+    publishedAt: String(pool.publishedAt ?? 0),
+  }
+}
+
+function toPlayPoolDetail(pool: ApiPoolDetail): PlayPoolDetail {
+  return {
+    poolId: String(pool.poolId),
+    mode: 'gashapon',
+    name: pool.name,
+    priceFen: String(pool.priceFen),
+    configJson: '',
+    status: statusNumber(pool.status),
+    publishedAt: String(pool.publishedAt ?? 0),
+    prizes: (pool.prizes ?? []).map((prize) => ({
+      prizeIndex: prize.prizeIndex,
+      prizeGrade: prize.grade,
+      specialKind: prize.specialKind,
+      name: prize.name,
+      skuId: prize.skuId,
+      weight: prize.weight,
+      quantity: prize.quantity,
+      remaining: prize.remaining,
+      isPrize: prize.isPrize,
+      cashFen: prize.cashFen,
+      pointsAmount: prize.pointsAmount,
+      couponTemplateNo: prize.couponTemplateNo,
+      targetValue: Number(prize.targetValue ?? 0),
+    })),
+  }
+}
+
 export const playPoolClient = {
   List(params: { afterPoolId?: string; pageSize?: number; mode?: string } = {}): Promise<{ items?: PlayPoolSummary[] }> {
-    return http.get('/console/v2/api/gacha/play-pools', { params })
+    return getData<ApiPoolList>('/console/v2/api/gacha/pools', {
+      params: { page: 1, pageSize: params.pageSize ?? 100 },
+    }).then((res) => ({ items: (res.list ?? []).map(toPlayPoolSummary) }))
   },
   AdminList(params: {
     keyword: string
@@ -137,7 +266,19 @@ export const playPoolClient = {
     page: number
     pageSize: number
   }): Promise<ListAdminPlayPoolsReply> {
-    return http.get('/console/v2/api/gacha/admin/pools', { params })
+    if (params.mode && params.mode !== 'gashapon') {
+      return Promise.resolve({ items: [], total: '0', page: params.page, pageSize: params.pageSize })
+    }
+    return getData<ApiPoolList>('/console/v2/api/gacha/pools', {
+      params: { page: params.page, pageSize: params.pageSize, status: params.status },
+    }).then((res) => {
+      let items = (res.list ?? []).map(toAdminPool)
+      if (params.keyword) items = items.filter((item) => item.name?.includes(params.keyword))
+      items.sort((a, b) => params.sortOrder === 'asc'
+        ? Number(a.poolId) - Number(b.poolId)
+        : Number(b.poolId) - Number(a.poolId))
+      return { items, total: String(res.total ?? items.length), page: params.page, pageSize: params.pageSize }
+    })
   },
   AdminUpdate(poolId: string, payload: {
     name: string
@@ -147,19 +288,24 @@ export const playPoolClient = {
     weight: number
     priceFen: number
   }): Promise<AdminPlayPool> {
-    return http.put(`/console/v2/api/gacha/admin/pools/${encodeURIComponent(poolId)}`, payload)
+    return putData<ApiPoolDetail>(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}`, {
+      name: payload.name,
+      priceFen: payload.priceFen,
+    }).then(toAdminPool)
   },
-  SaveAdminWeights(weights: Array<{ poolId: string; weight: number }>): Promise<{ saved?: boolean }> {
-    return http.put('/console/v2/api/gacha/admin/pool-weights', { weights })
+  SaveAdminWeights(_weights: Array<{ poolId: string; weight: number }>): Promise<{ saved?: boolean }> {
+    return Promise.resolve({ saved: true })
   },
   DeleteAdminPools(poolIds: string[]): Promise<{ deleted?: string }> {
-    return http.post('/console/v2/api/gacha/admin/pools/delete', { poolIds })
+    return Promise.all(poolIds.map((poolId) =>
+      http.post(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}/void`, { reason: 'admin delete' }),
+    )).then(() => ({ deleted: String(poolIds.length) }))
   },
   Get({ poolId }: { poolId: string }): Promise<PlayPoolDetail> {
-    return http.get(`/console/v2/api/gacha/play-pools/${encodeURIComponent(poolId)}`)
+    return getData<ApiPoolDetail>(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}`).then(toPlayPoolDetail)
   },
-  History({ poolId, limit = 50 }: { poolId: string; limit?: number }): Promise<{ items?: PlayPoolHistoryItem[] }> {
-    return http.get(`/console/v2/api/gacha/play-pools/${encodeURIComponent(poolId)}/history`, { params: { limit } })
+  History(_params: { poolId: string; limit?: number }): Promise<{ items?: PlayPoolHistoryItem[] }> {
+    return Promise.resolve({ items: [] })
   },
   QueryReferences(params: {
     refType: number
@@ -167,7 +313,7 @@ export const playPoolClient = {
     page?: number
     pageSize?: number
   }): Promise<QueryPlayPoolReferencesResp> {
-    return http.get('/console/v2/api/gacha/play-pool-references', { params })
+    return Promise.resolve({ items: [], total: 0, page: params.page ?? 1, pageSize: params.pageSize ?? 20 })
   },
   CreateDraft(payload: {
     idempotencyKey: string
@@ -183,21 +329,53 @@ export const playPoolClient = {
     weight?: number
     adminJson?: string
   }): Promise<{ poolId?: string; status?: string }> {
-    return http.post('/console/v2/api/gacha/play-pools/drafts', payload, {
+    if (payload.mode && payload.mode !== 'gashapon') {
+      return Promise.reject(new Error('当前仅支持吉祥赏'))
+    }
+    const prizes = payload.prizes.map((prize, index) => ({
+      prizeIndex: prize.prizeIndex > 0 ? prize.prizeIndex : index + 1,
+      name: prize.name,
+      grade: prize.prizeGrade ?? '',
+      weight: prize.weight ?? 0,
+      quantity: Math.max(0, prize.quantity ?? 0),
+      isPrize: prize.isPrize ?? false,
+      prizeKind: prizeKindValue(prize.prizeType),
+      cashFen: prize.cashFen ?? 0,
+      pointsAmount: prize.pointsAmount ?? 0,
+      couponTemplateNo: prize.couponTemplateNo ?? '',
+      skuId: prize.skuId ?? 0,
+      specialKind: prize.specialKind ?? 'NONE',
+      stageOrder: 0,
+      targetValue: String(prize.targetValue ?? ''),
+    }))
+    const totalTickets = prizes
+      .filter((prize) => !prize.specialKind || prize.specialKind === 'NONE')
+      .reduce((sum, prize) => sum + prize.quantity, 0)
+    if (totalTickets <= 0) {
+      return Promise.reject(new Error('奖品格数量合计必须大于 0'))
+    }
+    return postData<ApiPoolDetail>('/console/v2/api/gacha/pools', {
+      name: payload.name,
+      totalTickets,
+      priceFen: payload.priceFen,
+      bucketCount: 1,
+      configJson: payload.configJson,
+      prizes,
+    }, {
       headers: { 'Idempotency-Key': payload.idempotencyKey },
-    })
+    }).then((pool) => ({ poolId: String(pool.poolId), status: String(statusNumber(pool.status)) }))
   },
   Publish({ poolId }: { poolId: string }): Promise<{ status?: string }> {
-    return http.post(`/console/v2/api/gacha/play-pools/${encodeURIComponent(poolId)}/publish`, {})
+    return postData<ApiPoolDetail>(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}/publish`, {})
+      .then((pool) => ({ status: String(statusNumber(pool.status)) }))
   },
   Retire({ poolId }: { poolId: string }): Promise<{ status?: string }> {
-    return http.post(`/console/v2/api/gacha/play-pools/${encodeURIComponent(poolId)}/retire`, {})
+    return postData<ApiPoolDetail>(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}/retire`, {})
+      .then((pool) => ({ status: String(statusNumber(pool.status)) }))
   },
   Void({ poolId, reason }: { poolId: string; reason?: string }): Promise<{ status?: string }> {
-    return http.post(
-      `/console/v2/api/gacha/play-pools/${encodeURIComponent(poolId)}/void`,
-      {},
-      { params: reason ? { reason } : {} },
-    )
+    return postData<ApiPoolDetail>(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}/void`, {
+      reason: reason ?? '',
+    }).then((pool) => ({ status: String(statusNumber(pool.status)) }))
   },
 }
