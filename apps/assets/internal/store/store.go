@@ -58,7 +58,8 @@ func (s *Store) GetWallet(ctx context.Context, userID int64, walletKind int32) (
 		return nil, err
 	}
 	var w Wallet
-	res := s.db.WithContext(ctx).Raw(`SELECT user_id, wallet_kind, currency, available, held, version
+	res := s.db.WithContext(ctx).Raw(`SELECT user_id, wallet_kind, currency,
+		available AS available_fen, held AS held_fen, version
 		FROM wallet_accounts WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
 		tenant, userID, walletKind).Scan(&w)
 	if res.Error != nil {

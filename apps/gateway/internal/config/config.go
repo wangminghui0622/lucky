@@ -1,7 +1,16 @@
 package config
 
-import baseconfig "lucky/pkg/config"
+import (
+	baseconfig "lucky/pkg/config"
+
+	"github.com/zeromicro/go-zero/zrpc"
+)
 
 type Config struct {
 	baseconfig.GatewayConfig
+	JwtSecret   string `json:",default=lucky-dev-secret"`
+	IdentityRpc zrpc.RpcClientConf
+	TradeRpc    zrpc.RpcClientConf
+	GachaRpc    zrpc.RpcClientConf
+	AssetsRpc   zrpc.RpcClientConf
 }

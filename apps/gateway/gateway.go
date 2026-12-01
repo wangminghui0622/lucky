@@ -9,6 +9,7 @@ import (
 
 	"lucky/apps/gateway/internal/config"
 	"lucky/apps/gateway/internal/handler"
+	"lucky/apps/gateway/internal/middleware"
 	"lucky/apps/gateway/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -27,6 +28,7 @@ func main() {
 	defer server.Stop()
 
 	ctx := svc.NewServiceContext(c)
+	server.Use(middleware.TenantMiddleware)
 	handler.RegisterHandlers(server, ctx)
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)

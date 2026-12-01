@@ -32,9 +32,5 @@ func (l *GetOrderLogic) GetOrder(in *trade.GetOrderRequest) (*trade.OrderRespons
 	if in.UserId > 0 && order.UserID != in.UserId {
 		return nil, status.Error(codes.PermissionDenied, "forbidden")
 	}
-	resp, err := (&BuyLogic{ctx: l.ctx, svcCtx: l.svcCtx, Logger: l.Logger}).response(order)
-	if err != nil {
-		return nil, err
-	}
-	return &trade.OrderResponse{Order: resp.Order}, nil
+	return newPaymentFlow(l.ctx, l.svcCtx).response(order)
 }

@@ -1,11 +1,9 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package gacha
 
 import (
 	"context"
 
+	"lucky/apps/gacha/gacha"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 
@@ -27,8 +25,35 @@ func NewRecordsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RecordsLo
 	}
 }
 
-func (l *RecordsLogic) Records(req *types.RecordsReq) (resp *types.RecordListResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *RecordsLogic) Records(req *types.RecordsReq) (*types.RecordListResp, error) {
+	userID, err := currentUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	page := req.Page
+	if page <= 0 {
+		page = 1
+	}
+	size := req.PageSize
+	if size <= 0 {
+		size = 10
+	}
+	if size > 100 {
+		size = 100
+	}
+	resp, err := l.svcCtx.GachaRpc.ListRecords(l.ctx, &gacha.ListRecordsRequest{
+		PoolId:    req.PoolId,
+		UserId:    userID,
+		PageSize:  int32(size),
+		PageToken: pageToken(page, size),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &types.RecordListResp{}
+	for _, order := range resp.Records {
+		out.List = append(out.List, toRecord(order))
+	}
+	out.Total = int64(len(out.List))
+	return out, nil
 }

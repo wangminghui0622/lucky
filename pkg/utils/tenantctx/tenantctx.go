@@ -59,3 +59,13 @@ func UnaryServerInterceptor() grpc.UnaryServerInterceptor {
 		return handler(WithTenant(ctx, tenantID), req)
 	}
 }
+
+// UnaryClientInterceptor 把上下文中的租户 ID 注入出站 metadata。
+func UnaryClientInterceptor() grpc.UnaryClientInterceptor {
+	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
+		if tenantID, err := FromContext(ctx); err == nil {
+			ctx = metadata.AppendToOutgoingContext(ctx, "x-tenant-id", strconv.FormatInt(tenantID, 10))
+		}
+		return invoker(ctx, method, req, reply, cc, opts...)
+	}
+}

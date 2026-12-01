@@ -38,7 +38,17 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 		return nil, status.Error(codes.InvalidArgument, "invalid buy request")
 	}
 	if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET {
-		return nil, status.Error(codes.Unimplemented, "only wallet is implemented")
+		resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).CreatePayment(&trade.CreatePaymentRequest{
+			RequestId: in.RequestId,
+			UserId:    in.UserId,
+			PoolId:    in.PoolId,
+			Count:     in.Count,
+			Method:    in.PaymentMethod,
+		})
+		if err != nil {
+			return nil, err
+		}
+		return &trade.BuyResponse{Order: resp.Order, Payment: resp.Payment}, nil
 	}
 
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {

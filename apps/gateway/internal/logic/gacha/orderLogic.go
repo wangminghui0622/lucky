@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package gacha
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/trade/trade"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -27,8 +25,17 @@ func NewOrderLogic(ctx context.Context, svcCtx *svc.ServiceContext) *OrderLogic 
 	}
 }
 
-func (l *OrderLogic) Order(req *types.OrderReq) (resp *types.BuyResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *OrderLogic) Order(req *types.OrderReq) (*types.BuyResp, error) {
+	userID, err := currentUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := l.svcCtx.TradeRpc.GetOrder(l.ctx, &trade.GetOrderRequest{
+		RequestId: req.RequestId,
+		UserId:    userID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return toBuyResp(resp.Order, nil), nil
 }

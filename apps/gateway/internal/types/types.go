@@ -27,7 +27,7 @@ type BuyResp struct {
 	TicketEnd        int64         `json:"ticketEnd"`
 	RemainingTickets int32         `json:"remainingTickets"`
 	Prizes           []PrizeResult `json:"prizes"`
-	Payment          PaymentInfo   `json:"payment,optional"`
+	Payment          *PaymentInfo  `json:"payment,optional"`
 	ExpireAt         int64         `json:"expireAt"`
 	RetryAfterMs     int64         `json:"retryAfterMs"`
 	CreatedAt        int64         `json:"createdAt"`
@@ -53,7 +53,11 @@ type PageReq struct {
 }
 
 type PaymentCallbackReq struct {
-	Provider string `path:"provider" validate:"required,oneof=alipay wechat bank"`
+	Provider        string `path:"provider" validate:"required,oneof=alipay wechat bank"`
+	RequestId       string `json:"requestId" validate:"required,min=1,max=64"`
+	PaymentId       string `json:"paymentId,optional" validate:"omitempty,max=64"`
+	ProviderEventId string `json:"providerEventId,optional" validate:"omitempty,max=128"`
+	Payload         string `json:"payload,optional"`
 }
 
 type PaymentCallbackResp struct {

@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package identity
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/identity/identity"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -27,8 +25,23 @@ func NewProfileLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ProfileLo
 	}
 }
 
-func (l *ProfileLogic) Profile() (resp *types.UserProfile, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ProfileLogic) Profile() (*types.UserProfile, error) {
+	userID, err := currentUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	profile, err := l.svcCtx.IdentityRpc.GetProfile(l.ctx, &identity.GetProfileReq{UserId: userID})
+	if err != nil {
+		return nil, err
+	}
+	balance, err := walletBalance(l.ctx, l.svcCtx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return &types.UserProfile{
+		UserId:     profile.UserId,
+		Username:   profile.Username,
+		Nickname:   profile.Nickname,
+		BalanceFen: balance,
+	}, nil
 }

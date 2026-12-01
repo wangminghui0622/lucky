@@ -22,5 +22,18 @@ func NewConfirmPaymentLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Co
 }
 
 func (l *ConfirmPaymentLogic) ConfirmPayment(in *trade.ConfirmPaymentRequest) (*trade.OrderResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "external payment not implemented")
+	if _, err := tenantID(l.ctx); err != nil {
+		return nil, err
+	}
+	if in.RequestId == "" {
+		return nil, status.Error(codes.InvalidArgument, "request_id is required")
+	}
+	order, err := l.svcCtx.Store.Get(l.ctx, in.RequestId)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	if in.PaymentId != "" && order.PaymentID != "" && in.PaymentId != order.PaymentID {
+		return nil, status.Error(codes.FailedPrecondition, "payment_id mismatch")
+	}
+	return newPaymentFlow(l.ctx, l.svcCtx).response(order)
 }

@@ -33,6 +33,29 @@ func mapError(ctx context.Context, err error) error {
 	}
 }
 
+func toPayment(p *store.Payment) *assets.PaymentOrder {
+	if p == nil {
+		return nil
+	}
+	var paidAt int64
+	if p.PaidAt != nil {
+		paidAt = p.PaidAt.Unix()
+	}
+	return &assets.PaymentOrder{
+		RequestId:       p.RequestID,
+		UserId:          p.UserID,
+		AmountFen:       p.AmountFen,
+		Method:          assets.PaymentMethod(p.Method),
+		Provider:        p.Provider,
+		ProviderOrderId: p.ProviderOrderID,
+		Status:          assets.PaymentStatus(p.Status + 1),
+		PayUrl:          p.PayURL,
+		ExpireAt:        p.ExpireAt.Unix(),
+		PaidAt:          paidAt,
+		CreatedAt:       p.CreatedAt.Unix(),
+	}
+}
+
 func toWallet(w *store.Wallet) *assets.Wallet {
 	if w == nil {
 		return nil

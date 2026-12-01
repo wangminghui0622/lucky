@@ -2,9 +2,16 @@ package logic
 
 import (
 	"context"
+	"errors"
+	"time"
 
+	"lucky/apps/assets/assets"
+	"lucky/apps/base/base"
+	"lucky/apps/gacha/gacha"
+	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
 	"lucky/apps/trade/trade"
+	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
@@ -22,5 +29,121 @@ func NewCreatePaymentLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cre
 }
 
 func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "external payment not implemented")
+	tenant, err := tenantID(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
+		return nil, status.Error(codes.InvalidArgument, "invalid payment request")
+	}
+	if in.Method < trade.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
+		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
+	}
+	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
+		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
+			existing.PaymentMethod != int32(in.Method) {
+			return nil, status.Error(codes.FailedPrecondition, "request_id already used with different parameters")
+		}
+		return l.response(existing)
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return nil, mapError(l.ctx, err)
+	}
+
+	expireAt := time.Now().Add(15 * time.Minute)
+	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
+		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
+		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.Method), expireAt)
+	if err != nil {
+		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
+			return l.response(existing)
+		}
+		return nil, mapError(l.ctx, err)
+	}
+	ctx := tenantctx.Outgoing(l.ctx, tenant)
+
+	if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
+		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
+	}); err != nil {
+		_ = l.fail(ctx, order, "eligibility check failed")
+		return nil, err
+	}
+	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
+		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
+	}); err != nil {
+		_ = l.fail(ctx, order, "risk check failed")
+		return nil, err
+	}
+
+	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
+		RequestId: in.RequestId, PoolId: in.PoolId, UserId: in.UserId,
+		Count: in.Count, PaymentMethod: gacha.PaymentMethod(in.Method),
+		ExpireAt: expireAt.Unix(),
+	})
+	if err != nil {
+		_ = l.fail(ctx, order, "reserve failed")
+		return nil, err
+	}
+	amount := reserve.Order.AmountFen
+
+	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
+		RequestId: in.RequestId,
+		UserId:    in.UserId,
+		AmountFen: amount,
+		Method:    assets.PaymentMethod(in.Method),
+		Subject:   "gacha purchase",
+		ExpireAt:  expireAt.Unix(),
+	})
+	if err != nil {
+		_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: in.RequestId, Reason: "create payment failed"})
+		_ = l.fail(ctx, order, "create payment failed")
+		return nil, err
+	}
+	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, amount, 1, 2, in.RequestId); err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	_ = l.svcCtx.Store.AddLog(l.ctx, in.RequestId, 1, 2, "external payment created")
+
+	updated, err := l.svcCtx.Store.Get(l.ctx, in.RequestId)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	g, _ := l.svcCtx.Gacha.GetOrder(ctx, &gacha.GetOrderRequest{RequestId: in.RequestId, UserId: in.UserId})
+	var gOrder *gacha.Order
+	if g != nil {
+		gOrder = g.Order
+	}
+	return &trade.CreatePaymentResponse{
+		Order:   toOrder(updated, gOrder),
+		Payment: toPaymentInfo(payment.Payment),
+	}, nil
+}
+
+func (l *CreatePaymentLogic) response(order *store.Order) (*trade.CreatePaymentResponse, error) {
+	synced, err := newPaymentFlow(l.ctx, l.svcCtx).sync(order)
+	if err != nil {
+		return nil, err
+	}
+	tenant, err := tenantID(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	ctx := tenantctx.Outgoing(l.ctx, tenant)
+	var payment *assets.PaymentOrder
+	if p, err := l.svcCtx.Assets.GetPayment(ctx, &assets.GetPaymentRequest{RequestId: synced.RequestID}); err == nil {
+		payment = p.Payment
+	}
+	g, _ := l.svcCtx.Gacha.GetOrder(ctx, &gacha.GetOrderRequest{RequestId: synced.RequestID, UserId: synced.UserID})
+	var gOrder *gacha.Order
+	if g != nil {
+		gOrder = g.Order
+	}
+	return &trade.CreatePaymentResponse{
+		Order:   toOrder(synced, gOrder),
+		Payment: toPaymentInfo(payment),
+	}, nil
+}
+
+func (l *CreatePaymentLogic) fail(ctx context.Context, order *store.Order, reason string) error {
+	_ = l.svcCtx.Store.Update(l.ctx, order.RequestID, order.AmountFen, 0, 9, "")
+	return l.svcCtx.Store.AddLog(l.ctx, order.RequestID, order.OrderStatus, 9, reason)
 }

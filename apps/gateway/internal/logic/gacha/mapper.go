@@ -1,0 +1,240 @@
+package gacha
+
+import (
+	"context"
+	"strconv"
+
+	"lucky/apps/gacha/gacha"
+	"lucky/apps/gateway/internal/types"
+	"lucky/apps/trade/trade"
+	"lucky/pkg/utils/tenantctx"
+	"lucky/pkg/utils/userctx"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+func pageToken(page, size int) string {
+	if page <= 1 {
+		return ""
+	}
+	return strconv.Itoa((page - 1) * size)
+}
+
+func currentUser(ctx context.Context) (int64, error) {
+	userID, ok := userctx.FromContext(ctx)
+	if !ok {
+		return 0, status.Error(codes.Unauthenticated, "unauthorized")
+	}
+	if _, err := tenantctx.FromContext(ctx); err != nil {
+		return 0, status.Error(codes.Unauthenticated, "tenant_id missing")
+	}
+	return userID, nil
+}
+
+func paymentMethod(method string) trade.PaymentMethod {
+	switch method {
+	case "ALIPAY":
+		return trade.PaymentMethod_PAYMENT_METHOD_ALIPAY
+	case "WECHAT":
+		return trade.PaymentMethod_PAYMENT_METHOD_WECHAT
+	case "BANK_CARD":
+		return trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD
+	default:
+		return trade.PaymentMethod_PAYMENT_METHOD_WALLET
+	}
+}
+
+func paymentMethodName(method trade.PaymentMethod) string {
+	switch method {
+	case trade.PaymentMethod_PAYMENT_METHOD_ALIPAY:
+		return "ALIPAY"
+	case trade.PaymentMethod_PAYMENT_METHOD_WECHAT:
+		return "WECHAT"
+	case trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD:
+		return "BANK_CARD"
+	default:
+		return "WALLET"
+	}
+}
+
+func orderStatus(status trade.OrderStatus) string {
+	switch status {
+	case trade.OrderStatus_ORDER_STATUS_GRANTED:
+		return "success"
+	case trade.OrderStatus_ORDER_STATUS_CLOSED,
+		trade.OrderStatus_ORDER_STATUS_EXPIRED,
+		trade.OrderStatus_ORDER_STATUS_FAILED:
+		return "failed"
+	case trade.OrderStatus_ORDER_STATUS_REFUNDED:
+		return "refunded"
+	default:
+		return "pending"
+	}
+}
+
+func toBuyResp(order *trade.Order, payment *trade.PaymentInfo) *types.BuyResp {
+	if order == nil {
+		return nil
+	}
+	resp := &types.BuyResp{
+		RequestId:        order.RequestId,
+		PoolId:           order.PoolId,
+		Status:           orderStatus(order.OrderStatus),
+		PaymentMethod:    paymentMethodName(order.PaymentMethod),
+		Count:            order.Count,
+		AmountFen:        order.AmountFen,
+		PaymentId:        order.PaymentId,
+		TicketStart:      order.TicketStart,
+		TicketEnd:        order.TicketEnd,
+		RemainingTickets: order.RemainingTickets,
+		ExpireAt:         order.ExpireAt,
+		CreatedAt:        order.CreatedAt,
+	}
+	for _, prize := range order.Prizes {
+		resp.Prizes = append(resp.Prizes, prizeResult(prize))
+	}
+	if payment != nil {
+		resp.Payment = &types.PaymentInfo{
+			Method:   paymentMethodName(payment.Method),
+			Provider: payment.Provider,
+			PayUrl:   payment.PayUrl,
+			ExpireAt: payment.ExpireAt,
+		}
+	}
+	return resp
+}
+
+func prizeResult(p *trade.PrizeResult) types.PrizeResult {
+	return types.PrizeResult{
+		PrizeIndex:       p.PrizeIndex,
+		Unit:             p.Unit,
+		Name:             p.Name,
+		Grade:            p.Grade,
+		SpecialKind:      specialKindName(p.SpecialKind),
+		PrizeKind:        prizeKindName(p.PrizeKind),
+		CashFen:          p.CashFen,
+		PointsAmount:     p.PointsAmount,
+		CouponTemplateNo: p.CouponTemplateNo,
+		SkuId:            p.SkuId,
+	}
+}
+
+func specialKindName(kind int32) string {
+	switch gacha.SpecialKind(kind) {
+	case gacha.SpecialKind_SPECIAL_KIND_LAST:
+		return "LAST"
+	case gacha.SpecialKind_SPECIAL_KIND_LUCKY:
+		return "LUCKY"
+	case gacha.SpecialKind_SPECIAL_KIND_MVP:
+		return "MVP"
+	default:
+		return ""
+	}
+}
+
+func prizeKindName(kind int32) string {
+	switch gacha.PrizeKind(kind) {
+	case gacha.PrizeKind_PRIZE_KIND_CASH:
+		return "CASH"
+	case gacha.PrizeKind_PRIZE_KIND_POINTS:
+		return "POINTS"
+	case gacha.PrizeKind_PRIZE_KIND_COUPON:
+		return "COUPON"
+	case gacha.PrizeKind_PRIZE_KIND_GOODS:
+		return "GOODS"
+	default:
+		return ""
+	}
+}
+
+func poolStatus(status gacha.PoolStatus) string {
+	switch status {
+	case gacha.PoolStatus_POOL_STATUS_LIVE:
+		return "LIVE"
+	case gacha.PoolStatus_POOL_STATUS_SOLD_OUT:
+		return "SOLD_OUT"
+	case gacha.PoolStatus_POOL_STATUS_SETTLED:
+		return "SETTLED"
+	case gacha.PoolStatus_POOL_STATUS_VOID:
+		return "VOID"
+	default:
+		return "DRAFT"
+	}
+}
+
+func poolItem(pool *gacha.Pool) types.PoolItem {
+	return types.PoolItem{
+		PoolId:           pool.Id,
+		Name:             pool.Name,
+		Status:           poolStatus(pool.Status),
+		TotalTickets:     pool.TotalTickets,
+		PriceFen:         pool.PriceFen,
+		BucketCount:      pool.BucketCount,
+		RemainingTickets: pool.RemainingTickets,
+		SoldOut:          pool.RemainingTickets <= 0,
+		Version:          pool.Version,
+		PublishedAt:      pool.PublishedAt,
+	}
+}
+
+func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
+	resp := &types.PoolDetailResp{
+		PoolId:           pool.Id,
+		Name:             pool.Name,
+		Status:           poolStatus(pool.Status),
+		TotalTickets:     pool.TotalTickets,
+		PriceFen:         pool.PriceFen,
+		BucketCount:      pool.BucketCount,
+		RemainingTickets: pool.RemainingTickets,
+		Version:          pool.Version,
+		PublishedAt:      pool.PublishedAt,
+	}
+	for _, prize := range pool.Prizes {
+		resp.Prizes = append(resp.Prizes, types.PrizeItem{
+			PrizeIndex:       prize.PrizeIndex,
+			Name:             prize.Name,
+			Grade:            prize.Grade,
+			Weight:           prize.Weight,
+			Quantity:         prize.Quantity,
+			Remaining:        prize.Remaining,
+			IsPrize:          prize.IsPrize,
+			PrizeKind:        prizeKindName(int32(prize.PrizeKind)),
+			CashFen:          prize.CashFen,
+			PointsAmount:     prize.PointsAmount,
+			CouponTemplateNo: prize.CouponTemplateNo,
+			SkuId:            prize.SkuId,
+			SpecialKind:      specialKindName(int32(prize.SpecialKind)),
+			StageOrder:       prize.StageOrder,
+			TargetValue:      prize.TargetValue,
+		})
+	}
+	return resp
+}
+
+func toRecord(o *gacha.Order) types.RecordItem {
+	item := types.RecordItem{
+		RequestId:   o.RequestId,
+		PoolId:      o.PoolId,
+		Count:       o.Count,
+		BucketNo:    o.BucketNo,
+		TicketStart: o.TicketStart,
+		TicketEnd:   o.TicketEnd,
+		CreatedAt:   o.CreatedAt,
+	}
+	for _, prize := range o.Awards {
+		item.Prizes = append(item.Prizes, types.PrizeResult{
+			PrizeIndex:       prize.PrizeIndex,
+			Unit:             prize.Unit,
+			Name:             prize.Name,
+			Grade:            prize.Grade,
+			SpecialKind:      specialKindName(int32(prize.SpecialKind)),
+			PrizeKind:        prizeKindName(int32(prize.PrizeKind)),
+			CashFen:          prize.CashFen,
+			PointsAmount:     prize.PointsAmount,
+			CouponTemplateNo: prize.CouponTemplateNo,
+			SkuId:            prize.SkuId,
+		})
+	}
+	return item
+}

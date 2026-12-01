@@ -1,11 +1,9 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package gacha
 
 import (
 	"context"
 
+	"lucky/apps/gacha/gacha"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 
@@ -27,8 +25,28 @@ func NewPoolListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PoolList
 	}
 }
 
-func (l *PoolListLogic) PoolList() (resp *types.PoolListResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *PoolListLogic) PoolList(req *types.PageReq) (*types.PoolListResp, error) {
+	page := req.Page
+	if page <= 0 {
+		page = 1
+	}
+	size := req.PageSize
+	if size <= 0 {
+		size = 20
+	}
+	if size > 100 {
+		size = 100
+	}
+	resp, err := l.svcCtx.GachaRpc.ListPools(l.ctx, &gacha.ListPoolsRequest{
+		PageSize:  int32(size),
+		PageToken: pageToken(page, size),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &types.PoolListResp{}
+	for _, pool := range resp.Pools {
+		out.List = append(out.List, poolItem(pool))
+	}
+	return out, nil
 }

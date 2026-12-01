@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package identity
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/identity/identity"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -27,8 +25,14 @@ func NewRegisterLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Register
 	}
 }
 
-func (l *RegisterLogic) Register(req *types.RegisterReq) (resp *types.RegisterResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *RegisterLogic) Register(req *types.RegisterReq) (*types.RegisterResp, error) {
+	resp, err := l.svcCtx.IdentityRpc.Register(l.ctx, &identity.RegisterReq{
+		Username: req.Username,
+		Password: req.Password,
+		Nickname: req.Nickname,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &types.RegisterResp{UserId: resp.UserId}, nil
 }

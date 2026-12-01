@@ -8,6 +8,14 @@ type (
 	PaymentCallbackReq {
 		// 渠道：alipay/wechat/bank
 		Provider string `path:"provider" validate:"required,oneof=alipay wechat bank"`
+		// 业务请求 ID
+		RequestId string `json:"requestId" validate:"required,min=1,max=64"`
+		// 渠道支付单号
+		PaymentId string `json:"paymentId,optional" validate:"omitempty,max=64"`
+		// 渠道事件 ID
+		ProviderEventId string `json:"providerEventId,optional" validate:"omitempty,max=128"`
+		// 原始回调内容（生产由渠道验签后解析）
+		Payload string `json:"payload,optional"`
 	}
 	// 支付回调响应
 	PaymentCallbackResp {

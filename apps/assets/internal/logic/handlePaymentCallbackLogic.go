@@ -16,15 +16,13 @@ type HandlePaymentCallbackLogic struct {
 }
 
 func NewHandlePaymentCallbackLogic(ctx context.Context, svcCtx *svc.ServiceContext) *HandlePaymentCallbackLogic {
-	return &HandlePaymentCallbackLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &HandlePaymentCallbackLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCallbackRequest) (*assets.PaymentCallbackResponse, error) {
-	// todo: add your logic here and delete this line
-
-	return &assets.PaymentCallbackResponse{}, nil
+	p, err := l.svcCtx.Store.MarkPaymentPaid(l.ctx, in.Provider, in.PaymentId, in.RequestId, in.ProviderEventId, in.Payload)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return &assets.PaymentCallbackResponse{Accepted: true, Status: assets.PaymentStatus(p.Status + 1)}, nil
 }

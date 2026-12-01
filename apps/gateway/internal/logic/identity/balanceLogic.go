@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package identity
 
 import (
@@ -27,8 +24,14 @@ func NewBalanceLogic(ctx context.Context, svcCtx *svc.ServiceContext) *BalanceLo
 	}
 }
 
-func (l *BalanceLogic) Balance() (resp *types.BalanceResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *BalanceLogic) Balance() (*types.BalanceResp, error) {
+	userID, err := currentUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	balance, err := walletBalance(l.ctx, l.svcCtx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return &types.BalanceResp{BalanceFen: balance}, nil
 }

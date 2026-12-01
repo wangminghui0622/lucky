@@ -1,0 +1,190 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"gorm.io/gorm"
+)
+
+type Payment struct {
+	RequestID       string     `gorm:"column:request_id"`
+	UserID          int64      `gorm:"column:user_id"`
+	AmountFen       int64      `gorm:"column:amount_fen"`
+	Method          int32      `gorm:"column:method"`
+	Provider        string     `gorm:"column:provider"`
+	ProviderOrderID string     `gorm:"column:provider_order_id"`
+	Status          int32      `gorm:"column:status"`
+	PayURL          string     `gorm:"column:pay_url"`
+	ExpireAt        time.Time  `gorm:"column:expire_at"`
+	PaidAt          *time.Time `gorm:"column:paid_at"`
+	CreatedAt       time.Time  `gorm:"column:created_at"`
+}
+
+func paymentProvider(method int32) string {
+	switch method {
+	case 2:
+		return "alipay"
+	case 3:
+		return "wechat"
+	case 4:
+		return "bank"
+	default:
+		return "wallet"
+	}
+}
+
+func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amountFen int64, method int32, subject string, expireAt time.Time) (*Payment, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	requestID = strings.TrimSpace(requestID)
+	if requestID == "" || userID <= 0 || amountFen <= 0 || method < 2 || method > 4 {
+		return nil, fmt.Errorf("%w: invalid payment request", ErrInvalid)
+	}
+	if expireAt.IsZero() || !expireAt.After(time.Now()) {
+		expireAt = time.Now().Add(15 * time.Minute)
+	}
+	if existing, err := s.getPayment(ctx, tenant, requestID, false); err == nil {
+		if existing.UserID != userID || existing.AmountFen != amountFen || existing.Method != method {
+			return nil, ErrConflict
+		}
+		return existing, nil
+	} else if !errors.Is(err, ErrNotFound) {
+		return nil, err
+	}
+
+	provider := paymentProvider(method)
+	providerOrderID := "mock-" + requestID
+	payURL := fmt.Sprintf("https://pay.lucky.local/%s/%s", provider, requestID)
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`INSERT INTO payment_orders
+			(tenant_id, request_id, user_id, amount_fen, method, provider, provider_order_id,
+			 status, pay_url, expire_at, paid_at, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, NOW(), NOW())`,
+			tenant, requestID, userID, amountFen, method, provider, providerOrderID, payURL, expireAt).Error; err != nil {
+			return err
+		}
+		return saveOutbox(ctx, tx, tenant, "payment:"+requestID+":created", requestID, "payment.created", map[string]any{
+			"request_id": requestID, "user_id": userID, "amount_fen": amountFen, "method": method,
+			"provider": provider, "subject": subject, "expire_at": expireAt.Unix(),
+		})
+	})
+	if err != nil {
+		if existing, e := s.getPayment(ctx, tenant, requestID, false); e == nil {
+			return existing, nil
+		}
+		return nil, err
+	}
+	return s.getPayment(ctx, tenant, requestID, false)
+}
+
+func (s *Store) GetPayment(ctx context.Context, requestID string) (*Payment, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.getPayment(ctx, tenant, requestID, false)
+}
+
+func (s *Store) getPayment(ctx context.Context, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
+	q := `SELECT request_id, user_id, amount_fen, method, provider, provider_order_id,
+		status, pay_url, expire_at, paid_at, created_at
+		FROM payment_orders WHERE tenant_id=? AND request_id=?`
+	if forUpdate {
+		q += " FOR UPDATE"
+	}
+	var p Payment
+	res := s.db.WithContext(ctx).Raw(q, tenant, requestID).Scan(&p)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, ErrNotFound
+	}
+	return &p, nil
+}
+
+// MarkPaymentPaid 处理渠道回调：先落回调流水，再幂等地把支付单置为 PAID。
+func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, requestID, providerEventID, payload string) (*Payment, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	paymentID = strings.TrimSpace(paymentID)
+	requestID = strings.TrimSpace(requestID)
+	provider = strings.TrimSpace(provider)
+	if paymentID == "" {
+		paymentID = requestID
+	}
+	if requestID == "" || provider == "" {
+		return nil, fmt.Errorf("%w: provider/request_id required", ErrInvalid)
+	}
+
+	var paid *Payment
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`INSERT INTO payment_callbacks
+			(tenant_id, payment_id, request_id, provider, provider_event_id, payload, status, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, 0, NOW())
+			ON DUPLICATE KEY UPDATE id=id`,
+			tenant, paymentID, requestID, provider, providerEventID, payload).Error; err != nil {
+			return err
+		}
+		p, err := s.getPaymentTx(ctx, tx, tenant, requestID, true)
+		if err != nil {
+			return err
+		}
+		if p.Method < 2 || p.Method > 4 {
+			return ErrConflict
+		}
+		if p.Status == 2 {
+			paid = p
+			return nil
+		}
+		if p.Status != 0 && p.Status != 1 {
+			return ErrConflict
+		}
+		if err := tx.Exec(`UPDATE payment_orders SET status=2, paid_at=NOW(), updated_at=NOW()
+			WHERE tenant_id=? AND request_id=?`, tenant, requestID).Error; err != nil {
+			return err
+		}
+		if err := tx.Exec(`UPDATE payment_callbacks SET status=1
+			WHERE tenant_id=? AND payment_id=? AND request_id=?`, tenant, paymentID, requestID).Error; err != nil {
+			return err
+		}
+		if err := saveOutbox(ctx, tx, tenant, "payment:"+requestID+":paid", requestID, "payment.paid", map[string]any{
+			"request_id": requestID, "payment_id": paymentID, "provider": provider, "status": 2,
+		}); err != nil {
+			return err
+		}
+		p.Status = 2
+		paid = p
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return paid, nil
+}
+
+func (s *Store) getPaymentTx(ctx context.Context, tx *gorm.DB, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
+	q := `SELECT request_id, user_id, amount_fen, method, provider, provider_order_id,
+		status, pay_url, expire_at, paid_at, created_at
+		FROM payment_orders WHERE tenant_id=? AND request_id=?`
+	if forUpdate {
+		q += " FOR UPDATE"
+	}
+	var p Payment
+	res := tx.WithContext(ctx).Raw(q, tenant, requestID).Scan(&p)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, ErrNotFound
+	}
+	return &p, nil
+}

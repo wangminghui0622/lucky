@@ -167,8 +167,8 @@ type (
 		RemainingTickets int32 `json:"remainingTickets"`
 		// 中奖结果
 		Prizes []PrizeResult `json:"prizes"`
-		// 支付参数（外部支付）
-		Payment PaymentInfo `json:"payment,optional"`
+		// 支付参数（外部支付时返回）
+		Payment *PaymentInfo `json:"payment,optional"`
 		// 订单过期时间（unix 秒）
 		ExpireAt int64 `json:"expireAt"`
 		// 建议轮询间隔（毫秒）

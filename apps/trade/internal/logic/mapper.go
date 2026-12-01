@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"lucky/apps/assets/assets"
 	"lucky/apps/gacha/gacha"
 	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/trade"
@@ -39,6 +40,18 @@ func mapError(ctx context.Context, err error) error {
 		return status.Error(codes.Unauthenticated, "tenant_id missing")
 	default:
 		return status.Error(codes.Internal, "internal error")
+	}
+}
+
+func toPaymentInfo(p *assets.PaymentOrder) *trade.PaymentInfo {
+	if p == nil {
+		return nil
+	}
+	return &trade.PaymentInfo{
+		Method:   trade.PaymentMethod(p.Method),
+		Provider: p.Provider,
+		PayUrl:   p.PayUrl,
+		ExpireAt: p.ExpireAt,
 	}
 }
 

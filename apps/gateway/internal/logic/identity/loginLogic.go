@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package identity
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/identity/identity"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -27,8 +25,13 @@ func NewLoginLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LoginLogic 
 	}
 }
 
-func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *LoginLogic) Login(req *types.LoginReq) (*types.LoginResp, error) {
+	resp, err := l.svcCtx.IdentityRpc.Login(l.ctx, &identity.LoginReq{
+		Username: req.Username,
+		Password: req.Password,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &types.LoginResp{UserId: resp.UserId, Token: resp.Token}, nil
 }

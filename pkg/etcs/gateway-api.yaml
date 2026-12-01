@@ -1,6 +1,31 @@
 Name: gateway-api
 Host: 0.0.0.0
 Port: 9310
+JwtSecret: ${JWT_SECRET}
+
+IdentityRpc:
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: identity.rpc
+
+TradeRpc:
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: trade.rpc
+
+GachaRpc:
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: gacha.rpc
+
+AssetsRpc:
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: assets.rpc
 
 Log:
   ServiceName: gateway-api

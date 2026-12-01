@@ -1,11 +1,9 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package gacha
 
 import (
 	"context"
 
+	"lucky/apps/gacha/gacha"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 
@@ -27,8 +25,10 @@ func NewPoolDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PoolDe
 	}
 }
 
-func (l *PoolDetailLogic) PoolDetail(req *types.PoolDetailReq) (resp *types.PoolDetailResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *PoolDetailLogic) PoolDetail(req *types.PoolDetailReq) (*types.PoolDetailResp, error) {
+	resp, err := l.svcCtx.GachaRpc.GetPool(l.ctx, &gacha.GetPoolRequest{PoolId: req.PoolId})
+	if err != nil {
+		return nil, err
+	}
+	return toPoolDetail(resp.Pool), nil
 }

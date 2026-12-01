@@ -1,14 +1,13 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package identity
 
 import (
 	"context"
 
+	"lucky/apps/assets/assets"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -27,8 +26,23 @@ func NewRechargeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Recharge
 	}
 }
 
-func (l *RechargeLogic) Recharge(req *types.RechargeReq) (resp *types.RechargeResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *RechargeLogic) Recharge(req *types.RechargeReq) (*types.RechargeResp, error) {
+	userID, err := currentUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	requestID := uuid.NewString()
+	resp, err := l.svcCtx.AssetsRpc.Credit(l.ctx, &assets.CreditRequest{
+		RequestId:  requestID,
+		UserId:     userID,
+		WalletKind: assets.WalletKind_WALLET_KIND_CASH,
+		AmountFen:  req.AmountFen,
+		BizType:    "mock_recharge",
+		BizId:      requestID,
+		Remark:     "mock recharge",
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &types.RechargeResp{BalanceFen: resp.AvailableFen}, nil
 }

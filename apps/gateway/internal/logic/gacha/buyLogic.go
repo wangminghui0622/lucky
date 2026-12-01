@@ -1,14 +1,14 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package gacha
 
 import (
 	"context"
+	"strings"
 
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/trade/trade"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -27,8 +27,24 @@ func NewBuyLogic(ctx context.Context, svcCtx *svc.ServiceContext) *BuyLogic {
 	}
 }
 
-func (l *BuyLogic) Buy(req *types.BuyReq) (resp *types.BuyResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *BuyLogic) Buy(req *types.BuyReq) (*types.BuyResp, error) {
+	userID, err := currentUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	requestID := strings.TrimSpace(req.RequestId)
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
+	resp, err := l.svcCtx.TradeRpc.Buy(l.ctx, &trade.BuyRequest{
+		RequestId:     requestID,
+		UserId:        userID,
+		PoolId:        req.PoolId,
+		Count:         req.Count,
+		PaymentMethod: paymentMethod(req.PaymentMethod),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return toBuyResp(resp.Order, resp.Payment), nil
 }
