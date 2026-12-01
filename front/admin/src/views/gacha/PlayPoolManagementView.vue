@@ -340,6 +340,7 @@ import {
   type PlayPoolReferenceItem,
 } from '@/api/playPool'
 import { infiniteClient, type InfinitePrize } from '@/api/infinite'
+import { gachaMatchClient } from '@/api/gachaMatch'
 import PlayPoolCreateForm from '@/views/gacha/PlayPoolCreateForm.vue'
 
 const session = useSessionStore()
@@ -372,6 +373,7 @@ const weights = reactive<Record<string, number>>({})
 const modeOptions = computed(() => [
   { label: t('poolAdmin.modeGashapon'), value: 'gashapon' },
   { label: t('nav.gachaBoxes'), value: 'box' },
+  { label: t('poolAdmin.modeMemorymatch'), value: 'memorymatch' },
 ])
 const statusOptions = computed(() => [
   { label: t('poolAdmin.statusDraft'), value: 'draft' },
@@ -709,6 +711,67 @@ async function openInfinitePoolForm(record: AdminPlayPool, kind: PoolFormKind) {
   }
 }
 
+async function openMatchPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
+  if (!record.poolId) return
+  if (kind === 'edit' && Number(record.status) === 2) {
+    message.warning('进行中的对对碰赏池请先下线，再编辑')
+    return
+  }
+  infiniteActionId.value = record.poolId
+  try {
+    const pool = await gachaMatchClient.GetPool(record.poolId)
+    let config: Record<string, unknown> = {}
+    try {
+      config = JSON.parse(pool.configJson || '{}') as Record<string, unknown>
+    } catch {
+      config = {}
+    }
+    const suffix = kind === 'copy' ? t('poolAdmin.copySuffix') : ''
+    createInitial.value = {
+      poolId: kind === 'copy' ? undefined : record.poolId,
+      mode: 'memorymatch',
+      name: `${pool.name ?? record.name ?? ''}${suffix}`,
+      priceYuan: Number(pool.priceFen ?? 0) / 100,
+      periods: 1,
+      weight: 0,
+      configJson: JSON.stringify({
+        ...config,
+        roundsPerPurchase: Number(pool.roundsPerPurchase ?? 3),
+        maxPairCount: Number(pool.maxPairCount ?? 3),
+      }),
+      prizes: (pool.prizes ?? []).map((prize) => ({
+        prizeIndex: Number(prize.prizeIndex ?? 0),
+        prizeGrade: prize.grade || 'PairCard',
+        prizeType: Number(prize.prizeKind ?? 0) === 4 ? 2 : 0,
+        name: prize.name ?? '',
+        skuId: Number(prize.skuId ?? 0),
+        weight: 1,
+        quantity: 1,
+        remaining: 1,
+        isPrize: Number(prize.prizeKind ?? 0) !== 0,
+        targetValue: Number(prize.totalPairCount ?? 0),
+        cashFen: Number(prize.cashFen ?? 0),
+        pointsAmount: Number(prize.pointsAmount ?? 0),
+        couponTemplateNo: prize.couponTemplateNo ?? '',
+      })),
+    }
+    createFormKey.value += 1
+    syncCreateModalLayout()
+    createModalOpen.value = true
+    void nextTick(() => {
+      syncCreateModalLayout()
+      requestAnimationFrame(() => {
+        syncCreateModalLayout()
+        captureCreateModalBox()
+      })
+    })
+  } catch {
+    message.error(t('poolAdmin.detailLoadFailed'))
+  } finally {
+    infiniteActionId.value = undefined
+  }
+}
+
 function copyInfiniteRow(record: AdminPlayPool) {
   void openInfinitePoolForm(record, 'copy')
 }
@@ -721,6 +784,10 @@ async function openPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
   if (!record.poolId) return
   if (record.mode === 'box') {
     await openInfinitePoolForm(record, kind)
+    return
+  }
+  if (record.mode === 'memorymatch') {
+    await openMatchPoolForm(record, kind)
     return
   }
   copyingId.value = record.poolId
@@ -859,7 +926,7 @@ function deleteSelected() {
     return
   }
   const pools = selectedPools()
-  const deletable = pools.filter((pool) => pool.mode !== 'box' && pool.poolId && Number(pool.status) !== 2)
+  const deletable = pools.filter((pool) => pool.mode !== 'box' && pool.mode !== 'memorymatch' && pool.poolId && Number(pool.status) !== 2)
   if (deletable.length === 0) {
     message.warning(t('poolAdmin.deleteLiveBlocked'))
     return
@@ -921,11 +988,11 @@ function publishSelected() {
     onOk: async () => {
       publishingSelected.value = true
       try {
-        const failed = await runPoolBatch(publishable, (pool) =>
-          pool.mode === 'box'
-            ? infiniteClient.PublishPool(pool.poolId as string)
-            : playPoolClient.Publish({ poolId: pool.poolId as string }),
-        )
+        const failed = await runPoolBatch(publishable, (pool) => {
+          if (pool.mode === 'box') return infiniteClient.PublishPool(pool.poolId as string)
+          if (pool.mode === 'memorymatch') return gachaMatchClient.PublishPool(pool.poolId as string)
+          return playPoolClient.Publish({ poolId: pool.poolId as string })
+        })
         const succeeded = publishable.length - failed
         if (succeeded > 0) message.success(t('poolAdmin.publishedCount', { n: succeeded }))
         if (failed > 0) message.error(t('poolAdmin.publishFailedCount', { n: failed }))
@@ -958,11 +1025,11 @@ function retireSelected() {
     onOk: async () => {
       retiringSelected.value = true
       try {
-        const failed = await runPoolBatch(published, (pool) =>
-          pool.mode === 'box'
-            ? infiniteClient.OfflinePool(pool.poolId as string)
-            : playPoolClient.Retire({ poolId: pool.poolId as string }),
-        )
+        const failed = await runPoolBatch(published, (pool) => {
+          if (pool.mode === 'box') return infiniteClient.OfflinePool(pool.poolId as string)
+          if (pool.mode === 'memorymatch') return gachaMatchClient.OfflinePool(pool.poolId as string)
+          return playPoolClient.Retire({ poolId: pool.poolId as string })
+        })
         const succeeded = published.length - failed
         if (succeeded > 0) message.success(t('poolAdmin.retiredCount', { n: succeeded }))
         if (failed > 0) message.error(t('poolAdmin.retireFailedCount', { n: failed }))
@@ -981,7 +1048,7 @@ function openVoid() {
     message.warning(t('poolAdmin.selectToVoid'))
     return
   }
-  const voidable = pools.filter((pool) => pool.mode !== 'box' && pool.poolId && Number(pool.status) !== 4)
+  const voidable = pools.filter((pool) => pool.mode !== 'box' && pool.mode !== 'memorymatch' && pool.poolId && Number(pool.status) !== 4)
   if (voidable.length === 0) {
     message.warning(t('poolAdmin.noVoidable'))
     return

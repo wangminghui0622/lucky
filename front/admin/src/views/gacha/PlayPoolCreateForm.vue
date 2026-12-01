@@ -501,6 +501,7 @@ import { listPrizeGrades, type PrizeGrade } from '@/api/prizeGrade'
 import { playPoolClient, type PlayPoolCreateInitial, type PlayPoolPrize } from '@/api/playPool'
 import { poolClient } from '@/api/pool'
 import { boxTemplateClient, infiniteClient, type InfiniteBoxTemplate, type InfinitePrizeGroup } from '@/api/infinite'
+import { gachaMatchClient, type MatchPoolPrize } from '@/api/gachaMatch'
 import { uploadFileToOss } from '@/api/upload'
 import DefaultPrizeTable from '@/views/gacha/prize/DefaultPrizeTable.vue'
 import GroupBuyPrizeTable from '@/views/gacha/prize/GroupBuyPrizeTable.vue'
@@ -2072,6 +2073,80 @@ async function submitBoxDraft() {
   }
 }
 
+function matchPrizeKind(prize: PlayPoolPrize): number {
+  const skuId = Number(prize.skuId ?? 0)
+  if (prize.prizeType === 2 || skuId > 0) return 4
+  if (Number(prize.cashFen ?? 0) > 0) return 1
+  if (Number(prize.pointsAmount ?? 0) > 0) return 2
+  if (prize.couponTemplateNo) return 3
+  return 0
+}
+
+async function submitMatchDraft() {
+  if (prizes.value.length === 0) {
+    message.warning('请至少添加一个商品')
+    return
+  }
+  const tiers = new Set<number>()
+  for (let i = 0; i < prizes.value.length; i += 1) {
+    const prize = prizes.value[i]
+    if (!prize) continue
+    if (!String(prize.name ?? '').trim()) {
+      message.warning(`第 ${i + 1} 个商品名称不能为空`)
+      return
+    }
+    const tier = Number(prize.targetValue ?? 0)
+    if (!Number.isInteger(tier) || tier < 0) {
+      message.warning(`第 ${i + 1} 个商品的总碰数必须是非负整数`)
+      return
+    }
+    if (tiers.has(tier)) {
+      message.warning(`总碰数 ${tier} 重复，每个档位只能配置一个奖品`)
+      return
+    }
+    tiers.add(tier)
+  }
+  const configJson = JSON.stringify({
+    roundsPerPurchase: Math.round(mmConfig.roundsPerPurchase),
+    maxPairCount: Math.round(mmConfig.maxPairCount),
+    secondDestinyEnabled: false,
+    deckStrategy: 0,
+  })
+  const prizesPayload: MatchPoolPrize[] = prizes.value.map((prize, index) => ({
+    prizeIndex: index + 1,
+    totalPairCount: Number(prize.targetValue ?? 0),
+    name: String(prize.name ?? '').trim(),
+    grade: prize.prizeGrade ?? '',
+    prizeKind: matchPrizeKind(prize),
+    cashFen: Number(prize.cashFen ?? 0),
+    pointsAmount: Number(prize.pointsAmount ?? 0),
+    couponTemplateNo: prize.couponTemplateNo ?? '',
+    skuId: Number(prize.skuId ?? 0),
+  }))
+  saving.value = true
+  try {
+    const payload = {
+      name: form.name.trim(),
+      priceFen: Math.round((form.priceYuan || 0) * 100),
+      roundsPerPurchase: Math.max(1, Math.round(mmConfig.roundsPerPurchase)),
+      maxPairCount: Math.max(1, Math.round(mmConfig.maxPairCount)),
+      configJson,
+      prizes: prizesPayload,
+    }
+    if (initialPoolId.value && initialMode.value === 'memorymatch') {
+      await gachaMatchClient.UpdatePool(initialPoolId.value, payload)
+    } else {
+      await gachaMatchClient.CreatePool(payload)
+    }
+    message.success(initialPoolId.value ? '对对碰赏池已更新' : '对对碰赏池已创建')
+    emit('success')
+  } catch {
+    message.error('保存失败，请检查对对碰配置')
+  } finally {
+    saving.value = false
+  }
+}
+
 async function submit() {
   if (!form.name.trim()) {
     message.warning('请输入主题名称')
@@ -2112,6 +2187,10 @@ async function submit() {
   }
   if (form.mode === 'box') {
     await submitBoxDraft()
+    return
+  }
+  if (form.mode === 'memorymatch') {
+    await submitMatchDraft()
     return
   }
   const modeIssue = modeModule?.validate?.(modeContext)

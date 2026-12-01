@@ -62,7 +62,64 @@ export interface ListMemoryMatchAppearancesReply {
   total?: IntLike
 }
 
+export interface MatchPoolPrize {
+  prizeIndex?: IntLike
+  totalPairCount?: IntLike
+  name?: string
+  grade?: string
+  prizeKind?: IntLike
+  cashFen?: IntLike
+  pointsAmount?: IntLike
+  couponTemplateNo?: string
+  skuId?: IntLike
+}
+
+export interface MatchPool {
+  poolId?: IntLike
+  name?: string
+  status?: IntLike
+  priceFen?: IntLike
+  roundsPerPurchase?: IntLike
+  maxPairCount?: IntLike
+  configJson?: string
+  version?: IntLike
+  publishedAt?: IntLike
+  prizes?: MatchPoolPrize[]
+}
+
+export interface ListMatchPoolsReply {
+  items?: MatchPool[]
+  nextPageToken?: string
+}
+
+export interface MatchPoolInput {
+  name: string
+  priceFen: number
+  roundsPerPurchase: number
+  maxPairCount: number
+  configJson: string
+  prizes: MatchPoolPrize[]
+}
+
 export const gachaMatchClient = {
+  ListPools(params: { page?: number; pageSize?: number; status?: number } = {}): Promise<ListMatchPoolsReply> {
+    return http.get('/console/v2/api/gacha/match/pools', { params })
+  },
+  GetPool(poolId: IntLike): Promise<MatchPool> {
+    return http.get(`/console/v2/api/gacha/match/pools/${encodeURIComponent(String(poolId))}`)
+  },
+  CreatePool(payload: MatchPoolInput): Promise<MatchPool> {
+    return http.post('/console/v2/api/gacha/match/pools', payload)
+  },
+  UpdatePool(poolId: IntLike, payload: MatchPoolInput): Promise<MatchPool> {
+    return http.put(`/console/v2/api/gacha/match/pools/${encodeURIComponent(String(poolId))}`, payload)
+  },
+  PublishPool(poolId: IntLike): Promise<MatchPool> {
+    return http.post(`/console/v2/api/gacha/match/pools/${encodeURIComponent(String(poolId))}/publish`, {})
+  },
+  OfflinePool(poolId: IntLike): Promise<MatchPool> {
+    return http.post(`/console/v2/api/gacha/match/pools/${encodeURIComponent(String(poolId))}/offline`, {})
+  },
   GetRules(): Promise<{ rules?: MemoryMatchGlobalRules }> {
     return http.get('/console/v2/api/gacha/match/rules')
   },

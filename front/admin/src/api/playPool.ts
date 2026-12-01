@@ -1,5 +1,6 @@
 import { http } from '@/utils/request'
 import { infiniteClient, type InfinitePool, type InfinitePrizeGroup } from '@/api/infinite'
+import { gachaMatchClient, type MatchPool } from '@/api/gachaMatch'
 
 export interface PlayPoolPrize {
   prizeIndex: number
@@ -250,6 +251,28 @@ function toInfiniteAdminPool(pool: InfinitePool): AdminPlayPool {
   }
 }
 
+function toMatchAdminPool(pool: MatchPool): AdminPlayPool {
+  let config: Record<string, unknown> = {}
+  try {
+    config = JSON.parse(pool.configJson || '{}') as Record<string, unknown>
+  } catch {
+    config = {}
+  }
+  return {
+    poolId: String(pool.poolId ?? ''),
+    name: pool.name,
+    priceFen: String(pool.priceFen ?? 0),
+    startAt: String(pool.publishedAt ?? 0),
+    status: Number(pool.status ?? 1),
+    mode: 'memorymatch',
+    tags: Array.isArray(config.tags) ? (config.tags as string[]) : [],
+    periods: config.periods == null ? '' : String(config.periods),
+    weight: config.sortWeight == null ? '' : String(config.sortWeight),
+    ipId: config.ipId == null ? '' : String(config.ipId),
+    createdAt: String(pool.publishedAt ?? 0),
+  }
+}
+
 function toPlayPoolSummary(pool: ApiPoolDetail): PlayPoolSummary {
   return {
     poolId: String(pool.poolId),
@@ -304,7 +327,7 @@ export const playPoolClient = {
     page: number
     pageSize: number
   }): Promise<ListAdminPlayPoolsReply> {
-    if (params.mode && params.mode !== 'gashapon' && params.mode !== 'box') {
+    if (params.mode && params.mode !== 'gashapon' && params.mode !== 'box' && params.mode !== 'memorymatch') {
       return { items: [], total: '0', page: params.page, pageSize: params.pageSize }
     }
     const tasks: Array<Promise<AdminPlayPool[]>> = []
@@ -318,6 +341,12 @@ export const playPoolClient = {
       tasks.push(
         infiniteClient.ListPools({ page: 1, pageSize: 100 })
           .then((res) => (res.list ?? []).map(toInfiniteAdminPool)),
+      )
+    }
+    if (!params.mode || params.mode === 'memorymatch') {
+      tasks.push(
+        gachaMatchClient.ListPools({ page: 1, pageSize: 100 })
+          .then((res) => (res.items ?? []).map(toMatchAdminPool)),
       )
     }
     const groups = await Promise.all(tasks)

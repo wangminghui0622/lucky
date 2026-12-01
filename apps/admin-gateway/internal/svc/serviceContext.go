@@ -5,6 +5,7 @@ import (
 	"lucky/apps/admin-gateway/internal/middleware"
 	catalogclient "lucky/apps/catalog/catalogClient"
 	gachaclient "lucky/apps/gacha/gachaClient"
+	matchpb "lucky/apps/gacha/match"
 	marketingclient "lucky/apps/marketing/marketingClient"
 	opsclient "lucky/apps/ops/opsClient"
 	"lucky/pkg/utils/tenantctx"
@@ -19,6 +20,7 @@ type ServiceContext struct {
 	ConsoleAuth      rest.Middleware
 	ConsoleAuthorize rest.Middleware
 	GachaRpc         gachaclient.Gacha
+	MatchRpc         matchpb.MatchClient
 	OpsRpc           opsclient.Ops
 	CatalogRpc       catalogclient.Catalog
 	MarketingRpc     marketingclient.Marketing
@@ -26,13 +28,15 @@ type ServiceContext struct {
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
+	gachaRpc := zrpc.MustNewClient(c.GachaRpc, interceptor)
 	auth := middleware.NewConsoleAuthMiddleware(c.AdminToken, c.Console.PublicKeyBase64, c.Console.Issuer, c.Console.Audience)
 	return &ServiceContext{
 		Config:           c,
 		RequestId:        middleware.NewRequestIdMiddleware().Handle,
 		ConsoleAuth:      auth.Handle,
 		ConsoleAuthorize: middleware.NewConsoleAuthorizeMiddleware(auth).Handle,
-		GachaRpc:         gachaclient.NewGacha(zrpc.MustNewClient(c.GachaRpc, interceptor)),
+		GachaRpc:         gachaclient.NewGacha(gachaRpc),
+		MatchRpc:         matchpb.NewMatchClient(gachaRpc.Conn()),
 		OpsRpc:           opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc)),
 		CatalogRpc:       catalogclient.NewCatalog(zrpc.MustNewClient(c.CatalogRpc, interceptor)),
 		MarketingRpc:     marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),

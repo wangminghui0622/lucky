@@ -694,7 +694,7 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 		if res.RowsAffected == 0 {
 			return errNotFound
 		}
-		if p.Status != 0 {
+		if p.Status != 0 && p.Status != 2 {
 			return errConflict
 		}
 		name, price := p.Name, p.PriceFen
@@ -736,7 +736,12 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 }
 
 func (s *Server) PublishPool(ctx context.Context, in *matchpb.PoolKeyRequest) (*matchpb.PoolResponse, error) {
-	return s.setPoolStatus(ctx, in.PoolId, 0, 1)
+	resp, err := s.setPoolStatus(ctx, in.PoolId, 0, 1)
+	if err == nil {
+		return resp, nil
+	}
+	// 已下线的赏池允许重新上架。
+	return s.setPoolStatus(ctx, in.PoolId, 2, 1)
 }
 
 func (s *Server) OfflinePool(ctx context.Context, in *matchpb.PoolKeyRequest) (*matchpb.PoolResponse, error) {

@@ -14,6 +14,7 @@ import (
 	eligibility "lucky/apps/admin-gateway/internal/handler/eligibility"
 	gacha "lucky/apps/admin-gateway/internal/handler/gacha"
 	infinite "lucky/apps/admin-gateway/internal/handler/infinite"
+	match "lucky/apps/admin-gateway/internal/handler/match"
 	promotion "lucky/apps/admin-gateway/internal/handler/promotion"
 	risk "lucky/apps/admin-gateway/internal/handler/risk"
 	session "lucky/apps/admin-gateway/internal/handler/session"
@@ -570,6 +571,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodGet, Path: "/box-templates/:templateId", Handler: infinite.GetBoxTemplateHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/box-templates", Handler: infinite.CreateBoxTemplateHandler(serverCtx)},
 				{Method: http.MethodPut, Path: "/box-templates/:templateId", Handler: infinite.UpdateBoxTemplateHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/gacha/match/pools", Handler: match.ListPoolsHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/gacha/match/pools", Handler: match.CreatePoolHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/gacha/match/pools/:poolId", Handler: match.GetPoolHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/gacha/match/pools/:poolId", Handler: match.UpdatePoolHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/gacha/match/pools/:poolId/publish", Handler: match.PublishPoolHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/gacha/match/pools/:poolId/offline", Handler: match.OfflinePoolHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),
