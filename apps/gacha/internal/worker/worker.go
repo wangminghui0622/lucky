@@ -31,6 +31,20 @@ func Start(svcCtx *svc.ServiceContext) {
 			tick(svcCtx)
 		}
 	}()
+	go expireLoop(svcCtx)
+}
+
+func expireLoop(svcCtx *svc.ServiceContext) {
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for {
+		if n, err := svcCtx.Store.ExpireWarehouseBoxes(context.Background(), 500); err != nil {
+			logx.Errorf("expire warehouse boxes: %v", err)
+		} else if n > 0 {
+			logx.Infof("expired %d warehouse boxes", n)
+		}
+		<-ticker.C
+	}
 }
 
 func tick(svcCtx *svc.ServiceContext) {

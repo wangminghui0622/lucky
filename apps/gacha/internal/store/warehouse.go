@@ -174,6 +174,13 @@ func (s *Store) OpenBox(ctx context.Context, userID, boxItemID int64, requestID 
 	} else if !errors.Is(err, ErrNotFound) {
 		return nil, nil, err
 	}
+	if preview, err := s.getWarehouseItem(ctx, tenant, boxItemID, userID); err == nil {
+		if preview.ExpiresAt != nil && !preview.ExpiresAt.After(time.Now()) {
+			_ = s.db.WithContext(ctx).Exec(`UPDATE user_warehouse_items SET status=?, updated_at=NOW()
+				WHERE tenant_id=? AND id=? AND status=?`, WarehouseStatusExpired, tenant, boxItemID, WarehouseStatusInWarehouse).Error
+			return nil, nil, fmt.Errorf("%w: box expired", ErrConflict)
+		}
+	}
 
 	var outBox, outItem *WarehouseItem
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -188,10 +195,6 @@ func (s *Store) OpenBox(ctx context.Context, userID, boxItemID int64, requestID 
 			return fmt.Errorf("%w: box is not openable", ErrConflict)
 		}
 		if box.ExpiresAt != nil && !box.ExpiresAt.After(time.Now()) {
-			if err := tx.Exec("UPDATE user_warehouse_items SET status=?, updated_at=NOW() WHERE tenant_id=? AND id=?",
-				WarehouseStatusExpired, tenant, box.ID).Error; err != nil {
-				return err
-			}
 			return fmt.Errorf("%w: box expired", ErrConflict)
 		}
 		var template struct {
@@ -373,6 +376,17 @@ func (s *Store) fillDropItems(ctx context.Context, tenant int64, item *Warehouse
 	}
 	item.DropItems = drops
 	return nil
+}
+
+func (s *Store) ExpireWarehouseBoxes(ctx context.Context, limit int) (int64, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 200
+	}
+	res := s.db.WithContext(ctx).Exec(`UPDATE user_warehouse_items
+		SET status = ?, updated_at = NOW()
+		WHERE item_type = ? AND status = ? AND expires_at IS NOT NULL AND expires_at < NOW()
+		LIMIT ?`, WarehouseStatusExpired, WarehouseItemBox, WarehouseStatusInWarehouse, limit)
+	return res.RowsAffected, res.Error
 }
 
 func pickBoxDrop(ctx context.Context, tx *gorm.DB, tenant, templateID int64) (*BoxDropItem, error) {

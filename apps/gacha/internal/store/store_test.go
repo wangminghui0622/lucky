@@ -401,4 +401,31 @@ func TestStoreOpenBox(t *testing.T) {
 	if _, _, err := s.OpenBox(ctx, 4001, box.ID, fmt.Sprintf("open-other-%d", now)); !errors.Is(err, ErrConflict) {
 		t.Fatalf("expected conflict on second open, got %v", err)
 	}
+
+	expiredAt := time.Now().Add(-time.Minute)
+	expiredBox, err := s.AddWarehouseItem(ctx, AddWarehouseItemInput{
+		SourceKey:     fmt.Sprintf("testbox:%d:expired", now),
+		UserID:        4001,
+		ItemType:      WarehouseItemBox,
+		SourceType:    "test",
+		BoxTemplateID: templateID,
+		Name:          "EXPIRED BOX",
+		ExpiresAt:     &expiredAt,
+	})
+	if err != nil {
+		t.Fatalf("add expired box: %v", err)
+	}
+	if _, _, err := s.OpenBox(ctx, 4001, expiredBox.ID, fmt.Sprintf("open-expired-%d", now)); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected expired conflict, got %v", err)
+	}
+	var expiredStatus int32
+	if err := s.db.Raw("SELECT status FROM user_warehouse_items WHERE id=?", expiredBox.ID).Scan(&expiredStatus).Error; err != nil {
+		t.Fatal(err)
+	}
+	if expiredStatus != WarehouseStatusExpired {
+		t.Fatalf("expected expired status, got %d", expiredStatus)
+	}
+	if n, err := s.ExpireWarehouseBoxes(ctx, 100); err != nil || n < 0 {
+		t.Fatalf("expire sweep: %d %v", n, err)
+	}
 }
