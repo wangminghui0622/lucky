@@ -2,6 +2,7 @@ package identity
 
 import (
 	"context"
+	"fmt"
 
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
@@ -39,9 +40,11 @@ func (l *ProfileLogic) Profile() (*types.UserProfile, error) {
 		return nil, err
 	}
 	return &types.UserProfile{
-		UserId:     profile.UserId,
-		Username:   profile.Username,
-		Nickname:   profile.Nickname,
-		BalanceFen: balance,
+		UserId:       profile.UserId,
+		PublicUserId: profile.PublicUserId,
+		Username:     profile.Username,
+		Nickname:     profile.Nickname,
+		BalanceFen:   balance,
+		Balance:      fmt.Sprintf("%.2f", float64(balance)/100),
 	}, nil
 }

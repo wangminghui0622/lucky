@@ -195,10 +195,13 @@ type RegisterResp struct {
 }
 
 type UserProfile struct {
-	UserId     int64  `json:"userId"`
-	Username   string `json:"username"`
-	Nickname   string `json:"nickname"`
-	BalanceFen int64  `json:"balanceFen"`
+	UserId       int64  `json:"userId"`
+	PublicUserId string `json:"publicUserId,omitempty"`
+	Username     string `json:"username"`
+	Nickname     string `json:"nickname"`
+	BalanceFen   int64  `json:"balanceFen"`
+	// C 端兼容：mini-app 直接读 balance（元，两位小数字符串）
+	Balance string `json:"balance"`
 }
 
 type BoxDropItem struct {
