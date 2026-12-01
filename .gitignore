@@ -1,0 +1,24 @@
+# Go
+bin/
+dist/
+*.exe
+*.test
+*.out
+coverage.*
+
+# IDE
+.idea/
+.vscode/
+
+# env / local config
+.env
+*.local.yaml
+*.local.yml
+
+# deploy artifacts
+deploy/dev/bin/
+deploy/dev/swarm/releases/
+
+# temp
+tmp/
+*.log
