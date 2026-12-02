@@ -14,4 +14,5 @@ type Config struct {
 	GachaRpc     zrpc.RpcClientConf
 	AssetsRpc    zrpc.RpcClientConf
 	MarketingRpc zrpc.RpcClientConf
+	TaskRpc      zrpc.RpcClientConf
 }

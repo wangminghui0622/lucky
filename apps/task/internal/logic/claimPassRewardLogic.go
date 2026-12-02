@@ -6,7 +6,11 @@ import (
 	"lucky/apps/task/internal/svc"
 	"lucky/apps/task/task"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 type ClaimPassRewardLogic struct {
@@ -16,15 +20,90 @@ type ClaimPassRewardLogic struct {
 }
 
 func NewClaimPassRewardLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ClaimPassRewardLogic {
-	return &ClaimPassRewardLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &ClaimPassRewardLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *ClaimPassRewardLogic) ClaimPassReward(in *task.ClaimPassRewardReq) (*task.ClaimPassRewardResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &task.ClaimPassRewardResp{}, nil
+	tenant := taskTenant(l.ctx)
+	if in.UserId <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "userId required")
+	}
+	payload, err := loadPublishedTaskPlan(l.ctx, l.svcCtx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	pass := findPass(payload, uint64(in.PassId))
+	if pass == nil {
+		return nil, status.Error(codes.NotFound, "pass not found")
+	}
+	var reward *taskPlanPassReward
+	for _, item := range pass.Rewards {
+		if item.Level == in.Level && item.Track == int32(in.Track) {
+			reward = item
+			break
+		}
+	}
+	if reward == nil {
+		return nil, status.Error(codes.NotFound, "pass reward not found")
+	}
+	requestID := in.RequestId
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
+	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		var existing struct {
+			RewardTemplateID string `gorm:"column:reward_template_id"`
+			RewardCount      uint32 `gorm:"column:reward_count"`
+		}
+		if err := tx.Raw(`SELECT reward_template_id, reward_count FROM task_pass_claim
+			WHERE tenant_id=? AND user_id=? AND pass_id=? AND level=? AND track=?`,
+			tenant, in.UserId, in.PassId, in.Level, in.Track).Scan(&existing).Error; err != nil {
+			return err
+		}
+		if existing.RewardTemplateID != "" {
+			reward.RewardTemplateID = existing.RewardTemplateID
+			reward.RewardCount = existing.RewardCount
+			return nil
+		}
+		var progress struct {
+			XP      int64  `gorm:"column:xp"`
+			Premium uint32 `gorm:"column:premium"`
+		}
+		if err := tx.Raw(`SELECT xp, premium FROM task_pass_progress
+			WHERE tenant_id=? AND user_id=? AND pass_id=? FOR UPDATE`,
+			tenant, in.UserId, in.PassId).Scan(&progress).Error; err != nil {
+			return err
+		}
+		level := uint32(0)
+		if pass.XPPerLevel > 0 {
+			level = uint32(progress.XP / pass.XPPerLevel)
+			if level > pass.MaxLevel {
+				level = pass.MaxLevel
+			}
+		}
+		if level < reward.Level {
+			return status.Error(codes.FailedPrecondition, "通行证等级不足")
+		}
+		if task.PassTrack(reward.Track) == task.PassTrack_PASS_TRACK_PREMIUM && progress.Premium != 1 {
+			return status.Error(codes.FailedPrecondition, "高级通行证未解锁")
+		}
+		if err := grantTaskReward(l.ctx, l.svcCtx, tenant, uint64(in.UserId), reward.RewardTemplateID, reward.RewardCount, requestID); err != nil {
+			return err
+		}
+		return tx.Exec(`INSERT INTO task_pass_claim
+			(request_id, user_id, pass_id, level, track, reward_template_id, reward_count, created_at, tenant_id)
+			VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
+			requestID, in.UserId, in.PassId, in.Level, in.Track,
+			reward.RewardTemplateID, reward.RewardCount, tenant).Error
+	})
+	if err != nil {
+		if status.Code(err) == codes.Unknown {
+			return nil, status.Error(codes.Aborted, "奖励已领取")
+		}
+		return nil, err
+	}
+	return &task.ClaimPassRewardResp{
+		Level: in.Level, Track: in.Track,
+		RewardTemplateId: reward.RewardTemplateID, RewardCount: reward.RewardCount,
+	}, nil
 }

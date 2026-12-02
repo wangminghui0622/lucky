@@ -20,6 +20,13 @@ BizRedis:
   PoolSize: 100
   MinIdleConns: 10
 
+MarketingRpc:
+  Timeout: 10000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: marketing.rpc
+
 Log:
   ServiceName: task-rpc
   Mode: console

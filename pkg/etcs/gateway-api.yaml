@@ -40,6 +40,13 @@ MarketingRpc:
       - ${ETCD_ENDPOINTS}
     Key: marketing.rpc
 
+TaskRpc:
+  Timeout: 10000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: task.rpc
+
 Log:
   ServiceName: gateway-api
   Mode: console

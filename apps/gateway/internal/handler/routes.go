@@ -12,6 +12,7 @@ import (
 	identity "lucky/apps/gateway/internal/handler/identity"
 	match "lucky/apps/gateway/internal/handler/match"
 	payment "lucky/apps/gateway/internal/handler/payment"
+	task "lucky/apps/gateway/internal/handler/task"
 	"lucky/apps/gateway/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -305,6 +306,20 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: payment.PaymentCallbackHandler(serverCtx),
 			},
 		},
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.JwtAuth},
+			[]rest.Route{
+				{Method: http.MethodGet, Path: "/tasks", Handler: task.ListTasksHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/tasks/:taskId/sign-in", Handler: task.SignInTaskHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/tasks/:taskId/claim", Handler: task.ClaimTaskHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/tasks/passes/:passId/claim", Handler: task.ClaimPassRewardHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/membership/claim", Handler: task.ClaimMemberRewardHandler(serverCtx)},
+			}...,
+		),
 		rest.WithPrefix("/gacha/api/v1"),
 	)
 }

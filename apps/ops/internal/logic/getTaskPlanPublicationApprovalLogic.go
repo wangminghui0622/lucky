@@ -16,15 +16,9 @@ type GetTaskPlanPublicationApprovalLogic struct {
 }
 
 func NewGetTaskPlanPublicationApprovalLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetTaskPlanPublicationApprovalLogic {
-	return &GetTaskPlanPublicationApprovalLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetTaskPlanPublicationApprovalLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GetTaskPlanPublicationApprovalLogic) GetTaskPlanPublicationApproval(in *ops.GetTaskPlanPublicationApprovalRequest) (*ops.TaskPlanPublicationApproval, error) {
-	// todo: add your logic here and delete this line
-
-	return &ops.TaskPlanPublicationApproval{}, nil
+	return loadTaskPlanApproval(l.ctx, l.svcCtx, authzTenant(l.ctx), in.Version)
 }

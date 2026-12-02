@@ -375,3 +375,131 @@ type InfinitePoolStatsResp struct {
 	TotalDraws int64                `json:"totalDraws"`
 	Groups     []InfiniteGroupStats `json:"groups"`
 }
+
+// ── 任务 / 通行证 / 会员（玩家端）──
+
+type ListTasksReq struct {
+	Period    int32  `form:"period,optional"`
+	PageSize  int64  `form:"pageSize,optional"`
+	PageToken string `form:"pageToken,optional"`
+}
+
+type TaskItemResp struct {
+	TaskId           int64  `json:"taskId"`
+	Version          int64  `json:"version"`
+	Name             string `json:"name"`
+	Period           int32  `json:"period"`
+	Metric           int32  `json:"metric"`
+	Target           int64  `json:"target"`
+	CycleLimit       uint32 `json:"cycleLimit"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+	Progress         int64  `json:"progress"`
+	Claimed          uint32 `json:"claimed"`
+	State            int32  `json:"state"`
+}
+
+type PassRewardItemResp struct {
+	Level            uint32 `json:"level"`
+	Track            int32  `json:"track"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type PassViewItemResp struct {
+	PassId             int64                `json:"passId"`
+	Version            int64                `json:"version"`
+	Name               string               `json:"name"`
+	XpPerLevel         int64                `json:"xpPerLevel"`
+	MaxLevel           uint32               `json:"maxLevel"`
+	XpPerSpendMinor    int64                `json:"xpPerSpendMinor"`
+	PremiumLine        int32                `json:"premiumLine"`
+	PremiumMemberLevel uint32               `json:"premiumMemberLevel"`
+	Rewards            []PassRewardItemResp `json:"rewards"`
+	Xp                 int64                `json:"xp"`
+	Level              uint32               `json:"level"`
+	Premium            bool                 `json:"premium"`
+}
+
+type MemberTierItemResp struct {
+	Level            uint32 `json:"level"`
+	SpendMinor       int64  `json:"spendMinor"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type MemberViewResp struct {
+	SpendMinor int64                `json:"spendMinor"`
+	Level      uint32               `json:"level"`
+	Tiers      []MemberTierItemResp `json:"tiers"`
+}
+
+type ListTasksResp struct {
+	Tasks         []TaskItemResp     `json:"tasks"`
+	NextPageToken string             `json:"nextPageToken,optional"`
+	Passes        []PassViewItemResp `json:"passes,optional"`
+	Member        *MemberViewResp    `json:"member,optional"`
+}
+
+type SignInTaskReq struct {
+	Version int64 `json:"version"`
+}
+
+type SignInTaskResp struct {
+	Streak        uint32 `json:"streak"`
+	CalendarDate  string `json:"calendarDate"`
+	AlreadySigned bool   `json:"alreadySigned"`
+}
+
+type ClaimTaskReq struct {
+	Version   int64  `json:"version"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimTaskResp struct {
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+	Claimed          uint32 `json:"claimed"`
+}
+
+type ClaimPassRewardReq struct {
+	Level     uint32 `json:"level"`
+	Track     int32  `json:"track"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimPassRewardResp struct {
+	Level            uint32 `json:"level"`
+	Track            int32  `json:"track"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type ClaimMemberRewardReq struct {
+	Level     uint32 `json:"level"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimMemberRewardResp struct {
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+	Claimed          uint32 `json:"claimed"`
+}
+
+type SignInTaskPathReq struct {
+	TaskId  int64 `path:"taskId"`
+	Version int64 `json:"version"`
+}
+
+type ClaimTaskPathReq struct {
+	TaskId    int64  `path:"taskId"`
+	Version   int64  `json:"version"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimPassRewardPathReq struct {
+	PassId    int64  `path:"passId"`
+	Level     uint32 `json:"level"`
+	Track     int32  `json:"track"`
+	RequestId string `json:"requestId"`
+}

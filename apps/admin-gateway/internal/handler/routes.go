@@ -21,6 +21,7 @@ import (
 	risk "lucky/apps/admin-gateway/internal/handler/risk"
 	session "lucky/apps/admin-gateway/internal/handler/session"
 	system "lucky/apps/admin-gateway/internal/handler/system"
+	task "lucky/apps/admin-gateway/internal/handler/task"
 	"lucky/apps/admin-gateway/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -609,6 +610,23 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodGet, Path: "/reporting/realtime", Handler: reporting.GetRealtimeReportHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/reporting/market", Handler: reporting.GetMarketReportHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/reporting/orders", Handler: reporting.GetOrderReportHandler(serverCtx)},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{Method: http.MethodGet, Path: "/tasks", Handler: task.ListTasksHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/task-plans", Handler: task.ListTaskPlansHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/task-plans/drafts", Handler: task.CreateTaskPlanDraftHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/task-plans/:version", Handler: task.GetTaskPlanHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/task-plans/:version/publication-request", Handler: task.RequestTaskPlanPublicationHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/task-plans/:version/approval", Handler: task.GetTaskPlanPublicationApprovalHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/task-plans/:version/approval", Handler: task.ApproveTaskPlanPublicationHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/task-plans/:version/publish", Handler: task.PublishTaskPlanHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

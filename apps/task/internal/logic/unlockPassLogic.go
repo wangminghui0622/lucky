@@ -7,6 +7,8 @@ import (
 	"lucky/apps/task/task"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type UnlockPassLogic struct {
@@ -16,15 +18,27 @@ type UnlockPassLogic struct {
 }
 
 func NewUnlockPassLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UnlockPassLogic {
-	return &UnlockPassLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &UnlockPassLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *UnlockPassLogic) UnlockPass(in *task.UnlockPassReq) (*task.UnlockPassResp, error) {
-	// todo: add your logic here and delete this line
-
+	tenant := taskTenant(l.ctx)
+	if in.UserId <= 0 || in.PassId <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "userId/passId required")
+	}
+	payload, err := loadPublishedTaskPlan(l.ctx, l.svcCtx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	if findPass(payload, uint64(in.PassId)) == nil {
+		return nil, status.Error(codes.NotFound, "pass not found")
+	}
+	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO task_pass_progress
+		(user_id, pass_id, xp, premium, updated_at, tenant_id)
+		VALUES (?, ?, 0, 1, NOW(), ?)
+		ON DUPLICATE KEY UPDATE premium=1, updated_at=NOW()`,
+		in.UserId, in.PassId, tenant).Error; err != nil {
+		return nil, err
+	}
 	return &task.UnlockPassResp{}, nil
 }

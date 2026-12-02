@@ -1074,3 +1074,147 @@ type PutLoyaltyDefaultsReq struct {
 	LoyaltyPointsPerMajor uint64 `json:"loyaltyPointsPerMajor,optional"`
 	MaxGrossBps           uint32 `json:"maxGrossBps,optional"`
 }
+
+// ── 任务 / 通行证 / 会员 ──
+
+type TaskPlanTaskReq struct {
+	TaskId           string `json:"taskId"`
+	Version          string `json:"version"`
+	Name             string `json:"name"`
+	Period           string `json:"period"`
+	Metric           string `json:"metric"`
+	Target           string `json:"target"`
+	CycleLimit       uint32 `json:"cycleLimit,optional"`
+	RewardTemplateId string `json:"rewardTemplateId,optional"`
+	RewardCount      uint32 `json:"rewardCount,optional"`
+}
+
+type PassRewardReq struct {
+	Level            uint32 `json:"level"`
+	Track            string `json:"track"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type TaskPlanPassReq struct {
+	PassId             string          `json:"passId"`
+	Version            string          `json:"version"`
+	Name               string          `json:"name"`
+	XpPerLevel         string          `json:"xpPerLevel"`
+	MaxLevel           uint32          `json:"maxLevel"`
+	Rewards            []PassRewardReq `json:"rewards"`
+	XpPerSpendMinor    string          `json:"xpPerSpendMinor"`
+	PremiumLine        string          `json:"premiumLine,optional"`
+	PremiumMemberLevel uint32          `json:"premiumMemberLevel,optional"`
+}
+
+type TaskPlanMemberTierReq struct {
+	Level            uint32 `json:"level"`
+	SpendMinor       string `json:"spendMinor"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type CreateTaskPlanDraftReq struct {
+	ExpectedLatestVersion string                  `json:"expectedLatestVersion"`
+	Tasks                 []TaskPlanTaskReq       `json:"tasks"`
+	Passes                []TaskPlanPassReq       `json:"passes"`
+	MemberTiers           []TaskPlanMemberTierReq `json:"memberTiers"`
+}
+
+type TaskPlanTaskResp struct {
+	TaskId           string `json:"taskId"`
+	Version          string `json:"version"`
+	Name             string `json:"name"`
+	Period           string `json:"period"`
+	Metric           string `json:"metric"`
+	Target           string `json:"target"`
+	CycleLimit       uint32 `json:"cycleLimit"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type PassRewardResp struct {
+	Level            uint32 `json:"level"`
+	Track            string `json:"track"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type TaskPlanPassResp struct {
+	PassId             string           `json:"passId"`
+	Version            string           `json:"version"`
+	Name               string           `json:"name"`
+	XpPerLevel         string           `json:"xpPerLevel"`
+	MaxLevel           uint32           `json:"maxLevel"`
+	Rewards            []PassRewardResp `json:"rewards"`
+	XpPerSpendMinor    string           `json:"xpPerSpendMinor"`
+	PremiumLine        string           `json:"premiumLine"`
+	PremiumMemberLevel uint32           `json:"premiumMemberLevel"`
+}
+
+type TaskPlanMemberTierResp struct {
+	Level            uint32 `json:"level"`
+	SpendMinor       string `json:"spendMinor"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type TaskPlanResp struct {
+	Version               string                   `json:"version"`
+	Status                string                   `json:"status"`
+	Tasks                 []TaskPlanTaskResp       `json:"tasks"`
+	Passes                []TaskPlanPassResp       `json:"passes"`
+	MemberTiers           []TaskPlanMemberTierResp `json:"memberTiers"`
+	ConfigHash            string                   `json:"configHash"`
+	CreatedAtUnixMillis   string                   `json:"createdAtUnixMillis"`
+	PublishedAtUnixMillis string                   `json:"publishedAtUnixMillis"`
+}
+
+type ListTaskPlansReq struct {
+	AfterVersion int64 `form:"afterVersion,optional"`
+	PageSize     int64 `form:"pageSize,optional"`
+}
+
+type ListTaskPlansResp struct {
+	Plans            []TaskPlanResp `json:"plans"`
+	NextAfterVersion string         `json:"nextAfterVersion"`
+}
+
+type GetTaskPlanReq struct {
+	Version int64 `path:"version"`
+}
+
+type TaskPlanPublicationActionReq struct {
+	Version            int64  `path:"version"`
+	ExpectedConfigHash string `json:"expectedConfigHash"`
+}
+
+type TaskPlanApprovalResp struct {
+	Version               string `json:"version"`
+	ConfigHash            string `json:"configHash"`
+	RequesterId           string `json:"requesterId"`
+	ApproverId            string `json:"approverId"`
+	Approved              bool   `json:"approved"`
+	RequestedAtUnixMillis string `json:"requestedAtUnixMillis"`
+	ApprovedAtUnixMillis  string `json:"approvedAtUnixMillis"`
+}
+
+type ListTasksReq struct {
+	TenantId  int64  `form:"tenantId,optional"`
+	UserId    int64  `form:"userId,optional"`
+	PageSize  int64  `form:"pageSize,optional"`
+	PageToken string `form:"pageToken,optional"`
+}
+
+type TaskViewResp struct {
+	Definition TaskPlanTaskResp `json:"definition"`
+	Progress   string           `json:"progress"`
+	Claimed    uint32           `json:"claimed"`
+	State      string           `json:"state"`
+}
+
+type ListTasksResp struct {
+	Tasks         []TaskViewResp `json:"tasks"`
+	NextPageToken string         `json:"nextPageToken"`
+}

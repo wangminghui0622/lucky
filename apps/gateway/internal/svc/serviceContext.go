@@ -8,6 +8,7 @@ import (
 	"lucky/apps/gateway/internal/middleware"
 	"lucky/apps/identity/identityClient"
 	marketingclient "lucky/apps/marketing/marketingClient"
+	taskclient "lucky/apps/task/taskClient"
 	"lucky/apps/trade/tradeClient"
 	"lucky/pkg/utils/tenantctx"
 
@@ -25,6 +26,7 @@ type ServiceContext struct {
 	MatchRpc     matchpb.MatchClient
 	AssetsRpc    assetsClient.Assets
 	MarketingRpc marketingclient.Marketing
+	TaskRpc      taskclient.Task
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -39,5 +41,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		MatchRpc:     matchpb.NewMatchClient(gachaRpc.Conn()),
 		AssetsRpc:    assetsClient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, interceptor)),
 		MarketingRpc: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
+		TaskRpc:      taskclient.NewTask(zrpc.MustNewClient(c.TaskRpc, interceptor)),
 	}
 }

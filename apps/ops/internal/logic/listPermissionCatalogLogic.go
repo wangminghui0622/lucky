@@ -42,6 +42,8 @@ func (l *ListPermissionCatalogLogic) ListPermissionCatalog(in *ops.ListPermissio
 		{"promotion.coupon_pool", "优惠券池", []string{"read", "create", "write"}},
 		{"promotion.user_coupon", "用户优惠券", []string{"read", "grant"}},
 		{"promotion.tenant_loyalty", "忠诚度配置", []string{"read", "write"}},
+		{"task.plan", "任务计划", []string{"read", "create", "write", "request_publication", "approve_publication", "publish"}},
+		{"task.progress", "任务进度", []string{"read"}},
 		{"users", "客户管理", []string{"read", "create", "write"}},
 		{"reports", "报表", []string{"read"}},
 		{"authorization.role", "角色权限", []string{"read", "create", "write"}},
