@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package promotion
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,25 @@ type ListCouponTemplatesLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 优惠券模板列表（promotion.coupon_template:read；游标分页）
 func NewListCouponTemplatesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListCouponTemplatesLogic {
-	return &ListCouponTemplatesLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &ListCouponTemplatesLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ListCouponTemplatesLogic) ListCouponTemplates(req *types.ListCouponTemplatesReq) (resp *types.ListCouponTemplatesResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ListCouponTemplatesLogic) ListCouponTemplates(req *types.ListCouponTemplatesReq) (*types.ListCouponTemplatesResp, error) {
+	reply, err := l.svcCtx.MarketingRpc.ListCouponTemplateVersions(l.ctx, &marketing.ListCouponTemplateVersionsRequest{
+		TenantId: uint64(req.TenantId), AfterTemplateId: uint64(req.AfterTemplateId),
+		AfterVersion: uint64(req.AfterVersion), PageSize: uint32(req.PageSize),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &types.ListCouponTemplatesResp{
+		Templates:           make([]types.CouponTemplate, 0, len(reply.Templates)),
+		NextAfterTemplateId: reply.NextAfterTemplateId,
+		NextAfterVersion:    reply.NextAfterVersion,
+	}
+	for _, tpl := range reply.Templates {
+		out.Templates = append(out.Templates, toCouponTemplate(tpl))
+	}
+	return out, nil
 }

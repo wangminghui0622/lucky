@@ -21,6 +21,7 @@ func PublishCouponTemplateHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 
+		req.RequestId = requestIdFrom(r)
 		l := promotion.NewPublishCouponTemplateLogic(r.Context(), svcCtx)
 		resp, err := l.PublishCouponTemplate(&req)
 		if err != nil {

@@ -16,15 +16,35 @@ type ListCouponTemplateVersionsLogic struct {
 }
 
 func NewListCouponTemplateVersionsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListCouponTemplateVersionsLogic {
-	return &ListCouponTemplateVersionsLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &ListCouponTemplateVersionsLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *ListCouponTemplateVersionsLogic) ListCouponTemplateVersions(in *marketing.ListCouponTemplateVersionsRequest) (*marketing.ListCouponTemplateVersionsReply, error) {
-	// todo: add your logic here and delete this line
-
-	return &marketing.ListCouponTemplateVersionsReply{}, nil
+	tenant := couponConsoleTenant(l.ctx, in.TenantId)
+	pageSize := int(in.PageSize)
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	if pageSize > 100 {
+		pageSize = 100
+	}
+	var rows []couponTemplateVersionRow
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT * FROM coupon_template_versions
+		WHERE tenant_id=? AND ((template_id > ?) OR (template_id = ? AND version > ?))
+		ORDER BY template_id ASC, version ASC LIMIT ?`,
+		tenant, in.AfterTemplateId, in.AfterTemplateId, in.AfterVersion, pageSize+1).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := &marketing.ListCouponTemplateVersionsReply{}
+	if len(rows) > pageSize {
+		rows = rows[:pageSize]
+		last := rows[len(rows)-1]
+		out.NextAfterTemplateId = uint64(last.TemplateID)
+		out.NextAfterVersion = uint64(last.Version)
+	}
+	out.Templates = make([]*marketing.CouponTemplate, 0, len(rows))
+	for i := range rows {
+		out.Templates = append(out.Templates, rows[i].toProto(tenant))
+	}
+	return out, nil
 }

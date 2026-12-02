@@ -121,14 +121,14 @@ type CreatePolicyReq struct {
 }
 
 type CreatePolicyRevisionReq struct {
-	TenantId            int64             `json:"tenantId,optional"`
-	PolicyId            int64             `path:"policyId"`
-	Name                string            `json:"name" validate:"required"`
-	Scene               int64             `json:"scene"`
-	Combination         int64             `json:"combination"`
-	Rules               []EligibilityRule `json:"rules"`
-	RequiredFacts       []string          `json:"requiredFacts"`
-	ExpectedLatestVersion uint64          `json:"expectedLatestVersion"`
+	TenantId              int64             `json:"tenantId,optional"`
+	PolicyId              int64             `path:"policyId"`
+	Name                  string            `json:"name" validate:"required"`
+	Scene                 int64             `json:"scene"`
+	Combination           int64             `json:"combination"`
+	Rules                 []EligibilityRule `json:"rules"`
+	RequiredFacts         []string          `json:"requiredFacts"`
+	ExpectedLatestVersion uint64            `json:"expectedLatestVersion"`
 }
 
 type CreatePoolReq struct {
@@ -210,14 +210,6 @@ type GetRoleReq struct {
 	RoleId   uint64 `path:"roleId"`
 }
 
-type GrantCouponsReq struct {
-	TenantId int64 `path:"tenantId"`
-}
-
-type HealthResp struct {
-	Status string `json:"status"`
-}
-
 type ListCouponTemplatesReq struct {
 	TenantId        int64 `path:"tenantId"`
 	AfterTemplateId int64 `form:"afterTemplateId,optional"`
@@ -225,8 +217,8 @@ type ListCouponTemplatesReq struct {
 	PageSize        int64 `form:"pageSize,optional"`
 }
 
-type ListCouponTemplatesResp struct {
-	Templates []string `json:"templates"`
+type HealthResp struct {
+	Status string `json:"status"`
 }
 
 type ListEffectiveGrantsResp struct {
@@ -429,10 +421,6 @@ type PublishCampaignReq struct {
 	CampaignId int64 `path:"campaignId"`
 }
 
-type PublishCouponTemplateReq struct {
-	TenantId int64 `path:"tenantId"`
-}
-
 type PublishPolicyReq struct {
 	PolicyId           int64  `path:"policyId"`
 	Version            int64  `path:"version"`
@@ -447,10 +435,6 @@ type PublishProductReq struct {
 type PublishProductRevisionReq struct {
 	ProductId       int64 `path:"productId"`
 	ExpectedVersion int64 `json:"expectedVersion"`
-}
-
-type PutLoyaltyDefaultsReq struct {
-	TenantId int64 `path:"tenantId"`
 }
 
 type PutPaymentRouteReq struct {
@@ -687,4 +671,406 @@ type UpdateInfiniteBoxTemplateReq struct {
 	DailyOpenLimit int32                 `json:"dailyOpenLimit,optional"`
 	Status         int32                 `json:"status,optional"`
 	DropItems      []InfiniteBoxDropItem `json:"dropItems" validate:"required,min=1,dive"`
+}
+
+// ── 报表中心 ──
+
+type ReportRangeReq struct {
+	StartDate string `form:"startDate,optional"`
+	EndDate   string `form:"endDate,optional"`
+}
+
+type RetentionReportReq struct {
+	Type      string `form:"type,optional"`
+	StartDate string `form:"startDate,optional"`
+	EndDate   string `form:"endDate,optional"`
+}
+
+type OrderReportReq struct {
+	StartDate string `form:"startDate,optional"`
+	EndDate   string `form:"endDate,optional"`
+	UserId    string `form:"userId,optional"`
+	Nickname  string `form:"nickname,optional"`
+	Phone     string `form:"phone,optional"`
+}
+
+type BusinessDailySummary struct {
+	Registrations             int64 `json:"registrations"`
+	PayingUsers               int64 `json:"payingUsers"`
+	DrawCount                 int64 `json:"drawCount"`
+	DrawAmountFen             int64 `json:"drawAmountFen"`
+	PrizeAmountFen            int64 `json:"prizeAmountFen"`
+	GrossProfitFen            int64 `json:"grossProfitFen"`
+	GrossMarginBps            int64 `json:"grossMarginBps"`
+	TotalReceivedFen          int64 `json:"totalReceivedFen"`
+	TotalRechargeFen          int64 `json:"totalRechargeFen"`
+	TotalRefundFen            int64 `json:"totalRefundFen"`
+	AlipayRechargeFen         int64 `json:"alipayRechargeFen"`
+	HuifuRechargeFen          int64 `json:"huifuRechargeFen"`
+	AlipayRefundFen           int64 `json:"alipayRefundFen"`
+	HuifuRefundFen            int64 `json:"huifuRefundFen"`
+	RechargeOriginalRefundFen int64 `json:"rechargeOriginalRefundFen"`
+	UserRefundFen             int64 `json:"userRefundFen"`
+	RechargeMinusRefundFen    int64 `json:"rechargeMinusRefundFen"`
+	RefundRateBps             int64 `json:"refundRateBps"`
+}
+
+type BusinessDailyRow struct {
+	Date                      string `json:"date"`
+	Registrations             int64  `json:"registrations"`
+	ActiveUsers               int64  `json:"activeUsers"`
+	PayingUsers               int64  `json:"payingUsers"`
+	RefundableFen             int64  `json:"refundableFen"`
+	BalanceFen                int64  `json:"balanceFen"`
+	InventoryValueFen         int64  `json:"inventoryValueFen"`
+	DrawCount                 int64  `json:"drawCount"`
+	DrawAmountFen             int64  `json:"drawAmountFen"`
+	PrizeAmountFen            int64  `json:"prizeAmountFen"`
+	GrossProfitFen            int64  `json:"grossProfitFen"`
+	GrossMarginBps            int64  `json:"grossMarginBps"`
+	TotalReceivedFen          int64  `json:"totalReceivedFen"`
+	TotalRechargeFen          int64  `json:"totalRechargeFen"`
+	TotalRefundFen            int64  `json:"totalRefundFen"`
+	AlipayRechargeFen         int64  `json:"alipayRechargeFen"`
+	HuifuRechargeFen          int64  `json:"huifuRechargeFen"`
+	AlipayRefundFen           int64  `json:"alipayRefundFen"`
+	HuifuRefundFen            int64  `json:"huifuRefundFen"`
+	RechargeOriginalRefundFen int64  `json:"rechargeOriginalRefundFen"`
+	UserRefundFen             int64  `json:"userRefundFen"`
+	RechargeMinusRefundFen    int64  `json:"rechargeMinusRefundFen"`
+	RefundRateBps             int64  `json:"refundRateBps"`
+}
+
+type BusinessDailyReportResp struct {
+	Summary BusinessDailySummary `json:"summary"`
+	Month   BusinessDailySummary `json:"month"`
+	Rows    []BusinessDailyRow   `json:"rows"`
+}
+
+type RetentionCell struct {
+	DayNo         int32 `json:"dayNo"`
+	TotalUsers    int64 `json:"totalUsers"`
+	RetainedUsers int64 `json:"retainedUsers"`
+	RateBps       int64 `json:"rateBps"`
+	Available     bool  `json:"available"`
+}
+
+type RetentionRow struct {
+	CohortDate string          `json:"cohortDate"`
+	TotalUsers int64           `json:"totalUsers"`
+	Cells      []RetentionCell `json:"cells"`
+}
+
+type RetentionReportResp struct {
+	Type   string         `json:"type"`
+	DayNos []int32        `json:"dayNos"`
+	Rows   []RetentionRow `json:"rows"`
+	Total  RetentionRow   `json:"total"`
+}
+
+type RevenueReportRow struct {
+	Date                   string `json:"date"`
+	Registrations          int64  `json:"registrations"`
+	ActiveUsers            int64  `json:"activeUsers"`
+	NewActiveUsers         int64  `json:"newActiveUsers"`
+	OldActiveUsers         int64  `json:"oldActiveUsers"`
+	ActiveUsers7D          int64  `json:"activeUsers7d"`
+	ActiveUsers15D         int64  `json:"activeUsers15d"`
+	Churn1DBps             int64  `json:"churn1dBps"`
+	Churn3DBps             int64  `json:"churn3dBps"`
+	PayAmountFen           int64  `json:"payAmountFen"`
+	NewPayAmountFen        int64  `json:"newPayAmountFen"`
+	OldPayAmountFen        int64  `json:"oldPayAmountFen"`
+	RefundAmountFen        int64  `json:"refundAmountFen"`
+	RefundUsers            int64  `json:"refundUsers"`
+	PayingUsers            int64  `json:"payingUsers"`
+	NewPayingUsers         int64  `json:"newPayingUsers"`
+	OldPayingUsers         int64  `json:"oldPayingUsers"`
+	ArpuFen                int64  `json:"arpuFen"`
+	ArppuFen               int64  `json:"arppuFen"`
+	PenetrationBps         int64  `json:"penetrationBps"`
+	NetRevenueFen          int64  `json:"netRevenueFen"`
+	WechatPayFen           int64  `json:"wechatPayFen"`
+	AlipayPayFen           int64  `json:"alipayPayFen"`
+	HuifuPayFen            int64  `json:"huifuPayFen"`
+	WechatGiftFen          int64  `json:"wechatGiftFen"`
+	AlipayGiftFen          int64  `json:"alipayGiftFen"`
+	HuifuGiftFen           int64  `json:"huifuGiftFen"`
+	WechatRefundFen        int64  `json:"wechatRefundFen"`
+	AlipayRefundFen        int64  `json:"alipayRefundFen"`
+	HuifuRefundFen         int64  `json:"huifuRefundFen"`
+	WechatGiftRefundFen    int64  `json:"wechatGiftRefundFen"`
+	AlipayGiftRefundFen    int64  `json:"alipayGiftRefundFen"`
+	HuifuGiftRefundFen     int64  `json:"huifuGiftRefundFen"`
+	TaxFen                 int64  `json:"taxFen"`
+	NewTaxFen              int64  `json:"newTaxFen"`
+	OldTaxFen              int64  `json:"oldTaxFen"`
+	WalletBalanceFen       int64  `json:"walletBalanceFen"`
+	BonusBalanceFen        int64  `json:"bonusBalanceFen"`
+	RedeemPointBalance     int64  `json:"redeemPointBalance"`
+	LoyaltyPointBalance    int64  `json:"loyaltyPointBalance"`
+	PlatformCurrencyPayFen int64  `json:"platformCurrencyPayFen"`
+	ArpuNewFen             int64  `json:"arpuNewFen"`
+	ArpuOldFen             int64  `json:"arpuOldFen"`
+	PenetrationNewBps      int64  `json:"penetrationNewBps"`
+	PenetrationOldBps      int64  `json:"penetrationOldBps"`
+	RefundRateBps          int64  `json:"refundRateBps"`
+	RevenueRateBps         int64  `json:"revenueRateBps"`
+	RevenueArpuFen         int64  `json:"revenueArpuFen"`
+}
+
+type RevenueReportResp struct {
+	Rows []RevenueReportRow `json:"rows"`
+}
+
+type RealtimeSummary struct {
+	TotalRegistrations int64 `json:"totalRegistrations"`
+	TotalPayingUsers   int64 `json:"totalPayingUsers"`
+	TotalPayFen        int64 `json:"totalPayFen"`
+	TotalRechargeUsers int64 `json:"totalRechargeUsers"`
+	TotalRechargeFen   int64 `json:"totalRechargeFen"`
+	TotalRefundFen     int64 `json:"totalRefundFen"`
+	ArppuFen           int64 `json:"arppuFen"`
+	TodayRegistrations int64 `json:"todayRegistrations"`
+	TodayPayFen        int64 `json:"todayPayFen"`
+	TodayRechargeFen   int64 `json:"todayRechargeFen"`
+}
+
+type RealtimeSeries struct {
+	Name   string  `json:"name"`
+	Kind   string  `json:"kind"`
+	Values []int64 `json:"values"`
+}
+
+type RealtimeChart struct {
+	Title  string           `json:"title"`
+	Series []RealtimeSeries `json:"series"`
+}
+
+type RealtimeReportResp struct {
+	Summary RealtimeSummary `json:"summary"`
+	Labels  []string        `json:"labels"`
+	Charts  []RealtimeChart `json:"charts"`
+}
+
+type MarketReportRow struct {
+	Date            string `json:"date"`
+	Participants    int64  `json:"participants"`
+	NewOrders       int64  `json:"newOrders"`
+	AmountTotalFen  int64  `json:"amountTotalFen"`
+	AmountNormalFen int64  `json:"amountNormalFen"`
+	AmountSampleFen int64  `json:"amountSampleFen"`
+}
+
+type MarketReportResp struct {
+	Rows []MarketReportRow `json:"rows"`
+}
+
+type OrderReportRow struct {
+	Date     string `json:"date"`
+	UserId   int64  `json:"userId"`
+	Nickname string `json:"nickname"`
+	CostFen  int64  `json:"costFen"`
+}
+
+type OrderReportResp struct {
+	Rows []OrderReportRow `json:"rows"`
+}
+
+// ── 优惠券控制台 ──
+
+type CouponTemplate struct {
+	TemplateId        uint64 `json:"templateId"`
+	Version           uint64 `json:"version"`
+	TenantId          uint64 `json:"tenantId"`
+	Status            string `json:"status"`
+	Kind              string `json:"kind"`
+	AmountMinor       int64  `json:"amountMinor"`
+	MinGrossMinor     int64  `json:"minGrossMinor"`
+	Currency          string `json:"currency"`
+	Funder            string `json:"funder"`
+	Scene             string `json:"scene"`
+	PercentBps        int32  `json:"percentBps"`
+	MinUnitPriceMinor int64  `json:"minUnitPriceMinor"`
+	MaxUnitPriceMinor int64  `json:"maxUnitPriceMinor"`
+	MinItemCount      uint32 `json:"minItemCount"`
+	MaxItemCount      uint32 `json:"maxItemCount"`
+	TargetBusinessKey string `json:"targetBusinessKey"`
+	ValidityDays      uint32 `json:"validityDays"`
+	Name              string `json:"name"`
+	Description       string `json:"description"`
+	NaturalDay        bool   `json:"naturalDay"`
+	Enabled           bool   `json:"enabled"`
+}
+
+type PublishCouponTemplateReq struct {
+	TenantId          int64  `path:"tenantId" json:"tenantId"`
+	RequestId         string `json:"requestId,optional"`
+	TemplateId        uint64 `json:"templateId"`
+	Kind              string `json:"kind"`
+	AmountMinor       int64  `json:"amountMinor"`
+	MinGrossMinor     int64  `json:"minGrossMinor"`
+	Currency          string `json:"currency"`
+	Funder            string `json:"funder"`
+	Scene             int64  `json:"scene"`
+	PercentBps        int32  `json:"percentBps"`
+	MinUnitPriceMinor int64  `json:"minUnitPriceMinor"`
+	MaxUnitPriceMinor int64  `json:"maxUnitPriceMinor"`
+	MinItemCount      uint32 `json:"minItemCount"`
+	MaxItemCount      uint32 `json:"maxItemCount"`
+	TargetBusinessKey string `json:"targetBusinessKey"`
+	ValidityDays      uint32 `json:"validityDays"`
+	Name              string `json:"name"`
+	Description       string `json:"description"`
+	NaturalDay        bool   `json:"naturalDay"`
+	Enabled           bool   `json:"enabled"`
+}
+
+type ListCouponTemplatesResp struct {
+	Templates           []CouponTemplate `json:"templates"`
+	NextAfterTemplateId uint64           `json:"nextAfterTemplateId"`
+	NextAfterVersion    uint64           `json:"nextAfterVersion"`
+}
+
+type CouponPoolEntry struct {
+	Id                  uint64 `json:"id"`
+	TemplateId          uint64 `json:"templateId"`
+	TemplateName        string `json:"templateName"`
+	Count               uint32 `json:"count"`
+	DrawCount           uint32 `json:"drawCount"`
+	StartAtUnixMillis   int64  `json:"startAtUnixMillis"`
+	Enabled             bool   `json:"enabled"`
+	CreatedAtUnixMillis uint64 `json:"createdAtUnixMillis"`
+	UpdatedAtUnixMillis uint64 `json:"updatedAtUnixMillis"`
+	RemainingCount      uint32 `json:"remainingCount"`
+}
+
+type CreateCouponPoolEntryReq struct {
+	TenantId          int64  `path:"tenantId"`
+	RequestId         string `json:"requestId,optional"`
+	TemplateId        uint64 `json:"templateId"`
+	Count             uint32 `json:"count"`
+	DrawCount         uint32 `json:"drawCount"`
+	StartAtUnixMillis int64  `json:"startAtUnixMillis"`
+	Enabled           bool   `json:"enabled"`
+}
+
+type UpdateCouponPoolEntryReq struct {
+	TenantId          int64  `path:"tenantId"`
+	EntryId           uint64 `path:"entryId"`
+	RequestId         string `json:"requestId,optional"`
+	TemplateId        uint64 `json:"templateId"`
+	Count             uint32 `json:"count"`
+	DrawCount         uint32 `json:"drawCount"`
+	StartAtUnixMillis int64  `json:"startAtUnixMillis"`
+	Enabled           bool   `json:"enabled"`
+}
+
+type AdjustCouponPoolEntryReq struct {
+	TenantId int64  `path:"tenantId"`
+	EntryId  uint64 `path:"entryId"`
+	Delta    int32  `json:"delta"`
+	Remark   string `json:"remark"`
+}
+
+type ListCouponPoolEntriesResp struct {
+	Entries []CouponPoolEntry `json:"entries"`
+	Total   uint64            `json:"total"`
+}
+
+type ListCouponPoolEntriesReq struct {
+	TenantId int64  `path:"tenantId"`
+	Page     uint32 `form:"page,optional"`
+	PageSize uint32 `form:"pageSize,optional"`
+}
+
+type CouponLedgerEntry struct {
+	Id                  uint64 `json:"id"`
+	EntryId             uint64 `json:"entryId"`
+	UserCouponId        uint64 `json:"userCouponId"`
+	UserId              uint64 `json:"userId"`
+	EventType           string `json:"eventType"`
+	Delta               int32  `json:"delta"`
+	BeforeCount         uint32 `json:"beforeCount"`
+	AfterCount          uint32 `json:"afterCount"`
+	BeforeStatus        int32  `json:"beforeStatus"`
+	AfterStatus         int32  `json:"afterStatus"`
+	OperatorType        string `json:"operatorType"`
+	OperatorId          uint64 `json:"operatorId"`
+	OrderId             string `json:"orderId"`
+	Remark              string `json:"remark"`
+	CreatedAtUnixMillis uint64 `json:"createdAtUnixMillis"`
+}
+
+type ListCouponLedgerReq struct {
+	TenantId     int64  `path:"tenantId"`
+	EntryId      uint64 `form:"entryId,optional"`
+	UserCouponId uint64 `form:"userCouponId,optional"`
+	UserId       uint64 `form:"userId,optional"`
+	OrderId      string `form:"orderId,optional"`
+	Page         uint32 `form:"page,optional"`
+	PageSize     uint32 `form:"pageSize,optional"`
+}
+
+type ListCouponLedgerResp struct {
+	Entries []CouponLedgerEntry `json:"entries"`
+	Total   uint64              `json:"total"`
+}
+
+type GrantCouponsReq struct {
+	TenantId          int64  `path:"tenantId"`
+	RequestId         string `json:"requestId,optional"`
+	UserId            uint64 `json:"userId"`
+	TemplateId        uint64 `json:"templateId"`
+	Count             uint32 `json:"count"`
+	CustomAmountMinor int64  `json:"customAmountMinor,optional"`
+	PoolEntryId       uint64 `json:"poolEntryId,optional"`
+}
+
+type UserCoupon struct {
+	Id                  uint64 `json:"id"`
+	TenantId            uint64 `json:"tenantId"`
+	UserId              uint64 `json:"userId"`
+	TemplateId          uint64 `json:"templateId"`
+	TemplateVersion     uint64 `json:"templateVersion"`
+	Status              string `json:"status"`
+	CustomAmountMinor   int64  `json:"customAmountMinor"`
+	ExpiresAtUnixMillis int64  `json:"expiresAtUnixMillis"`
+	SourceId            string `json:"sourceId"`
+}
+
+type GrantCouponsResp struct {
+	Coupons []UserCoupon `json:"coupons"`
+}
+
+type BatchGrantCouponsReq struct {
+	TenantId          int64  `path:"tenantId"`
+	RequestId         string `json:"requestId,optional"`
+	PoolEntryId       uint64 `json:"poolEntryId"`
+	MinSpendMinor     int64  `json:"minSpendMinor"`
+	MaxSpendMinor     int64  `json:"maxSpendMinor,optional"`
+	PerUserCount      uint32 `json:"perUserCount"`
+	MaxUsers          uint32 `json:"maxUsers,optional"`
+	CustomAmountMinor int64  `json:"customAmountMinor,optional"`
+}
+
+type BatchGrantCouponsResp struct {
+	MatchedUsers   uint32   `json:"matchedUsers"`
+	GrantedUsers   uint32   `json:"grantedUsers"`
+	FailedUsers    uint32   `json:"failedUsers"`
+	FailedUserIds  []uint64 `json:"failedUserIds"`
+	StoppedReason  string   `json:"stoppedReason"`
+	RemainingCount uint32   `json:"remainingCount"`
+}
+
+type LoyaltyDefaultsResp struct {
+	TenantId              uint64 `json:"tenantId"`
+	LoyaltyPointsPerMajor uint64 `json:"loyaltyPointsPerMajor"`
+	MaxGrossBps           uint32 `json:"maxGrossBps"`
+}
+
+type PutLoyaltyDefaultsReq struct {
+	TenantId              int64  `path:"tenantId"`
+	LoyaltyPointsPerMajor uint64 `json:"loyaltyPointsPerMajor,optional"`
+	MaxGrossBps           uint32 `json:"maxGrossBps,optional"`
 }

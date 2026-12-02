@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package promotion
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,16 @@ type GetLoyaltyDefaultsLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 查看忠诚度默认值（promotion.tenant_loyalty:read）
 func NewGetLoyaltyDefaultsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetLoyaltyDefaultsLogic {
-	return &GetLoyaltyDefaultsLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &GetLoyaltyDefaultsLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *GetLoyaltyDefaultsLogic) GetLoyaltyDefaults(req *types.PutLoyaltyDefaultsReq) (resp *types.PromotionResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *GetLoyaltyDefaultsLogic) GetLoyaltyDefaults(req *types.PutLoyaltyDefaultsReq) (*types.LoyaltyDefaultsResp, error) {
+	reply, err := l.svcCtx.MarketingRpc.GetTenantLoyaltyDefaults(l.ctx, &marketing.GetTenantLoyaltyDefaultsRequest{TenantId: uint64(req.TenantId)})
+	if err != nil {
+		return nil, err
+	}
+	return &types.LoyaltyDefaultsResp{
+		TenantId: reply.TenantId, LoyaltyPointsPerMajor: reply.LoyaltyPointsPerMajor, MaxGrossBps: reply.MaxGrossBps,
+	}, nil
 }

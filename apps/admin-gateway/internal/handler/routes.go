@@ -17,6 +17,7 @@ import (
 	infinite "lucky/apps/admin-gateway/internal/handler/infinite"
 	match "lucky/apps/admin-gateway/internal/handler/match"
 	promotion "lucky/apps/admin-gateway/internal/handler/promotion"
+	reporting "lucky/apps/admin-gateway/internal/handler/reporting"
 	risk "lucky/apps/admin-gateway/internal/handler/risk"
 	session "lucky/apps/admin-gateway/internal/handler/session"
 	system "lucky/apps/admin-gateway/internal/handler/system"
@@ -439,6 +440,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/promotion/tenants/:tenantId/loyalty-defaults",
 					Handler: promotion.PutLoyaltyDefaultsHandler(serverCtx),
 				},
+				{Method: http.MethodPost, Path: "/promotion/tenants/:tenantId/coupon-grants/batch", Handler: promotion.BatchGrantCouponsHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/promotion/tenants/:tenantId/coupon-pool-entries", Handler: promotion.ListCouponPoolEntriesHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/promotion/tenants/:tenantId/coupon-pool-entries", Handler: promotion.CreateCouponPoolEntryHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/promotion/tenants/:tenantId/coupon-pool-entries/:entryId", Handler: promotion.UpdateCouponPoolEntryHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/promotion/tenants/:tenantId/coupon-pool-entries/:entryId/adjust", Handler: promotion.AdjustCouponPoolEntryHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/promotion/tenants/:tenantId/coupon-ledger", Handler: promotion.ListCouponLedgerHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),
@@ -587,6 +594,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodPut, Path: "/gacha/match/pools/:poolId", Handler: match.UpdatePoolHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/gacha/match/pools/:poolId/publish", Handler: match.PublishPoolHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/gacha/match/pools/:poolId/offline", Handler: match.OfflinePoolHandler(serverCtx)},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{Method: http.MethodGet, Path: "/reporting/business-daily", Handler: reporting.GetBusinessDailyReportHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/reporting/retention", Handler: reporting.GetRetentionReportHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/reporting/revenue", Handler: reporting.GetRevenueReportHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/reporting/realtime", Handler: reporting.GetRealtimeReportHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/reporting/market", Handler: reporting.GetMarketReportHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/reporting/orders", Handler: reporting.GetOrderReportHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

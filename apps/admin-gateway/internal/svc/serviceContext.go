@@ -10,6 +10,7 @@ import (
 	identityclient "lucky/apps/identity/identityClient"
 	marketingclient "lucky/apps/marketing/marketingClient"
 	opsclient "lucky/apps/ops/opsClient"
+	taskclient "lucky/apps/task/taskClient"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -28,6 +29,7 @@ type ServiceContext struct {
 	OpsRpc           opsclient.Ops
 	CatalogRpc       catalogclient.Catalog
 	MarketingRpc     marketingclient.Marketing
+	TaskRpc          taskclient.Task
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -46,5 +48,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		OpsRpc:           opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc)),
 		CatalogRpc:       catalogclient.NewCatalog(zrpc.MustNewClient(c.CatalogRpc, interceptor)),
 		MarketingRpc:     marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
+		TaskRpc:          taskclient.NewTask(zrpc.MustNewClient(c.TaskRpc, interceptor)),
 	}
 }

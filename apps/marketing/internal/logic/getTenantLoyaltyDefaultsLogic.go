@@ -16,15 +16,26 @@ type GetTenantLoyaltyDefaultsLogic struct {
 }
 
 func NewGetTenantLoyaltyDefaultsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetTenantLoyaltyDefaultsLogic {
-	return &GetTenantLoyaltyDefaultsLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetTenantLoyaltyDefaultsLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GetTenantLoyaltyDefaultsLogic) GetTenantLoyaltyDefaults(in *marketing.GetTenantLoyaltyDefaultsRequest) (*marketing.TenantLoyaltyDefaults, error) {
-	// todo: add your logic here and delete this line
-
-	return &marketing.TenantLoyaltyDefaults{}, nil
+	tenant := couponConsoleTenant(l.ctx, in.TenantId)
+	var row struct {
+		PointsPerYuan int64 `gorm:"column:points_per_yuan"`
+		MaxRatioBps   int64 `gorm:"column:max_ratio_bps"`
+	}
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT points_per_yuan, max_ratio_bps
+		FROM loyalty_offset_config WHERE tenant_id=? ORDER BY id LIMIT 1`, tenant).Scan(&row).Error; err != nil {
+		return nil, err
+	}
+	if row.PointsPerYuan == 0 {
+		row.PointsPerYuan = 10
+	}
+	if row.MaxRatioBps == 0 {
+		row.MaxRatioBps = 7000
+	}
+	return &marketing.TenantLoyaltyDefaults{
+		TenantId: tenant, LoyaltyPointsPerMajor: uint64(row.PointsPerYuan), MaxGrossBps: uint32(row.MaxRatioBps),
+	}, nil
 }

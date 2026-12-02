@@ -21,6 +21,7 @@ func GrantCouponsHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 
+		req.RequestId = requestIdFrom(r)
 		l := promotion.NewGrantCouponsLogic(r.Context(), svcCtx)
 		resp, err := l.GrantCoupons(&req)
 		if err != nil {

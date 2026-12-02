@@ -7,6 +7,8 @@ import (
 	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type GetCouponPoolEntryLogic struct {
@@ -16,16 +18,24 @@ type GetCouponPoolEntryLogic struct {
 }
 
 func NewGetCouponPoolEntryLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetCouponPoolEntryLogic {
-	return &GetCouponPoolEntryLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetCouponPoolEntryLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// GetCouponPoolEntry 查看券池记录
 func (l *GetCouponPoolEntryLogic) GetCouponPoolEntry(in *marketing.GetCouponPoolEntryRequest) (*marketing.CouponPoolEntry, error) {
-	// todo: add your logic here and delete this line
-
-	return &marketing.CouponPoolEntry{}, nil
+	tenant := couponConsoleTenant(l.ctx, in.TenantId)
+	var row couponPoolEntryRow
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`
+SELECT e.id, e.template_id, e.count, e.remaining_count, e.draw_count, e.start_at, e.enabled, e.created_at, e.updated_at,
+       COALESCE(v.name, '') AS template_name
+FROM coupon_pool_entries e
+LEFT JOIN coupon_template_versions v ON v.tenant_id=e.tenant_id AND v.template_id=e.template_id
+  AND v.version = (SELECT MAX(v2.version) FROM coupon_template_versions v2
+                  WHERE v2.tenant_id=e.tenant_id AND v2.template_id=e.template_id)
+WHERE e.tenant_id=? AND e.id=?`, tenant, in.Id).Scan(&row).Error; err != nil {
+		return nil, err
+	}
+	if row.ID == 0 {
+		return nil, status.Error(codes.NotFound, "coupon pool entry not found")
+	}
+	return row.toProto(), nil
 }

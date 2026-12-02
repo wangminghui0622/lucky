@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package promotion
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,17 @@ type GetCouponTemplateLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 查看券模板（promotion.coupon_template:read）
 func NewGetCouponTemplateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetCouponTemplateLogic {
-	return &GetCouponTemplateLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &GetCouponTemplateLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *GetCouponTemplateLogic) GetCouponTemplate(req *types.GetCouponTemplateReq) (resp *types.PromotionResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *GetCouponTemplateLogic) GetCouponTemplate(req *types.GetCouponTemplateReq) (*types.CouponTemplate, error) {
+	tpl, err := l.svcCtx.MarketingRpc.GetCouponTemplate(l.ctx, &marketing.GetCouponTemplateRequest{
+		TenantId: uint64(req.TenantId), TemplateId: uint64(req.TemplateId),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toCouponTemplate(tpl)
+	return &out, nil
 }

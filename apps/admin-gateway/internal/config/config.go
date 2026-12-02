@@ -15,6 +15,7 @@ type Config struct {
 	OpsRpc       zrpc.RpcClientConf
 	CatalogRpc   zrpc.RpcClientConf
 	MarketingRpc zrpc.RpcClientConf
+	TaskRpc      zrpc.RpcClientConf
 	Console      ConsoleConf
 }
 
