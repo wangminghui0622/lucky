@@ -23,6 +23,7 @@ import (
 	session "lucky/apps/admin-gateway/internal/handler/session"
 	system "lucky/apps/admin-gateway/internal/handler/system"
 	task "lucky/apps/admin-gateway/internal/handler/task"
+	walletreset "lucky/apps/admin-gateway/internal/handler/walletreset"
 	"lucky/apps/admin-gateway/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -580,6 +581,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodGet, Path: "/users/:userId/bindings", Handler: customer.GetBindingsHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/users/:userId/bindings/reset-sms", Handler: customer.ResetSmsHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/users/:userId/bindings/reset-realname", Handler: customer.ResetRealnameHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/stored-refunds", Handler: customer.ListStoredValueRefundsHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/infinite/pools", Handler: infinite.ListPoolsHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/infinite/pools/:poolId", Handler: infinite.GetPoolHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/infinite/pools", Handler: infinite.CreatePoolHandler(serverCtx)},
@@ -647,6 +649,10 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodGet, Path: "/download-tasks", Handler: download.ListExportTasksHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/download-tasks/:id/retry", Handler: download.RetryExportTaskHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/download-tasks/:id/download", Handler: download.DownloadExportTaskHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/wallet-reset", Handler: walletreset.GetWalletResetTaskHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/wallet-reset/config", Handler: walletreset.UpdateWalletResetConfigHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/wallet-reset/users", Handler: walletreset.AddWalletResetUsersHandler(serverCtx)},
+				{Method: http.MethodDelete, Path: "/wallet-reset/users/:userId", Handler: walletreset.RemoveWalletResetUserHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

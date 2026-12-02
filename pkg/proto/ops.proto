@@ -72,6 +72,13 @@ service Ops {
     rpc GetOrderReport(OrderReportRequest) returns (OrderReportReply);
     // ── 邀请报表 ──
     rpc GetInviteReport(InviteReportRequest) returns (InviteReportReply);
+    // ── 钱包重置任务 ──
+    rpc GetWalletResetTask(GetWalletResetTaskRequest) returns (WalletResetTask);
+    rpc UpdateWalletResetConfig(UpdateWalletResetConfigRequest) returns (WalletResetTask);
+    rpc AddWalletResetUsers(AddWalletResetUsersRequest) returns (WalletResetTask);
+    rpc RemoveWalletResetUser(RemoveWalletResetUserRequest) returns (WalletResetTask);
+    // ── 储值退款订单 ──
+    rpc ListStoredValueRefunds(ListStoredValueRefundsRequest) returns (ListStoredValueRefundsReply);
     // ── 下载中心导出任务 ──
     rpc ListExportTasks(ListExportTasksRequest) returns (ListExportTasksReply);
     rpc RetryExportTask(RetryExportTaskRequest) returns (ExportTask);
@@ -947,5 +954,69 @@ message InviteReportRow {
 
 message InviteReportReply {
     repeated InviteReportRow rows = 1;
+    uint64 total = 2;
+}
+
+// ── 钱包重置任务 ──
+message WalletResetUser {
+    uint64 user_id = 1;
+    string nickname = 2;
+    string avatar = 3;
+    int64 balance_fen = 4;
+}
+
+message WalletResetTask {
+    bool enabled = 1;
+    int64 reset_amount_fen = 2;
+    repeated WalletResetUser users = 3;
+}
+
+message GetWalletResetTaskRequest { uint64 tenant_id = 1; }
+message UpdateWalletResetConfigRequest {
+    uint64 tenant_id = 1;
+    bool enabled = 2;
+    int64 reset_amount_fen = 3;
+}
+message AddWalletResetUsersRequest {
+    uint64 tenant_id = 1;
+    string user_ids = 2; // 分号分隔
+}
+message RemoveWalletResetUserRequest {
+    uint64 tenant_id = 1;
+    uint64 user_id = 2;
+}
+
+// ── 储值退款订单 ──
+message StoredValueRefund {
+    uint64 id = 1;
+    uint64 tenant_id = 2;
+    string order_no = 3;
+    uint64 user_id = 4;
+    string nickname = 5;
+    int64 amount_fen = 6;
+    string account_type = 7;
+    string account_no = 8;
+    int32 status = 9; // 1 INIT 2 PROCESSING 3 COMPLETED 4 FAILED
+    int64 created_at_unix_millis = 10;
+    int64 refunded_at_unix_millis = 11;
+    string remark = 12;
+}
+
+message ListStoredValueRefundsRequest {
+    uint64 tenant_id = 1;
+    int64 created_from_millis = 2;
+    int64 created_to_millis = 3;
+    int64 refunded_from_millis = 4;
+    int64 refunded_to_millis = 5;
+    string order_id = 6;
+    string user_id = 7;
+    string account_type = 8;
+    int32 status = 9;
+    uint32 page = 10;
+    uint32 page_size = 11;
+}
+
+message ListStoredValueRefundsReply {
+    repeated StoredValueRefund items = 1;
     uint64 total = 2;
 }

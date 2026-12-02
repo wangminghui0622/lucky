@@ -59,6 +59,11 @@ const (
 	Ops_GetMarketReport_FullMethodName                = "/ops.Ops/GetMarketReport"
 	Ops_GetOrderReport_FullMethodName                 = "/ops.Ops/GetOrderReport"
 	Ops_GetInviteReport_FullMethodName                = "/ops.Ops/GetInviteReport"
+	Ops_GetWalletResetTask_FullMethodName             = "/ops.Ops/GetWalletResetTask"
+	Ops_UpdateWalletResetConfig_FullMethodName        = "/ops.Ops/UpdateWalletResetConfig"
+	Ops_AddWalletResetUsers_FullMethodName            = "/ops.Ops/AddWalletResetUsers"
+	Ops_RemoveWalletResetUser_FullMethodName          = "/ops.Ops/RemoveWalletResetUser"
+	Ops_ListStoredValueRefunds_FullMethodName         = "/ops.Ops/ListStoredValueRefunds"
 	Ops_ListExportTasks_FullMethodName                = "/ops.Ops/ListExportTasks"
 	Ops_RetryExportTask_FullMethodName                = "/ops.Ops/RetryExportTask"
 	Ops_GetExportTask_FullMethodName                  = "/ops.Ops/GetExportTask"
@@ -122,6 +127,13 @@ type OpsClient interface {
 	GetOrderReport(ctx context.Context, in *OrderReportRequest, opts ...grpc.CallOption) (*OrderReportReply, error)
 	// ── 邀请报表 ──
 	GetInviteReport(ctx context.Context, in *InviteReportRequest, opts ...grpc.CallOption) (*InviteReportReply, error)
+	// ── 钱包重置任务 ──
+	GetWalletResetTask(ctx context.Context, in *GetWalletResetTaskRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
+	UpdateWalletResetConfig(ctx context.Context, in *UpdateWalletResetConfigRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
+	AddWalletResetUsers(ctx context.Context, in *AddWalletResetUsersRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
+	RemoveWalletResetUser(ctx context.Context, in *RemoveWalletResetUserRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
+	// ── 储值退款订单 ──
+	ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error)
 	// ── 下载中心导出任务 ──
 	ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
 	RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
@@ -498,6 +510,51 @@ func (c *opsClient) GetInviteReport(ctx context.Context, in *InviteReportRequest
 	return out, nil
 }
 
+func (c *opsClient) GetWalletResetTask(ctx context.Context, in *GetWalletResetTaskRequest, opts ...grpc.CallOption) (*WalletResetTask, error) {
+	out := new(WalletResetTask)
+	err := c.cc.Invoke(ctx, Ops_GetWalletResetTask_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) UpdateWalletResetConfig(ctx context.Context, in *UpdateWalletResetConfigRequest, opts ...grpc.CallOption) (*WalletResetTask, error) {
+	out := new(WalletResetTask)
+	err := c.cc.Invoke(ctx, Ops_UpdateWalletResetConfig_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) AddWalletResetUsers(ctx context.Context, in *AddWalletResetUsersRequest, opts ...grpc.CallOption) (*WalletResetTask, error) {
+	out := new(WalletResetTask)
+	err := c.cc.Invoke(ctx, Ops_AddWalletResetUsers_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) RemoveWalletResetUser(ctx context.Context, in *RemoveWalletResetUserRequest, opts ...grpc.CallOption) (*WalletResetTask, error) {
+	out := new(WalletResetTask)
+	err := c.cc.Invoke(ctx, Ops_RemoveWalletResetUser_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error) {
+	out := new(ListStoredValueRefundsReply)
+	err := c.cc.Invoke(ctx, Ops_ListStoredValueRefunds_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error) {
 	out := new(ListExportTasksReply)
 	err := c.cc.Invoke(ctx, Ops_ListExportTasks_FullMethodName, in, out, opts...)
@@ -591,6 +648,13 @@ type OpsServer interface {
 	GetOrderReport(context.Context, *OrderReportRequest) (*OrderReportReply, error)
 	// ── 邀请报表 ──
 	GetInviteReport(context.Context, *InviteReportRequest) (*InviteReportReply, error)
+	// ── 钱包重置任务 ──
+	GetWalletResetTask(context.Context, *GetWalletResetTaskRequest) (*WalletResetTask, error)
+	UpdateWalletResetConfig(context.Context, *UpdateWalletResetConfigRequest) (*WalletResetTask, error)
+	AddWalletResetUsers(context.Context, *AddWalletResetUsersRequest) (*WalletResetTask, error)
+	RemoveWalletResetUser(context.Context, *RemoveWalletResetUserRequest) (*WalletResetTask, error)
+	// ── 储值退款订单 ──
+	ListStoredValueRefunds(context.Context, *ListStoredValueRefundsRequest) (*ListStoredValueRefundsReply, error)
 	// ── 下载中心导出任务 ──
 	ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error)
 	RetryExportTask(context.Context, *RetryExportTaskRequest) (*ExportTask, error)
@@ -723,6 +787,21 @@ func (UnimplementedOpsServer) GetOrderReport(context.Context, *OrderReportReques
 }
 func (UnimplementedOpsServer) GetInviteReport(context.Context, *InviteReportRequest) (*InviteReportReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetInviteReport not implemented")
+}
+func (UnimplementedOpsServer) GetWalletResetTask(context.Context, *GetWalletResetTaskRequest) (*WalletResetTask, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetWalletResetTask not implemented")
+}
+func (UnimplementedOpsServer) UpdateWalletResetConfig(context.Context, *UpdateWalletResetConfigRequest) (*WalletResetTask, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateWalletResetConfig not implemented")
+}
+func (UnimplementedOpsServer) AddWalletResetUsers(context.Context, *AddWalletResetUsersRequest) (*WalletResetTask, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AddWalletResetUsers not implemented")
+}
+func (UnimplementedOpsServer) RemoveWalletResetUser(context.Context, *RemoveWalletResetUserRequest) (*WalletResetTask, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RemoveWalletResetUser not implemented")
+}
+func (UnimplementedOpsServer) ListStoredValueRefunds(context.Context, *ListStoredValueRefundsRequest) (*ListStoredValueRefundsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListStoredValueRefunds not implemented")
 }
 func (UnimplementedOpsServer) ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListExportTasks not implemented")
@@ -1469,6 +1548,96 @@ func _Ops_GetInviteReport_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_GetWalletResetTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWalletResetTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).GetWalletResetTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_GetWalletResetTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).GetWalletResetTask(ctx, req.(*GetWalletResetTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_UpdateWalletResetConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateWalletResetConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).UpdateWalletResetConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_UpdateWalletResetConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).UpdateWalletResetConfig(ctx, req.(*UpdateWalletResetConfigRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_AddWalletResetUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddWalletResetUsersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).AddWalletResetUsers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_AddWalletResetUsers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).AddWalletResetUsers(ctx, req.(*AddWalletResetUsersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_RemoveWalletResetUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveWalletResetUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).RemoveWalletResetUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_RemoveWalletResetUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).RemoveWalletResetUser(ctx, req.(*RemoveWalletResetUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_ListStoredValueRefunds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListStoredValueRefundsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListStoredValueRefunds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListStoredValueRefunds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListStoredValueRefunds(ctx, req.(*ListStoredValueRefundsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_ListExportTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListExportTasksRequest)
 	if err := dec(in); err != nil {
@@ -1707,6 +1876,26 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetInviteReport",
 			Handler:    _Ops_GetInviteReport_Handler,
+		},
+		{
+			MethodName: "GetWalletResetTask",
+			Handler:    _Ops_GetWalletResetTask_Handler,
+		},
+		{
+			MethodName: "UpdateWalletResetConfig",
+			Handler:    _Ops_UpdateWalletResetConfig_Handler,
+		},
+		{
+			MethodName: "AddWalletResetUsers",
+			Handler:    _Ops_AddWalletResetUsers_Handler,
+		},
+		{
+			MethodName: "RemoveWalletResetUser",
+			Handler:    _Ops_RemoveWalletResetUser_Handler,
+		},
+		{
+			MethodName: "ListStoredValueRefunds",
+			Handler:    _Ops_ListStoredValueRefunds_Handler,
 		},
 		{
 			MethodName: "ListExportTasks",

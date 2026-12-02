@@ -407,7 +407,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.customerStoredRefunds',
     showInMenu: false,
     backFallback: '/customers',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/customers/StoredRefundListView.vue'),
   },
   {
     name: 'customer-jishi-orders',
@@ -423,7 +423,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.customerWalletReset',
     showInMenu: false,
     backFallback: '/customers',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/customers/WalletResetView.vue'),
   },
   {
     name: 'system',

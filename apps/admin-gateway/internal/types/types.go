@@ -1435,3 +1435,63 @@ type InviteReportResp struct {
 	Rows  []InviteReportRowResp `json:"rows"`
 	Total string                `json:"total"`
 }
+
+// ── 钱包重置任务 ──
+type WalletResetUserResp struct {
+	UserId     string `json:"userId"`
+	Nickname   string `json:"nickname"`
+	Avatar     string `json:"avatar"`
+	BalanceFen int64  `json:"balanceFen"`
+}
+
+type WalletResetTaskResp struct {
+	Enabled        bool                  `json:"enabled"`
+	ResetAmountFen int64                 `json:"resetAmountFen"`
+	Users          []WalletResetUserResp `json:"users"`
+}
+
+type UpdateWalletResetConfigReq struct {
+	Enabled        bool  `json:"enabled"`
+	ResetAmountFen int64 `json:"resetAmountFen"`
+}
+
+type AddWalletResetUsersReq struct {
+	UserIds string `json:"userIds"`
+}
+
+type RemoveWalletResetUserReq struct {
+	UserId int64 `path:"userId"`
+}
+
+// ── 储值退款订单 ──
+type ListStoredValueRefundsReq struct {
+	CreatedFromMillis  int64  `form:"createdFromMillis,optional"`
+	CreatedToMillis    int64  `form:"createdToMillis,optional"`
+	RefundedFromMillis int64  `form:"refundedFromMillis,optional"`
+	RefundedToMillis   int64  `form:"refundedToMillis,optional"`
+	OrderId            string `form:"orderId,optional"`
+	UserId             string `form:"userId,optional"`
+	AccountType        string `form:"accountType,optional"`
+	Status             int32  `form:"status,optional"`
+	Page               int64  `form:"page,optional"`
+	PageSize           int64  `form:"pageSize,optional"`
+}
+
+type StoredValueRefundResp struct {
+	Id                   string `json:"id"`
+	OrderNo              string `json:"orderNo"`
+	UserId               string `json:"userId"`
+	Nickname             string `json:"nickname"`
+	AmountFen            int64  `json:"amountFen"`
+	AccountType          string `json:"accountType"`
+	AccountNo            string `json:"accountNo"`
+	Status               int32  `json:"status"`
+	CreatedAtUnixMillis  string `json:"createdAtUnixMillis"`
+	RefundedAtUnixMillis string `json:"refundedAtUnixMillis"`
+	Remark               string `json:"remark"`
+}
+
+type ListStoredValueRefundsResp struct {
+	Items []StoredValueRefundResp `json:"items"`
+	Total string                  `json:"total"`
+}

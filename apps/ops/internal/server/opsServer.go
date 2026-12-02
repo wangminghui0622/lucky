@@ -236,6 +236,33 @@ func (s *OpsServer) GetInviteReport(ctx context.Context, in *ops.InviteReportReq
 	return l.GetInviteReport(in)
 }
 
+// ── 钱包重置任务 ──
+func (s *OpsServer) GetWalletResetTask(ctx context.Context, in *ops.GetWalletResetTaskRequest) (*ops.WalletResetTask, error) {
+	l := logic.NewGetWalletResetTaskLogic(ctx, s.svcCtx)
+	return l.GetWalletResetTask(in)
+}
+
+func (s *OpsServer) UpdateWalletResetConfig(ctx context.Context, in *ops.UpdateWalletResetConfigRequest) (*ops.WalletResetTask, error) {
+	l := logic.NewUpdateWalletResetConfigLogic(ctx, s.svcCtx)
+	return l.UpdateWalletResetConfig(in)
+}
+
+func (s *OpsServer) AddWalletResetUsers(ctx context.Context, in *ops.AddWalletResetUsersRequest) (*ops.WalletResetTask, error) {
+	l := logic.NewAddWalletResetUsersLogic(ctx, s.svcCtx)
+	return l.AddWalletResetUsers(in)
+}
+
+func (s *OpsServer) RemoveWalletResetUser(ctx context.Context, in *ops.RemoveWalletResetUserRequest) (*ops.WalletResetTask, error) {
+	l := logic.NewRemoveWalletResetUserLogic(ctx, s.svcCtx)
+	return l.RemoveWalletResetUser(in)
+}
+
+// ── 储值退款订单 ──
+func (s *OpsServer) ListStoredValueRefunds(ctx context.Context, in *ops.ListStoredValueRefundsRequest) (*ops.ListStoredValueRefundsReply, error) {
+	l := logic.NewListStoredValueRefundsLogic(ctx, s.svcCtx)
+	return l.ListStoredValueRefunds(in)
+}
+
 // ── 下载中心导出任务 ──
 func (s *OpsServer) ListExportTasks(ctx context.Context, in *ops.ListExportTasksRequest) (*ops.ListExportTasksReply, error) {
 	l := logic.NewListExportTasksLogic(ctx, s.svcCtx)

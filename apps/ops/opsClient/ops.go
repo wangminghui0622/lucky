@@ -14,6 +14,7 @@ import (
 )
 
 type (
+	AddWalletResetUsersRequest            = ops.AddWalletResetUsersRequest
 	ApplyMetricEventReply                 = ops.ApplyMetricEventReply
 	ApplyMetricEventRequest               = ops.ApplyMetricEventRequest
 	ApproveTaskPlanPublicationRequest     = ops.ApproveTaskPlanPublicationRequest
@@ -46,6 +47,7 @@ type (
 	GetRoleRequest                        = ops.GetRoleRequest
 	GetTaskPlanPublicationApprovalRequest = ops.GetTaskPlanPublicationApprovalRequest
 	GetTaskPlanRequest                    = ops.GetTaskPlanRequest
+	GetWalletResetTaskRequest             = ops.GetWalletResetTaskRequest
 	InventoryRewardReference              = ops.InventoryRewardReference
 	InviteReportReply                     = ops.InviteReportReply
 	InviteReportRequest                   = ops.InviteReportRequest
@@ -62,6 +64,8 @@ type (
 	ListRoleMembersRequest                = ops.ListRoleMembersRequest
 	ListRolesReply                        = ops.ListRolesReply
 	ListRolesRequest                      = ops.ListRolesRequest
+	ListStoredValueRefundsReply           = ops.ListStoredValueRefundsReply
+	ListStoredValueRefundsRequest         = ops.ListStoredValueRefundsRequest
 	ListTaskPlansReply                    = ops.ListTaskPlansReply
 	ListTaskPlansRequest                  = ops.ListTaskPlansRequest
 	ListTasksReply                        = ops.ListTasksReply
@@ -97,6 +101,7 @@ type (
 	RealtimeReportRequest                 = ops.RealtimeReportRequest
 	RealtimeSeries                        = ops.RealtimeSeries
 	RealtimeSummary                       = ops.RealtimeSummary
+	RemoveWalletResetUserRequest          = ops.RemoveWalletResetUserRequest
 	RequestTaskPlanPublicationRequest     = ops.RequestTaskPlanPublicationRequest
 	ResetConsoleTotpReply                 = ops.ResetConsoleTotpReply
 	ResetConsoleTotpRequest               = ops.ResetConsoleTotpRequest
@@ -112,6 +117,7 @@ type (
 	RoleMember                            = ops.RoleMember
 	RolePermission                        = ops.RolePermission
 	SaveDashboardRequest                  = ops.SaveDashboardRequest
+	StoredValueRefund                     = ops.StoredValueRefund
 	StringList                            = ops.StringList
 	TaskDefinition                        = ops.TaskDefinition
 	TaskPlan                              = ops.TaskPlan
@@ -119,7 +125,10 @@ type (
 	TaskRewardDefinition                  = ops.TaskRewardDefinition
 	TaskView                              = ops.TaskView
 	UpdateRoleRequest                     = ops.UpdateRoleRequest
+	UpdateWalletResetConfigRequest        = ops.UpdateWalletResetConfigRequest
 	UserProfitCurvePoint                  = ops.UserProfitCurvePoint
+	WalletResetTask                       = ops.WalletResetTask
+	WalletResetUser                       = ops.WalletResetUser
 	WidgetDataPoint                       = ops.WidgetDataPoint
 	WidgetQueryResult                     = ops.WidgetQueryResult
 	WriteAuditReply                       = ops.WriteAuditReply
@@ -179,6 +188,13 @@ type (
 		GetOrderReport(ctx context.Context, in *OrderReportRequest, opts ...grpc.CallOption) (*OrderReportReply, error)
 		// ── 邀请报表 ──
 		GetInviteReport(ctx context.Context, in *InviteReportRequest, opts ...grpc.CallOption) (*InviteReportReply, error)
+		// ── 钱包重置任务 ──
+		GetWalletResetTask(ctx context.Context, in *GetWalletResetTaskRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
+		UpdateWalletResetConfig(ctx context.Context, in *UpdateWalletResetConfigRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
+		AddWalletResetUsers(ctx context.Context, in *AddWalletResetUsersRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
+		RemoveWalletResetUser(ctx context.Context, in *RemoveWalletResetUserRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
+		// ── 储值退款订单 ──
+		ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error)
 		// ── 下载中心导出任务 ──
 		ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
 		RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
@@ -409,6 +425,33 @@ func (m *defaultOps) GetOrderReport(ctx context.Context, in *OrderReportRequest,
 func (m *defaultOps) GetInviteReport(ctx context.Context, in *InviteReportRequest, opts ...grpc.CallOption) (*InviteReportReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.GetInviteReport(ctx, in, opts...)
+}
+
+// ── 钱包重置任务 ──
+func (m *defaultOps) GetWalletResetTask(ctx context.Context, in *GetWalletResetTaskRequest, opts ...grpc.CallOption) (*WalletResetTask, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.GetWalletResetTask(ctx, in, opts...)
+}
+
+func (m *defaultOps) UpdateWalletResetConfig(ctx context.Context, in *UpdateWalletResetConfigRequest, opts ...grpc.CallOption) (*WalletResetTask, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.UpdateWalletResetConfig(ctx, in, opts...)
+}
+
+func (m *defaultOps) AddWalletResetUsers(ctx context.Context, in *AddWalletResetUsersRequest, opts ...grpc.CallOption) (*WalletResetTask, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.AddWalletResetUsers(ctx, in, opts...)
+}
+
+func (m *defaultOps) RemoveWalletResetUser(ctx context.Context, in *RemoveWalletResetUserRequest, opts ...grpc.CallOption) (*WalletResetTask, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.RemoveWalletResetUser(ctx, in, opts...)
+}
+
+// ── 储值退款订单 ──
+func (m *defaultOps) ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListStoredValueRefunds(ctx, in, opts...)
 }
 
 // ── 下载中心导出任务 ──
