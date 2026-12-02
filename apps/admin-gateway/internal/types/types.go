@@ -3,8 +3,20 @@
 
 package types
 
+import "encoding/json"
+
 type CampaignResp struct {
-	CampaignId int64 `json:"campaignId"`
+	TenantId          string          `json:"tenantId"`
+	CampaignId        string          `json:"campaignId"`
+	CampaignKey       string          `json:"campaignKey"`
+	Kind              string          `json:"kind"`
+	Name              string          `json:"name"`
+	State             string          `json:"state"`
+	Version           uint32          `json:"version"`
+	StartAtUnixMillis string          `json:"startAtUnixMillis"`
+	EndAtUnixMillis   string          `json:"endAtUnixMillis"`
+	Config            json.RawMessage `json:"config"`
+	PublishedVersion  uint32          `json:"publishedVersion"`
 }
 
 type ClaimRiskCaseReq struct {
@@ -71,7 +83,14 @@ type PutConsoleTabsReq struct {
 }
 
 type CreateCampaignDraftReq struct {
-	TenantId int64 `json:"tenantId,optional"`
+	TenantId          int64          `json:"tenantId,optional"`
+	CampaignId        string         `json:"campaignId,optional"`
+	CampaignKey       string         `json:"campaignKey,optional"`
+	Kind              int32          `json:"kind"`
+	Name              string         `json:"name"`
+	StartAtUnixMillis string         `json:"startAtUnixMillis"`
+	EndAtUnixMillis   string         `json:"endAtUnixMillis"`
+	Config            map[string]any `json:"config,optional"`
 }
 
 type CreateOptionReq struct {

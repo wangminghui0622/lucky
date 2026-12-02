@@ -2,11 +2,15 @@ package logic
 
 import (
 	"context"
+	"errors"
 
 	"lucky/apps/marketing/internal/svc"
 	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 type PublishCampaignLogic struct {
@@ -16,15 +20,44 @@ type PublishCampaignLogic struct {
 }
 
 func NewPublishCampaignLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PublishCampaignLogic {
-	return &PublishCampaignLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &PublishCampaignLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *PublishCampaignLogic) PublishCampaign(in *marketing.PublishCampaignRequest) (*marketing.Campaign, error) {
-	// todo: add your logic here and delete this line
-
-	return &marketing.Campaign{}, nil
+	tenant := couponConsoleTenant(l.ctx, in.TenantId)
+	if in.CampaignId == 0 {
+		return nil, status.Error(codes.InvalidArgument, "campaignId required")
+	}
+	head, err := loadCampaignHead(l.ctx, l.svcCtx, tenant, in.CampaignId)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, status.Error(codes.NotFound, "campaign not found")
+		}
+		return nil, err
+	}
+	version, err := loadLatestCampaignVersion(l.ctx, l.svcCtx, tenant, in.CampaignId)
+	if err != nil {
+		return nil, status.Error(codes.FailedPrecondition, "campaign has no draft version")
+	}
+	if version.State != 1 {
+		return nil, status.Error(codes.FailedPrecondition, "latest campaign version is not draft")
+	}
+	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`UPDATE campaign_versions SET state=2
+			WHERE tenant_id=? AND campaign_id=? AND version=?`, tenant, in.CampaignId, version.Version).Error; err != nil {
+			return err
+		}
+		return tx.Exec(`UPDATE campaigns SET status=1, published_version=?, config_json=?, name=?, start_at=?, end_at=?, updated_at=NOW()
+			WHERE tenant_id=? AND id=?`,
+			version.Version, version.ConfigJSON, version.Name, version.StartAt, version.EndAt, tenant, in.CampaignId).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	head, err = loadCampaignHead(l.ctx, l.svcCtx, tenant, in.CampaignId)
+	if err != nil {
+		return nil, err
+	}
+	version.State = 2
+	return campaignAdminProto(head, version, tenant), nil
 }

@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package campaign
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,17 @@ type GetCampaignLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 查看活动（campaign.definition:read）
 func NewGetCampaignLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetCampaignLogic {
-	return &GetCampaignLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &GetCampaignLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *GetCampaignLogic) GetCampaign(req *types.GetCampaignReq) (resp *types.CampaignResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *GetCampaignLogic) GetCampaign(req *types.GetCampaignReq) (*types.CampaignResp, error) {
+	campaign, err := l.svcCtx.MarketingRpc.GetCampaign(l.ctx, &marketing.GetCampaignRequest{
+		CampaignId: uint64(req.CampaignId),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toCampaign(campaign)
+	return &out, nil
 }

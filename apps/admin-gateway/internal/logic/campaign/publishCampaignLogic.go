@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package campaign
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,17 @@ type PublishCampaignLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 发布活动（campaign.definition:publish；发布最新 DRAFT 版本）
 func NewPublishCampaignLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PublishCampaignLogic {
-	return &PublishCampaignLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &PublishCampaignLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *PublishCampaignLogic) PublishCampaign(req *types.PublishCampaignReq) (resp *types.CampaignResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *PublishCampaignLogic) PublishCampaign(req *types.PublishCampaignReq) (*types.CampaignResp, error) {
+	campaign, err := l.svcCtx.MarketingRpc.PublishCampaign(l.ctx, &marketing.PublishCampaignRequest{
+		TenantId: uint64(req.TenantId), CampaignId: uint64(req.CampaignId),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toCampaign(campaign)
+	return &out, nil
 }
