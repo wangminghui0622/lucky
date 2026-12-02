@@ -6,6 +6,7 @@ package handler
 import (
 	"net/http"
 
+	campaign "lucky/apps/gateway/internal/handler/campaign"
 	coupon "lucky/apps/gateway/internal/handler/coupon"
 	gacha "lucky/apps/gateway/internal/handler/gacha"
 	identity "lucky/apps/gateway/internal/handler/identity"
@@ -96,6 +97,26 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/coupons/claim",
 					Handler: coupon.ClaimCouponHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/campaigns",
+					Handler: campaign.ListCampaignsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/campaigns/participate",
+					Handler: campaign.ParticipateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/campaigns/:campaignKey/preview",
+					Handler: campaign.PreviewHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/campaign-boxes",
+					Handler: campaign.ListCampaignBoxesHandler(serverCtx),
 				},
 
 				{

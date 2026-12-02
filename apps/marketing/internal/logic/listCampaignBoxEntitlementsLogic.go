@@ -16,16 +16,35 @@ type ListCampaignBoxEntitlementsLogic struct {
 }
 
 func NewListCampaignBoxEntitlementsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListCampaignBoxEntitlementsLogic {
-	return &ListCampaignBoxEntitlementsLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &ListCampaignBoxEntitlementsLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// ---- 活动宝箱资格 ----
 func (l *ListCampaignBoxEntitlementsLogic) ListCampaignBoxEntitlements(in *marketing.ListCampaignBoxEntitlementsReq) (*marketing.ListCampaignBoxEntitlementsResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &marketing.ListCampaignBoxEntitlementsResp{}, nil
+	tenant, err := couponTenant(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		EntitlementNo string `gorm:"column:entitlement_no"`
+		BoxID         int64  `gorm:"column:box_id"`
+		BoxName       string `gorm:"column:box_name"`
+		Status        int64  `gorm:"column:status"`
+		GrantedAt     int64  `gorm:"column:granted_at"`
+	}
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT e.entitlement_no, e.box_id,
+		COALESCE(p.name, '') AS box_name, e.status, UNIX_TIMESTAMP(e.granted_at) AS granted_at
+		FROM campaign_box_entitlements e
+		LEFT JOIN gacha_play.infinite_pools p ON p.id=e.box_id
+		WHERE e.tenant_id=? AND e.user_id=?
+		ORDER BY e.id DESC LIMIT 100`, tenant, in.UserId).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := &marketing.ListCampaignBoxEntitlementsResp{Items: make([]*marketing.EntitlementItem, 0, len(rows))}
+	for _, row := range rows {
+		out.Items = append(out.Items, &marketing.EntitlementItem{
+			EntitlementNo: row.EntitlementNo, BoxId: row.BoxID, BoxName: row.BoxName,
+			Status: row.Status, GrantedAt: row.GrantedAt,
+		})
+	}
+	return out, nil
 }
