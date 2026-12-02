@@ -230,6 +230,22 @@ func (s *OpsServer) GetOrderReport(ctx context.Context, in *ops.OrderReportReque
 	return l.GetOrderReport(in)
 }
 
+// ── 下载中心导出任务 ──
+func (s *OpsServer) ListExportTasks(ctx context.Context, in *ops.ListExportTasksRequest) (*ops.ListExportTasksReply, error) {
+	l := logic.NewListExportTasksLogic(ctx, s.svcCtx)
+	return l.ListExportTasks(in)
+}
+
+func (s *OpsServer) RetryExportTask(ctx context.Context, in *ops.RetryExportTaskRequest) (*ops.ExportTask, error) {
+	l := logic.NewRetryExportTaskLogic(ctx, s.svcCtx)
+	return l.RetryExportTask(in)
+}
+
+func (s *OpsServer) GetExportTask(ctx context.Context, in *ops.GetExportTaskRequest) (*ops.ExportTask, error) {
+	l := logic.NewGetExportTaskLogic(ctx, s.svcCtx)
+	return l.GetExportTask(in)
+}
+
 // 指标事件应用（：integration 指标管线接入；内部 RPC 无 HTTP 路由）
 func (s *OpsServer) ApplyMetricEvent(ctx context.Context, in *ops.ApplyMetricEventRequest) (*ops.ApplyMetricEventReply, error) {
 	l := logic.NewApplyMetricEventLogic(ctx, s.svcCtx)

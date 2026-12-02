@@ -12,6 +12,7 @@ import (
 	catalog "lucky/apps/admin-gateway/internal/handler/catalog"
 	content "lucky/apps/admin-gateway/internal/handler/content"
 	customer "lucky/apps/admin-gateway/internal/handler/customer"
+	download "lucky/apps/admin-gateway/internal/handler/download"
 	eligibility "lucky/apps/admin-gateway/internal/handler/eligibility"
 	gacha "lucky/apps/admin-gateway/internal/handler/gacha"
 	infinite "lucky/apps/admin-gateway/internal/handler/infinite"
@@ -610,6 +611,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodGet, Path: "/reporting/realtime", Handler: reporting.GetRealtimeReportHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/reporting/market", Handler: reporting.GetMarketReportHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/reporting/orders", Handler: reporting.GetOrderReportHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/reporting/metrics", Handler: reporting.ListMetricDefinitionsHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/reporting/dashboards", Handler: reporting.SaveDashboardHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/reporting/dashboards/:dashboardId", Handler: reporting.GetDashboardHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/reporting/dashboards/:dashboardId/publish", Handler: reporting.PublishDashboardHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/reporting/dashboards/:dashboardId/query", Handler: reporting.QueryDashboardHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),
@@ -637,6 +643,9 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{Method: http.MethodPost, Path: "/upload", Handler: system.UploadFileHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/download-tasks", Handler: download.ListExportTasksHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/download-tasks/:id/retry", Handler: download.RetryExportTaskHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/download-tasks/:id/download", Handler: download.DownloadExportTaskHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

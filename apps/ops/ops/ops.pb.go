@@ -714,6 +714,65 @@ func (TimeGrain) EnumDescriptor() ([]byte, []int) {
 	return file_ops_proto_rawDescGZIP(), []int{12}
 }
 
+// ── 下载中心导出任务 ──
+type ExportTaskStatus int32
+
+const (
+	ExportTaskStatus_EXPORT_TASK_STATUS_UNSPECIFIED ExportTaskStatus = 0
+	ExportTaskStatus_EXPORT_TASK_STATUS_PENDING     ExportTaskStatus = 1
+	ExportTaskStatus_EXPORT_TASK_STATUS_RUNNING     ExportTaskStatus = 2
+	ExportTaskStatus_EXPORT_TASK_STATUS_SUCCESS     ExportTaskStatus = 3
+	ExportTaskStatus_EXPORT_TASK_STATUS_FAILED      ExportTaskStatus = 4
+	ExportTaskStatus_EXPORT_TASK_STATUS_EXPIRED     ExportTaskStatus = 5
+)
+
+// Enum value maps for ExportTaskStatus.
+var (
+	ExportTaskStatus_name = map[int32]string{
+		0: "EXPORT_TASK_STATUS_UNSPECIFIED",
+		1: "EXPORT_TASK_STATUS_PENDING",
+		2: "EXPORT_TASK_STATUS_RUNNING",
+		3: "EXPORT_TASK_STATUS_SUCCESS",
+		4: "EXPORT_TASK_STATUS_FAILED",
+		5: "EXPORT_TASK_STATUS_EXPIRED",
+	}
+	ExportTaskStatus_value = map[string]int32{
+		"EXPORT_TASK_STATUS_UNSPECIFIED": 0,
+		"EXPORT_TASK_STATUS_PENDING":     1,
+		"EXPORT_TASK_STATUS_RUNNING":     2,
+		"EXPORT_TASK_STATUS_SUCCESS":     3,
+		"EXPORT_TASK_STATUS_FAILED":      4,
+		"EXPORT_TASK_STATUS_EXPIRED":     5,
+	}
+)
+
+func (x ExportTaskStatus) Enum() *ExportTaskStatus {
+	p := new(ExportTaskStatus)
+	*p = x
+	return p
+}
+
+func (x ExportTaskStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ExportTaskStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_ops_proto_enumTypes[13].Descriptor()
+}
+
+func (ExportTaskStatus) Type() protoreflect.EnumType {
+	return &file_ops_proto_enumTypes[13]
+}
+
+func (x ExportTaskStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ExportTaskStatus.Descriptor instead.
+func (ExportTaskStatus) EnumDescriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{13}
+}
+
 // ── 会话（ConsoleSessionService 契约）──
 type ConsoleLoginRequest struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
@@ -8181,6 +8240,370 @@ func (x *OrderReportReply) GetRows() []*OrderReportRow {
 	return nil
 }
 
+type ExportTask struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	TenantId            uint64                 `protobuf:"varint,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	TaskType            string                 `protobuf:"bytes,3,opt,name=task_type,json=taskType,proto3" json:"task_type,omitempty"`
+	TaskName            string                 `protobuf:"bytes,4,opt,name=task_name,json=taskName,proto3" json:"task_name,omitempty"`
+	Status              ExportTaskStatus       `protobuf:"varint,5,opt,name=status,proto3,enum=ops.ExportTaskStatus" json:"status,omitempty"`
+	Progress            uint32                 `protobuf:"varint,6,opt,name=progress,proto3" json:"progress,omitempty"`
+	Filename            string                 `protobuf:"bytes,7,opt,name=filename,proto3" json:"filename,omitempty"`
+	Params              string                 `protobuf:"bytes,8,opt,name=params,proto3" json:"params,omitempty"`
+	FileSize            int64                  `protobuf:"varint,9,opt,name=file_size,json=fileSize,proto3" json:"file_size,omitempty"`
+	FailureReason       string                 `protobuf:"bytes,10,opt,name=failure_reason,json=failureReason,proto3" json:"failure_reason,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,11,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	UpdatedAtUnixMillis int64                  `protobuf:"varint,12,opt,name=updated_at_unix_millis,json=updatedAtUnixMillis,proto3" json:"updated_at_unix_millis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *ExportTask) Reset() {
+	*x = ExportTask{}
+	mi := &file_ops_proto_msgTypes[102]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExportTask) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExportTask) ProtoMessage() {}
+
+func (x *ExportTask) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[102]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExportTask.ProtoReflect.Descriptor instead.
+func (*ExportTask) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{102}
+}
+
+func (x *ExportTask) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ExportTask) GetTenantId() uint64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *ExportTask) GetTaskType() string {
+	if x != nil {
+		return x.TaskType
+	}
+	return ""
+}
+
+func (x *ExportTask) GetTaskName() string {
+	if x != nil {
+		return x.TaskName
+	}
+	return ""
+}
+
+func (x *ExportTask) GetStatus() ExportTaskStatus {
+	if x != nil {
+		return x.Status
+	}
+	return ExportTaskStatus_EXPORT_TASK_STATUS_UNSPECIFIED
+}
+
+func (x *ExportTask) GetProgress() uint32 {
+	if x != nil {
+		return x.Progress
+	}
+	return 0
+}
+
+func (x *ExportTask) GetFilename() string {
+	if x != nil {
+		return x.Filename
+	}
+	return ""
+}
+
+func (x *ExportTask) GetParams() string {
+	if x != nil {
+		return x.Params
+	}
+	return ""
+}
+
+func (x *ExportTask) GetFileSize() int64 {
+	if x != nil {
+		return x.FileSize
+	}
+	return 0
+}
+
+func (x *ExportTask) GetFailureReason() string {
+	if x != nil {
+		return x.FailureReason
+	}
+	return ""
+}
+
+func (x *ExportTask) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *ExportTask) GetUpdatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.UpdatedAtUnixMillis
+	}
+	return 0
+}
+
+type ListExportTasksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      uint64                 `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	TaskType      string                 `protobuf:"bytes,2,opt,name=task_type,json=taskType,proto3" json:"task_type,omitempty"`
+	Status        ExportTaskStatus       `protobuf:"varint,3,opt,name=status,proto3,enum=ops.ExportTaskStatus" json:"status,omitempty"`
+	Page          uint32                 `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      uint32                 `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExportTasksRequest) Reset() {
+	*x = ListExportTasksRequest{}
+	mi := &file_ops_proto_msgTypes[103]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExportTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExportTasksRequest) ProtoMessage() {}
+
+func (x *ListExportTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[103]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExportTasksRequest.ProtoReflect.Descriptor instead.
+func (*ListExportTasksRequest) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{103}
+}
+
+func (x *ListExportTasksRequest) GetTenantId() uint64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *ListExportTasksRequest) GetTaskType() string {
+	if x != nil {
+		return x.TaskType
+	}
+	return ""
+}
+
+func (x *ListExportTasksRequest) GetStatus() ExportTaskStatus {
+	if x != nil {
+		return x.Status
+	}
+	return ExportTaskStatus_EXPORT_TASK_STATUS_UNSPECIFIED
+}
+
+func (x *ListExportTasksRequest) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListExportTasksRequest) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListExportTasksReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*ExportTask          `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         uint64                 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExportTasksReply) Reset() {
+	*x = ListExportTasksReply{}
+	mi := &file_ops_proto_msgTypes[104]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExportTasksReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExportTasksReply) ProtoMessage() {}
+
+func (x *ListExportTasksReply) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[104]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExportTasksReply.ProtoReflect.Descriptor instead.
+func (*ListExportTasksReply) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{104}
+}
+
+func (x *ListExportTasksReply) GetItems() []*ExportTask {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListExportTasksReply) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type RetryExportTaskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      uint64                 `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Id            uint64                 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RetryExportTaskRequest) Reset() {
+	*x = RetryExportTaskRequest{}
+	mi := &file_ops_proto_msgTypes[105]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RetryExportTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RetryExportTaskRequest) ProtoMessage() {}
+
+func (x *RetryExportTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[105]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RetryExportTaskRequest.ProtoReflect.Descriptor instead.
+func (*RetryExportTaskRequest) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{105}
+}
+
+func (x *RetryExportTaskRequest) GetTenantId() uint64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *RetryExportTaskRequest) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type GetExportTaskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      uint64                 `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Id            uint64                 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetExportTaskRequest) Reset() {
+	*x = GetExportTaskRequest{}
+	mi := &file_ops_proto_msgTypes[106]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetExportTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetExportTaskRequest) ProtoMessage() {}
+
+func (x *GetExportTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[106]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetExportTaskRequest.ProtoReflect.Descriptor instead.
+func (*GetExportTaskRequest) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{106}
+}
+
+func (x *GetExportTaskRequest) GetTenantId() uint64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *GetExportTaskRequest) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
 var File_ops_proto protoreflect.FileDescriptor
 
 const file_ops_proto_rawDesc = "" +
@@ -8842,7 +9265,37 @@ const file_ops_proto_rawDesc = "" +
 	"\bnickname\x18\x03 \x01(\tR\bnickname\x12\x19\n" +
 	"\bcost_fen\x18\x04 \x01(\x03R\acostFen\";\n" +
 	"\x10OrderReportReply\x12'\n" +
-	"\x04rows\x18\x01 \x03(\v2\x13.ops.OrderReportRowR\x04rows*\xb4\x01\n" +
+	"\x04rows\x18\x01 \x03(\v2\x13.ops.OrderReportRowR\x04rows\"\xa0\x03\n" +
+	"\n" +
+	"ExportTask\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x1b\n" +
+	"\ttenant_id\x18\x02 \x01(\x04R\btenantId\x12\x1b\n" +
+	"\ttask_type\x18\x03 \x01(\tR\btaskType\x12\x1b\n" +
+	"\ttask_name\x18\x04 \x01(\tR\btaskName\x12-\n" +
+	"\x06status\x18\x05 \x01(\x0e2\x15.ops.ExportTaskStatusR\x06status\x12\x1a\n" +
+	"\bprogress\x18\x06 \x01(\rR\bprogress\x12\x1a\n" +
+	"\bfilename\x18\a \x01(\tR\bfilename\x12\x16\n" +
+	"\x06params\x18\b \x01(\tR\x06params\x12\x1b\n" +
+	"\tfile_size\x18\t \x01(\x03R\bfileSize\x12%\n" +
+	"\x0efailure_reason\x18\n" +
+	" \x01(\tR\rfailureReason\x123\n" +
+	"\x16created_at_unix_millis\x18\v \x01(\x03R\x13createdAtUnixMillis\x123\n" +
+	"\x16updated_at_unix_millis\x18\f \x01(\x03R\x13updatedAtUnixMillis\"\xb2\x01\n" +
+	"\x16ListExportTasksRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x1b\n" +
+	"\ttask_type\x18\x02 \x01(\tR\btaskType\x12-\n" +
+	"\x06status\x18\x03 \x01(\x0e2\x15.ops.ExportTaskStatusR\x06status\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\rR\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x05 \x01(\rR\bpageSize\"S\n" +
+	"\x14ListExportTasksReply\x12%\n" +
+	"\x05items\x18\x01 \x03(\v2\x0f.ops.ExportTaskR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\"E\n" +
+	"\x16RetryExportTaskRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x04R\x02id\"C\n" +
+	"\x14GetExportTaskRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x04R\x02id*\xb4\x01\n" +
 	"\tDataScope\x12\x1a\n" +
 	"\x16DATA_SCOPE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fDATA_SCOPE_SELF\x10\x01\x12\x13\n" +
@@ -8915,7 +9368,14 @@ const file_ops_proto_rawDesc = "" +
 	"\x16TIME_GRAIN_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fTIME_GRAIN_HOUR\x10\x01\x12\x12\n" +
 	"\x0eTIME_GRAIN_DAY\x10\x02\x12\x14\n" +
-	"\x10TIME_GRAIN_MONTH\x10\x032\xcd\x16\n" +
+	"\x10TIME_GRAIN_MONTH\x10\x03*\xd5\x01\n" +
+	"\x10ExportTaskStatus\x12\"\n" +
+	"\x1eEXPORT_TASK_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aEXPORT_TASK_STATUS_PENDING\x10\x01\x12\x1e\n" +
+	"\x1aEXPORT_TASK_STATUS_RUNNING\x10\x02\x12\x1e\n" +
+	"\x1aEXPORT_TASK_STATUS_SUCCESS\x10\x03\x12\x1d\n" +
+	"\x19EXPORT_TASK_STATUS_FAILED\x10\x04\x12\x1e\n" +
+	"\x1aEXPORT_TASK_STATUS_EXPIRED\x10\x052\x96\x18\n" +
 	"\x03Ops\x12@\n" +
 	"\fConsoleLogin\x12\x18.ops.ConsoleLoginRequest\x1a\x16.ops.ConsoleLoginReply\x12G\n" +
 	"\x0eConsoleRefresh\x12\x1a.ops.ConsoleRefreshRequest\x1a\x19.ops.ConsoleSessionTokens\x12C\n" +
@@ -8958,7 +9418,10 @@ const file_ops_proto_rawDesc = "" +
 	"\x10GetRevenueReport\x12\x19.ops.RevenueReportRequest\x1a\x17.ops.RevenueReportReply\x12I\n" +
 	"\x11GetRealtimeReport\x12\x1a.ops.RealtimeReportRequest\x1a\x18.ops.RealtimeReportReply\x12C\n" +
 	"\x0fGetMarketReport\x12\x18.ops.MarketReportRequest\x1a\x16.ops.MarketReportReply\x12@\n" +
-	"\x0eGetOrderReport\x12\x17.ops.OrderReportRequest\x1a\x15.ops.OrderReportReply\x12L\n" +
+	"\x0eGetOrderReport\x12\x17.ops.OrderReportRequest\x1a\x15.ops.OrderReportReply\x12I\n" +
+	"\x0fListExportTasks\x12\x1b.ops.ListExportTasksRequest\x1a\x19.ops.ListExportTasksReply\x12?\n" +
+	"\x0fRetryExportTask\x12\x1b.ops.RetryExportTaskRequest\x1a\x0f.ops.ExportTask\x12;\n" +
+	"\rGetExportTask\x12\x19.ops.GetExportTaskRequest\x1a\x0f.ops.ExportTask\x12L\n" +
 	"\x10ApplyMetricEvent\x12\x1c.ops.ApplyMetricEventRequest\x1a\x1a.ops.ApplyMetricEventReplyB\aZ\x05./opsb\x06proto3"
 
 var (
@@ -8973,8 +9436,8 @@ func file_ops_proto_rawDescGZIP() []byte {
 	return file_ops_proto_rawDescData
 }
 
-var file_ops_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_ops_proto_msgTypes = make([]protoimpl.MessageInfo, 106)
+var file_ops_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
+var file_ops_proto_msgTypes = make([]protoimpl.MessageInfo, 111)
 var file_ops_proto_goTypes = []any{
 	(DataScope)(0),                                // 0: ops.DataScope
 	(ApprovalMode)(0),                             // 1: ops.ApprovalMode
@@ -8989,284 +9452,299 @@ var file_ops_proto_goTypes = []any{
 	(WidgetKind)(0),                               // 10: ops.WidgetKind
 	(MetricValueKind)(0),                          // 11: ops.MetricValueKind
 	(TimeGrain)(0),                                // 12: ops.TimeGrain
-	(*ConsoleLoginRequest)(nil),                   // 13: ops.ConsoleLoginRequest
-	(*ConsoleTotpChallenge)(nil),                  // 14: ops.ConsoleTotpChallenge
-	(*ConsoleSessionTokens)(nil),                  // 15: ops.ConsoleSessionTokens
-	(*ConsoleLoginReply)(nil),                     // 16: ops.ConsoleLoginReply
-	(*ConsoleRefreshRequest)(nil),                 // 17: ops.ConsoleRefreshRequest
-	(*ConsoleLogoutRequest)(nil),                  // 18: ops.ConsoleLogoutRequest
-	(*ConsoleLogoutReply)(nil),                    // 19: ops.ConsoleLogoutReply
-	(*OpenConsoleAccountRequest)(nil),             // 20: ops.OpenConsoleAccountRequest
-	(*OpenConsoleAccountReply)(nil),               // 21: ops.OpenConsoleAccountReply
-	(*ResetConsoleTotpRequest)(nil),               // 22: ops.ResetConsoleTotpRequest
-	(*ResetConsoleTotpReply)(nil),                 // 23: ops.ResetConsoleTotpReply
-	(*ConsoleTab)(nil),                            // 24: ops.ConsoleTab
-	(*ConsoleTabs)(nil),                           // 25: ops.ConsoleTabs
-	(*GetConsoleTabsRequest)(nil),                 // 26: ops.GetConsoleTabsRequest
-	(*PutConsoleTabsRequest)(nil),                 // 27: ops.PutConsoleTabsRequest
-	(*StringList)(nil),                            // 28: ops.StringList
-	(*AttributeValue)(nil),                        // 29: ops.AttributeValue
-	(*AuthorizeRequest)(nil),                      // 30: ops.AuthorizeRequest
-	(*AuthorizationDecision)(nil),                 // 31: ops.AuthorizationDecision
-	(*ListEffectiveGrantsRequest)(nil),            // 32: ops.ListEffectiveGrantsRequest
-	(*PermissionGrant)(nil),                       // 33: ops.PermissionGrant
-	(*PermissionNode)(nil),                        // 34: ops.PermissionNode
-	(*ListEffectiveGrantsReply)(nil),              // 35: ops.ListEffectiveGrantsReply
-	(*ListPermissionCatalogRequest)(nil),          // 36: ops.ListPermissionCatalogRequest
-	(*PermissionCatalogAction)(nil),               // 37: ops.PermissionCatalogAction
-	(*PermissionCatalogResource)(nil),             // 38: ops.PermissionCatalogResource
-	(*ListPermissionCatalogReply)(nil),            // 39: ops.ListPermissionCatalogReply
-	(*RolePermission)(nil),                        // 40: ops.RolePermission
-	(*Role)(nil),                                  // 41: ops.Role
-	(*ListRolesRequest)(nil),                      // 42: ops.ListRolesRequest
-	(*ListRolesReply)(nil),                        // 43: ops.ListRolesReply
-	(*GetRoleRequest)(nil),                        // 44: ops.GetRoleRequest
-	(*CreateRoleRequest)(nil),                     // 45: ops.CreateRoleRequest
-	(*UpdateRoleRequest)(nil),                     // 46: ops.UpdateRoleRequest
-	(*PutRolePermissionsRequest)(nil),             // 47: ops.PutRolePermissionsRequest
-	(*RoleMember)(nil),                            // 48: ops.RoleMember
-	(*ListRoleMembersRequest)(nil),                // 49: ops.ListRoleMembersRequest
-	(*ListRoleMembersReply)(nil),                  // 50: ops.ListRoleMembersReply
-	(*PrincipalRoles)(nil),                        // 51: ops.PrincipalRoles
-	(*GetPrincipalRolesRequest)(nil),              // 52: ops.GetPrincipalRolesRequest
-	(*PutPrincipalRolesRequest)(nil),              // 53: ops.PutPrincipalRolesRequest
-	(*WriteAuditRequest)(nil),                     // 54: ops.WriteAuditRequest
-	(*WriteAuditReply)(nil),                       // 55: ops.WriteAuditReply
-	(*CouponRewardReference)(nil),                 // 56: ops.CouponRewardReference
-	(*InventoryRewardReference)(nil),              // 57: ops.InventoryRewardReference
-	(*TaskRewardDefinition)(nil),                  // 58: ops.TaskRewardDefinition
-	(*TaskDefinition)(nil),                        // 59: ops.TaskDefinition
-	(*ListTasksRequest)(nil),                      // 60: ops.ListTasksRequest
-	(*TaskView)(nil),                              // 61: ops.TaskView
-	(*ListTasksReply)(nil),                        // 62: ops.ListTasksReply
-	(*TaskPlan)(nil),                              // 63: ops.TaskPlan
-	(*PassSeason)(nil),                            // 64: ops.PassSeason
-	(*PassReward)(nil),                            // 65: ops.PassReward
-	(*MemberTier)(nil),                            // 66: ops.MemberTier
-	(*CreateTaskPlanDraftRequest)(nil),            // 67: ops.CreateTaskPlanDraftRequest
-	(*GetTaskPlanRequest)(nil),                    // 68: ops.GetTaskPlanRequest
-	(*ListTaskPlansRequest)(nil),                  // 69: ops.ListTaskPlansRequest
-	(*ListTaskPlansReply)(nil),                    // 70: ops.ListTaskPlansReply
-	(*PublishTaskPlanRequest)(nil),                // 71: ops.PublishTaskPlanRequest
-	(*RequestTaskPlanPublicationRequest)(nil),     // 72: ops.RequestTaskPlanPublicationRequest
-	(*ApproveTaskPlanPublicationRequest)(nil),     // 73: ops.ApproveTaskPlanPublicationRequest
-	(*GetTaskPlanPublicationApprovalRequest)(nil), // 74: ops.GetTaskPlanPublicationApprovalRequest
-	(*TaskPlanPublicationApproval)(nil),           // 75: ops.TaskPlanPublicationApproval
-	(*MetricDefinition)(nil),                      // 76: ops.MetricDefinition
-	(*DashboardWidget)(nil),                       // 77: ops.DashboardWidget
-	(*Dashboard)(nil),                             // 78: ops.Dashboard
-	(*ListMetricDefinitionsRequest)(nil),          // 79: ops.ListMetricDefinitionsRequest
-	(*ListMetricDefinitionsReply)(nil),            // 80: ops.ListMetricDefinitionsReply
-	(*SaveDashboardRequest)(nil),                  // 81: ops.SaveDashboardRequest
-	(*PublishDashboardRequest)(nil),               // 82: ops.PublishDashboardRequest
-	(*GetDashboardRequest)(nil),                   // 83: ops.GetDashboardRequest
-	(*QueryDashboardRequest)(nil),                 // 84: ops.QueryDashboardRequest
-	(*WidgetDataPoint)(nil),                       // 85: ops.WidgetDataPoint
-	(*WidgetQueryResult)(nil),                     // 86: ops.WidgetQueryResult
-	(*QueryDashboardReply)(nil),                   // 87: ops.QueryDashboardReply
-	(*ApplyMetricEventRequest)(nil),               // 88: ops.ApplyMetricEventRequest
-	(*ApplyMetricEventReply)(nil),                 // 89: ops.ApplyMetricEventReply
-	(*UserProfitCurvePoint)(nil),                  // 90: ops.UserProfitCurvePoint
-	(*QueryUserProfitCurveRequest)(nil),           // 91: ops.QueryUserProfitCurveRequest
-	(*QueryUserProfitCurveReply)(nil),             // 92: ops.QueryUserProfitCurveReply
-	(*BusinessDailyReportRequest)(nil),            // 93: ops.BusinessDailyReportRequest
-	(*BusinessDailySummary)(nil),                  // 94: ops.BusinessDailySummary
-	(*BusinessDailyRow)(nil),                      // 95: ops.BusinessDailyRow
-	(*BusinessDailyReportReply)(nil),              // 96: ops.BusinessDailyReportReply
-	(*RetentionReportRequest)(nil),                // 97: ops.RetentionReportRequest
-	(*RetentionCell)(nil),                         // 98: ops.RetentionCell
-	(*RetentionRow)(nil),                          // 99: ops.RetentionRow
-	(*RetentionReportReply)(nil),                  // 100: ops.RetentionReportReply
-	(*RevenueReportRequest)(nil),                  // 101: ops.RevenueReportRequest
-	(*RevenueReportRow)(nil),                      // 102: ops.RevenueReportRow
-	(*RevenueReportReply)(nil),                    // 103: ops.RevenueReportReply
-	(*RealtimeReportRequest)(nil),                 // 104: ops.RealtimeReportRequest
-	(*RealtimeSummary)(nil),                       // 105: ops.RealtimeSummary
-	(*RealtimeSeries)(nil),                        // 106: ops.RealtimeSeries
-	(*RealtimeChart)(nil),                         // 107: ops.RealtimeChart
-	(*RealtimeReportReply)(nil),                   // 108: ops.RealtimeReportReply
-	(*MarketReportRequest)(nil),                   // 109: ops.MarketReportRequest
-	(*MarketReportRow)(nil),                       // 110: ops.MarketReportRow
-	(*MarketReportReply)(nil),                     // 111: ops.MarketReportReply
-	(*OrderReportRequest)(nil),                    // 112: ops.OrderReportRequest
-	(*OrderReportRow)(nil),                        // 113: ops.OrderReportRow
-	(*OrderReportReply)(nil),                      // 114: ops.OrderReportReply
-	nil,                                           // 115: ops.AuthorizeRequest.SubjectEntry
-	nil,                                           // 116: ops.AuthorizeRequest.ResourceAttributesEntry
-	nil,                                           // 117: ops.AuthorizeRequest.ContextEntry
-	nil,                                           // 118: ops.QueryDashboardRequest.DimensionValuesEntry
-	(*timestamppb.Timestamp)(nil),                 // 119: google.protobuf.Timestamp
+	(ExportTaskStatus)(0),                         // 13: ops.ExportTaskStatus
+	(*ConsoleLoginRequest)(nil),                   // 14: ops.ConsoleLoginRequest
+	(*ConsoleTotpChallenge)(nil),                  // 15: ops.ConsoleTotpChallenge
+	(*ConsoleSessionTokens)(nil),                  // 16: ops.ConsoleSessionTokens
+	(*ConsoleLoginReply)(nil),                     // 17: ops.ConsoleLoginReply
+	(*ConsoleRefreshRequest)(nil),                 // 18: ops.ConsoleRefreshRequest
+	(*ConsoleLogoutRequest)(nil),                  // 19: ops.ConsoleLogoutRequest
+	(*ConsoleLogoutReply)(nil),                    // 20: ops.ConsoleLogoutReply
+	(*OpenConsoleAccountRequest)(nil),             // 21: ops.OpenConsoleAccountRequest
+	(*OpenConsoleAccountReply)(nil),               // 22: ops.OpenConsoleAccountReply
+	(*ResetConsoleTotpRequest)(nil),               // 23: ops.ResetConsoleTotpRequest
+	(*ResetConsoleTotpReply)(nil),                 // 24: ops.ResetConsoleTotpReply
+	(*ConsoleTab)(nil),                            // 25: ops.ConsoleTab
+	(*ConsoleTabs)(nil),                           // 26: ops.ConsoleTabs
+	(*GetConsoleTabsRequest)(nil),                 // 27: ops.GetConsoleTabsRequest
+	(*PutConsoleTabsRequest)(nil),                 // 28: ops.PutConsoleTabsRequest
+	(*StringList)(nil),                            // 29: ops.StringList
+	(*AttributeValue)(nil),                        // 30: ops.AttributeValue
+	(*AuthorizeRequest)(nil),                      // 31: ops.AuthorizeRequest
+	(*AuthorizationDecision)(nil),                 // 32: ops.AuthorizationDecision
+	(*ListEffectiveGrantsRequest)(nil),            // 33: ops.ListEffectiveGrantsRequest
+	(*PermissionGrant)(nil),                       // 34: ops.PermissionGrant
+	(*PermissionNode)(nil),                        // 35: ops.PermissionNode
+	(*ListEffectiveGrantsReply)(nil),              // 36: ops.ListEffectiveGrantsReply
+	(*ListPermissionCatalogRequest)(nil),          // 37: ops.ListPermissionCatalogRequest
+	(*PermissionCatalogAction)(nil),               // 38: ops.PermissionCatalogAction
+	(*PermissionCatalogResource)(nil),             // 39: ops.PermissionCatalogResource
+	(*ListPermissionCatalogReply)(nil),            // 40: ops.ListPermissionCatalogReply
+	(*RolePermission)(nil),                        // 41: ops.RolePermission
+	(*Role)(nil),                                  // 42: ops.Role
+	(*ListRolesRequest)(nil),                      // 43: ops.ListRolesRequest
+	(*ListRolesReply)(nil),                        // 44: ops.ListRolesReply
+	(*GetRoleRequest)(nil),                        // 45: ops.GetRoleRequest
+	(*CreateRoleRequest)(nil),                     // 46: ops.CreateRoleRequest
+	(*UpdateRoleRequest)(nil),                     // 47: ops.UpdateRoleRequest
+	(*PutRolePermissionsRequest)(nil),             // 48: ops.PutRolePermissionsRequest
+	(*RoleMember)(nil),                            // 49: ops.RoleMember
+	(*ListRoleMembersRequest)(nil),                // 50: ops.ListRoleMembersRequest
+	(*ListRoleMembersReply)(nil),                  // 51: ops.ListRoleMembersReply
+	(*PrincipalRoles)(nil),                        // 52: ops.PrincipalRoles
+	(*GetPrincipalRolesRequest)(nil),              // 53: ops.GetPrincipalRolesRequest
+	(*PutPrincipalRolesRequest)(nil),              // 54: ops.PutPrincipalRolesRequest
+	(*WriteAuditRequest)(nil),                     // 55: ops.WriteAuditRequest
+	(*WriteAuditReply)(nil),                       // 56: ops.WriteAuditReply
+	(*CouponRewardReference)(nil),                 // 57: ops.CouponRewardReference
+	(*InventoryRewardReference)(nil),              // 58: ops.InventoryRewardReference
+	(*TaskRewardDefinition)(nil),                  // 59: ops.TaskRewardDefinition
+	(*TaskDefinition)(nil),                        // 60: ops.TaskDefinition
+	(*ListTasksRequest)(nil),                      // 61: ops.ListTasksRequest
+	(*TaskView)(nil),                              // 62: ops.TaskView
+	(*ListTasksReply)(nil),                        // 63: ops.ListTasksReply
+	(*TaskPlan)(nil),                              // 64: ops.TaskPlan
+	(*PassSeason)(nil),                            // 65: ops.PassSeason
+	(*PassReward)(nil),                            // 66: ops.PassReward
+	(*MemberTier)(nil),                            // 67: ops.MemberTier
+	(*CreateTaskPlanDraftRequest)(nil),            // 68: ops.CreateTaskPlanDraftRequest
+	(*GetTaskPlanRequest)(nil),                    // 69: ops.GetTaskPlanRequest
+	(*ListTaskPlansRequest)(nil),                  // 70: ops.ListTaskPlansRequest
+	(*ListTaskPlansReply)(nil),                    // 71: ops.ListTaskPlansReply
+	(*PublishTaskPlanRequest)(nil),                // 72: ops.PublishTaskPlanRequest
+	(*RequestTaskPlanPublicationRequest)(nil),     // 73: ops.RequestTaskPlanPublicationRequest
+	(*ApproveTaskPlanPublicationRequest)(nil),     // 74: ops.ApproveTaskPlanPublicationRequest
+	(*GetTaskPlanPublicationApprovalRequest)(nil), // 75: ops.GetTaskPlanPublicationApprovalRequest
+	(*TaskPlanPublicationApproval)(nil),           // 76: ops.TaskPlanPublicationApproval
+	(*MetricDefinition)(nil),                      // 77: ops.MetricDefinition
+	(*DashboardWidget)(nil),                       // 78: ops.DashboardWidget
+	(*Dashboard)(nil),                             // 79: ops.Dashboard
+	(*ListMetricDefinitionsRequest)(nil),          // 80: ops.ListMetricDefinitionsRequest
+	(*ListMetricDefinitionsReply)(nil),            // 81: ops.ListMetricDefinitionsReply
+	(*SaveDashboardRequest)(nil),                  // 82: ops.SaveDashboardRequest
+	(*PublishDashboardRequest)(nil),               // 83: ops.PublishDashboardRequest
+	(*GetDashboardRequest)(nil),                   // 84: ops.GetDashboardRequest
+	(*QueryDashboardRequest)(nil),                 // 85: ops.QueryDashboardRequest
+	(*WidgetDataPoint)(nil),                       // 86: ops.WidgetDataPoint
+	(*WidgetQueryResult)(nil),                     // 87: ops.WidgetQueryResult
+	(*QueryDashboardReply)(nil),                   // 88: ops.QueryDashboardReply
+	(*ApplyMetricEventRequest)(nil),               // 89: ops.ApplyMetricEventRequest
+	(*ApplyMetricEventReply)(nil),                 // 90: ops.ApplyMetricEventReply
+	(*UserProfitCurvePoint)(nil),                  // 91: ops.UserProfitCurvePoint
+	(*QueryUserProfitCurveRequest)(nil),           // 92: ops.QueryUserProfitCurveRequest
+	(*QueryUserProfitCurveReply)(nil),             // 93: ops.QueryUserProfitCurveReply
+	(*BusinessDailyReportRequest)(nil),            // 94: ops.BusinessDailyReportRequest
+	(*BusinessDailySummary)(nil),                  // 95: ops.BusinessDailySummary
+	(*BusinessDailyRow)(nil),                      // 96: ops.BusinessDailyRow
+	(*BusinessDailyReportReply)(nil),              // 97: ops.BusinessDailyReportReply
+	(*RetentionReportRequest)(nil),                // 98: ops.RetentionReportRequest
+	(*RetentionCell)(nil),                         // 99: ops.RetentionCell
+	(*RetentionRow)(nil),                          // 100: ops.RetentionRow
+	(*RetentionReportReply)(nil),                  // 101: ops.RetentionReportReply
+	(*RevenueReportRequest)(nil),                  // 102: ops.RevenueReportRequest
+	(*RevenueReportRow)(nil),                      // 103: ops.RevenueReportRow
+	(*RevenueReportReply)(nil),                    // 104: ops.RevenueReportReply
+	(*RealtimeReportRequest)(nil),                 // 105: ops.RealtimeReportRequest
+	(*RealtimeSummary)(nil),                       // 106: ops.RealtimeSummary
+	(*RealtimeSeries)(nil),                        // 107: ops.RealtimeSeries
+	(*RealtimeChart)(nil),                         // 108: ops.RealtimeChart
+	(*RealtimeReportReply)(nil),                   // 109: ops.RealtimeReportReply
+	(*MarketReportRequest)(nil),                   // 110: ops.MarketReportRequest
+	(*MarketReportRow)(nil),                       // 111: ops.MarketReportRow
+	(*MarketReportReply)(nil),                     // 112: ops.MarketReportReply
+	(*OrderReportRequest)(nil),                    // 113: ops.OrderReportRequest
+	(*OrderReportRow)(nil),                        // 114: ops.OrderReportRow
+	(*OrderReportReply)(nil),                      // 115: ops.OrderReportReply
+	(*ExportTask)(nil),                            // 116: ops.ExportTask
+	(*ListExportTasksRequest)(nil),                // 117: ops.ListExportTasksRequest
+	(*ListExportTasksReply)(nil),                  // 118: ops.ListExportTasksReply
+	(*RetryExportTaskRequest)(nil),                // 119: ops.RetryExportTaskRequest
+	(*GetExportTaskRequest)(nil),                  // 120: ops.GetExportTaskRequest
+	nil,                                           // 121: ops.AuthorizeRequest.SubjectEntry
+	nil,                                           // 122: ops.AuthorizeRequest.ResourceAttributesEntry
+	nil,                                           // 123: ops.AuthorizeRequest.ContextEntry
+	nil,                                           // 124: ops.QueryDashboardRequest.DimensionValuesEntry
+	(*timestamppb.Timestamp)(nil),                 // 125: google.protobuf.Timestamp
 }
 var file_ops_proto_depIdxs = []int32{
-	15,  // 0: ops.ConsoleLoginReply.session:type_name -> ops.ConsoleSessionTokens
-	14,  // 1: ops.ConsoleLoginReply.totp_challenge:type_name -> ops.ConsoleTotpChallenge
-	24,  // 2: ops.ConsoleTabs.tabs:type_name -> ops.ConsoleTab
-	24,  // 3: ops.PutConsoleTabsRequest.tabs:type_name -> ops.ConsoleTab
-	28,  // 4: ops.AttributeValue.string_list:type_name -> ops.StringList
-	115, // 5: ops.AuthorizeRequest.subject:type_name -> ops.AuthorizeRequest.SubjectEntry
-	116, // 6: ops.AuthorizeRequest.resource_attributes:type_name -> ops.AuthorizeRequest.ResourceAttributesEntry
-	117, // 7: ops.AuthorizeRequest.context:type_name -> ops.AuthorizeRequest.ContextEntry
+	16,  // 0: ops.ConsoleLoginReply.session:type_name -> ops.ConsoleSessionTokens
+	15,  // 1: ops.ConsoleLoginReply.totp_challenge:type_name -> ops.ConsoleTotpChallenge
+	25,  // 2: ops.ConsoleTabs.tabs:type_name -> ops.ConsoleTab
+	25,  // 3: ops.PutConsoleTabsRequest.tabs:type_name -> ops.ConsoleTab
+	29,  // 4: ops.AttributeValue.string_list:type_name -> ops.StringList
+	121, // 5: ops.AuthorizeRequest.subject:type_name -> ops.AuthorizeRequest.SubjectEntry
+	122, // 6: ops.AuthorizeRequest.resource_attributes:type_name -> ops.AuthorizeRequest.ResourceAttributesEntry
+	123, // 7: ops.AuthorizeRequest.context:type_name -> ops.AuthorizeRequest.ContextEntry
 	0,   // 8: ops.AuthorizationDecision.data_scope:type_name -> ops.DataScope
 	1,   // 9: ops.AuthorizationDecision.approval_mode:type_name -> ops.ApprovalMode
 	0,   // 10: ops.PermissionGrant.data_scope:type_name -> ops.DataScope
 	0,   // 11: ops.PermissionNode.data_scope:type_name -> ops.DataScope
-	33,  // 12: ops.ListEffectiveGrantsReply.grants:type_name -> ops.PermissionGrant
-	34,  // 13: ops.ListEffectiveGrantsReply.nodes:type_name -> ops.PermissionNode
-	37,  // 14: ops.PermissionCatalogResource.actions:type_name -> ops.PermissionCatalogAction
-	38,  // 15: ops.ListPermissionCatalogReply.resources:type_name -> ops.PermissionCatalogResource
+	34,  // 12: ops.ListEffectiveGrantsReply.grants:type_name -> ops.PermissionGrant
+	35,  // 13: ops.ListEffectiveGrantsReply.nodes:type_name -> ops.PermissionNode
+	38,  // 14: ops.PermissionCatalogResource.actions:type_name -> ops.PermissionCatalogAction
+	39,  // 15: ops.ListPermissionCatalogReply.resources:type_name -> ops.PermissionCatalogResource
 	0,   // 16: ops.RolePermission.data_scope:type_name -> ops.DataScope
 	1,   // 17: ops.RolePermission.approval_mode:type_name -> ops.ApprovalMode
-	40,  // 18: ops.Role.permissions:type_name -> ops.RolePermission
-	41,  // 19: ops.ListRolesReply.roles:type_name -> ops.Role
-	40,  // 20: ops.PutRolePermissionsRequest.permissions:type_name -> ops.RolePermission
-	48,  // 21: ops.ListRoleMembersReply.members:type_name -> ops.RoleMember
-	56,  // 22: ops.TaskRewardDefinition.coupon:type_name -> ops.CouponRewardReference
-	57,  // 23: ops.TaskRewardDefinition.inventory:type_name -> ops.InventoryRewardReference
+	41,  // 18: ops.Role.permissions:type_name -> ops.RolePermission
+	42,  // 19: ops.ListRolesReply.roles:type_name -> ops.Role
+	41,  // 20: ops.PutRolePermissionsRequest.permissions:type_name -> ops.RolePermission
+	49,  // 21: ops.ListRoleMembersReply.members:type_name -> ops.RoleMember
+	57,  // 22: ops.TaskRewardDefinition.coupon:type_name -> ops.CouponRewardReference
+	58,  // 23: ops.TaskRewardDefinition.inventory:type_name -> ops.InventoryRewardReference
 	2,   // 24: ops.TaskDefinition.period:type_name -> ops.TaskPeriod
 	3,   // 25: ops.TaskDefinition.metric:type_name -> ops.TaskMetric
-	58,  // 26: ops.TaskDefinition.reward:type_name -> ops.TaskRewardDefinition
+	59,  // 26: ops.TaskDefinition.reward:type_name -> ops.TaskRewardDefinition
 	2,   // 27: ops.ListTasksRequest.period:type_name -> ops.TaskPeriod
-	59,  // 28: ops.TaskView.definition:type_name -> ops.TaskDefinition
+	60,  // 28: ops.TaskView.definition:type_name -> ops.TaskDefinition
 	4,   // 29: ops.TaskView.state:type_name -> ops.TaskProgressState
-	61,  // 30: ops.ListTasksReply.tasks:type_name -> ops.TaskView
+	62,  // 30: ops.ListTasksReply.tasks:type_name -> ops.TaskView
 	5,   // 31: ops.TaskPlan.status:type_name -> ops.TaskPlanStatus
-	59,  // 32: ops.TaskPlan.tasks:type_name -> ops.TaskDefinition
-	64,  // 33: ops.TaskPlan.passes:type_name -> ops.PassSeason
-	66,  // 34: ops.TaskPlan.member_tiers:type_name -> ops.MemberTier
-	65,  // 35: ops.PassSeason.rewards:type_name -> ops.PassReward
+	60,  // 32: ops.TaskPlan.tasks:type_name -> ops.TaskDefinition
+	65,  // 33: ops.TaskPlan.passes:type_name -> ops.PassSeason
+	67,  // 34: ops.TaskPlan.member_tiers:type_name -> ops.MemberTier
+	66,  // 35: ops.PassSeason.rewards:type_name -> ops.PassReward
 	7,   // 36: ops.PassSeason.premium_line:type_name -> ops.PassPremiumLine
 	6,   // 37: ops.PassReward.track:type_name -> ops.PassTrack
-	58,  // 38: ops.PassReward.reward:type_name -> ops.TaskRewardDefinition
-	58,  // 39: ops.MemberTier.reward:type_name -> ops.TaskRewardDefinition
-	59,  // 40: ops.CreateTaskPlanDraftRequest.tasks:type_name -> ops.TaskDefinition
-	64,  // 41: ops.CreateTaskPlanDraftRequest.passes:type_name -> ops.PassSeason
-	66,  // 42: ops.CreateTaskPlanDraftRequest.member_tiers:type_name -> ops.MemberTier
-	63,  // 43: ops.ListTaskPlansReply.plans:type_name -> ops.TaskPlan
+	59,  // 38: ops.PassReward.reward:type_name -> ops.TaskRewardDefinition
+	59,  // 39: ops.MemberTier.reward:type_name -> ops.TaskRewardDefinition
+	60,  // 40: ops.CreateTaskPlanDraftRequest.tasks:type_name -> ops.TaskDefinition
+	65,  // 41: ops.CreateTaskPlanDraftRequest.passes:type_name -> ops.PassSeason
+	67,  // 42: ops.CreateTaskPlanDraftRequest.member_tiers:type_name -> ops.MemberTier
+	64,  // 43: ops.ListTaskPlansReply.plans:type_name -> ops.TaskPlan
 	8,   // 44: ops.MetricDefinition.standard_metric:type_name -> ops.StandardMetric
 	11,  // 45: ops.MetricDefinition.value_kind:type_name -> ops.MetricValueKind
 	12,  // 46: ops.MetricDefinition.supported_grains:type_name -> ops.TimeGrain
 	10,  // 47: ops.DashboardWidget.kind:type_name -> ops.WidgetKind
 	12,  // 48: ops.DashboardWidget.grain:type_name -> ops.TimeGrain
 	9,   // 49: ops.Dashboard.status:type_name -> ops.DashboardStatus
-	77,  // 50: ops.Dashboard.widgets:type_name -> ops.DashboardWidget
-	76,  // 51: ops.ListMetricDefinitionsReply.metrics:type_name -> ops.MetricDefinition
-	77,  // 52: ops.SaveDashboardRequest.widgets:type_name -> ops.DashboardWidget
-	119, // 53: ops.QueryDashboardRequest.from:type_name -> google.protobuf.Timestamp
-	119, // 54: ops.QueryDashboardRequest.to:type_name -> google.protobuf.Timestamp
-	118, // 55: ops.QueryDashboardRequest.dimension_values:type_name -> ops.QueryDashboardRequest.DimensionValuesEntry
-	119, // 56: ops.WidgetDataPoint.bucket_start:type_name -> google.protobuf.Timestamp
+	78,  // 50: ops.Dashboard.widgets:type_name -> ops.DashboardWidget
+	77,  // 51: ops.ListMetricDefinitionsReply.metrics:type_name -> ops.MetricDefinition
+	78,  // 52: ops.SaveDashboardRequest.widgets:type_name -> ops.DashboardWidget
+	125, // 53: ops.QueryDashboardRequest.from:type_name -> google.protobuf.Timestamp
+	125, // 54: ops.QueryDashboardRequest.to:type_name -> google.protobuf.Timestamp
+	124, // 55: ops.QueryDashboardRequest.dimension_values:type_name -> ops.QueryDashboardRequest.DimensionValuesEntry
+	125, // 56: ops.WidgetDataPoint.bucket_start:type_name -> google.protobuf.Timestamp
 	12,  // 57: ops.WidgetQueryResult.grain:type_name -> ops.TimeGrain
-	85,  // 58: ops.WidgetQueryResult.points:type_name -> ops.WidgetDataPoint
-	78,  // 59: ops.QueryDashboardReply.dashboard:type_name -> ops.Dashboard
-	86,  // 60: ops.QueryDashboardReply.results:type_name -> ops.WidgetQueryResult
-	119, // 61: ops.QueryDashboardReply.generated_at:type_name -> google.protobuf.Timestamp
+	86,  // 58: ops.WidgetQueryResult.points:type_name -> ops.WidgetDataPoint
+	79,  // 59: ops.QueryDashboardReply.dashboard:type_name -> ops.Dashboard
+	87,  // 60: ops.QueryDashboardReply.results:type_name -> ops.WidgetQueryResult
+	125, // 61: ops.QueryDashboardReply.generated_at:type_name -> google.protobuf.Timestamp
 	8,   // 62: ops.ApplyMetricEventRequest.standard_metric:type_name -> ops.StandardMetric
-	119, // 63: ops.ApplyMetricEventRequest.bucket_start:type_name -> google.protobuf.Timestamp
-	119, // 64: ops.UserProfitCurvePoint.bucket_start:type_name -> google.protobuf.Timestamp
+	125, // 63: ops.ApplyMetricEventRequest.bucket_start:type_name -> google.protobuf.Timestamp
+	125, // 64: ops.UserProfitCurvePoint.bucket_start:type_name -> google.protobuf.Timestamp
 	12,  // 65: ops.QueryUserProfitCurveRequest.grain:type_name -> ops.TimeGrain
-	119, // 66: ops.QueryUserProfitCurveRequest.from:type_name -> google.protobuf.Timestamp
-	119, // 67: ops.QueryUserProfitCurveRequest.to:type_name -> google.protobuf.Timestamp
-	90,  // 68: ops.QueryUserProfitCurveReply.points:type_name -> ops.UserProfitCurvePoint
-	94,  // 69: ops.BusinessDailyReportReply.summary:type_name -> ops.BusinessDailySummary
-	94,  // 70: ops.BusinessDailyReportReply.month:type_name -> ops.BusinessDailySummary
-	95,  // 71: ops.BusinessDailyReportReply.rows:type_name -> ops.BusinessDailyRow
-	98,  // 72: ops.RetentionRow.cells:type_name -> ops.RetentionCell
-	99,  // 73: ops.RetentionReportReply.rows:type_name -> ops.RetentionRow
-	99,  // 74: ops.RetentionReportReply.total:type_name -> ops.RetentionRow
-	102, // 75: ops.RevenueReportReply.rows:type_name -> ops.RevenueReportRow
-	106, // 76: ops.RealtimeChart.series:type_name -> ops.RealtimeSeries
-	105, // 77: ops.RealtimeReportReply.summary:type_name -> ops.RealtimeSummary
-	107, // 78: ops.RealtimeReportReply.charts:type_name -> ops.RealtimeChart
-	110, // 79: ops.MarketReportReply.rows:type_name -> ops.MarketReportRow
-	113, // 80: ops.OrderReportReply.rows:type_name -> ops.OrderReportRow
-	29,  // 81: ops.AuthorizeRequest.SubjectEntry.value:type_name -> ops.AttributeValue
-	29,  // 82: ops.AuthorizeRequest.ResourceAttributesEntry.value:type_name -> ops.AttributeValue
-	29,  // 83: ops.AuthorizeRequest.ContextEntry.value:type_name -> ops.AttributeValue
-	13,  // 84: ops.Ops.ConsoleLogin:input_type -> ops.ConsoleLoginRequest
-	17,  // 85: ops.Ops.ConsoleRefresh:input_type -> ops.ConsoleRefreshRequest
-	18,  // 86: ops.Ops.ConsoleLogout:input_type -> ops.ConsoleLogoutRequest
-	20,  // 87: ops.Ops.OpenConsoleAccount:input_type -> ops.OpenConsoleAccountRequest
-	22,  // 88: ops.Ops.ResetConsoleTotp:input_type -> ops.ResetConsoleTotpRequest
-	26,  // 89: ops.Ops.GetConsoleTabs:input_type -> ops.GetConsoleTabsRequest
-	27,  // 90: ops.Ops.PutConsoleTabs:input_type -> ops.PutConsoleTabsRequest
-	30,  // 91: ops.Ops.Authorize:input_type -> ops.AuthorizeRequest
-	32,  // 92: ops.Ops.ListEffectiveGrants:input_type -> ops.ListEffectiveGrantsRequest
-	36,  // 93: ops.Ops.ListPermissionCatalog:input_type -> ops.ListPermissionCatalogRequest
-	42,  // 94: ops.Ops.ListRoles:input_type -> ops.ListRolesRequest
-	44,  // 95: ops.Ops.GetRole:input_type -> ops.GetRoleRequest
-	45,  // 96: ops.Ops.CreateRole:input_type -> ops.CreateRoleRequest
-	46,  // 97: ops.Ops.UpdateRole:input_type -> ops.UpdateRoleRequest
-	47,  // 98: ops.Ops.PutRolePermissions:input_type -> ops.PutRolePermissionsRequest
-	49,  // 99: ops.Ops.ListRoleMembers:input_type -> ops.ListRoleMembersRequest
-	52,  // 100: ops.Ops.GetPrincipalRoles:input_type -> ops.GetPrincipalRolesRequest
-	53,  // 101: ops.Ops.PutPrincipalRoles:input_type -> ops.PutPrincipalRolesRequest
-	54,  // 102: ops.Ops.WriteAudit:input_type -> ops.WriteAuditRequest
-	60,  // 103: ops.Ops.ListTasks:input_type -> ops.ListTasksRequest
-	67,  // 104: ops.Ops.CreateTaskPlanDraft:input_type -> ops.CreateTaskPlanDraftRequest
-	68,  // 105: ops.Ops.GetTaskPlan:input_type -> ops.GetTaskPlanRequest
-	69,  // 106: ops.Ops.ListTaskPlans:input_type -> ops.ListTaskPlansRequest
-	72,  // 107: ops.Ops.RequestTaskPlanPublication:input_type -> ops.RequestTaskPlanPublicationRequest
-	73,  // 108: ops.Ops.ApproveTaskPlanPublication:input_type -> ops.ApproveTaskPlanPublicationRequest
-	74,  // 109: ops.Ops.GetTaskPlanPublicationApproval:input_type -> ops.GetTaskPlanPublicationApprovalRequest
-	71,  // 110: ops.Ops.PublishTaskPlan:input_type -> ops.PublishTaskPlanRequest
-	79,  // 111: ops.Ops.ListMetricDefinitions:input_type -> ops.ListMetricDefinitionsRequest
-	81,  // 112: ops.Ops.SaveDashboard:input_type -> ops.SaveDashboardRequest
-	82,  // 113: ops.Ops.PublishDashboard:input_type -> ops.PublishDashboardRequest
-	83,  // 114: ops.Ops.GetDashboard:input_type -> ops.GetDashboardRequest
-	84,  // 115: ops.Ops.QueryDashboard:input_type -> ops.QueryDashboardRequest
-	91,  // 116: ops.Ops.QueryUserProfitCurve:input_type -> ops.QueryUserProfitCurveRequest
-	93,  // 117: ops.Ops.GetBusinessDailyReport:input_type -> ops.BusinessDailyReportRequest
-	97,  // 118: ops.Ops.GetRetentionReport:input_type -> ops.RetentionReportRequest
-	101, // 119: ops.Ops.GetRevenueReport:input_type -> ops.RevenueReportRequest
-	104, // 120: ops.Ops.GetRealtimeReport:input_type -> ops.RealtimeReportRequest
-	109, // 121: ops.Ops.GetMarketReport:input_type -> ops.MarketReportRequest
-	112, // 122: ops.Ops.GetOrderReport:input_type -> ops.OrderReportRequest
-	88,  // 123: ops.Ops.ApplyMetricEvent:input_type -> ops.ApplyMetricEventRequest
-	16,  // 124: ops.Ops.ConsoleLogin:output_type -> ops.ConsoleLoginReply
-	15,  // 125: ops.Ops.ConsoleRefresh:output_type -> ops.ConsoleSessionTokens
-	19,  // 126: ops.Ops.ConsoleLogout:output_type -> ops.ConsoleLogoutReply
-	21,  // 127: ops.Ops.OpenConsoleAccount:output_type -> ops.OpenConsoleAccountReply
-	23,  // 128: ops.Ops.ResetConsoleTotp:output_type -> ops.ResetConsoleTotpReply
-	25,  // 129: ops.Ops.GetConsoleTabs:output_type -> ops.ConsoleTabs
-	25,  // 130: ops.Ops.PutConsoleTabs:output_type -> ops.ConsoleTabs
-	31,  // 131: ops.Ops.Authorize:output_type -> ops.AuthorizationDecision
-	35,  // 132: ops.Ops.ListEffectiveGrants:output_type -> ops.ListEffectiveGrantsReply
-	39,  // 133: ops.Ops.ListPermissionCatalog:output_type -> ops.ListPermissionCatalogReply
-	43,  // 134: ops.Ops.ListRoles:output_type -> ops.ListRolesReply
-	41,  // 135: ops.Ops.GetRole:output_type -> ops.Role
-	41,  // 136: ops.Ops.CreateRole:output_type -> ops.Role
-	41,  // 137: ops.Ops.UpdateRole:output_type -> ops.Role
-	41,  // 138: ops.Ops.PutRolePermissions:output_type -> ops.Role
-	50,  // 139: ops.Ops.ListRoleMembers:output_type -> ops.ListRoleMembersReply
-	51,  // 140: ops.Ops.GetPrincipalRoles:output_type -> ops.PrincipalRoles
-	51,  // 141: ops.Ops.PutPrincipalRoles:output_type -> ops.PrincipalRoles
-	55,  // 142: ops.Ops.WriteAudit:output_type -> ops.WriteAuditReply
-	62,  // 143: ops.Ops.ListTasks:output_type -> ops.ListTasksReply
-	63,  // 144: ops.Ops.CreateTaskPlanDraft:output_type -> ops.TaskPlan
-	63,  // 145: ops.Ops.GetTaskPlan:output_type -> ops.TaskPlan
-	70,  // 146: ops.Ops.ListTaskPlans:output_type -> ops.ListTaskPlansReply
-	75,  // 147: ops.Ops.RequestTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
-	75,  // 148: ops.Ops.ApproveTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
-	75,  // 149: ops.Ops.GetTaskPlanPublicationApproval:output_type -> ops.TaskPlanPublicationApproval
-	63,  // 150: ops.Ops.PublishTaskPlan:output_type -> ops.TaskPlan
-	80,  // 151: ops.Ops.ListMetricDefinitions:output_type -> ops.ListMetricDefinitionsReply
-	78,  // 152: ops.Ops.SaveDashboard:output_type -> ops.Dashboard
-	78,  // 153: ops.Ops.PublishDashboard:output_type -> ops.Dashboard
-	78,  // 154: ops.Ops.GetDashboard:output_type -> ops.Dashboard
-	87,  // 155: ops.Ops.QueryDashboard:output_type -> ops.QueryDashboardReply
-	92,  // 156: ops.Ops.QueryUserProfitCurve:output_type -> ops.QueryUserProfitCurveReply
-	96,  // 157: ops.Ops.GetBusinessDailyReport:output_type -> ops.BusinessDailyReportReply
-	100, // 158: ops.Ops.GetRetentionReport:output_type -> ops.RetentionReportReply
-	103, // 159: ops.Ops.GetRevenueReport:output_type -> ops.RevenueReportReply
-	108, // 160: ops.Ops.GetRealtimeReport:output_type -> ops.RealtimeReportReply
-	111, // 161: ops.Ops.GetMarketReport:output_type -> ops.MarketReportReply
-	114, // 162: ops.Ops.GetOrderReport:output_type -> ops.OrderReportReply
-	89,  // 163: ops.Ops.ApplyMetricEvent:output_type -> ops.ApplyMetricEventReply
-	124, // [124:164] is the sub-list for method output_type
-	84,  // [84:124] is the sub-list for method input_type
-	84,  // [84:84] is the sub-list for extension type_name
-	84,  // [84:84] is the sub-list for extension extendee
-	0,   // [0:84] is the sub-list for field type_name
+	125, // 66: ops.QueryUserProfitCurveRequest.from:type_name -> google.protobuf.Timestamp
+	125, // 67: ops.QueryUserProfitCurveRequest.to:type_name -> google.protobuf.Timestamp
+	91,  // 68: ops.QueryUserProfitCurveReply.points:type_name -> ops.UserProfitCurvePoint
+	95,  // 69: ops.BusinessDailyReportReply.summary:type_name -> ops.BusinessDailySummary
+	95,  // 70: ops.BusinessDailyReportReply.month:type_name -> ops.BusinessDailySummary
+	96,  // 71: ops.BusinessDailyReportReply.rows:type_name -> ops.BusinessDailyRow
+	99,  // 72: ops.RetentionRow.cells:type_name -> ops.RetentionCell
+	100, // 73: ops.RetentionReportReply.rows:type_name -> ops.RetentionRow
+	100, // 74: ops.RetentionReportReply.total:type_name -> ops.RetentionRow
+	103, // 75: ops.RevenueReportReply.rows:type_name -> ops.RevenueReportRow
+	107, // 76: ops.RealtimeChart.series:type_name -> ops.RealtimeSeries
+	106, // 77: ops.RealtimeReportReply.summary:type_name -> ops.RealtimeSummary
+	108, // 78: ops.RealtimeReportReply.charts:type_name -> ops.RealtimeChart
+	111, // 79: ops.MarketReportReply.rows:type_name -> ops.MarketReportRow
+	114, // 80: ops.OrderReportReply.rows:type_name -> ops.OrderReportRow
+	13,  // 81: ops.ExportTask.status:type_name -> ops.ExportTaskStatus
+	13,  // 82: ops.ListExportTasksRequest.status:type_name -> ops.ExportTaskStatus
+	116, // 83: ops.ListExportTasksReply.items:type_name -> ops.ExportTask
+	30,  // 84: ops.AuthorizeRequest.SubjectEntry.value:type_name -> ops.AttributeValue
+	30,  // 85: ops.AuthorizeRequest.ResourceAttributesEntry.value:type_name -> ops.AttributeValue
+	30,  // 86: ops.AuthorizeRequest.ContextEntry.value:type_name -> ops.AttributeValue
+	14,  // 87: ops.Ops.ConsoleLogin:input_type -> ops.ConsoleLoginRequest
+	18,  // 88: ops.Ops.ConsoleRefresh:input_type -> ops.ConsoleRefreshRequest
+	19,  // 89: ops.Ops.ConsoleLogout:input_type -> ops.ConsoleLogoutRequest
+	21,  // 90: ops.Ops.OpenConsoleAccount:input_type -> ops.OpenConsoleAccountRequest
+	23,  // 91: ops.Ops.ResetConsoleTotp:input_type -> ops.ResetConsoleTotpRequest
+	27,  // 92: ops.Ops.GetConsoleTabs:input_type -> ops.GetConsoleTabsRequest
+	28,  // 93: ops.Ops.PutConsoleTabs:input_type -> ops.PutConsoleTabsRequest
+	31,  // 94: ops.Ops.Authorize:input_type -> ops.AuthorizeRequest
+	33,  // 95: ops.Ops.ListEffectiveGrants:input_type -> ops.ListEffectiveGrantsRequest
+	37,  // 96: ops.Ops.ListPermissionCatalog:input_type -> ops.ListPermissionCatalogRequest
+	43,  // 97: ops.Ops.ListRoles:input_type -> ops.ListRolesRequest
+	45,  // 98: ops.Ops.GetRole:input_type -> ops.GetRoleRequest
+	46,  // 99: ops.Ops.CreateRole:input_type -> ops.CreateRoleRequest
+	47,  // 100: ops.Ops.UpdateRole:input_type -> ops.UpdateRoleRequest
+	48,  // 101: ops.Ops.PutRolePermissions:input_type -> ops.PutRolePermissionsRequest
+	50,  // 102: ops.Ops.ListRoleMembers:input_type -> ops.ListRoleMembersRequest
+	53,  // 103: ops.Ops.GetPrincipalRoles:input_type -> ops.GetPrincipalRolesRequest
+	54,  // 104: ops.Ops.PutPrincipalRoles:input_type -> ops.PutPrincipalRolesRequest
+	55,  // 105: ops.Ops.WriteAudit:input_type -> ops.WriteAuditRequest
+	61,  // 106: ops.Ops.ListTasks:input_type -> ops.ListTasksRequest
+	68,  // 107: ops.Ops.CreateTaskPlanDraft:input_type -> ops.CreateTaskPlanDraftRequest
+	69,  // 108: ops.Ops.GetTaskPlan:input_type -> ops.GetTaskPlanRequest
+	70,  // 109: ops.Ops.ListTaskPlans:input_type -> ops.ListTaskPlansRequest
+	73,  // 110: ops.Ops.RequestTaskPlanPublication:input_type -> ops.RequestTaskPlanPublicationRequest
+	74,  // 111: ops.Ops.ApproveTaskPlanPublication:input_type -> ops.ApproveTaskPlanPublicationRequest
+	75,  // 112: ops.Ops.GetTaskPlanPublicationApproval:input_type -> ops.GetTaskPlanPublicationApprovalRequest
+	72,  // 113: ops.Ops.PublishTaskPlan:input_type -> ops.PublishTaskPlanRequest
+	80,  // 114: ops.Ops.ListMetricDefinitions:input_type -> ops.ListMetricDefinitionsRequest
+	82,  // 115: ops.Ops.SaveDashboard:input_type -> ops.SaveDashboardRequest
+	83,  // 116: ops.Ops.PublishDashboard:input_type -> ops.PublishDashboardRequest
+	84,  // 117: ops.Ops.GetDashboard:input_type -> ops.GetDashboardRequest
+	85,  // 118: ops.Ops.QueryDashboard:input_type -> ops.QueryDashboardRequest
+	92,  // 119: ops.Ops.QueryUserProfitCurve:input_type -> ops.QueryUserProfitCurveRequest
+	94,  // 120: ops.Ops.GetBusinessDailyReport:input_type -> ops.BusinessDailyReportRequest
+	98,  // 121: ops.Ops.GetRetentionReport:input_type -> ops.RetentionReportRequest
+	102, // 122: ops.Ops.GetRevenueReport:input_type -> ops.RevenueReportRequest
+	105, // 123: ops.Ops.GetRealtimeReport:input_type -> ops.RealtimeReportRequest
+	110, // 124: ops.Ops.GetMarketReport:input_type -> ops.MarketReportRequest
+	113, // 125: ops.Ops.GetOrderReport:input_type -> ops.OrderReportRequest
+	117, // 126: ops.Ops.ListExportTasks:input_type -> ops.ListExportTasksRequest
+	119, // 127: ops.Ops.RetryExportTask:input_type -> ops.RetryExportTaskRequest
+	120, // 128: ops.Ops.GetExportTask:input_type -> ops.GetExportTaskRequest
+	89,  // 129: ops.Ops.ApplyMetricEvent:input_type -> ops.ApplyMetricEventRequest
+	17,  // 130: ops.Ops.ConsoleLogin:output_type -> ops.ConsoleLoginReply
+	16,  // 131: ops.Ops.ConsoleRefresh:output_type -> ops.ConsoleSessionTokens
+	20,  // 132: ops.Ops.ConsoleLogout:output_type -> ops.ConsoleLogoutReply
+	22,  // 133: ops.Ops.OpenConsoleAccount:output_type -> ops.OpenConsoleAccountReply
+	24,  // 134: ops.Ops.ResetConsoleTotp:output_type -> ops.ResetConsoleTotpReply
+	26,  // 135: ops.Ops.GetConsoleTabs:output_type -> ops.ConsoleTabs
+	26,  // 136: ops.Ops.PutConsoleTabs:output_type -> ops.ConsoleTabs
+	32,  // 137: ops.Ops.Authorize:output_type -> ops.AuthorizationDecision
+	36,  // 138: ops.Ops.ListEffectiveGrants:output_type -> ops.ListEffectiveGrantsReply
+	40,  // 139: ops.Ops.ListPermissionCatalog:output_type -> ops.ListPermissionCatalogReply
+	44,  // 140: ops.Ops.ListRoles:output_type -> ops.ListRolesReply
+	42,  // 141: ops.Ops.GetRole:output_type -> ops.Role
+	42,  // 142: ops.Ops.CreateRole:output_type -> ops.Role
+	42,  // 143: ops.Ops.UpdateRole:output_type -> ops.Role
+	42,  // 144: ops.Ops.PutRolePermissions:output_type -> ops.Role
+	51,  // 145: ops.Ops.ListRoleMembers:output_type -> ops.ListRoleMembersReply
+	52,  // 146: ops.Ops.GetPrincipalRoles:output_type -> ops.PrincipalRoles
+	52,  // 147: ops.Ops.PutPrincipalRoles:output_type -> ops.PrincipalRoles
+	56,  // 148: ops.Ops.WriteAudit:output_type -> ops.WriteAuditReply
+	63,  // 149: ops.Ops.ListTasks:output_type -> ops.ListTasksReply
+	64,  // 150: ops.Ops.CreateTaskPlanDraft:output_type -> ops.TaskPlan
+	64,  // 151: ops.Ops.GetTaskPlan:output_type -> ops.TaskPlan
+	71,  // 152: ops.Ops.ListTaskPlans:output_type -> ops.ListTaskPlansReply
+	76,  // 153: ops.Ops.RequestTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
+	76,  // 154: ops.Ops.ApproveTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
+	76,  // 155: ops.Ops.GetTaskPlanPublicationApproval:output_type -> ops.TaskPlanPublicationApproval
+	64,  // 156: ops.Ops.PublishTaskPlan:output_type -> ops.TaskPlan
+	81,  // 157: ops.Ops.ListMetricDefinitions:output_type -> ops.ListMetricDefinitionsReply
+	79,  // 158: ops.Ops.SaveDashboard:output_type -> ops.Dashboard
+	79,  // 159: ops.Ops.PublishDashboard:output_type -> ops.Dashboard
+	79,  // 160: ops.Ops.GetDashboard:output_type -> ops.Dashboard
+	88,  // 161: ops.Ops.QueryDashboard:output_type -> ops.QueryDashboardReply
+	93,  // 162: ops.Ops.QueryUserProfitCurve:output_type -> ops.QueryUserProfitCurveReply
+	97,  // 163: ops.Ops.GetBusinessDailyReport:output_type -> ops.BusinessDailyReportReply
+	101, // 164: ops.Ops.GetRetentionReport:output_type -> ops.RetentionReportReply
+	104, // 165: ops.Ops.GetRevenueReport:output_type -> ops.RevenueReportReply
+	109, // 166: ops.Ops.GetRealtimeReport:output_type -> ops.RealtimeReportReply
+	112, // 167: ops.Ops.GetMarketReport:output_type -> ops.MarketReportReply
+	115, // 168: ops.Ops.GetOrderReport:output_type -> ops.OrderReportReply
+	118, // 169: ops.Ops.ListExportTasks:output_type -> ops.ListExportTasksReply
+	116, // 170: ops.Ops.RetryExportTask:output_type -> ops.ExportTask
+	116, // 171: ops.Ops.GetExportTask:output_type -> ops.ExportTask
+	90,  // 172: ops.Ops.ApplyMetricEvent:output_type -> ops.ApplyMetricEventReply
+	130, // [130:173] is the sub-list for method output_type
+	87,  // [87:130] is the sub-list for method input_type
+	87,  // [87:87] is the sub-list for extension type_name
+	87,  // [87:87] is the sub-list for extension extendee
+	0,   // [0:87] is the sub-list for field type_name
 }
 
 func init() { file_ops_proto_init() }
@@ -9289,8 +9767,8 @@ func file_ops_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ops_proto_rawDesc), len(file_ops_proto_rawDesc)),
-			NumEnums:      13,
-			NumMessages:   106,
+			NumEnums:      14,
+			NumMessages:   111,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

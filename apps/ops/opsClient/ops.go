@@ -38,8 +38,10 @@ type (
 	CreateTaskPlanDraftRequest            = ops.CreateTaskPlanDraftRequest
 	Dashboard                             = ops.Dashboard
 	DashboardWidget                       = ops.DashboardWidget
+	ExportTask                            = ops.ExportTask
 	GetConsoleTabsRequest                 = ops.GetConsoleTabsRequest
 	GetDashboardRequest                   = ops.GetDashboardRequest
+	GetExportTaskRequest                  = ops.GetExportTaskRequest
 	GetPrincipalRolesRequest              = ops.GetPrincipalRolesRequest
 	GetRoleRequest                        = ops.GetRoleRequest
 	GetTaskPlanPublicationApprovalRequest = ops.GetTaskPlanPublicationApprovalRequest
@@ -47,6 +49,8 @@ type (
 	InventoryRewardReference              = ops.InventoryRewardReference
 	ListEffectiveGrantsReply              = ops.ListEffectiveGrantsReply
 	ListEffectiveGrantsRequest            = ops.ListEffectiveGrantsRequest
+	ListExportTasksReply                  = ops.ListExportTasksReply
+	ListExportTasksRequest                = ops.ListExportTasksRequest
 	ListMetricDefinitionsReply            = ops.ListMetricDefinitionsReply
 	ListMetricDefinitionsRequest          = ops.ListMetricDefinitionsRequest
 	ListPermissionCatalogReply            = ops.ListPermissionCatalogReply
@@ -97,6 +101,7 @@ type (
 	RetentionReportReply                  = ops.RetentionReportReply
 	RetentionReportRequest                = ops.RetentionReportRequest
 	RetentionRow                          = ops.RetentionRow
+	RetryExportTaskRequest                = ops.RetryExportTaskRequest
 	RevenueReportReply                    = ops.RevenueReportReply
 	RevenueReportRequest                  = ops.RevenueReportRequest
 	RevenueReportRow                      = ops.RevenueReportRow
@@ -169,6 +174,10 @@ type (
 		GetMarketReport(ctx context.Context, in *MarketReportRequest, opts ...grpc.CallOption) (*MarketReportReply, error)
 		// 订单报表（按日期+用户聚合抽赏订单成本价）
 		GetOrderReport(ctx context.Context, in *OrderReportRequest, opts ...grpc.CallOption) (*OrderReportReply, error)
+		// ── 下载中心导出任务 ──
+		ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
+		RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
+		GetExportTask(ctx context.Context, in *GetExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
 		// 指标事件应用（：integration 指标管线接入；内部 RPC 无 HTTP 路由）
 		ApplyMetricEvent(ctx context.Context, in *ApplyMetricEventRequest, opts ...grpc.CallOption) (*ApplyMetricEventReply, error)
 	}
@@ -389,6 +398,22 @@ func (m *defaultOps) GetMarketReport(ctx context.Context, in *MarketReportReques
 func (m *defaultOps) GetOrderReport(ctx context.Context, in *OrderReportRequest, opts ...grpc.CallOption) (*OrderReportReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.GetOrderReport(ctx, in, opts...)
+}
+
+// ── 下载中心导出任务 ──
+func (m *defaultOps) ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListExportTasks(ctx, in, opts...)
+}
+
+func (m *defaultOps) RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.RetryExportTask(ctx, in, opts...)
+}
+
+func (m *defaultOps) GetExportTask(ctx context.Context, in *GetExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.GetExportTask(ctx, in, opts...)
 }
 
 // 指标事件应用（：integration 指标管线接入；内部 RPC 无 HTTP 路由）

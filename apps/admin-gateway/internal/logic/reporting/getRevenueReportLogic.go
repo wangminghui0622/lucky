@@ -47,7 +47,7 @@ func (l *GetRevenueReportLogic) GetRevenueReport(req *types.ReportRangeReq) (*ty
 			OldTaxFen: row.OldTaxFen, WalletBalanceFen: row.WalletBalanceFen, BonusBalanceFen: row.BonusBalanceFen,
 			RedeemPointBalance: row.RedeemPointBalance, LoyaltyPointBalance: row.LoyaltyPointBalance,
 			PlatformCurrencyPayFen: row.PlatformCurrencyPayFen,
-			ArpuNewFen: row.ArpuNewFen, ArpuOldFen: row.ArpuOldFen,
+			ArpuNewFen:             row.ArpuNewFen, ArpuOldFen: row.ArpuOldFen,
 			PenetrationNewBps: row.PenetrationNewBps, PenetrationOldBps: row.PenetrationOldBps,
 			RefundRateBps: row.RefundRateBps, RevenueRateBps: row.RevenueRateBps, RevenueArpuFen: row.RevenueArpuFen,
 		})

@@ -58,6 +58,9 @@ const (
 	Ops_GetRealtimeReport_FullMethodName              = "/ops.Ops/GetRealtimeReport"
 	Ops_GetMarketReport_FullMethodName                = "/ops.Ops/GetMarketReport"
 	Ops_GetOrderReport_FullMethodName                 = "/ops.Ops/GetOrderReport"
+	Ops_ListExportTasks_FullMethodName                = "/ops.Ops/ListExportTasks"
+	Ops_RetryExportTask_FullMethodName                = "/ops.Ops/RetryExportTask"
+	Ops_GetExportTask_FullMethodName                  = "/ops.Ops/GetExportTask"
 	Ops_ApplyMetricEvent_FullMethodName               = "/ops.Ops/ApplyMetricEvent"
 )
 
@@ -116,6 +119,10 @@ type OpsClient interface {
 	GetMarketReport(ctx context.Context, in *MarketReportRequest, opts ...grpc.CallOption) (*MarketReportReply, error)
 	// 订单报表（按日期+用户聚合抽赏订单成本价）
 	GetOrderReport(ctx context.Context, in *OrderReportRequest, opts ...grpc.CallOption) (*OrderReportReply, error)
+	// ── 下载中心导出任务 ──
+	ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
+	RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
+	GetExportTask(ctx context.Context, in *GetExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
 	// 指标事件应用（：integration 指标管线接入；内部 RPC 无 HTTP 路由）
 	ApplyMetricEvent(ctx context.Context, in *ApplyMetricEventRequest, opts ...grpc.CallOption) (*ApplyMetricEventReply, error)
 }
@@ -479,6 +486,33 @@ func (c *opsClient) GetOrderReport(ctx context.Context, in *OrderReportRequest, 
 	return out, nil
 }
 
+func (c *opsClient) ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error) {
+	out := new(ListExportTasksReply)
+	err := c.cc.Invoke(ctx, Ops_ListExportTasks_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error) {
+	out := new(ExportTask)
+	err := c.cc.Invoke(ctx, Ops_RetryExportTask_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) GetExportTask(ctx context.Context, in *GetExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error) {
+	out := new(ExportTask)
+	err := c.cc.Invoke(ctx, Ops_GetExportTask_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) ApplyMetricEvent(ctx context.Context, in *ApplyMetricEventRequest, opts ...grpc.CallOption) (*ApplyMetricEventReply, error) {
 	out := new(ApplyMetricEventReply)
 	err := c.cc.Invoke(ctx, Ops_ApplyMetricEvent_FullMethodName, in, out, opts...)
@@ -543,6 +577,10 @@ type OpsServer interface {
 	GetMarketReport(context.Context, *MarketReportRequest) (*MarketReportReply, error)
 	// 订单报表（按日期+用户聚合抽赏订单成本价）
 	GetOrderReport(context.Context, *OrderReportRequest) (*OrderReportReply, error)
+	// ── 下载中心导出任务 ──
+	ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error)
+	RetryExportTask(context.Context, *RetryExportTaskRequest) (*ExportTask, error)
+	GetExportTask(context.Context, *GetExportTaskRequest) (*ExportTask, error)
 	// 指标事件应用（：integration 指标管线接入；内部 RPC 无 HTTP 路由）
 	ApplyMetricEvent(context.Context, *ApplyMetricEventRequest) (*ApplyMetricEventReply, error)
 	mustEmbedUnimplementedOpsServer()
@@ -668,6 +706,15 @@ func (UnimplementedOpsServer) GetMarketReport(context.Context, *MarketReportRequ
 }
 func (UnimplementedOpsServer) GetOrderReport(context.Context, *OrderReportRequest) (*OrderReportReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetOrderReport not implemented")
+}
+func (UnimplementedOpsServer) ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListExportTasks not implemented")
+}
+func (UnimplementedOpsServer) RetryExportTask(context.Context, *RetryExportTaskRequest) (*ExportTask, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RetryExportTask not implemented")
+}
+func (UnimplementedOpsServer) GetExportTask(context.Context, *GetExportTaskRequest) (*ExportTask, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetExportTask not implemented")
 }
 func (UnimplementedOpsServer) ApplyMetricEvent(context.Context, *ApplyMetricEventRequest) (*ApplyMetricEventReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ApplyMetricEvent not implemented")
@@ -1387,6 +1434,60 @@ func _Ops_GetOrderReport_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_ListExportTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExportTasksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListExportTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListExportTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListExportTasks(ctx, req.(*ListExportTasksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_RetryExportTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RetryExportTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).RetryExportTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_RetryExportTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).RetryExportTask(ctx, req.(*RetryExportTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_GetExportTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetExportTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).GetExportTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_GetExportTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).GetExportTask(ctx, req.(*GetExportTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_ApplyMetricEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ApplyMetricEventRequest)
 	if err := dec(in); err != nil {
@@ -1567,6 +1668,18 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOrderReport",
 			Handler:    _Ops_GetOrderReport_Handler,
+		},
+		{
+			MethodName: "ListExportTasks",
+			Handler:    _Ops_ListExportTasks_Handler,
+		},
+		{
+			MethodName: "RetryExportTask",
+			Handler:    _Ops_RetryExportTask_Handler,
+		},
+		{
+			MethodName: "GetExportTask",
+			Handler:    _Ops_GetExportTask_Handler,
 		},
 		{
 			MethodName: "ApplyMetricEvent",

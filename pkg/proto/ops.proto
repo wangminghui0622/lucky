@@ -70,6 +70,10 @@ service Ops {
     rpc GetMarketReport(MarketReportRequest) returns (MarketReportReply);
     // 订单报表（按日期+用户聚合抽赏订单成本价）
     rpc GetOrderReport(OrderReportRequest) returns (OrderReportReply);
+    // ── 下载中心导出任务 ──
+    rpc ListExportTasks(ListExportTasksRequest) returns (ListExportTasksReply);
+    rpc RetryExportTask(RetryExportTaskRequest) returns (ExportTask);
+    rpc GetExportTask(GetExportTaskRequest) returns (ExportTask);
     // 指标事件应用（：integration 指标管线接入；内部 RPC 无 HTTP 路由）
     rpc ApplyMetricEvent(ApplyMetricEventRequest) returns (ApplyMetricEventReply);
 }
@@ -867,3 +871,51 @@ message OrderReportReply {
     repeated OrderReportRow rows = 1;
 }
 
+
+// ── 下载中心导出任务 ──
+enum ExportTaskStatus {
+    EXPORT_TASK_STATUS_UNSPECIFIED = 0;
+    EXPORT_TASK_STATUS_PENDING = 1;
+    EXPORT_TASK_STATUS_RUNNING = 2;
+    EXPORT_TASK_STATUS_SUCCESS = 3;
+    EXPORT_TASK_STATUS_FAILED = 4;
+    EXPORT_TASK_STATUS_EXPIRED = 5;
+}
+
+message ExportTask {
+    uint64 id = 1;
+    uint64 tenant_id = 2;
+    string task_type = 3;
+    string task_name = 4;
+    ExportTaskStatus status = 5;
+    uint32 progress = 6;
+    string filename = 7;
+    string params = 8;
+    int64 file_size = 9;
+    string failure_reason = 10;
+    int64 created_at_unix_millis = 11;
+    int64 updated_at_unix_millis = 12;
+}
+
+message ListExportTasksRequest {
+    uint64 tenant_id = 1;
+    string task_type = 2;
+    ExportTaskStatus status = 3;
+    uint32 page = 4;
+    uint32 page_size = 5;
+}
+
+message ListExportTasksReply {
+    repeated ExportTask items = 1;
+    uint64 total = 2;
+}
+
+message RetryExportTaskRequest {
+    uint64 tenant_id = 1;
+    uint64 id = 2;
+}
+
+message GetExportTaskRequest {
+    uint64 tenant_id = 1;
+    uint64 id = 2;
+}

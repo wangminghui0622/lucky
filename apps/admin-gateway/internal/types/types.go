@@ -1252,3 +1252,140 @@ type ListTasksResp struct {
 	Tasks         []TaskViewResp `json:"tasks"`
 	NextPageToken string         `json:"nextPageToken"`
 }
+
+// ── 报表看板 / 指标目录 ──
+
+type MetricDefinitionResp struct {
+	MetricCode      string   `json:"metricCode"`
+	Title           string   `json:"title"`
+	StandardMetric  string   `json:"standardMetric"`
+	ValueKind       string   `json:"valueKind"`
+	SupportedGrains []string `json:"supportedGrains"`
+	DimensionCodes  []string `json:"dimensionCodes"`
+}
+
+type ListMetricDefinitionsResp struct {
+	Metrics []MetricDefinitionResp `json:"metrics"`
+}
+
+type DashboardWidgetResp struct {
+	WidgetId           string `json:"widgetId"`
+	WidgetCode         string `json:"widgetCode"`
+	Title              string `json:"title"`
+	Kind               string `json:"kind"`
+	MetricCode         string `json:"metricCode"`
+	Grain              string `json:"grain"`
+	DimensionCode      string `json:"dimensionCode"`
+	GridX              uint32 `json:"gridX"`
+	GridY              uint32 `json:"gridY"`
+	GridWidth          uint32 `json:"gridWidth"`
+	GridHeight         uint32 `json:"gridHeight"`
+	DisplayOptionsJson string `json:"displayOptionsJson"`
+}
+
+type DashboardResp struct {
+	DashboardId   string                `json:"dashboardId"`
+	DashboardCode string                `json:"dashboardCode"`
+	Title         string                `json:"title"`
+	Status        string                `json:"status"`
+	Version       string                `json:"version"`
+	Widgets       []DashboardWidgetResp `json:"widgets"`
+	TenantId      string                `json:"tenantId"`
+}
+
+type DashboardWidgetReq struct {
+	WidgetId           string `json:"widgetId,optional"`
+	WidgetCode         string `json:"widgetCode"`
+	Title              string `json:"title"`
+	Kind               string `json:"kind"`
+	MetricCode         string `json:"metricCode"`
+	Grain              string `json:"grain"`
+	DimensionCode      string `json:"dimensionCode"`
+	GridX              uint32 `json:"gridX,optional"`
+	GridY              uint32 `json:"gridY,optional"`
+	GridWidth          uint32 `json:"gridWidth,optional"`
+	GridHeight         uint32 `json:"gridHeight,optional"`
+	DisplayOptionsJson string `json:"displayOptionsJson,optional"`
+}
+
+type SaveDashboardReq struct {
+	DashboardId     string               `json:"dashboardId"`
+	ExpectedVersion string               `json:"expectedVersion"`
+	DashboardCode   string               `json:"dashboardCode"`
+	Title           string               `json:"title"`
+	Widgets         []DashboardWidgetReq `json:"widgets"`
+}
+
+type PublishDashboardReq struct {
+	DashboardId     int64  `path:"dashboardId"`
+	ExpectedVersion string `json:"expectedVersion"`
+}
+
+type GetDashboardReq struct {
+	DashboardId int64 `path:"dashboardId"`
+}
+
+type QueryDashboardReq struct {
+	DashboardId       int64             `path:"dashboardId"`
+	ProviderCode      string            `json:"providerCode"`
+	ExternalAccountId string            `json:"externalAccountId"`
+	From              string            `json:"from"`
+	To                string            `json:"to"`
+	DimensionValues   map[string]string `json:"dimensionValues,optional"`
+	MaxDataPoints     uint32            `json:"maxDataPoints,optional"`
+	SkipCache         bool              `json:"skipCache,optional"`
+}
+
+type WidgetDataPointResp struct {
+	BucketStart string `json:"bucketStart"`
+	Currency    string `json:"currency"`
+	Value       string `json:"value"`
+}
+
+type WidgetQueryResultResp struct {
+	WidgetId      string                `json:"widgetId"`
+	WidgetCode    string                `json:"widgetCode"`
+	MetricCode    string                `json:"metricCode"`
+	Grain         string                `json:"grain"`
+	DimensionCode string                `json:"dimensionCode"`
+	Points        []WidgetDataPointResp `json:"points"`
+	Truncated     bool                  `json:"truncated"`
+}
+
+type QueryDashboardResp struct {
+	Dashboard   DashboardResp           `json:"dashboard"`
+	Results     []WidgetQueryResultResp `json:"results"`
+	CacheHit    bool                    `json:"cacheHit"`
+	GeneratedAt string                  `json:"generatedAt"`
+}
+
+// ── 下载中心 ──
+type ListExportTasksReq struct {
+	TaskType string `form:"taskType,optional"`
+	Status   int64  `form:"status,optional"`
+	Page     int64  `form:"page,optional"`
+	PageSize int64  `form:"pageSize,optional"`
+}
+
+type ExportTaskResp struct {
+	Id                  string `json:"id"`
+	TaskType            string `json:"taskType"`
+	TaskName            string `json:"taskName"`
+	Status              string `json:"status"`
+	Progress            uint32 `json:"progress"`
+	Filename            string `json:"filename"`
+	Params              string `json:"params"`
+	FileSize            int64  `json:"fileSize"`
+	FailureReason       string `json:"failureReason"`
+	CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+	UpdatedAtUnixMillis string `json:"updatedAtUnixMillis"`
+}
+
+type ListExportTasksResp struct {
+	Items []ExportTaskResp `json:"items"`
+	Total string           `json:"total"`
+}
+
+type ExportTaskPathReq struct {
+	Id int64 `path:"id"`
+}

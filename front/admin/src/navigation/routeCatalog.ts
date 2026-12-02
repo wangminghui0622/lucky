@@ -543,7 +543,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.reportDownload',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/reporting/DownloadCenterView.vue'),
   },
   {
     name: 'report-daily',
