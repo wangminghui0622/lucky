@@ -15,6 +15,10 @@ import (
 // 发布券模板（promotion.coupon_template:publish；X-Request-Id 幂等）
 func PublishCouponTemplateHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if err := normalizeCouponTemplateBody(r); err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
 		var req types.PublishCouponTemplateReq
 		if err := httpx.Parse(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)

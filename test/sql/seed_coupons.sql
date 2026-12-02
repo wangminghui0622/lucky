@@ -11,6 +11,15 @@ UPDATE gacha_marketing.user_coupons SET template_no='CONSOLE-1' WHERE tenant_id=
 UPDATE gacha_marketing.user_coupons SET template_no='CONSOLE-2' WHERE tenant_id=1 AND template_no='T-100-10';
 UPDATE gacha_marketing.user_coupons SET template_no='CONSOLE-3' WHERE tenant_id=1 AND template_no='T-ALL-90';
 
+UPDATE gacha_marketing.coupon_template_heads h
+JOIN (
+  SELECT template_id, MAX(version) + 1 AS next_version
+  FROM gacha_marketing.coupon_template_versions
+  WHERE tenant_id=1
+  GROUP BY template_id
+) v ON v.template_id = h.template_id
+SET h.next_version = GREATEST(h.next_version, v.next_version);
+
 -- 模板不可变版本
 INSERT INTO gacha_marketing.coupon_template_heads (template_id, next_version, tenant_id)
 VALUES (1, 2, 1), (2, 2, 1), (3, 2, 1)
