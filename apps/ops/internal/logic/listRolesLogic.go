@@ -16,15 +16,22 @@ type ListRolesLogic struct {
 }
 
 func NewListRolesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListRolesLogic {
-	return &ListRolesLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &ListRolesLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *ListRolesLogic) ListRoles(in *ops.ListRolesRequest) (*ops.ListRolesReply, error) {
-	// todo: add your logic here and delete this line
-
-	return &ops.ListRolesReply{}, nil
+	tenant := authzTenant(l.ctx)
+	if in.TenantId > 0 {
+		tenant = in.TenantId
+	}
+	var rows []roleRow
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, code, name, enabled, version, created_at, updated_at
+		FROM roles WHERE tenant_id=? ORDER BY id`, tenant).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := &ops.ListRolesReply{Roles: make([]*ops.Role, 0, len(rows))}
+	for i := range rows {
+		out.Roles = append(out.Roles, toRole(&rows[i], loadRolePermissions(l.ctx, l.svcCtx.DB, tenant, rows[i].ID)))
+	}
+	return out, nil
 }

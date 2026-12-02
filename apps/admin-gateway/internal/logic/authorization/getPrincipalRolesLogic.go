@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package authorization
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,18 @@ type GetPrincipalRolesLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 查看主体角色（authorization.role:read）
 func NewGetPrincipalRolesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetPrincipalRolesLogic {
-	return &GetPrincipalRolesLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &GetPrincipalRolesLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *GetPrincipalRolesLogic) GetPrincipalRoles(req *types.GetPrincipalRolesReq) (resp *types.PrincipalRoles, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *GetPrincipalRolesLogic) GetPrincipalRoles(req *types.GetPrincipalRolesReq) (*types.PrincipalRoles, error) {
+	resp, err := l.svcCtx.OpsRpc.GetPrincipalRoles(l.ctx, &ops.GetPrincipalRolesRequest{
+		TenantId: tenantOf(l.ctx, req.TenantId), PrincipalId: req.PrincipalId,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &types.PrincipalRoles{
+		PrincipalId: resp.PrincipalId, TenantId: resp.TenantId, Version: resp.Version, RoleIds: resp.RoleIds,
+	}, nil
 }

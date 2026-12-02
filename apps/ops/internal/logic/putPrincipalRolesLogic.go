@@ -7,6 +7,7 @@ import (
 	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 )
 
 type PutPrincipalRolesLogic struct {
@@ -16,15 +17,31 @@ type PutPrincipalRolesLogic struct {
 }
 
 func NewPutPrincipalRolesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PutPrincipalRolesLogic {
-	return &PutPrincipalRolesLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &PutPrincipalRolesLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *PutPrincipalRolesLogic) PutPrincipalRoles(in *ops.PutPrincipalRolesRequest) (*ops.PrincipalRoles, error) {
-	// todo: add your logic here and delete this line
-
-	return &ops.PrincipalRoles{}, nil
+	tenant := authzTenant(l.ctx)
+	if in.TenantId > 0 {
+		tenant = in.TenantId
+	}
+	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`DELETE FROM principal_roles WHERE tenant_id=? AND account_id=?`, tenant, in.PrincipalId).Error; err != nil {
+			return err
+		}
+		for _, roleID := range in.RoleIds {
+			if err := tx.Exec(`INSERT INTO principal_roles (account_id, role_id, tenant_id)
+				VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE account_id=VALUES(account_id)`,
+				in.PrincipalId, roleID, tenant).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &ops.PrincipalRoles{
+		PrincipalId: in.PrincipalId, TenantId: tenant, Version: 1, RoleIds: in.RoleIds,
+	}, nil
 }

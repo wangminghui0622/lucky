@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package authorization
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,19 @@ type PutPrincipalRolesLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 配置主体角色（authorization.role:write，乐观锁）
 func NewPutPrincipalRolesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PutPrincipalRolesLogic {
-	return &PutPrincipalRolesLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &PutPrincipalRolesLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *PutPrincipalRolesLogic) PutPrincipalRoles(req *types.PutPrincipalRolesReq) (resp *types.PrincipalRoles, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *PutPrincipalRolesLogic) PutPrincipalRoles(req *types.PutPrincipalRolesReq) (*types.PrincipalRoles, error) {
+	resp, err := l.svcCtx.OpsRpc.PutPrincipalRoles(l.ctx, &ops.PutPrincipalRolesRequest{
+		TenantId: tenantOf(l.ctx, req.TenantId), PrincipalId: req.PrincipalId,
+		ExpectedVersion: req.ExpectedVersion, RoleIds: req.RoleIds,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &types.PrincipalRoles{
+		PrincipalId: resp.PrincipalId, TenantId: resp.TenantId, Version: resp.Version, RoleIds: resp.RoleIds,
+	}, nil
 }

@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package authorization
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,21 @@ type ListRoleMembersLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 角色成员（authorization.role:read）
 func NewListRoleMembersLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListRoleMembersLogic {
-	return &ListRoleMembersLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &ListRoleMembersLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ListRoleMembersLogic) ListRoleMembers(req *types.ListRoleMembersReq) (resp *types.ListRoleMembersResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ListRoleMembersLogic) ListRoleMembers(req *types.ListRoleMembersReq) (*types.ListRoleMembersResp, error) {
+	resp, err := l.svcCtx.OpsRpc.ListRoleMembers(l.ctx, &ops.ListRoleMembersRequest{
+		TenantId: tenantOf(l.ctx, req.TenantId), RoleId: req.RoleId,
+		PageSize: req.PageSize, AfterPrincipalId: req.AfterPrincipalId,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &types.ListRoleMembersResp{Members: make([]types.RoleMember, 0, len(resp.Members)), NextPrincipalId: resp.NextPrincipalId}
+	for _, member := range resp.Members {
+		out.Members = append(out.Members, types.RoleMember{PrincipalId: member.PrincipalId, DisplayName: member.DisplayName})
+	}
+	return out, nil
 }

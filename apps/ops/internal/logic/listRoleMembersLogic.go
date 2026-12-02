@@ -16,15 +16,35 @@ type ListRoleMembersLogic struct {
 }
 
 func NewListRoleMembersLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListRoleMembersLogic {
-	return &ListRoleMembersLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &ListRoleMembersLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *ListRoleMembersLogic) ListRoleMembers(in *ops.ListRoleMembersRequest) (*ops.ListRoleMembersReply, error) {
-	// todo: add your logic here and delete this line
-
-	return &ops.ListRoleMembersReply{}, nil
+	tenant := authzTenant(l.ctx)
+	if in.TenantId > 0 {
+		tenant = in.TenantId
+	}
+	pageSize := in.PageSize
+	if pageSize <= 0 || pageSize > 100 {
+		pageSize = 50
+	}
+	var rows []struct {
+		PrincipalID uint64 `gorm:"column:principal_id"`
+		DisplayName string `gorm:"column:display_name"`
+	}
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT pr.account_id AS principal_id, COALESCE(a.display_name,'') AS display_name
+		FROM principal_roles pr
+		LEFT JOIN console_accounts a ON a.id=pr.account_id AND a.tenant_id=pr.tenant_id
+		WHERE pr.tenant_id=? AND pr.role_id=? AND pr.account_id>?
+		ORDER BY pr.account_id LIMIT ?`, tenant, in.RoleId, in.AfterPrincipalId, pageSize).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := &ops.ListRoleMembersReply{Members: make([]*ops.RoleMember, 0, len(rows))}
+	for _, row := range rows {
+		out.Members = append(out.Members, &ops.RoleMember{PrincipalId: row.PrincipalID, DisplayName: row.DisplayName})
+	}
+	if len(rows) == int(pageSize) {
+		out.NextPrincipalId = rows[len(rows)-1].PrincipalID
+	}
+	return out, nil
 }

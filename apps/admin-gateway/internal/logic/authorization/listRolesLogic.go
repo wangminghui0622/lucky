@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package authorization
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,18 @@ type ListRolesLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 角色列表（authorization.role:read）
 func NewListRolesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListRolesLogic {
-	return &ListRolesLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &ListRolesLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ListRolesLogic) ListRoles(req *types.ListRolesReq) (resp *types.ListRolesResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ListRolesLogic) ListRoles(req *types.ListRolesReq) (*types.ListRolesResp, error) {
+	resp, err := l.svcCtx.OpsRpc.ListRoles(l.ctx, &ops.ListRolesRequest{TenantId: tenantOf(l.ctx, req.TenantId)})
+	if err != nil {
+		return nil, err
+	}
+	out := &types.ListRolesResp{Roles: make([]types.Role, 0, len(resp.Roles))}
+	for _, role := range resp.Roles {
+		out.Roles = append(out.Roles, toRole(role))
+	}
+	return out, nil
 }
