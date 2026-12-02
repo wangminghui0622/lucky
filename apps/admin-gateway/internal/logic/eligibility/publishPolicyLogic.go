@@ -1,15 +1,16 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package eligibility
 
 import (
 	"context"
+	"encoding/base64"
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/base/base"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type PublishPolicyLogic struct {
@@ -18,17 +19,28 @@ type PublishPolicyLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 发布条件政策（eligibility.policy:publish；expectedConfigHash CAS）
 func NewPublishPolicyLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PublishPolicyLogic {
-	return &PublishPolicyLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &PublishPolicyLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *PublishPolicyLogic) PublishPolicy(req *types.PublishPolicyReq) (resp *types.EligibilityResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *PublishPolicyLogic) PublishPolicy(req *types.PublishPolicyReq) (*types.EligibilityPolicyRecord, error) {
+	var expected []byte
+	if req.ExpectedConfigHash != "" {
+		decoded, err := base64.StdEncoding.DecodeString(req.ExpectedConfigHash)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid expectedConfigHash")
+		}
+		expected = decoded
+	}
+	record, err := l.svcCtx.BaseRpc.PublishPolicy(l.ctx, &base.PublishPolicyRequest{
+		TenantId:           eligibilityTenant(l.ctx, 0),
+		PolicyId:           uint64(req.PolicyId),
+		Version:            uint64(req.Version),
+		ExpectedConfigHash: expected,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toPolicyRecord(record)
+	return &out, nil
 }

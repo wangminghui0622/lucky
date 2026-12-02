@@ -79,13 +79,56 @@ type CreateOptionReq struct {
 	Values    []CreateValueReq `json:"values"`
 }
 
+type EligibilityRule struct {
+	RuleId      string `json:"ruleId"`
+	Expression  string `json:"expression"`
+	FailureCode string `json:"failureCode"`
+}
+
+type PolicyVersion struct {
+	PolicyId      uint64            `json:"policyId"`
+	Version       uint64            `json:"version"`
+	Status        string            `json:"status"`
+	Scene         string            `json:"scene"`
+	Combination   string            `json:"combination"`
+	Rules         []EligibilityRule `json:"rules"`
+	RequiredFacts []string          `json:"requiredFacts"`
+	ConfigHash    string            `json:"configHash"`
+}
+
+type EligibilityPolicy struct {
+	PolicyId       uint64 `json:"policyId"`
+	TenantId       uint64 `json:"tenantId"`
+	Code           string `json:"code"`
+	Name           string `json:"name"`
+	CurrentVersion uint64 `json:"currentVersion"`
+	LatestVersion  uint64 `json:"latestVersion"`
+}
+
+type EligibilityPolicyRecord struct {
+	Policy        EligibilityPolicy `json:"policy"`
+	PolicyVersion PolicyVersion     `json:"policyVersion"`
+}
+
 type CreatePolicyReq struct {
-	TenantId int64 `json:"tenantId,optional"`
+	TenantId      int64             `json:"tenantId,optional"`
+	Code          string            `json:"code" validate:"required"`
+	Name          string            `json:"name" validate:"required"`
+	Scene         int64             `json:"scene"`
+	Combination   int64             `json:"combination"`
+	Rules         []EligibilityRule `json:"rules"`
+	RequiredFacts []string          `json:"requiredFacts"`
 }
 
 type CreatePolicyRevisionReq struct {
-	TenantId int64 `json:"tenantId,optional"`
-	PolicyId int64 `path:"policyId"`
+	TenantId            int64             `json:"tenantId,optional"`
+	PolicyId            int64             `path:"policyId"`
+	Name                string            `json:"name" validate:"required"`
+	Scene               int64             `json:"scene"`
+	Combination         int64             `json:"combination"`
+	Rules               []EligibilityRule `json:"rules"`
+	RequiredFacts       []string          `json:"requiredFacts"`
+	ExpectedLatestVersion uint64          `json:"expectedLatestVersion"`
 }
 
 type CreatePoolReq struct {
@@ -203,7 +246,8 @@ type ListPoliciesReq struct {
 }
 
 type ListPoliciesResp struct {
-	Policies []string `json:"policies"`
+	Policies          []EligibilityPolicyRecord `json:"policies"`
+	NextAfterPolicyId uint64                    `json:"nextAfterPolicyId"`
 }
 
 type ListPoolsReq struct {
@@ -390,8 +434,9 @@ type PublishCouponTemplateReq struct {
 }
 
 type PublishPolicyReq struct {
-	PolicyId int64 `path:"policyId"`
-	Version  int64 `path:"version"`
+	PolicyId           int64  `path:"policyId"`
+	Version            int64  `path:"version"`
+	ExpectedConfigHash string `json:"expectedConfigHash,optional"`
 }
 
 type PublishProductReq struct {

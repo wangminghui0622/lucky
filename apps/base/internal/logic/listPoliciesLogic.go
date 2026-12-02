@@ -16,15 +16,38 @@ type ListPoliciesLogic struct {
 }
 
 func NewListPoliciesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListPoliciesLogic {
-	return &ListPoliciesLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &ListPoliciesLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *ListPoliciesLogic) ListPolicies(in *base.ListPoliciesRequest) (*base.ListPoliciesReply, error) {
-	// todo: add your logic here and delete this line
-
-	return &base.ListPoliciesReply{}, nil
+	tenant := eligibilityTenant(l.ctx)
+	if in.TenantId > 0 {
+		tenant = in.TenantId
+	}
+	pageSize := in.PageSize
+	if pageSize <= 0 || pageSize > 100 {
+		pageSize = 20
+	}
+	var rows []eligibilityPolicyRow
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, policy_code, name, current_version, latest_version, created_at, updated_at
+		FROM eligibility_policies WHERE tenant_id=? AND id>? ORDER BY id LIMIT ?`,
+		tenant, in.AfterPolicyId, pageSize).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := &base.ListPoliciesReply{Policies: make([]*base.EligibilityPolicyRecord, 0, len(rows))}
+	for _, row := range rows {
+		version := row.CurrentVersion
+		if version == 0 {
+			version = row.LatestVersion
+		}
+		record, err := loadEligibilityRecord(l.ctx, l.svcCtx, tenant, row.ID, version)
+		if err != nil {
+			continue
+		}
+		out.Policies = append(out.Policies, record)
+	}
+	if len(rows) == int(pageSize) {
+		out.NextAfterPolicyId = rows[len(rows)-1].ID
+	}
+	return out, nil
 }

@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package eligibility
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/base/base"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,23 @@ type CreatePolicyLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 创建条件政策草稿（eligibility.policy:create）
 func NewCreatePolicyLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CreatePolicyLogic {
-	return &CreatePolicyLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &CreatePolicyLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *CreatePolicyLogic) CreatePolicy(req *types.CreatePolicyReq) (resp *types.EligibilityResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *CreatePolicyLogic) CreatePolicy(req *types.CreatePolicyReq) (*types.EligibilityPolicyRecord, error) {
+	record, err := l.svcCtx.BaseRpc.CreatePolicyDraft(l.ctx, &base.CreatePolicyDraftRequest{
+		TenantId:      eligibilityTenant(l.ctx, req.TenantId),
+		Code:          req.Code,
+		Name:          req.Name,
+		Scene:         base.EligibilityScene(req.Scene),
+		Combination:   base.RuleCombination(req.Combination),
+		Rules:         toBaseRules(req.Rules),
+		RequiredFacts: req.RequiredFacts,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toPolicyRecord(record)
+	return &out, nil
 }

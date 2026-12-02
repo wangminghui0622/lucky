@@ -12,6 +12,13 @@ IdentityRpc:
       - ${ETCD_ENDPOINTS}
     Key: identity.rpc
 
+BaseRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: base.rpc
+
 GachaRpc:
   Timeout: 15000
   Etcd:

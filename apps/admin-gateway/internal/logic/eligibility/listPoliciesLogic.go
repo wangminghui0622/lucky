@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package eligibility
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/base/base"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,29 @@ type ListPoliciesLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 条件政策列表（eligibility.policy:read；游标分页）
 func NewListPoliciesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListPoliciesLogic {
-	return &ListPoliciesLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &ListPoliciesLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ListPoliciesLogic) ListPolicies(req *types.ListPoliciesReq) (resp *types.ListPoliciesResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ListPoliciesLogic) ListPolicies(req *types.ListPoliciesReq) (*types.ListPoliciesResp, error) {
+	pageSize := uint32(req.PageSize)
+	if pageSize == 0 {
+		pageSize = 20
+	}
+	reply, err := l.svcCtx.BaseRpc.ListPolicies(l.ctx, &base.ListPoliciesRequest{
+		TenantId:      eligibilityTenant(l.ctx, 0),
+		AfterPolicyId: uint64(req.AfterPolicyId),
+		PageSize:      pageSize,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &types.ListPoliciesResp{
+		Policies:          make([]types.EligibilityPolicyRecord, 0, len(reply.Policies)),
+		NextAfterPolicyId: reply.NextAfterPolicyId,
+	}
+	for _, record := range reply.Policies {
+		out.Policies = append(out.Policies, toPolicyRecord(record))
+	}
+	return out, nil
 }

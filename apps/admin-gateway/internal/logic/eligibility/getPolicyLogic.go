@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package eligibility
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/base/base"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,17 +16,19 @@ type GetPolicyLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 条件政策详情（eligibility.policy:read；version 0=当前版本）
 func NewGetPolicyLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetPolicyLogic {
-	return &GetPolicyLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &GetPolicyLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *GetPolicyLogic) GetPolicy(req *types.GetPolicyReq) (resp *types.EligibilityResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *GetPolicyLogic) GetPolicy(req *types.GetPolicyReq) (*types.EligibilityPolicyRecord, error) {
+	record, err := l.svcCtx.BaseRpc.GetPolicy(l.ctx, &base.GetPolicyRequest{
+		TenantId: eligibilityTenant(l.ctx, 0),
+		PolicyId: uint64(req.PolicyId),
+		Version:  uint64(req.Version),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toPolicyRecord(record)
+	return &out, nil
 }
