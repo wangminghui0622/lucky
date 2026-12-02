@@ -25,6 +25,7 @@ type (
 	BusinessDailyReportRequest            = ops.BusinessDailyReportRequest
 	BusinessDailyRow                      = ops.BusinessDailyRow
 	BusinessDailySummary                  = ops.BusinessDailySummary
+	CloseShipmentOrderRequest             = ops.CloseShipmentOrderRequest
 	ConsoleLoginReply                     = ops.ConsoleLoginReply
 	ConsoleLoginRequest                   = ops.ConsoleLoginRequest
 	ConsoleLogoutReply                    = ops.ConsoleLogoutReply
@@ -44,7 +45,9 @@ type (
 	GetDashboardRequest                   = ops.GetDashboardRequest
 	GetExportTaskRequest                  = ops.GetExportTaskRequest
 	GetPrincipalRolesRequest              = ops.GetPrincipalRolesRequest
+	GetRefundAutoConfigRequest            = ops.GetRefundAutoConfigRequest
 	GetRoleRequest                        = ops.GetRoleRequest
+	GetShipmentOrderRequest               = ops.GetShipmentOrderRequest
 	GetTaskPlanPublicationApprovalRequest = ops.GetTaskPlanPublicationApprovalRequest
 	GetTaskPlanRequest                    = ops.GetTaskPlanRequest
 	GetWalletResetTaskRequest             = ops.GetWalletResetTaskRequest
@@ -60,10 +63,18 @@ type (
 	ListMetricDefinitionsRequest          = ops.ListMetricDefinitionsRequest
 	ListPermissionCatalogReply            = ops.ListPermissionCatalogReply
 	ListPermissionCatalogRequest          = ops.ListPermissionCatalogRequest
+	ListRechargeOrdersReply               = ops.ListRechargeOrdersReply
+	ListRechargeOrdersRequest             = ops.ListRechargeOrdersRequest
+	ListRefundOrdersReply                 = ops.ListRefundOrdersReply
+	ListRefundOrdersRequest               = ops.ListRefundOrdersRequest
 	ListRoleMembersReply                  = ops.ListRoleMembersReply
 	ListRoleMembersRequest                = ops.ListRoleMembersRequest
 	ListRolesReply                        = ops.ListRolesReply
 	ListRolesRequest                      = ops.ListRolesRequest
+	ListShipmentOrdersReply               = ops.ListShipmentOrdersReply
+	ListShipmentOrdersRequest             = ops.ListShipmentOrdersRequest
+	ListSmsRecordsReply                   = ops.ListSmsRecordsReply
+	ListSmsRecordsRequest                 = ops.ListSmsRecordsRequest
 	ListStoredValueRefundsReply           = ops.ListStoredValueRefundsReply
 	ListStoredValueRefundsRequest         = ops.ListStoredValueRefundsRequest
 	ListTaskPlansReply                    = ops.ListTaskPlansReply
@@ -77,6 +88,7 @@ type (
 	MetricDefinition                      = ops.MetricDefinition
 	OpenConsoleAccountReply               = ops.OpenConsoleAccountReply
 	OpenConsoleAccountRequest             = ops.OpenConsoleAccountRequest
+	OperateRefundOrderRequest             = ops.OperateRefundOrderRequest
 	OrderReportReply                      = ops.OrderReportReply
 	OrderReportRequest                    = ops.OrderReportRequest
 	OrderReportRow                        = ops.OrderReportRow
@@ -101,6 +113,11 @@ type (
 	RealtimeReportRequest                 = ops.RealtimeReportRequest
 	RealtimeSeries                        = ops.RealtimeSeries
 	RealtimeSummary                       = ops.RealtimeSummary
+	RechargeOrder                         = ops.RechargeOrder
+	RefundAutoConfig                      = ops.RefundAutoConfig
+	RefundOrder                           = ops.RefundOrder
+	RefundRechargeOrdersReply             = ops.RefundRechargeOrdersReply
+	RefundRechargeOrdersRequest           = ops.RefundRechargeOrdersRequest
 	RemoveWalletResetUserRequest          = ops.RemoveWalletResetUserRequest
 	RequestTaskPlanPublicationRequest     = ops.RequestTaskPlanPublicationRequest
 	ResetConsoleTotpReply                 = ops.ResetConsoleTotpReply
@@ -117,6 +134,9 @@ type (
 	RoleMember                            = ops.RoleMember
 	RolePermission                        = ops.RolePermission
 	SaveDashboardRequest                  = ops.SaveDashboardRequest
+	ShipmentOrder                         = ops.ShipmentOrder
+	ShipmentOrderItem                     = ops.ShipmentOrderItem
+	SmsRecord                             = ops.SmsRecord
 	StoredValueRefund                     = ops.StoredValueRefund
 	StringList                            = ops.StringList
 	TaskDefinition                        = ops.TaskDefinition
@@ -124,7 +144,9 @@ type (
 	TaskPlanPublicationApproval           = ops.TaskPlanPublicationApproval
 	TaskRewardDefinition                  = ops.TaskRewardDefinition
 	TaskView                              = ops.TaskView
+	UpdateRefundAutoConfigRequest         = ops.UpdateRefundAutoConfigRequest
 	UpdateRoleRequest                     = ops.UpdateRoleRequest
+	UpdateShipmentOrderRequest            = ops.UpdateShipmentOrderRequest
 	UpdateWalletResetConfigRequest        = ops.UpdateWalletResetConfigRequest
 	UserProfitCurvePoint                  = ops.UserProfitCurvePoint
 	WalletResetTask                       = ops.WalletResetTask
@@ -195,6 +217,18 @@ type (
 		RemoveWalletResetUser(ctx context.Context, in *RemoveWalletResetUserRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
 		// ── 储值退款订单 ──
 		ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error)
+		// ── 客户充值 / 退款 / 发货 / 短信 ──
+		ListRechargeOrders(ctx context.Context, in *ListRechargeOrdersRequest, opts ...grpc.CallOption) (*ListRechargeOrdersReply, error)
+		RefundRechargeOrders(ctx context.Context, in *RefundRechargeOrdersRequest, opts ...grpc.CallOption) (*RefundRechargeOrdersReply, error)
+		ListRefundOrders(ctx context.Context, in *ListRefundOrdersRequest, opts ...grpc.CallOption) (*ListRefundOrdersReply, error)
+		OperateRefundOrder(ctx context.Context, in *OperateRefundOrderRequest, opts ...grpc.CallOption) (*RefundOrder, error)
+		GetRefundAutoConfig(ctx context.Context, in *GetRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error)
+		UpdateRefundAutoConfig(ctx context.Context, in *UpdateRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error)
+		ListShipmentOrders(ctx context.Context, in *ListShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error)
+		GetShipmentOrder(ctx context.Context, in *GetShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
 		// ── 下载中心导出任务 ──
 		ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
 		RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
@@ -452,6 +486,62 @@ func (m *defaultOps) RemoveWalletResetUser(ctx context.Context, in *RemoveWallet
 func (m *defaultOps) ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.ListStoredValueRefunds(ctx, in, opts...)
+}
+
+// ── 客户充值 / 退款 / 发货 / 短信 ──
+func (m *defaultOps) ListRechargeOrders(ctx context.Context, in *ListRechargeOrdersRequest, opts ...grpc.CallOption) (*ListRechargeOrdersReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListRechargeOrders(ctx, in, opts...)
+}
+
+func (m *defaultOps) RefundRechargeOrders(ctx context.Context, in *RefundRechargeOrdersRequest, opts ...grpc.CallOption) (*RefundRechargeOrdersReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.RefundRechargeOrders(ctx, in, opts...)
+}
+
+func (m *defaultOps) ListRefundOrders(ctx context.Context, in *ListRefundOrdersRequest, opts ...grpc.CallOption) (*ListRefundOrdersReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListRefundOrders(ctx, in, opts...)
+}
+
+func (m *defaultOps) OperateRefundOrder(ctx context.Context, in *OperateRefundOrderRequest, opts ...grpc.CallOption) (*RefundOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.OperateRefundOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) GetRefundAutoConfig(ctx context.Context, in *GetRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.GetRefundAutoConfig(ctx, in, opts...)
+}
+
+func (m *defaultOps) UpdateRefundAutoConfig(ctx context.Context, in *UpdateRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.UpdateRefundAutoConfig(ctx, in, opts...)
+}
+
+func (m *defaultOps) ListShipmentOrders(ctx context.Context, in *ListShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListShipmentOrders(ctx, in, opts...)
+}
+
+func (m *defaultOps) GetShipmentOrder(ctx context.Context, in *GetShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.GetShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.UpdateShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.CloseShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListSmsRecords(ctx, in, opts...)
 }
 
 // ── 下载中心导出任务 ──

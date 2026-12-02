@@ -64,6 +64,17 @@ const (
 	Ops_AddWalletResetUsers_FullMethodName            = "/ops.Ops/AddWalletResetUsers"
 	Ops_RemoveWalletResetUser_FullMethodName          = "/ops.Ops/RemoveWalletResetUser"
 	Ops_ListStoredValueRefunds_FullMethodName         = "/ops.Ops/ListStoredValueRefunds"
+	Ops_ListRechargeOrders_FullMethodName             = "/ops.Ops/ListRechargeOrders"
+	Ops_RefundRechargeOrders_FullMethodName           = "/ops.Ops/RefundRechargeOrders"
+	Ops_ListRefundOrders_FullMethodName               = "/ops.Ops/ListRefundOrders"
+	Ops_OperateRefundOrder_FullMethodName             = "/ops.Ops/OperateRefundOrder"
+	Ops_GetRefundAutoConfig_FullMethodName            = "/ops.Ops/GetRefundAutoConfig"
+	Ops_UpdateRefundAutoConfig_FullMethodName         = "/ops.Ops/UpdateRefundAutoConfig"
+	Ops_ListShipmentOrders_FullMethodName             = "/ops.Ops/ListShipmentOrders"
+	Ops_GetShipmentOrder_FullMethodName               = "/ops.Ops/GetShipmentOrder"
+	Ops_UpdateShipmentOrder_FullMethodName            = "/ops.Ops/UpdateShipmentOrder"
+	Ops_CloseShipmentOrder_FullMethodName             = "/ops.Ops/CloseShipmentOrder"
+	Ops_ListSmsRecords_FullMethodName                 = "/ops.Ops/ListSmsRecords"
 	Ops_ListExportTasks_FullMethodName                = "/ops.Ops/ListExportTasks"
 	Ops_RetryExportTask_FullMethodName                = "/ops.Ops/RetryExportTask"
 	Ops_GetExportTask_FullMethodName                  = "/ops.Ops/GetExportTask"
@@ -134,6 +145,18 @@ type OpsClient interface {
 	RemoveWalletResetUser(ctx context.Context, in *RemoveWalletResetUserRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
 	// ── 储值退款订单 ──
 	ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error)
+	// ── 客户充值 / 退款 / 发货 / 短信 ──
+	ListRechargeOrders(ctx context.Context, in *ListRechargeOrdersRequest, opts ...grpc.CallOption) (*ListRechargeOrdersReply, error)
+	RefundRechargeOrders(ctx context.Context, in *RefundRechargeOrdersRequest, opts ...grpc.CallOption) (*RefundRechargeOrdersReply, error)
+	ListRefundOrders(ctx context.Context, in *ListRefundOrdersRequest, opts ...grpc.CallOption) (*ListRefundOrdersReply, error)
+	OperateRefundOrder(ctx context.Context, in *OperateRefundOrderRequest, opts ...grpc.CallOption) (*RefundOrder, error)
+	GetRefundAutoConfig(ctx context.Context, in *GetRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error)
+	UpdateRefundAutoConfig(ctx context.Context, in *UpdateRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error)
+	ListShipmentOrders(ctx context.Context, in *ListShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error)
+	GetShipmentOrder(ctx context.Context, in *GetShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
 	// ── 下载中心导出任务 ──
 	ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
 	RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
@@ -555,6 +578,105 @@ func (c *opsClient) ListStoredValueRefunds(ctx context.Context, in *ListStoredVa
 	return out, nil
 }
 
+func (c *opsClient) ListRechargeOrders(ctx context.Context, in *ListRechargeOrdersRequest, opts ...grpc.CallOption) (*ListRechargeOrdersReply, error) {
+	out := new(ListRechargeOrdersReply)
+	err := c.cc.Invoke(ctx, Ops_ListRechargeOrders_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) RefundRechargeOrders(ctx context.Context, in *RefundRechargeOrdersRequest, opts ...grpc.CallOption) (*RefundRechargeOrdersReply, error) {
+	out := new(RefundRechargeOrdersReply)
+	err := c.cc.Invoke(ctx, Ops_RefundRechargeOrders_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) ListRefundOrders(ctx context.Context, in *ListRefundOrdersRequest, opts ...grpc.CallOption) (*ListRefundOrdersReply, error) {
+	out := new(ListRefundOrdersReply)
+	err := c.cc.Invoke(ctx, Ops_ListRefundOrders_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) OperateRefundOrder(ctx context.Context, in *OperateRefundOrderRequest, opts ...grpc.CallOption) (*RefundOrder, error) {
+	out := new(RefundOrder)
+	err := c.cc.Invoke(ctx, Ops_OperateRefundOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) GetRefundAutoConfig(ctx context.Context, in *GetRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error) {
+	out := new(RefundAutoConfig)
+	err := c.cc.Invoke(ctx, Ops_GetRefundAutoConfig_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) UpdateRefundAutoConfig(ctx context.Context, in *UpdateRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error) {
+	out := new(RefundAutoConfig)
+	err := c.cc.Invoke(ctx, Ops_UpdateRefundAutoConfig_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) ListShipmentOrders(ctx context.Context, in *ListShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error) {
+	out := new(ListShipmentOrdersReply)
+	err := c.cc.Invoke(ctx, Ops_ListShipmentOrders_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) GetShipmentOrder(ctx context.Context, in *GetShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_GetShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_UpdateShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_CloseShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error) {
+	out := new(ListSmsRecordsReply)
+	err := c.cc.Invoke(ctx, Ops_ListSmsRecords_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error) {
 	out := new(ListExportTasksReply)
 	err := c.cc.Invoke(ctx, Ops_ListExportTasks_FullMethodName, in, out, opts...)
@@ -655,6 +777,18 @@ type OpsServer interface {
 	RemoveWalletResetUser(context.Context, *RemoveWalletResetUserRequest) (*WalletResetTask, error)
 	// ── 储值退款订单 ──
 	ListStoredValueRefunds(context.Context, *ListStoredValueRefundsRequest) (*ListStoredValueRefundsReply, error)
+	// ── 客户充值 / 退款 / 发货 / 短信 ──
+	ListRechargeOrders(context.Context, *ListRechargeOrdersRequest) (*ListRechargeOrdersReply, error)
+	RefundRechargeOrders(context.Context, *RefundRechargeOrdersRequest) (*RefundRechargeOrdersReply, error)
+	ListRefundOrders(context.Context, *ListRefundOrdersRequest) (*ListRefundOrdersReply, error)
+	OperateRefundOrder(context.Context, *OperateRefundOrderRequest) (*RefundOrder, error)
+	GetRefundAutoConfig(context.Context, *GetRefundAutoConfigRequest) (*RefundAutoConfig, error)
+	UpdateRefundAutoConfig(context.Context, *UpdateRefundAutoConfigRequest) (*RefundAutoConfig, error)
+	ListShipmentOrders(context.Context, *ListShipmentOrdersRequest) (*ListShipmentOrdersReply, error)
+	GetShipmentOrder(context.Context, *GetShipmentOrderRequest) (*ShipmentOrder, error)
+	UpdateShipmentOrder(context.Context, *UpdateShipmentOrderRequest) (*ShipmentOrder, error)
+	CloseShipmentOrder(context.Context, *CloseShipmentOrderRequest) (*ShipmentOrder, error)
+	ListSmsRecords(context.Context, *ListSmsRecordsRequest) (*ListSmsRecordsReply, error)
 	// ── 下载中心导出任务 ──
 	ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error)
 	RetryExportTask(context.Context, *RetryExportTaskRequest) (*ExportTask, error)
@@ -802,6 +936,39 @@ func (UnimplementedOpsServer) RemoveWalletResetUser(context.Context, *RemoveWall
 }
 func (UnimplementedOpsServer) ListStoredValueRefunds(context.Context, *ListStoredValueRefundsRequest) (*ListStoredValueRefundsReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListStoredValueRefunds not implemented")
+}
+func (UnimplementedOpsServer) ListRechargeOrders(context.Context, *ListRechargeOrdersRequest) (*ListRechargeOrdersReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRechargeOrders not implemented")
+}
+func (UnimplementedOpsServer) RefundRechargeOrders(context.Context, *RefundRechargeOrdersRequest) (*RefundRechargeOrdersReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RefundRechargeOrders not implemented")
+}
+func (UnimplementedOpsServer) ListRefundOrders(context.Context, *ListRefundOrdersRequest) (*ListRefundOrdersReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRefundOrders not implemented")
+}
+func (UnimplementedOpsServer) OperateRefundOrder(context.Context, *OperateRefundOrderRequest) (*RefundOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OperateRefundOrder not implemented")
+}
+func (UnimplementedOpsServer) GetRefundAutoConfig(context.Context, *GetRefundAutoConfigRequest) (*RefundAutoConfig, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetRefundAutoConfig not implemented")
+}
+func (UnimplementedOpsServer) UpdateRefundAutoConfig(context.Context, *UpdateRefundAutoConfigRequest) (*RefundAutoConfig, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateRefundAutoConfig not implemented")
+}
+func (UnimplementedOpsServer) ListShipmentOrders(context.Context, *ListShipmentOrdersRequest) (*ListShipmentOrdersReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListShipmentOrders not implemented")
+}
+func (UnimplementedOpsServer) GetShipmentOrder(context.Context, *GetShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) UpdateShipmentOrder(context.Context, *UpdateShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) CloseShipmentOrder(context.Context, *CloseShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CloseShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) ListSmsRecords(context.Context, *ListSmsRecordsRequest) (*ListSmsRecordsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListSmsRecords not implemented")
 }
 func (UnimplementedOpsServer) ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListExportTasks not implemented")
@@ -1638,6 +1805,204 @@ func _Ops_ListStoredValueRefunds_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_ListRechargeOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRechargeOrdersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListRechargeOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListRechargeOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListRechargeOrders(ctx, req.(*ListRechargeOrdersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_RefundRechargeOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RefundRechargeOrdersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).RefundRechargeOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_RefundRechargeOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).RefundRechargeOrders(ctx, req.(*RefundRechargeOrdersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_ListRefundOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRefundOrdersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListRefundOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListRefundOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListRefundOrders(ctx, req.(*ListRefundOrdersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_OperateRefundOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OperateRefundOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).OperateRefundOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_OperateRefundOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).OperateRefundOrder(ctx, req.(*OperateRefundOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_GetRefundAutoConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRefundAutoConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).GetRefundAutoConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_GetRefundAutoConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).GetRefundAutoConfig(ctx, req.(*GetRefundAutoConfigRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_UpdateRefundAutoConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateRefundAutoConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).UpdateRefundAutoConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_UpdateRefundAutoConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).UpdateRefundAutoConfig(ctx, req.(*UpdateRefundAutoConfigRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_ListShipmentOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListShipmentOrdersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListShipmentOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListShipmentOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListShipmentOrders(ctx, req.(*ListShipmentOrdersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_GetShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).GetShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_GetShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).GetShipmentOrder(ctx, req.(*GetShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_UpdateShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).UpdateShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_UpdateShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).UpdateShipmentOrder(ctx, req.(*UpdateShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_CloseShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloseShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).CloseShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_CloseShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).CloseShipmentOrder(ctx, req.(*CloseShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_ListSmsRecords_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSmsRecordsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListSmsRecords(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListSmsRecords_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListSmsRecords(ctx, req.(*ListSmsRecordsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_ListExportTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListExportTasksRequest)
 	if err := dec(in); err != nil {
@@ -1896,6 +2261,50 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListStoredValueRefunds",
 			Handler:    _Ops_ListStoredValueRefunds_Handler,
+		},
+		{
+			MethodName: "ListRechargeOrders",
+			Handler:    _Ops_ListRechargeOrders_Handler,
+		},
+		{
+			MethodName: "RefundRechargeOrders",
+			Handler:    _Ops_RefundRechargeOrders_Handler,
+		},
+		{
+			MethodName: "ListRefundOrders",
+			Handler:    _Ops_ListRefundOrders_Handler,
+		},
+		{
+			MethodName: "OperateRefundOrder",
+			Handler:    _Ops_OperateRefundOrder_Handler,
+		},
+		{
+			MethodName: "GetRefundAutoConfig",
+			Handler:    _Ops_GetRefundAutoConfig_Handler,
+		},
+		{
+			MethodName: "UpdateRefundAutoConfig",
+			Handler:    _Ops_UpdateRefundAutoConfig_Handler,
+		},
+		{
+			MethodName: "ListShipmentOrders",
+			Handler:    _Ops_ListShipmentOrders_Handler,
+		},
+		{
+			MethodName: "GetShipmentOrder",
+			Handler:    _Ops_GetShipmentOrder_Handler,
+		},
+		{
+			MethodName: "UpdateShipmentOrder",
+			Handler:    _Ops_UpdateShipmentOrder_Handler,
+		},
+		{
+			MethodName: "CloseShipmentOrder",
+			Handler:    _Ops_CloseShipmentOrder_Handler,
+		},
+		{
+			MethodName: "ListSmsRecords",
+			Handler:    _Ops_ListSmsRecords_Handler,
 		},
 		{
 			MethodName: "ListExportTasks",

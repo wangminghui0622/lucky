@@ -79,6 +79,18 @@ service Ops {
     rpc RemoveWalletResetUser(RemoveWalletResetUserRequest) returns (WalletResetTask);
     // ── 储值退款订单 ──
     rpc ListStoredValueRefunds(ListStoredValueRefundsRequest) returns (ListStoredValueRefundsReply);
+    // ── 客户充值 / 退款 / 发货 / 短信 ──
+    rpc ListRechargeOrders(ListRechargeOrdersRequest) returns (ListRechargeOrdersReply);
+    rpc RefundRechargeOrders(RefundRechargeOrdersRequest) returns (RefundRechargeOrdersReply);
+    rpc ListRefundOrders(ListRefundOrdersRequest) returns (ListRefundOrdersReply);
+    rpc OperateRefundOrder(OperateRefundOrderRequest) returns (RefundOrder);
+    rpc GetRefundAutoConfig(GetRefundAutoConfigRequest) returns (RefundAutoConfig);
+    rpc UpdateRefundAutoConfig(UpdateRefundAutoConfigRequest) returns (RefundAutoConfig);
+    rpc ListShipmentOrders(ListShipmentOrdersRequest) returns (ListShipmentOrdersReply);
+    rpc GetShipmentOrder(GetShipmentOrderRequest) returns (ShipmentOrder);
+    rpc UpdateShipmentOrder(UpdateShipmentOrderRequest) returns (ShipmentOrder);
+    rpc CloseShipmentOrder(CloseShipmentOrderRequest) returns (ShipmentOrder);
+    rpc ListSmsRecords(ListSmsRecordsRequest) returns (ListSmsRecordsReply);
     // ── 下载中心导出任务 ──
     rpc ListExportTasks(ListExportTasksRequest) returns (ListExportTasksReply);
     rpc RetryExportTask(RetryExportTaskRequest) returns (ExportTask);
@@ -1020,3 +1032,150 @@ message ListStoredValueRefundsReply {
     repeated StoredValueRefund items = 1;
     uint64 total = 2;
 }
+
+// ── 充值订单 ──
+message RechargeOrder {
+    uint64 id = 1;
+    string order_no = 2;
+    uint64 user_id = 3;
+    string nickname = 4;
+    int64 amount_fen = 5;
+    int64 credited_fen = 6;
+    int64 discount_fen = 7;
+    string platform = 8;
+    int32 status = 9;
+    string recharge_type = 10;
+    int64 created_at_unix_millis = 11;
+    int64 completed_at_unix_millis = 12;
+    int64 refunded_at_unix_millis = 13;
+    int64 refund_amount_fen = 14;
+    string refund_order_no = 15;
+    string pay_platform_order_id = 16;
+    string pay_platform_openid = 17;
+    string error_message = 18;
+}
+message ListRechargeOrdersRequest {
+    uint64 tenant_id = 1;
+    string keyword = 2;
+    int32 status = 3;
+    string recharge_type = 4;
+    string platform = 5;
+    string pay_keyword = 6;
+    int64 min_amount_fen = 7;
+    int64 max_amount_fen = 8;
+    string time_field = 9;
+    int64 start_at_unix_millis = 10;
+    int64 end_at_unix_millis = 11;
+    uint32 page = 12;
+    uint32 page_size = 13;
+}
+message ListRechargeOrdersReply { repeated RechargeOrder items = 1; uint64 total = 2; }
+message RefundRechargeOrdersRequest { uint64 tenant_id = 1; repeated uint64 ids = 2; }
+message RefundRechargeOrdersReply { uint32 refunded = 1; repeated string failed_order_nos = 2; }
+
+// ── 退款订单 ──
+message RefundOrder {
+    uint64 id = 1;
+    string order_no = 2;
+    uint64 user_id = 3;
+    string nickname = 4;
+    string real_name = 5;
+    string alipay_account = 6;
+    int64 amount_fen = 7;
+    int32 status = 8;
+    int64 created_at_unix_millis = 9;
+    int64 completed_at_unix_millis = 10;
+    string third_party_order_id = 11;
+    string refund_merchant_id = 12;
+    string auditor = 13;
+    string finance_auditor = 14;
+    string audit_remark = 15;
+    string error_message = 16;
+}
+message ListRefundOrdersRequest {
+    uint64 tenant_id = 1;
+    string keyword = 2;
+    string audit_remark = 3;
+    int32 status = 4;
+    int64 min_amount_fen = 5;
+    int64 max_amount_fen = 6;
+    string time_field = 7;
+    int64 start_at_unix_millis = 8;
+    int64 end_at_unix_millis = 9;
+    uint32 page = 10;
+    uint32 page_size = 11;
+}
+message ListRefundOrdersReply { repeated RefundOrder items = 1; uint64 total = 2; }
+message OperateRefundOrderRequest { uint64 tenant_id = 1; uint64 id = 2; int32 action = 3; string remark = 4; }
+message RefundAutoConfig {
+    uint64 tenant_id = 1;
+    int64 remaining_amount_fen = 2;
+    int64 audit_limit_fen = 3;
+    int64 delay_seconds = 4;
+    uint32 alternate_count = 5;
+    int64 alternate_amount_fen = 6;
+}
+message GetRefundAutoConfigRequest { uint64 tenant_id = 1; }
+message UpdateRefundAutoConfigRequest { RefundAutoConfig config = 1; }
+
+// ── 发货订单 ──
+message ShipmentOrderItem {
+    uint64 id = 1;
+    uint64 warehouse_item_id = 2;
+    uint64 box_id = 3;
+    string item_name = 4;
+    string image_url = 5;
+    uint32 quantity = 6;
+    int64 created_at_unix_millis = 7;
+}
+message ShipmentOrder {
+    uint64 id = 1;
+    string order_no = 2;
+    uint64 user_id = 3;
+    int32 status = 4;
+    int64 created_at_unix_millis = 5;
+    int64 paid_at_unix_millis = 6;
+    int64 submitted_days = 7;
+    int64 shipped_at_unix_millis = 8;
+    int64 completed_at_unix_millis = 9;
+    string remark = 10;
+    string receiver_name = 11;
+    string receiver_phone = 12;
+    string receiver_address = 13;
+    string logistics_company = 14;
+    string tracking_no = 15;
+    repeated ShipmentOrderItem items = 16;
+    uint32 item_count = 17;
+}
+message ListShipmentOrdersRequest { uint64 tenant_id = 1; string keyword = 2; int32 status = 3; uint32 page = 4; uint32 page_size = 5; }
+message ListShipmentOrdersReply { repeated ShipmentOrder items = 1; uint64 total = 2; }
+message GetShipmentOrderRequest { uint64 tenant_id = 1; uint64 id = 2; }
+message UpdateShipmentOrderRequest {
+    uint64 tenant_id = 1;
+    uint64 id = 2;
+    int32 status = 3;
+    string remark = 4;
+    string receiver_name = 5;
+    string receiver_phone = 6;
+    string receiver_address = 7;
+    string logistics_company = 8;
+    string tracking_no = 9;
+    int64 shipped_at_unix_millis = 10;
+    int64 completed_at_unix_millis = 11;
+}
+message CloseShipmentOrderRequest { uint64 tenant_id = 1; uint64 id = 2; int32 status = 3; }
+
+// ── 短信记录 ──
+message SmsRecord {
+    uint64 id = 1;
+    uint64 user_id = 2;
+    string phone = 3;
+    string scene = 4;
+    string content = 5;
+    string status = 6;
+    int64 sent_at_unix_millis = 7;
+    int64 created_at_unix_millis = 8;
+    string error_message = 9;
+}
+message ListSmsRecordsRequest { uint64 tenant_id = 1; string keyword = 2; string status = 3; uint32 page = 4; uint32 page_size = 5; }
+message ListSmsRecordsReply { repeated SmsRecord items = 1; uint64 total = 2; }

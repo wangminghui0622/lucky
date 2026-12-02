@@ -263,6 +263,62 @@ func (s *OpsServer) ListStoredValueRefunds(ctx context.Context, in *ops.ListStor
 	return l.ListStoredValueRefunds(in)
 }
 
+// ── 客户充值 / 退款 / 发货 / 短信 ──
+func (s *OpsServer) ListRechargeOrders(ctx context.Context, in *ops.ListRechargeOrdersRequest) (*ops.ListRechargeOrdersReply, error) {
+	l := logic.NewListRechargeOrdersLogic(ctx, s.svcCtx)
+	return l.ListRechargeOrders(in)
+}
+
+func (s *OpsServer) RefundRechargeOrders(ctx context.Context, in *ops.RefundRechargeOrdersRequest) (*ops.RefundRechargeOrdersReply, error) {
+	l := logic.NewRefundRechargeOrdersLogic(ctx, s.svcCtx)
+	return l.RefundRechargeOrders(in)
+}
+
+func (s *OpsServer) ListRefundOrders(ctx context.Context, in *ops.ListRefundOrdersRequest) (*ops.ListRefundOrdersReply, error) {
+	l := logic.NewListRefundOrdersLogic(ctx, s.svcCtx)
+	return l.ListRefundOrders(in)
+}
+
+func (s *OpsServer) OperateRefundOrder(ctx context.Context, in *ops.OperateRefundOrderRequest) (*ops.RefundOrder, error) {
+	l := logic.NewOperateRefundOrderLogic(ctx, s.svcCtx)
+	return l.OperateRefundOrder(in)
+}
+
+func (s *OpsServer) GetRefundAutoConfig(ctx context.Context, in *ops.GetRefundAutoConfigRequest) (*ops.RefundAutoConfig, error) {
+	l := logic.NewGetRefundAutoConfigLogic(ctx, s.svcCtx)
+	return l.GetRefundAutoConfig(in)
+}
+
+func (s *OpsServer) UpdateRefundAutoConfig(ctx context.Context, in *ops.UpdateRefundAutoConfigRequest) (*ops.RefundAutoConfig, error) {
+	l := logic.NewUpdateRefundAutoConfigLogic(ctx, s.svcCtx)
+	return l.UpdateRefundAutoConfig(in)
+}
+
+func (s *OpsServer) ListShipmentOrders(ctx context.Context, in *ops.ListShipmentOrdersRequest) (*ops.ListShipmentOrdersReply, error) {
+	l := logic.NewListShipmentOrdersLogic(ctx, s.svcCtx)
+	return l.ListShipmentOrders(in)
+}
+
+func (s *OpsServer) GetShipmentOrder(ctx context.Context, in *ops.GetShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewGetShipmentOrderLogic(ctx, s.svcCtx)
+	return l.GetShipmentOrder(in)
+}
+
+func (s *OpsServer) UpdateShipmentOrder(ctx context.Context, in *ops.UpdateShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewUpdateShipmentOrderLogic(ctx, s.svcCtx)
+	return l.UpdateShipmentOrder(in)
+}
+
+func (s *OpsServer) CloseShipmentOrder(ctx context.Context, in *ops.CloseShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewCloseShipmentOrderLogic(ctx, s.svcCtx)
+	return l.CloseShipmentOrder(in)
+}
+
+func (s *OpsServer) ListSmsRecords(ctx context.Context, in *ops.ListSmsRecordsRequest) (*ops.ListSmsRecordsReply, error) {
+	l := logic.NewListSmsRecordsLogic(ctx, s.svcCtx)
+	return l.ListSmsRecords(in)
+}
+
 // ── 下载中心导出任务 ──
 func (s *OpsServer) ListExportTasks(ctx context.Context, in *ops.ListExportTasksRequest) (*ops.ListExportTasksReply, error) {
 	l := logic.NewListExportTasksLogic(ctx, s.svcCtx)

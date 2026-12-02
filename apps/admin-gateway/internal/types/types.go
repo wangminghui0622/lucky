@@ -1495,3 +1495,201 @@ type ListStoredValueRefundsResp struct {
 	Items []StoredValueRefundResp `json:"items"`
 	Total string                  `json:"total"`
 }
+
+// ── 充值订单 / 退款订单 / 发货订单 / 短信记录 ──
+type ListRechargeOrdersReq struct {
+	Keyword           string `form:"keyword,optional"`
+	Status            int32  `form:"status,optional"`
+	RechargeType      string `form:"rechargeType,optional"`
+	Platform          string `form:"platform,optional"`
+	PayKeyword        string `form:"payKeyword,optional"`
+	MinAmountFen      int64  `form:"minAmountFen,optional"`
+	MaxAmountFen      int64  `form:"maxAmountFen,optional"`
+	TimeField         string `form:"timeField,optional"`
+	StartAtUnixMillis int64  `form:"startAtUnixMillis,optional"`
+	EndAtUnixMillis   int64  `form:"endAtUnixMillis,optional"`
+	Page              int64  `form:"page,optional"`
+	PageSize          int64  `form:"pageSize,optional"`
+}
+
+type RechargeOrderResp struct {
+	DbId                  string `json:"dbId"`
+	OrderNo               string `json:"orderNo"`
+	UserId                string `json:"userId"`
+	UserNickname          string `json:"userNickname"`
+	AmountFen             int64  `json:"amountFen"`
+	CreditedFen           int64  `json:"creditedFen"`
+	DiscountFen           int64  `json:"discountFen"`
+	Platform              string `json:"platform"`
+	Status                string `json:"status"`
+	RechargeType          string `json:"rechargeType"`
+	CreatedAtUnixMillis   string `json:"createdAtUnixMillis"`
+	CompletedAtUnixMillis string `json:"completedAtUnixMillis"`
+	RefundedAtUnixMillis  string `json:"refundedAtUnixMillis"`
+	RefundAmountFen       int64  `json:"refundAmountFen"`
+	RefundOrderNo         string `json:"refundOrderNo"`
+	PayPlatformOrderId    string `json:"payPlatformOrderId"`
+	PayPlatformOpenid     string `json:"payPlatformOpenid"`
+	ErrorMessage          string `json:"errorMessage"`
+}
+
+type ListRechargeOrdersResp struct {
+	Items []RechargeOrderResp `json:"items"`
+	Total string              `json:"total"`
+}
+
+type RefundRechargeOrdersReq struct {
+	Ids []string `json:"ids"`
+}
+
+type RefundRechargeOrdersResp struct {
+	Refunded       uint32   `json:"refunded"`
+	FailedOrderNos []string `json:"failedOrderNos"`
+}
+
+type ListRefundOrdersReq struct {
+	Keyword           string `form:"keyword,optional"`
+	AuditRemark       string `form:"auditRemark,optional"`
+	Status            int32  `form:"status,optional"`
+	MinAmountFen      int64  `form:"minAmountFen,optional"`
+	MaxAmountFen      int64  `form:"maxAmountFen,optional"`
+	TimeField         string `form:"timeField,optional"`
+	StartAtUnixMillis int64  `form:"startAtUnixMillis,optional"`
+	EndAtUnixMillis   int64  `form:"endAtUnixMillis,optional"`
+	Page              int64  `form:"page,optional"`
+	PageSize          int64  `form:"pageSize,optional"`
+}
+
+type RefundOrderResp struct {
+	DbId                  string `json:"dbId"`
+	OrderNo               string `json:"orderNo"`
+	UserId                string `json:"userId"`
+	UserNickname          string `json:"userNickname"`
+	RealName              string `json:"realName"`
+	AlipayAccount         string `json:"alipayAccount"`
+	AmountFen             int64  `json:"amountFen"`
+	Status                string `json:"status"`
+	CreatedAtUnixMillis   string `json:"createdAtUnixMillis"`
+	CompletedAtUnixMillis string `json:"completedAtUnixMillis"`
+	ThirdPartyOrderId     string `json:"thirdPartyOrderId"`
+	RefundMerchantId      string `json:"refundMerchantId"`
+	Auditor               string `json:"auditor"`
+	FinanceAuditor        string `json:"financeAuditor"`
+	AuditRemark           string `json:"auditRemark"`
+	ErrorMessage          string `json:"errorMessage"`
+}
+
+type ListRefundOrdersResp struct {
+	Items []RefundOrderResp `json:"items"`
+	Total string            `json:"total"`
+}
+
+type OperateRefundOrderReq struct {
+	Id     int64  `path:"id"`
+	Action int32  `json:"action"`
+	Remark string `json:"remark,optional"`
+}
+
+type RefundAutoConfigResp struct {
+	RemainingAmountFen int64  `json:"remainingAmountFen"`
+	AuditLimitFen      int64  `json:"auditLimitFen"`
+	DelaySeconds       int64  `json:"delaySeconds"`
+	AlternateCount     uint32 `json:"alternateCount"`
+	AlternateAmountFen int64  `json:"alternateAmountFen"`
+}
+
+type GetRefundAutoConfigResp struct {
+	Config RefundAutoConfigResp `json:"config"`
+}
+
+type UpdateRefundAutoConfigReq struct {
+	Config RefundAutoConfigResp `json:"config"`
+}
+
+type ListShipmentOrdersReq struct {
+	Keyword  string `form:"keyword,optional"`
+	Status   int32  `form:"status,optional"`
+	Page     int64  `form:"page,optional"`
+	PageSize int64  `form:"pageSize,optional"`
+}
+
+type ShipmentOrderItemResp struct {
+	Id                  string `json:"id"`
+	WarehouseItemId     string `json:"warehouseItemId"`
+	BoxId               string `json:"boxId"`
+	ItemName            string `json:"itemName"`
+	ImageUrl            string `json:"imageUrl"`
+	Quantity            uint32 `json:"quantity"`
+	CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+}
+
+type ShipmentOrderResp struct {
+	Id                    string                  `json:"id"`
+	OrderNo               string                  `json:"orderNo"`
+	UserId                string                  `json:"userId"`
+	Status                string                  `json:"status"`
+	CreatedAtUnixMillis   string                  `json:"createdAtUnixMillis"`
+	PaidAtUnixMillis      string                  `json:"paidAtUnixMillis"`
+	SubmittedDays         int64                   `json:"submittedDays"`
+	ShippedAtUnixMillis   string                  `json:"shippedAtUnixMillis"`
+	CompletedAtUnixMillis string                  `json:"completedAtUnixMillis"`
+	Remark                string                  `json:"remark"`
+	ReceiverName          string                  `json:"receiverName"`
+	ReceiverPhone         string                  `json:"receiverPhone"`
+	ReceiverAddress       string                  `json:"receiverAddress"`
+	LogisticsCompany      string                  `json:"logisticsCompany"`
+	TrackingNo            string                  `json:"trackingNo"`
+	Items                 []ShipmentOrderItemResp `json:"items"`
+	ItemCount             uint32                  `json:"itemCount"`
+}
+
+type ListShipmentOrdersResp struct {
+	Items []ShipmentOrderResp `json:"items"`
+	Total string              `json:"total"`
+}
+
+type GetShipmentOrderReq struct {
+	Id int64 `path:"id"`
+}
+
+type UpdateShipmentOrderReq struct {
+	Id                    int64  `path:"id"`
+	Status                int32  `json:"status"`
+	Remark                string `json:"remark"`
+	ReceiverName          string `json:"receiverName"`
+	ReceiverPhone         string `json:"receiverPhone"`
+	ReceiverAddress       string `json:"receiverAddress"`
+	LogisticsCompany      string `json:"logisticsCompany"`
+	TrackingNo            string `json:"trackingNo"`
+	ShippedAtUnixMillis   int64  `json:"shippedAtUnixMillis"`
+	CompletedAtUnixMillis int64  `json:"completedAtUnixMillis"`
+}
+
+type CloseShipmentOrderReq struct {
+	Id     int64 `path:"id"`
+	Status int32 `json:"status,optional"`
+}
+
+type ListSmsRecordsReq struct {
+	Keyword  string `form:"keyword,optional"`
+	Status   string `form:"status,optional"`
+	Page     int64  `form:"page,optional"`
+	PageSize int64  `form:"pageSize,optional"`
+}
+
+type SmsRecordResp struct {
+	Id                  string `json:"id"`
+	UserId              string `json:"userId"`
+	Phone               string `json:"phone"`
+	Scene               string `json:"scene"`
+	Content             string `json:"content"`
+	Status              string `json:"status"`
+	SentAtUnixMillis    string `json:"sentAtUnixMillis"`
+	CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+	ErrorMessage        string `json:"errorMessage"`
+}
+
+type ListSmsRecordsResp struct {
+	Items []SmsRecordResp `json:"items"`
+	Total string          `json:"total"`
+}

@@ -381,7 +381,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.customerSms',
     showInMenu: false,
     backFallback: '/customers',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/customers/SmsRecordListView.vue'),
   },
   {
     name: 'customer-refunds',
