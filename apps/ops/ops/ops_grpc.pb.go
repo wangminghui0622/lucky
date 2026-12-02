@@ -58,6 +58,7 @@ const (
 	Ops_GetRealtimeReport_FullMethodName              = "/ops.Ops/GetRealtimeReport"
 	Ops_GetMarketReport_FullMethodName                = "/ops.Ops/GetMarketReport"
 	Ops_GetOrderReport_FullMethodName                 = "/ops.Ops/GetOrderReport"
+	Ops_GetInviteReport_FullMethodName                = "/ops.Ops/GetInviteReport"
 	Ops_ListExportTasks_FullMethodName                = "/ops.Ops/ListExportTasks"
 	Ops_RetryExportTask_FullMethodName                = "/ops.Ops/RetryExportTask"
 	Ops_GetExportTask_FullMethodName                  = "/ops.Ops/GetExportTask"
@@ -119,6 +120,8 @@ type OpsClient interface {
 	GetMarketReport(ctx context.Context, in *MarketReportRequest, opts ...grpc.CallOption) (*MarketReportReply, error)
 	// 订单报表（按日期+用户聚合抽赏订单成本价）
 	GetOrderReport(ctx context.Context, in *OrderReportRequest, opts ...grpc.CallOption) (*OrderReportReply, error)
+	// ── 邀请报表 ──
+	GetInviteReport(ctx context.Context, in *InviteReportRequest, opts ...grpc.CallOption) (*InviteReportReply, error)
 	// ── 下载中心导出任务 ──
 	ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
 	RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
@@ -486,6 +489,15 @@ func (c *opsClient) GetOrderReport(ctx context.Context, in *OrderReportRequest, 
 	return out, nil
 }
 
+func (c *opsClient) GetInviteReport(ctx context.Context, in *InviteReportRequest, opts ...grpc.CallOption) (*InviteReportReply, error) {
+	out := new(InviteReportReply)
+	err := c.cc.Invoke(ctx, Ops_GetInviteReport_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error) {
 	out := new(ListExportTasksReply)
 	err := c.cc.Invoke(ctx, Ops_ListExportTasks_FullMethodName, in, out, opts...)
@@ -577,6 +589,8 @@ type OpsServer interface {
 	GetMarketReport(context.Context, *MarketReportRequest) (*MarketReportReply, error)
 	// 订单报表（按日期+用户聚合抽赏订单成本价）
 	GetOrderReport(context.Context, *OrderReportRequest) (*OrderReportReply, error)
+	// ── 邀请报表 ──
+	GetInviteReport(context.Context, *InviteReportRequest) (*InviteReportReply, error)
 	// ── 下载中心导出任务 ──
 	ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error)
 	RetryExportTask(context.Context, *RetryExportTaskRequest) (*ExportTask, error)
@@ -706,6 +720,9 @@ func (UnimplementedOpsServer) GetMarketReport(context.Context, *MarketReportRequ
 }
 func (UnimplementedOpsServer) GetOrderReport(context.Context, *OrderReportRequest) (*OrderReportReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetOrderReport not implemented")
+}
+func (UnimplementedOpsServer) GetInviteReport(context.Context, *InviteReportRequest) (*InviteReportReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetInviteReport not implemented")
 }
 func (UnimplementedOpsServer) ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListExportTasks not implemented")
@@ -1434,6 +1451,24 @@ func _Ops_GetOrderReport_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_GetInviteReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InviteReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).GetInviteReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_GetInviteReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).GetInviteReport(ctx, req.(*InviteReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_ListExportTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListExportTasksRequest)
 	if err := dec(in); err != nil {
@@ -1668,6 +1703,10 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOrderReport",
 			Handler:    _Ops_GetOrderReport_Handler,
+		},
+		{
+			MethodName: "GetInviteReport",
+			Handler:    _Ops_GetInviteReport_Handler,
 		},
 		{
 			MethodName: "ListExportTasks",

@@ -611,6 +611,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodGet, Path: "/reporting/realtime", Handler: reporting.GetRealtimeReportHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/reporting/market", Handler: reporting.GetMarketReportHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/reporting/orders", Handler: reporting.GetOrderReportHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/reporting/invite", Handler: reporting.GetInviteReportHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/reporting/metrics", Handler: reporting.ListMetricDefinitionsHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/reporting/dashboards", Handler: reporting.SaveDashboardHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/reporting/dashboards/:dashboardId", Handler: reporting.GetDashboardHandler(serverCtx)},

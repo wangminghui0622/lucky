@@ -591,7 +591,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.reportInvite',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/reporting/InviteReportView.vue'),
   },
   {
     name: 'report-orders',

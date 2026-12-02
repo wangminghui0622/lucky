@@ -230,6 +230,12 @@ func (s *OpsServer) GetOrderReport(ctx context.Context, in *ops.OrderReportReque
 	return l.GetOrderReport(in)
 }
 
+// ── 邀请报表 ──
+func (s *OpsServer) GetInviteReport(ctx context.Context, in *ops.InviteReportRequest) (*ops.InviteReportReply, error) {
+	l := logic.NewGetInviteReportLogic(ctx, s.svcCtx)
+	return l.GetInviteReport(in)
+}
+
 // ── 下载中心导出任务 ──
 func (s *OpsServer) ListExportTasks(ctx context.Context, in *ops.ListExportTasksRequest) (*ops.ListExportTasksReply, error) {
 	l := logic.NewListExportTasksLogic(ctx, s.svcCtx)

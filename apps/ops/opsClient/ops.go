@@ -47,6 +47,9 @@ type (
 	GetTaskPlanPublicationApprovalRequest = ops.GetTaskPlanPublicationApprovalRequest
 	GetTaskPlanRequest                    = ops.GetTaskPlanRequest
 	InventoryRewardReference              = ops.InventoryRewardReference
+	InviteReportReply                     = ops.InviteReportReply
+	InviteReportRequest                   = ops.InviteReportRequest
+	InviteReportRow                       = ops.InviteReportRow
 	ListEffectiveGrantsReply              = ops.ListEffectiveGrantsReply
 	ListEffectiveGrantsRequest            = ops.ListEffectiveGrantsRequest
 	ListExportTasksReply                  = ops.ListExportTasksReply
@@ -174,6 +177,8 @@ type (
 		GetMarketReport(ctx context.Context, in *MarketReportRequest, opts ...grpc.CallOption) (*MarketReportReply, error)
 		// 订单报表（按日期+用户聚合抽赏订单成本价）
 		GetOrderReport(ctx context.Context, in *OrderReportRequest, opts ...grpc.CallOption) (*OrderReportReply, error)
+		// ── 邀请报表 ──
+		GetInviteReport(ctx context.Context, in *InviteReportRequest, opts ...grpc.CallOption) (*InviteReportReply, error)
 		// ── 下载中心导出任务 ──
 		ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
 		RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
@@ -398,6 +403,12 @@ func (m *defaultOps) GetMarketReport(ctx context.Context, in *MarketReportReques
 func (m *defaultOps) GetOrderReport(ctx context.Context, in *OrderReportRequest, opts ...grpc.CallOption) (*OrderReportReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.GetOrderReport(ctx, in, opts...)
+}
+
+// ── 邀请报表 ──
+func (m *defaultOps) GetInviteReport(ctx context.Context, in *InviteReportRequest, opts ...grpc.CallOption) (*InviteReportReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.GetInviteReport(ctx, in, opts...)
 }
 
 // ── 下载中心导出任务 ──

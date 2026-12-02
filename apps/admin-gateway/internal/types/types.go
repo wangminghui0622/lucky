@@ -1389,3 +1389,30 @@ type ListExportTasksResp struct {
 type ExportTaskPathReq struct {
 	Id int64 `path:"id"`
 }
+
+// ── 邀请报表 ──
+type InviteReportReq struct {
+	StartDate string `form:"startDate,optional"`
+	EndDate   string `form:"endDate,optional"`
+	UserType  int32  `form:"userType,optional"`
+	UserId    string `form:"userId,optional"`
+	Nickname  string `form:"nickname,optional"`
+	Phone     string `form:"phone,optional"`
+	Daily     bool   `form:"daily,optional"`
+	Page      int64  `form:"page,optional"`
+	PageSize  int64  `form:"pageSize,optional"`
+}
+
+type InviteReportRowResp struct {
+	Date                 string `json:"date"`
+	InviteeUserId        string `json:"inviteeUserId"`
+	InviteeNickname      string `json:"inviteeNickname"`
+	InviterUserId        string `json:"inviterUserId"`
+	InviterNickname      string `json:"inviterNickname"`
+	InviteeDrawAmountFen int64  `json:"inviteeDrawAmountFen"`
+}
+
+type InviteReportResp struct {
+	Rows  []InviteReportRowResp `json:"rows"`
+	Total string                `json:"total"`
+}

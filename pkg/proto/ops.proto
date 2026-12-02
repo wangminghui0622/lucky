@@ -70,6 +70,8 @@ service Ops {
     rpc GetMarketReport(MarketReportRequest) returns (MarketReportReply);
     // 订单报表（按日期+用户聚合抽赏订单成本价）
     rpc GetOrderReport(OrderReportRequest) returns (OrderReportReply);
+    // ── 邀请报表 ──
+    rpc GetInviteReport(InviteReportRequest) returns (InviteReportReply);
     // ── 下载中心导出任务 ──
     rpc ListExportTasks(ListExportTasksRequest) returns (ListExportTasksReply);
     rpc RetryExportTask(RetryExportTaskRequest) returns (ExportTask);
@@ -918,4 +920,32 @@ message RetryExportTaskRequest {
 message GetExportTaskRequest {
     uint64 tenant_id = 1;
     uint64 id = 2;
+}
+
+// ── 邀请报表 ──
+message InviteReportRequest {
+    string start_date = 1;
+    string end_date = 2;
+    int32 user_type = 3; // 1 被邀请用户 / 2 邀请用户 / 0 不限
+    string user_id = 4;
+    string nickname = 5;
+    int64 phone_user_id = 6;
+    bool daily = 7;
+    uint32 page = 8;
+    uint32 page_size = 9;
+    uint64 tenant_id = 10;
+}
+
+message InviteReportRow {
+    string date = 1;
+    uint64 invitee_user_id = 2;
+    string invitee_nickname = 3;
+    uint64 inviter_user_id = 4;
+    string inviter_nickname = 5;
+    int64 invitee_draw_amount_fen = 6;
+}
+
+message InviteReportReply {
+    repeated InviteReportRow rows = 1;
+    uint64 total = 2;
 }
