@@ -16,7 +16,13 @@ type Config struct {
 	CatalogRpc   zrpc.RpcClientConf
 	MarketingRpc zrpc.RpcClientConf
 	TaskRpc      zrpc.RpcClientConf
+	Upload       UploadConf
 	Console      ConsoleConf
+}
+
+type UploadConf struct {
+	Dir      string `json:",default=./uploads"`
+	MaxBytes int64  `json:",default=10485760"`
 }
 
 // ConsoleConf 控制台 JWT 本地验签配置；公钥与 ops-rpc 的 Console.PrivateKeyBase64 配对。

@@ -8,7 +8,8 @@ type CampaignResp struct {
 }
 
 type ClaimRiskCaseReq struct {
-	CaseId string `path:"caseId"`
+	CaseId      string `path:"caseId"`
+	OperationId string `header:"Idempotency-Key,optional"`
 }
 
 type ConsoleLoginReq struct {
@@ -265,8 +266,30 @@ type ListRiskCasesReq struct {
 	BeforeCaseId              string `form:"beforeCaseId,optional"`
 }
 
+type RiskCaseSummary struct {
+	CaseId              string `json:"caseId"`
+	DecisionId          string `json:"decisionId"`
+	SceneCode           string `json:"sceneCode"`
+	UserId              string `json:"userId"`
+	DeviceId            string `json:"deviceId"`
+	Action              string `json:"action"`
+	RiskScore           int32  `json:"riskScore"`
+	Status              string `json:"status"`
+	AssignedActorId     string `json:"assignedActorId"`
+	CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+}
+
 type ListRiskCasesResp struct {
-	Cases []string `json:"cases"`
+	Cases                         []RiskCaseSummary `json:"cases"`
+	NextBeforeCreatedAtUnixMillis string            `json:"nextBeforeCreatedAtUnixMillis"`
+	NextBeforeCaseId              string            `json:"nextBeforeCaseId"`
+}
+
+type RiskCaseTransition struct {
+	CaseId               string `json:"caseId"`
+	Status               string `json:"status"`
+	ActorId              string `json:"actorId"`
+	OccurredAtUnixMillis string `json:"occurredAtUnixMillis"`
 }
 
 type ListRoleMembersReq struct {
@@ -469,7 +492,8 @@ type ResetConsoleTotpResp struct {
 
 type ResolveRiskCaseReq struct {
 	CaseId         string `path:"caseId"`
-	Status         int64  `json:"status,optional"`
+	OperationId    string `header:"Idempotency-Key,optional"`
+	Status         string `json:"status,optional"`
 	ResolutionCode string `json:"resolutionCode,optional"`
 }
 
@@ -1073,6 +1097,16 @@ type PutLoyaltyDefaultsReq struct {
 	TenantId              int64  `path:"tenantId"`
 	LoyaltyPointsPerMajor uint64 `json:"loyaltyPointsPerMajor,optional"`
 	MaxGrossBps           uint32 `json:"maxGrossBps,optional"`
+}
+
+type UploadFileResp struct {
+	ObjectKey string `json:"objectKey"`
+	Url       string `json:"url"`
+	Size      int64  `json:"size"`
+}
+
+type UploadedFileReq struct {
+	Name string `path:"name"`
 }
 
 // ── 任务 / 通行证 / 会员 ──

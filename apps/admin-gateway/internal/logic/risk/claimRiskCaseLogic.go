@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package risk
 
 import (
@@ -8,7 +5,9 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/base/base"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -18,17 +17,21 @@ type ClaimRiskCaseLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 认领风控案件（risk.case:claim；Idempotency-Key 幂等）
 func NewClaimRiskCaseLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ClaimRiskCaseLogic {
-	return &ClaimRiskCaseLogic{
-		Logger: logx.WithContext(ctx),
-		ctx:    ctx,
-		svcCtx: svcCtx,
-	}
+	return &ClaimRiskCaseLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
 
-func (l *ClaimRiskCaseLogic) ClaimRiskCase(req *types.ClaimRiskCaseReq) (resp *types.RiskResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+func (l *ClaimRiskCaseLogic) ClaimRiskCase(req *types.ClaimRiskCaseReq) (*types.RiskCaseTransition, error) {
+	operationID := req.OperationId
+	if operationID == "" {
+		operationID = uuid.NewString()
+	}
+	reply, err := l.svcCtx.BaseRpc.ClaimRiskCase(l.ctx, &base.ClaimRiskCaseRequest{
+		CaseId: req.CaseId, ActorId: riskActor(l.ctx), OperationId: operationID, TenantId: riskTenant(l.ctx),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toRiskTransition(reply)
+	return &out, nil
 }

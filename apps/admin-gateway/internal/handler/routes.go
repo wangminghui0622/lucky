@@ -631,4 +631,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		),
 		rest.WithPrefix("/console/v2/api"),
 	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{Method: http.MethodPost, Path: "/upload", Handler: system.UploadFileHandler(serverCtx)},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{Method: http.MethodGet, Path: "/uploads/:name", Handler: system.UploadedFileHandler(serverCtx)},
+		},
+		rest.WithPrefix("/console/v2/api"),
+	)
 }
