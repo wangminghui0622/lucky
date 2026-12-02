@@ -11,6 +11,7 @@ import (
 	campaign "lucky/apps/admin-gateway/internal/handler/campaign"
 	catalog "lucky/apps/admin-gateway/internal/handler/catalog"
 	content "lucky/apps/admin-gateway/internal/handler/content"
+	customer "lucky/apps/admin-gateway/internal/handler/customer"
 	eligibility "lucky/apps/admin-gateway/internal/handler/eligibility"
 	gacha "lucky/apps/admin-gateway/internal/handler/gacha"
 	infinite "lucky/apps/admin-gateway/internal/handler/infinite"
@@ -561,6 +562,15 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.ConsoleAuth, serverCtx.ConsoleAuthorize},
 			[]rest.Route{
+				{Method: http.MethodGet, Path: "/users", Handler: customer.ListUsersHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/users", Handler: customer.CreateUserHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/users/:userId", Handler: customer.GetUserHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/users/:userId", Handler: customer.UpdateUserHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/users/:userId/finance", Handler: customer.GetFinanceHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/users/:userId/finance", Handler: customer.UpdateFinanceHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/users/:userId/bindings", Handler: customer.GetBindingsHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/users/:userId/bindings/reset-sms", Handler: customer.ResetSmsHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/users/:userId/bindings/reset-realname", Handler: customer.ResetRealnameHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/infinite/pools", Handler: infinite.ListPoolsHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/infinite/pools/:poolId", Handler: infinite.GetPoolHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/infinite/pools", Handler: infinite.CreatePoolHandler(serverCtx)},

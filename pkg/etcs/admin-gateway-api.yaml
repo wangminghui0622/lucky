@@ -5,6 +5,13 @@ Timeout: 30000
 CpuThreshold: 995
 AdminToken: ${ADMIN_TOKEN}
 
+IdentityRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: identity.rpc
+
 GachaRpc:
   Timeout: 15000
   Etcd:

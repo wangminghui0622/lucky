@@ -16,15 +16,44 @@ type GetUserBindingsLogic struct {
 }
 
 func NewGetUserBindingsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetUserBindingsLogic {
-	return &GetUserBindingsLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetUserBindingsLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GetUserBindingsLogic) GetUserBindings(in *identity.GetUserBindingsReq) (*identity.UserBindings, error) {
-	// todo: add your logic here and delete this line
-
-	return &identity.UserBindings{}, nil
+	tenant, err := inviteTenant(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &identity.UserBindings{}
+	var payments []struct {
+		ID        int64  `gorm:"column:id"`
+		CreatedAt int64  `gorm:"column:created_at"`
+		UserID    int64  `gorm:"column:user_id"`
+		Name      string `gorm:"column:name"`
+		Account   string `gorm:"column:payment_account"`
+	}
+	_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, UNIX_TIMESTAMP(created_at) AS created_at, user_id, name, payment_account
+		FROM user_payment_bindings WHERE tenant_id=? AND user_id=? ORDER BY id DESC`, tenant, in.UserId).Scan(&payments).Error
+	for _, p := range payments {
+		out.Payments = append(out.Payments, &identity.PaymentBinding{
+			Id: p.ID, CreatedAtUnixMillis: p.CreatedAt, UserId: p.UserID, Name: p.Name, PaymentAccount: p.Account,
+		})
+	}
+	var realnames []struct {
+		ID        int64  `gorm:"column:id"`
+		CreatedAt int64  `gorm:"column:created_at"`
+		UserID    int64  `gorm:"column:user_id"`
+		Name      string `gorm:"column:name"`
+		IDCard    string `gorm:"column:id_card"`
+		Phone     string `gorm:"column:phone"`
+	}
+	_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, UNIX_TIMESTAMP(created_at) AS created_at, user_id, name, id_card, phone
+		FROM user_realname_bindings WHERE tenant_id=? AND user_id=? ORDER BY id DESC`, tenant, in.UserId).Scan(&realnames).Error
+	for _, r := range realnames {
+		out.Realnames = append(out.Realnames, &identity.RealnameBinding{
+			Id: r.ID, CreatedAtUnixMillis: r.CreatedAt, UserId: r.UserID,
+			Name: r.Name, IdCard: r.IDCard, Phone: r.Phone,
+		})
+	}
+	return out, nil
 }
