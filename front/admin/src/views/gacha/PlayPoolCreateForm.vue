@@ -121,6 +121,9 @@
             </div>
           </div>
           <div class="prize-config">
+            <div v-if="selectedPrizeKeys.length" class="prize-selection-bar">
+              <a-button danger size="small" @click="deleteSelectedPrizes">全部删除</a-button>
+            </div>
             <div ref="prizeTableWrap" class="prize-table-wrap">
               <GroupBuyPrizeTable
                 v-if="isGroupBuy"
@@ -146,6 +149,8 @@
                 :grade-editable="form.mode === 'gashapon'"
                 :grade-options="gradeOptions"
                 :paginate="form.mode === 'gashapon'"
+                :selectable="true"
+                :selected-row-keys="selectedPrizeKeys"
                 @toggle="togglePrizeExpand"
                 @remove="confirmRemove"
                 @target-change="setPrizeTarget"
@@ -153,6 +158,7 @@
                 @quantity-change="setPrizeQuantity"
                 @special-change="setPrizeSpecialKind"
                 @grade-change="setPrizeGrade"
+                @selection-change="setSelectedPrizeKeys"
               />
             </div>
 
@@ -589,6 +595,7 @@ const switchItems = [
 
 const prizes = ref<PlayPoolPrize[]>([])
 const expandedPrizeIndexes = ref<Set<number>>(new Set())
+const selectedPrizeKeys = ref<string[]>([])
 
 const memoryTargetMax = computed(
   () => Math.max(0, Math.round(mmConfig.roundsPerPurchase) * Math.round(mmConfig.maxPairCount)),
@@ -653,6 +660,7 @@ function applyMemoryMatchConfig(raw?: string | null) {
 
 function applyInitial(initial?: PlayPoolCreateInitial | null) {
   if (!initial) return
+  selectedPrizeKeys.value = []
   initialPoolId.value = initial.poolId
   initialMode.value = initial.mode ?? props.lockMode ?? 'gashapon'
   initialConfigJson.value = initial.configJson ?? null
@@ -1349,6 +1357,29 @@ function reindexPrizes() {
     parentIndex: prize.hasParent && prize.parentIndex !== undefined ? indexMap.get(prize.parentIndex) ?? -1 : prize.parentIndex,
   }))
   expandedPrizeIndexes.value = new Set()
+  selectedPrizeKeys.value = []
+}
+
+function setSelectedPrizeKeys(keys: string[]) {
+  selectedPrizeKeys.value = keys
+}
+
+function deleteSelectedPrizes() {
+  if (selectedPrizeKeys.value.length === 0) return
+  const removeIndexes = new Set<number>()
+  for (const key of selectedPrizeKeys.value) {
+    const prizeIndex = Number(String(key).split('-')[0])
+    if (Number.isFinite(prizeIndex)) removeIndexes.add(prizeIndex)
+  }
+  // 删除父赏时一并删除其子赏，保持和单行删除一致。
+  for (const prize of prizes.value) {
+    if (prize.hasParent && prize.parentIndex !== undefined && removeIndexes.has(prize.parentIndex)) {
+      removeIndexes.add(prize.prizeIndex)
+    }
+  }
+  prizes.value = prizes.value.filter((prize) => !removeIndexes.has(prize.prizeIndex))
+  selectedPrizeKeys.value = []
+  reindexPrizes()
 }
 
 // 对对碰同一商品只能配置一个奖档，历史草稿里可能残留同一商品多行，进入编辑时去重；
@@ -2385,6 +2416,12 @@ onMounted(loadOptions)
   min-width: 0;
   min-height: 0;
   border: 1px solid #f0f0f0;
+}
+
+.prize-selection-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 8px 0;
 }
 
 .prize-table-wrap {

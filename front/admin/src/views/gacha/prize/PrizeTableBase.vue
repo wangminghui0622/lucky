@@ -2,6 +2,7 @@
   <a-table
     :data-source="data"
     :pagination="tablePagination"
+    :row-selection="rowSelection"
     :row-key="(record: DisplayPrize) => record.__rowKey"
     size="small"
     :locale="{ emptyText: '暂无数据' }"
@@ -149,6 +150,8 @@ const props = withDefaults(
     gradeEditable?: boolean
     gradeOptions?: Array<{ label: string; value: string }>
     paginate?: boolean
+    selectable?: boolean
+    selectedRowKeys?: string[]
   }>(),
   {
     actionsWidth: 100,
@@ -162,6 +165,8 @@ const props = withDefaults(
     gradeEditable: false,
     gradeOptions: () => [],
     paginate: false,
+    selectable: false,
+    selectedRowKeys: () => [],
   },
 )
 
@@ -175,6 +180,26 @@ const tablePagination = computed(() => {
   }
 })
 
+const rowSelection = computed(() => {
+  if (!props.selectable) return undefined
+  let skipNextChange = false
+  return {
+    selectedRowKeys: props.selectedRowKeys,
+    preserveSelectedRowKeys: true,
+    onSelectAll: (selected: boolean) => {
+      skipNextChange = true
+      emit('selectionChange', selected ? props.data.map((row) => row.__rowKey) : [])
+      queueMicrotask(() => {
+        skipNextChange = false
+      })
+    },
+    onChange: (keys: Array<string | number>) => {
+      if (skipNextChange) return
+      emit('selectionChange', keys.map(String))
+    },
+  }
+})
+
 const emit = defineEmits<{
   toggle: [prize: DisplayPrize]
   targetChange: [record: DisplayPrize, value: number | null]
@@ -182,6 +207,7 @@ const emit = defineEmits<{
   quantityChange: [record: DisplayPrize, value: number | null]
   specialChange: [record: DisplayPrize, value: string]
   gradeChange: [record: DisplayPrize, value: string]
+  selectionChange: [keys: string[]]
 }>()
 
 const specialOptions = [
