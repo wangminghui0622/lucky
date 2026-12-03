@@ -157,7 +157,6 @@ sequenceDiagram
 |---|---|---|
 | `gacha_play.gacha_pools` | `id, status, total_tickets, price_fen, bucket_count, ticket_next, version` | 赏池配置、发布状态与全局票号水位 |
 | `gacha_play.gacha_buckets` | `pool_id, bucket_no, remaining, total` | 分桶库存预占，防超卖 |
-| `gacha_play.gacha_sequences` | `pool_id, next_ticket` | 历史兼容表，不再用于发票 |
 | `gacha_play.gacha_orders` | `request_id, status, ticket_start, ticket_end, bucket_no, engine_seed` | 抽赏订单、票号区间与开奖种子 |
 | `gacha_play.gacha_awards` | `request_id, prize_index, unit, special_kind, grant_status` | 中奖明细，唯一键防重复发奖 |
 | `gacha_assets.wallet_accounts` | `user_id, available, held, version` | 钱包可用/冻结双余额 |

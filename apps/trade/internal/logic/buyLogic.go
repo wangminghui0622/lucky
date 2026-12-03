@@ -166,11 +166,8 @@ func validateSeed(order *store.Order, seed string) error {
 	return nil
 }
 
-// validateEngineSeed 校验客户端种子格式：空表示回退 request_id，非空必须是 32 字节十六进制。
+// validateEngineSeed 校验客户端种子格式：必须是 32 字节十六进制，不支持缺省。
 func validateEngineSeed(seed string) error {
-	if seed == "" {
-		return nil
-	}
 	if len(seed) != 64 {
 		return status.Error(codes.InvalidArgument, "engine_seed must be 64 hex characters")
 	}

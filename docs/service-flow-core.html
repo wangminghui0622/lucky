@@ -34,7 +34,7 @@
   <h1>Lucky 核心服务流转</h1>
   <p class="sub">玩家购买主链路 + 三库核心字段。SQL 是事实源，金额统一整数分。</p>
   <div style="margin:0 0 18px;padding:10px 14px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:10px;font-size:13px;">
-    字段说明以 docs/service-flow.md 为准：吉祥赏已改为 gashapon_pools.ticket_next 全局连续票号，gacha_buckets 仅做库存预占；本页旧图中的 gacha_sequences 为历史兼容。
+    字段说明以 docs/service-flow.md 为准：吉祥赏使用 gashapon_pools.ticket_next 全局连续票号，gacha_buckets 仅做库存预占。
   </div>
   <div class="legend">
     <span><i class="dot sync"></i>同步 RPC</span>
@@ -63,13 +63,13 @@ flowchart TB
 
   subgraph L3["核心交易"]
     T["trade-rpc<br/>订单状态机 / 支付编排"]
-    G["gacha-rpc<br/>分桶库存 / 票号 / 抽奖"]
+    G["gacha-rpc<br/>分桶库存 / 全局票号 / 抽奖"]
     AS["assets-rpc<br/>钱包 / 支付 / 退款"]
   end
 
   subgraph L4["MySQL 事实源"]
     TDB[("gacha_trade<br/>orders: request_id, payment_status, order_status<br/>order_state_logs: from_status, to_status")]
-    GDB[("gacha_play<br/>buckets: pool_id, bucket_no, remaining<br/>sequences: pool_id, next_ticket<br/>orders: request_id, ticket_start, ticket_end<br/>awards: request_id, prize_index, unit, grant_status")]
+    GDB[("gacha_play<br/>pools: ticket_next 全局票号<br/>buckets: pool_id, bucket_no, remaining<br/>orders: request_id, ticket_start, ticket_end, engine_seed<br/>awards: request_id, prize_index, unit, grant_status")]
     ADB[("gacha_assets<br/>wallet_accounts: available, held, version<br/>wallet_holds: request_id, amount_fen, status<br/>payment_orders: request_id, method, status")]
   end
 
@@ -111,10 +111,9 @@ flowchart TB
 
     <table>
       <tr><th>库 / 表</th><th>核心字段</th><th>作用</th></tr>
-      <tr><td><code>gacha_play.gacha_pools</code></td><td><code>id, status, total_tickets, price_fen, bucket_count, version</code></td><td>赏池配置与发布状态</td></tr>
+      <tr><td><code>gacha_play.gacha_pools</code></td><td><code>id, status, total_tickets, price_fen, bucket_count, ticket_next, version</code></td><td>赏池配置、发布状态与全局票号水位</td></tr>
       <tr><td><code>gacha_play.gacha_buckets</code></td><td><code>pool_id, bucket_no, remaining, total</code></td><td>64 桶原子扣减，防超卖</td></tr>
-      <tr><td><code>gacha_play.gacha_sequences</code></td><td><code>pool_id, next_ticket</code></td><td>确认支付后分配票号</td></tr>
-      <tr><td><code>gacha_play.gacha_orders</code></td><td><code>request_id, status, ticket_start, ticket_end, bucket_no</code></td><td>抽赏订单与票号区间</td></tr>
+      <tr><td><code>gacha_play.gacha_orders</code></td><td><code>request_id, status, ticket_start, ticket_end, bucket_no, engine_seed</code></td><td>抽赏订单、票号区间与开奖种子</td></tr>
       <tr><td><code>gacha_play.gacha_awards</code></td><td><code>request_id, prize_index, unit, special_kind, grant_status</code></td><td>中奖明细，唯一键防重复发奖</td></tr>
       <tr><td><code>gacha_assets.wallet_accounts</code></td><td><code>user_id, available, held, version</code></td><td>钱包可用/冻结双余额</td></tr>
       <tr><td><code>gacha_assets.wallet_holds</code></td><td><code>request_id, amount_fen, status, expires_at</code></td><td>冻结单，支付失败释放</td></tr>

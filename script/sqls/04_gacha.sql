@@ -95,25 +95,11 @@ CREATE TABLE IF NOT EXISTS `gashapon_buckets` (
   `remaining` int NOT NULL COMMENT '桶内剩余票数',
   `total` int NOT NULL COMMENT '桶内总票数',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  `ticket_start` bigint NOT NULL DEFAULT '1' COMMENT '历史字段，已不用于票号分配',
-  `ticket_next` bigint NOT NULL DEFAULT '1' COMMENT '历史字段，已不用于票号分配',
   UNIQUE KEY `uk_pool_bucket` (`pool_id`,`bucket_no`),
   KEY `idx_tenant_pool` (`tenant_id`,`pool_id`),
   CONSTRAINT `chk_gashapon_bucket_remaining` CHECK (`remaining` >= 0 AND `remaining` <= `total`),
-  CONSTRAINT `chk_gashapon_bucket_total` CHECK (`total` >= 0),
-  CONSTRAINT `chk_gashapon_bucket_ticket` CHECK (`ticket_next` >= `ticket_start` AND `ticket_next` <= `ticket_start` + `total`)
+  CONSTRAINT `chk_gashapon_bucket_total` CHECK (`total` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏分桶库存';
-
-
-CREATE TABLE IF NOT EXISTS `gashapon_sequences` (
-  `tenant_id` bigint NOT NULL COMMENT '租户ID',
-  `pool_id` bigint NOT NULL COMMENT '赏池ID',
-  `next_ticket` bigint NOT NULL DEFAULT '1' COMMENT '下一个可分配票号',
-  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`pool_id`),
-  KEY `idx_tenant` (`tenant_id`),
-  CONSTRAINT `chk_gashapon_sequence_next` CHECK (`next_ticket` > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏票号序列（历史兼容）';
 
 
 CREATE TABLE IF NOT EXISTS `gashapon_orders` (
@@ -131,7 +117,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_orders` (
   `ticket_end` bigint NOT NULL DEFAULT '0' COMMENT '结束票号',
   `bucket_no` int NOT NULL DEFAULT '-1' COMMENT '预占桶号',
   `payment_id` varchar(64) NOT NULL DEFAULT '' COMMENT '支付单号',
-  `engine_seed` varchar(64) NOT NULL DEFAULT '' COMMENT '抽奖引擎种子（64 位十六进制）',
+  `engine_seed` varchar(64) NOT NULL COMMENT '抽奖引擎种子（64 位十六进制）',
   `expire_at` datetime DEFAULT NULL COMMENT '预占过期时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -327,7 +313,7 @@ CREATE TABLE IF NOT EXISTS `infinite_orders` (
   `payment_method` tinyint NOT NULL DEFAULT '1' COMMENT '1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 CREATED 1 RESERVED 2 PAYING 3 PAID 4 DRAWN 5 GRANTED 6 CLOSED 7 EXPIRED 8 REFUNDED 9 FAILED',
   `payment_id` varchar(64) NOT NULL DEFAULT '' COMMENT '支付单号',
-  `engine_seed` varchar(64) NOT NULL DEFAULT '' COMMENT '抽奖引擎种子（64 位十六进制）',
+  `engine_seed` varchar(64) NOT NULL COMMENT '抽奖引擎种子（64 位十六进制）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),

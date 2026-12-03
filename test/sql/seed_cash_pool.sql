@@ -37,6 +37,6 @@ VALUES
   (1, 1000002, 1, 1, '', 0, NOW(), NOW());
 
 INSERT INTO `gashapon_buckets`
-  (`tenant_id`, `pool_id`, `bucket_no`, `remaining`, `total`, `ticket_start`, `ticket_next`, `updated_at`)
+  (`tenant_id`, `pool_id`, `bucket_no`, `remaining`, `total`, `updated_at`)
 VALUES
-  (1, 1000002, 0, 10, 10, 1, 1, NOW());
+  (1, 1000002, 0, 10, 10, NOW());

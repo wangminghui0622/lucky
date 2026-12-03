@@ -12,7 +12,7 @@ type BuyReq struct {
 	PoolId        int64  `json:"poolId" validate:"required,gte=1"`
 	Count         int32  `json:"count" validate:"required,gte=1,lte=100"`
 	PaymentMethod string `json:"paymentMethod" validate:"required,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
-	EngineSeed    string `json:"engineSeed,optional" validate:"omitempty,len=64"`
+	EngineSeed    string `json:"engineSeed" validate:"required,len=64"`
 }
 
 type BuyResp struct {

@@ -23,7 +23,7 @@ DB=gacha_trade DIR=../../pkg/model_nocache/gacha_trade CACHE=false \
 
 # 吉祥赏
 DB=gacha_play DIR=../../pkg/model_nocache/gashapon CACHE=false \
-  bash script/model/gen.sh gashapon_pools gashapon_prizes gashapon_sequences \
+  bash script/model/gen.sh gashapon_pools gashapon_prizes \
   gashapon_orders gashapon_participations gashapon_records gashapon_awards gashapon_outbox_events
 
 # 无限赏

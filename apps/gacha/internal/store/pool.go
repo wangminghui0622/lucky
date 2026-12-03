@@ -126,8 +126,7 @@ func (s *Store) CreatePool(ctx context.Context, in CreatePoolInput) (*Pool, erro
 		if err := insertBuckets(ctx, tx, tenant, poolID, in.TotalTickets, in.BucketCount); err != nil {
 			return err
 		}
-		return tx.Exec("INSERT INTO gashapon_sequences (tenant_id, pool_id, next_ticket, updated_at) VALUES (?, ?, 1, NOW())",
-			tenant, poolID).Error
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -240,10 +239,6 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 			return err
 		}
 		if err := insertBuckets(ctx, tx, tenant, pool.ID, pool.TotalTickets, pool.BucketCount); err != nil {
-			return err
-		}
-		if err := tx.Exec(`INSERT INTO gashapon_sequences (tenant_id, pool_id, next_ticket, updated_at) VALUES (?, ?, 1, NOW())
-			ON DUPLICATE KEY UPDATE next_ticket=1, updated_at=NOW()`, tenant, pool.ID).Error; err != nil {
 			return err
 		}
 		return nil
@@ -425,8 +420,8 @@ func insertBuckets(ctx context.Context, tx *gorm.DB, tenantID, poolID, total int
 			n++
 		}
 		if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_buckets
-			(tenant_id, pool_id, bucket_no, remaining, total, ticket_start, ticket_next, updated_at)
-			VALUES (?, ?, ?, ?, ?, 1, 1, NOW())`,
+			(tenant_id, pool_id, bucket_no, remaining, total, updated_at)
+			VALUES (?, ?, ?, ?, ?, NOW())`,
 			tenantID, poolID, i, n, n).Error; err != nil {
 			return err
 		}

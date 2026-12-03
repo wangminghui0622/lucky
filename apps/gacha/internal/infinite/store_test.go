@@ -15,6 +15,8 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+const testSeed = "2222222222222222222222222222222222222222222222222222222222222222"
+
 func testServer(t *testing.T) *Server {
 	t.Helper()
 	dsn := os.Getenv("LUCKY_TEST_MYSQL_DSN")
@@ -91,7 +93,7 @@ func TestInfiniteUnlimitedDraw(t *testing.T) {
 
 	resp, err := s.Draw(testCtx(), &infinitepb.DrawRequest{
 		RequestId: req, PoolId: poolID, UserId: 1, Count: 3,
-		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, PaymentId: "pay",
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, EngineSeed: testSeed, PaymentId: "pay",
 	})
 	if err != nil {
 		t.Fatalf("draw: %v", err)
@@ -101,7 +103,7 @@ func TestInfiniteUnlimitedDraw(t *testing.T) {
 	}
 	again, err := s.Draw(testCtx(), &infinitepb.DrawRequest{
 		RequestId: req, PoolId: poolID, UserId: 1, Count: 3,
-		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET,
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, EngineSeed: testSeed,
 	})
 	if err != nil {
 		t.Fatalf("draw idempotent: %v", err)
@@ -124,7 +126,7 @@ func TestInfiniteFiniteStock(t *testing.T) {
 	req := fmt.Sprintf("infinite-finite-%d", time.Now().UnixNano())
 	resp, err := s.Draw(testCtx(), &infinitepb.DrawRequest{
 		RequestId: req, PoolId: poolID, UserId: 2, Count: 2,
-		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET,
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, EngineSeed: testSeed,
 	})
 	if err != nil {
 		t.Fatalf("draw: %v", err)
@@ -142,7 +144,7 @@ func TestInfiniteFiniteStock(t *testing.T) {
 	_, err = s.Draw(testCtx(), &infinitepb.DrawRequest{
 		RequestId: fmt.Sprintf("infinite-empty-%d", time.Now().UnixNano()),
 		PoolId:    poolID, UserId: 2, Count: 1,
-		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET,
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, EngineSeed: testSeed,
 	})
 	if err == nil {
 		t.Fatal("expected prize exhausted")
@@ -189,7 +191,7 @@ func TestInfiniteBoxAwardCreatesWarehouseItem(t *testing.T) {
 	})
 	resp, err := s.Draw(ctx, &infinitepb.DrawRequest{
 		RequestId: req, PoolId: pool.Pool.Id, UserId: 5001, Count: 1,
-		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET,
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, EngineSeed: testSeed,
 	})
 	if err != nil {
 		t.Fatalf("draw: %v", err)
@@ -244,7 +246,7 @@ func TestInfinitePrizeGroups(t *testing.T) {
 	resp, err := s.Draw(ctx, &infinitepb.DrawRequest{
 		RequestId: fmt.Sprintf("group-draw-%d", time.Now().UnixNano()),
 		PoolId:    pool.Pool.Id, UserId: 6001, Count: 1,
-		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET,
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, EngineSeed: testSeed,
 	})
 	if err != nil {
 		t.Fatalf("draw: %v", err)

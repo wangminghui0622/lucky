@@ -95,8 +95,6 @@ gacha_awards
 outbox_events
 ```
 
-`gacha_sequences` 保留为兼容表，当前发票使用 `gashapon_pools.ticket_next`。
-
 抽奖本地事务只碰 gacha 库。
 
 ### trade 库
@@ -135,13 +133,11 @@ gacha_buckets
   bucket_no
   remaining
   total
-  ticket_start   -- 历史字段，不再使用
-  ticket_next    -- 历史字段，不再使用
 
 UNIQUE KEY uk_pool_bucket (pool_id, bucket_no)
 ```
 
-桶只负责库存预占，不再拥有独立票号段。热点扣减只走唯一索引：
+桶只负责库存预占。
 
 ```sql
 UPDATE gacha_buckets

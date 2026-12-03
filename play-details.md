@@ -31,7 +31,7 @@
 当前 lucky 三玩法的开奖内核已按 server_v2 对齐，但保留 lucky 自己的表结构：
 
 - 公共概率引擎：`apps/gacha/internal/drawengine` 是 server_v2 Rust 引擎的 Go 对齐实现，使用相同的 `sha256(seed || pool || version || request_id || counter)` 取随机数、权重/库存选择和 audit hash 结构。
-- 引擎种子：`engine_seed` 为 32 字节、64 位十六进制字符串，由客户端生成并随购买请求透传；trade 写入 `gacha_trade.orders.engine_seed`，gacha/infinite 写入各自订单表，开奖时使用客户端种子；未传时回退为 `request_id` 派生。
+- 引擎种子：`engine_seed` 为 32 字节、64 位十六进制字符串，由客户端生成并随购买请求透传；trade 写入 `gacha_trade.orders.engine_seed`，gacha/infinite 写入各自订单表，开奖时使用客户端种子。缺失或非法直接拒绝，不再回退。
 - 吉祥赏：普通奖使用 `REMAINING_TICKETS` 策略；票号使用 `gashapon_pools.ticket_next` 全局连续分配，`gashapon_buckets` 只负责库存预占；特殊奖按 server_v2 的 `LAST / MVP / LUCKY`、`stage_order`、阶段阈值和确定性随机用户加权实现。
 - 无限赏：对应 server_v2 `KUJI`（宝箱赏/无限）标准引擎直出，使用 `FIXED_WEIGHT` 单层权重；`infinite_prize_groups` 仅保留为展示/运营分组，不参与开奖。
 - 对对碰：使用 server_v2 的 `memory-match/v1/round` 种子派生、SHA256 RNG、UNIFORM/DYNAMIC/EXACT 发牌策略和相同的命定/补牌规则。
@@ -141,7 +141,7 @@ gacha-rpc 内部 worker
   - trade 写入 `gacha_trade.orders.engine_seed`，并在 Reserve/Draw 时传给 gacha
   - 吉祥赏写入 `gashapon_orders.engine_seed`；无限赏写入 `infinite_orders.engine_seed`
 - 幂等：前端同一次购买的重试必须复用同一个 `Idempotency-Key` 和同一个 `engineSeed`；同 key 换 seed 返回 409。
-- 回退：未传 seed 时 gacha 才用 `request_id` 派生，保证旧客户端和旧数据可继续开奖。
+- 必填：所有购买请求必须携带 64 位十六进制 seed；缺失或非法返回 400，不再从 `request_id` 派生。
 - 外部支付：`createPayment` 把 seed 写入 trade 订单，支付回调/查单确认后 Draw 使用同一 seed，不需要前端再次提交。
 
 ### 1.7 outbox 清理
@@ -415,8 +415,7 @@ POST /gacha/api/v1/warehouse/:itemId/open
 gashapon_pools
   ├─ 1:N gashapon_prizes
   │       └─ 1:N gashapon_prize_units（普通奖品库存单元）
-  ├─ 1:N gashapon_buckets（库存预占；票号已改为赏池全局连续）
-  ├─ 1:1 gashapon_sequences（历史兼容，不再用于发票）
+  ├─ 1:N gashapon_buckets（库存预占）
   ├─ 1:N gashapon_orders（购买/抽奖订单）
   ├─ 1:N gashapon_participations（每次参与）
   ├─ 1:N gashapon_participants（用户累计参与）
@@ -524,8 +523,6 @@ UNIQUE KEY uk_pool_prize_unit (pool_id, prize_index, unit_no)
 | `bucket_no` | int | 桶号，`0..bucket_count-1` |
 | `remaining` | int | 桶内剩余可预订票数 |
 | `total` | int | 桶内总票数 |
-| `ticket_start` | bigint | 历史字段，已不再用于票号分配 |
-| `ticket_next` | bigint | 历史字段，已不再用于票号分配 |
 | `updated_at` | datetime | 更新时间 |
 
 唯一键：
@@ -535,17 +532,6 @@ UNIQUE KEY uk_pool_bucket (pool_id, bucket_no)
 ```
 
 桶只负责库存预占：`total` 之和必须等于 `gashapon_pools.total_tickets`，上架时会校验；预占成功后 `remaining` 递减，释放时回补。真正的票号由赏池级 `gashapon_pools.ticket_next` 统一、连续分配。
-
-#### `gashapon_sequences` 票号序列（历史兼容）
-
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| `tenant_id` | bigint | 租户 ID |
-| `pool_id` | bigint | 赏池 ID，主键 |
-| `next_ticket` | bigint | 下一个票号 |
-| `updated_at` | datetime | 更新时间 |
-
-> 当前实际发票使用 `gashapon_pools.ticket_next`；`gashapon_sequences` 仅为旧表兼容，不参与核心发票逻辑。
 
 #### `gashapon_orders` 吉祥赏订单
 
@@ -728,8 +714,7 @@ GET  /console/v2/api/gacha/pools/:poolId/history
 3. 写 `gashapon_pools`，`status=0 DRAFT`，`ticket_next=1`；
 4. 写 `gashapon_prizes`；
 5. 普通奖品按 `quantity` 写 `gashapon_prize_units`；
-6. 按 `bucket_count` 均分票数写 `gashapon_buckets`（只用于库存预占）；
-7. 写 `gashapon_sequences`（历史兼容，不参与发票）。
+6. 按 `bucket_count` 均分票数写 `gashapon_buckets`（只用于库存预占）。
 
 分桶算法（只切库存，不切票号）：
 
@@ -740,7 +725,7 @@ rem  = total_tickets % bucket_count
 其余桶     = base 张
 ```
 
-真正的票号在 Draw 时从 `gashapon_pools.ticket_next` 全局连续分配；分桶票号字段不再使用。
+真正的票号在 Draw 时从 `gashapon_pools.ticket_next` 全局连续分配。
 
 发布校验：
 
@@ -2520,6 +2505,8 @@ test/sql/reset_play_data.sql
 | `test/sql/migrate_gashapon_prize_image.sql` | 吉祥赏奖品表增加 `image_url` |
 | `test/sql/migrate_gashapon_ticket_next.sql` | 吉祥赏赏池增加全局连续票号 `ticket_next` |
 | `test/sql/migrate_engine_seed.sql` | trade/gashapon/infinite 订单增加 `engine_seed` |
+| `test/sql/migrate_engine_seed_required.sql` | `engine_seed` 改为必填 |
+| `test/sql/migrate_drop_gashapon_legacy.sql` | 删除分桶票号字段和 `gashapon_sequences` |
 | `test/sql/migrate_outbox_cleanup_index.sql` | 三张 outbox 表增加 `created_at` 清理索引 |
 | `test/sql/migrate_match_buff.sql` | 对对碰会话增加 `buff_offered` / `buff_active` / `buff_choice` |
 | `test/sql/migrate_match_prize_image.sql` | 对对碰奖品增加 `image_url` |
@@ -2535,7 +2522,7 @@ test/sql/reset_play_data.sql
 - 无限赏：创建草稿、奖品、宝箱模板、宝箱掉落、上架、KUJI 单层权重抽奖、发奖、宝箱入仓、开箱、记录。
 - 对对碰：赏池、奖品档位、钱包购买、选择吉祥卡、配对、回合、按总碰数结算、发奖、记录；后台全局规则/牌堆/外观池目前是配置或预留，不是全部已接入引擎。
 - 统一 outbox worker：现金/积分入钱包，商品入吉仓。
-- engine_seed 已由客户端生成并透传到 trade/gacha/infinite 订单；开奖使用客户端种子，未传时回退 request_id 派生。
+- engine_seed 已由客户端生成并透传到 trade/gacha/infinite 订单；所有购买请求必须携带 seed，缺失或非法直接拒绝。
 - 资格决策日志已改为批量异步落库，避免 1000 并发购买时每笔都在关键路径等待一次独立提交。
 
 ### 11.2 当前限制（通用 / 非对对碰规则）
@@ -2550,15 +2537,11 @@ test/sql/reset_play_data.sql
    - 当前种子池是 10/12 桶；
    - 如果要创建多桶池，需要改前端表单或直接调 API。
 
-3. **`gashapon_sequences` 不是核心发票来源**
-   - 当前实际发票用 `gashapon_pools.ticket_next`；
-   - `gashapon_sequences.next_ticket` 仅初始化和兼容旧表。
-
-4. **`sku_id` 目前是商品 ID**
+3. **`sku_id` 目前是商品 ID**
    - 见 2.4；
    - 如果以后接入真正的多 SKU，需要统一改造奖品选择器和仓库写入。
 
-5. **无限赏 `infinite_prize_groups` 仅展示**
+4. **无限赏 `infinite_prize_groups` 仅展示**
    - 档位权重不参与开奖；
    - 开奖统一使用 `infinite_prizes.weight` 单层权重（KUJI）；
    - 组概率在查询时按组内奖品权重汇总展示。

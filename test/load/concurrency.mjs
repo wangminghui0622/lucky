@@ -24,6 +24,8 @@ const userStart = Number(arg('user-start', '0'))
 const tenantID = Number(arg('tenant', '1'))
 const secret = arg('secret', 'lucky-dev-secret')
 const sameKey = arg('same-key', '')
+const bodySeed = typeof body.engineSeed === 'string' ? body.engineSeed : ''
+const fixedSeed = bodySeed || crypto.randomBytes(32).toString('hex')
 
 function b64url(input) {
   return Buffer.from(input).toString('base64url')
@@ -46,6 +48,8 @@ async function worker() {
     if (index >= total) return
     const requestID = sameKey || crypto.randomUUID()
     const uid = userStart > 0 ? userStart + index : userID
+    // 同一 idempotency key 必须复用同一 seed；普通请求每次生成新 seed。
+    const requestBody = { ...body, engineSeed: sameKey ? fixedSeed : bodySeed || crypto.randomBytes(32).toString('hex') }
     const started = Date.now()
     try {
       const res = await fetch(`${baseURL}${apiPath}`, {
@@ -55,7 +59,7 @@ async function worker() {
           'Content-Type': 'application/json',
           'Idempotency-Key': requestID,
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(requestBody),
       })
       const text = await res.text()
       results.push({ index, uid, requestID, status: res.status, durationMs: Date.now() - started, body: text })

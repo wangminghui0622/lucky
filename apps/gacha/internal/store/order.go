@@ -43,13 +43,14 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 	if in.PaymentMethod < 1 || in.PaymentMethod > 4 {
 		return nil, fmt.Errorf("%w: invalid payment_method", ErrInvalid)
 	}
-	if in.EngineSeed != "" {
-		if len(in.EngineSeed) != 64 {
-			return nil, fmt.Errorf("%w: engine_seed must be 64 hex characters", ErrInvalid)
-		}
-		if _, err := hex.DecodeString(in.EngineSeed); err != nil {
-			return nil, fmt.Errorf("%w: engine_seed must be 64 hex characters", ErrInvalid)
-		}
+	if in.EngineSeed == "" {
+		return nil, fmt.Errorf("%w: engine_seed is required", ErrInvalid)
+	}
+	if len(in.EngineSeed) != 64 {
+		return nil, fmt.Errorf("%w: engine_seed must be 64 hex characters", ErrInvalid)
+	}
+	if _, err := hex.DecodeString(in.EngineSeed); err != nil {
+		return nil, fmt.Errorf("%w: engine_seed must be 64 hex characters", ErrInvalid)
 	}
 
 	if existing, err := s.loadOrder(ctx, s.db, tenant, in.RequestID, false); err == nil {

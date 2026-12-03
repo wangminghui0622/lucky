@@ -80,7 +80,7 @@
       <h1>Lucky 服务流转与核心字段</h1>
       <p class="sub">单池抽赏 · 钱包同步出结果 · 外部支付回调/短轮询 · MySQL 是事实源 · 金额统一整数分</p>
       <div style="margin:12px 0 0;padding:10px 14px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:10px;font-size:13px;">
-        字段说明以 docs/service-flow.md 为准：吉祥赏已改为 gashapon_pools.ticket_next 全局连续票号，gacha_buckets 仅做库存预占；本页旧图中的 gacha_sequences 为历史兼容。
+        字段说明以 docs/service-flow.md 为准：吉祥赏使用 gashapon_pools.ticket_next 全局连续票号，gacha_buckets 仅做库存预占。
       </div>
     </div>
     <div class="status" id="status">渲染中…</div>
@@ -135,7 +135,7 @@ flowchart TB
   end
 
   subgraph dbs["MySQL 事实源"]
-    GDB[("gacha_play<br/>gacha_pools: id,status,total_tickets,price_fen,bucket_count<br/>gacha_prizes: prize_index,weight,remaining,special_kind<br/>gacha_buckets: pool_id,bucket_no,remaining,total<br/>gacha_sequences: pool_id,next_ticket<br/>gacha_orders: request_id,status,ticket_start,ticket_end<br/>gacha_awards: request_id,prize_index,unit,grant_status")]
+    GDB[("gacha_play<br/>gacha_pools: id,status,total_tickets,price_fen,bucket_count,ticket_next<br/>gacha_prizes: prize_index,weight,remaining,special_kind<br/>gacha_buckets: pool_id,bucket_no,remaining,total<br/>gacha_orders: request_id,status,ticket_start,ticket_end,engine_seed<br/>gacha_awards: request_id,prize_index,unit,grant_status")]
     TDB[("gacha_trade<br/>orders: request_id,payment_method,payment_status,order_status<br/>order_state_logs: request_id,from_status,to_status<br/>outbox_events: event_key,event_type,status")]
     ADB[("gacha_assets<br/>wallet_accounts: available,held,version<br/>wallet_holds: request_id,amount_fen,status,expires_at<br/>wallet_ledgers: ledger_no,amount_fen,direction<br/>payment_orders: request_id,method,status,provider_order_id<br/>refunds: request_id,payment_id,status")]
   end
@@ -199,7 +199,7 @@ sequenceDiagram
   T->>A: Hold(requestId,userId,amount_fen)
   A->>DBA: UPDATE wallet_accounts<br/>available -= amount, held += amount
   T->>G: Draw(requestId,paymentId)
-  G->>DBG: UPDATE gacha_sequences<br/>next_ticket += count
+  G->>DBG: 合并分配 gashapon_pools.ticket_next<br/>全局连续票号
   G->>DBG: insert participations / participants /<br/>records / awards / outbox
   G-->>T: DRAWN + awards
   T->>A: CaptureHold(requestId)
@@ -262,13 +262,12 @@ sequenceDiagram
   <section class="card">
     <div class="card-head">
       <h2>4. gacha_play 核心表</h2>
-      <p class="hint">库存分桶、票号序列、参与记录、中奖明细、outbox 同一事务。</p>
+      <p class="hint">库存分桶、全局票号、参与记录、中奖明细、outbox 最终一致。</p>
     </div>
     <div class="mermaid">
 erDiagram
   gacha_pools ||--o{ gacha_prizes : contains
   gacha_pools ||--o{ gacha_buckets : shards
-  gacha_pools ||--|| gacha_sequences : sequence
   gacha_pools ||--o{ gacha_orders : orders
   gacha_orders ||--|| gacha_participations : confirms
   gacha_orders ||--o{ gacha_awards : awards
@@ -281,6 +280,7 @@ erDiagram
     int total_tickets "总票数"
     bigint price_fen "单票价格（分）"
     int bucket_count "桶数"
+    bigint ticket_next "下一个全局票号"
     int version "配置版本"
     datetime published_at "发布时间"
   }
@@ -303,10 +303,6 @@ erDiagram
     int bucket_no UK "桶号"
     int remaining "桶内剩余"
     int total "桶内总量"
-  }
-  gacha_sequences {
-    bigint pool_id PK "赏池ID"
-    bigint next_ticket "下一个票号"
   }
   gacha_orders {
     bigint id PK "自增主键"

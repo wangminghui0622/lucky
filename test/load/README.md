@@ -1,6 +1,6 @@
 # 并发测试
 
-`concurrency.mjs` 用于对网关购买接口发起并发请求。
+`concurrency.mjs` 用于对网关购买接口发起并发请求。脚本会自动为每个请求生成 64 位十六进制 `engineSeed`；如果 body 里显式传了 `engineSeed`，则使用 body 的值；`--same-key` 重试会复用同一个 seed。
 
 ```bash
 # 吉祥赏：10 并发，不同 request_id

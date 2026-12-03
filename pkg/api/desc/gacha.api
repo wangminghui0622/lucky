@@ -141,7 +141,7 @@ type (
 		// 支付方式：WALLET/ALIPAY/WECHAT/BANK_CARD
 		PaymentMethod string `json:"paymentMethod" validate:"required,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
 		// 开奖引擎种子：64 位十六进制，对应 server_v2 的 32 字节 engine_seed
-		EngineSeed string `json:"engineSeed,optional" validate:"omitempty,len=64"`
+		EngineSeed string `json:"engineSeed" validate:"required,len=64"`
 	}
 	// 购买/订单响应
 	BuyResp {

@@ -38,6 +38,9 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 		if order.UserID != in.UserID {
 			return nil, nil, ErrForbidden
 		}
+		if _, err := orderSeed(order); err != nil {
+			return nil, nil, err
+		}
 		switch order.Status {
 		case orderDrawn, orderGranted:
 			order.Awards, _ = s.loadAwards(ctx, s.db, tenant, order.RequestID, order.UserID)
@@ -63,6 +66,9 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 		}
 		if order.UserID != in.UserID {
 			return ErrForbidden
+		}
+		if _, err := orderSeed(order); err != nil {
+			return err
 		}
 		switch order.Status {
 		case orderDrawn, orderGranted:
@@ -201,13 +207,15 @@ func (s *Store) ensureTicketRange(ctx context.Context, tenant int64, requestID s
 	return s.requestTicketRange(ctx, tenant, order.PoolID, order.ID)
 }
 
-func orderSeed(order *Order, fallbackKey string) []byte {
-	if order != nil && len(order.EngineSeed) == 64 {
-		if raw, err := hex.DecodeString(order.EngineSeed); err == nil && len(raw) == 32 {
-			return raw
-		}
+func orderSeed(order *Order) ([]byte, error) {
+	if order == nil || len(order.EngineSeed) != 64 {
+		return nil, fmt.Errorf("%w: engine_seed is required", ErrInvalid)
 	}
-	return drawengine.RequestSeed(fallbackKey)
+	raw, err := hex.DecodeString(order.EngineSeed)
+	if err != nil || len(raw) != 32 {
+		return nil, fmt.Errorf("%w: engine_seed must be 64 hex characters", ErrInvalid)
+	}
+	return raw, nil
 }
 
 func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, poolVersion uint64) ([]Award, error) {
@@ -260,8 +268,12 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 	if len(entries) == 0 {
 		return nil, ErrPrizeExhausted
 	}
+	seed, err := orderSeed(order)
+	if err != nil {
+		return nil, err
+	}
 	result, err := drawengine.Draw(order.RequestID, uint64(order.PoolID), poolVersion,
-		orderSeed(order, order.RequestID), uint32(order.Count), entries, true)
+		seed, uint32(order.Count), entries, true)
 	if err != nil {
 		return nil, err
 	}
@@ -329,8 +341,12 @@ func pickPrizeV2(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, p
 			return nil, ErrPrizeExhausted
 		}
 		key := fmt.Sprintf("%s:regular:%d:%d", order.RequestID, unit, attempt)
+		seed, serr := orderSeed(order)
+		if serr != nil {
+			return nil, serr
+		}
 		outcome, err := drawengine.Draw(key, uint64(order.PoolID), poolVersion,
-			orderSeed(order, key), 1, entries, true)
+			seed, 1, entries, true)
 		if err != nil {
 			return nil, err
 		}
@@ -490,7 +506,10 @@ func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, po
 		participants[row.UserID] = row.Count
 	}
 
-	seed := orderSeed(order, order.RequestID)
+	seed, err := orderSeed(order)
+	if err != nil {
+		return nil, err
+	}
 	nextUnit := order.Count + 1
 	out := make([]Award, 0, 2)
 	appendAward := func(prize *Prize, winner int64, kind int32) (bool, error) {

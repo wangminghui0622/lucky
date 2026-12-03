@@ -86,13 +86,3 @@ func TestDuplicateEntry(t *testing.T) {
 		t.Fatalf("err = %v, want duplicate entry", err)
 	}
 }
-
-func TestRequestSeed(t *testing.T) {
-	seed := RequestSeed("req-1")
-	if len(seed) != 32 {
-		t.Fatalf("seed len = %d", len(seed))
-	}
-	if !bytes.Equal(seed, RequestSeed("req-1")) {
-		t.Fatal("request seed must be stable")
-	}
-}

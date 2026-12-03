@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `payment_status` tinyint NOT NULL DEFAULT '0' COMMENT '支付状态：0 UNPAID 1 PAYING 2 PAID 3 REFUNDING 4 REFUNDED 5 CLOSED',
   `order_status` tinyint NOT NULL DEFAULT '0' COMMENT '订单状态：0 CREATED 1 RESERVED 2 PAYING 3 PAID 4 DRAWN 5 GRANTED 6 CLOSED 7 EXPIRED 8 REFUNDED 9 FAILED',
   `payment_id` varchar(64) NOT NULL DEFAULT '' COMMENT '支付单号',
-  `engine_seed` varchar(64) NOT NULL DEFAULT '' COMMENT '抽奖引擎种子（64 位十六进制）',
+  `engine_seed` varchar(64) NOT NULL COMMENT '抽奖引擎种子（64 位十六进制）',
   `expire_at` datetime NOT NULL COMMENT '订单过期时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',

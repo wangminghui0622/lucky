@@ -16,6 +16,8 @@ import (
 	"gorm.io/gorm/logger"
 )
 
+const testEngineSeed = "1111111111111111111111111111111111111111111111111111111111111111"
+
 func testStore(t *testing.T) *Store {
 	t.Helper()
 	dsn := os.Getenv("LUCKY_TEST_MYSQL_DSN")
@@ -85,7 +87,6 @@ func cleanupPool(t *testing.T, s *Store, poolID int64) {
 		"DELETE FROM gashapon_records WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_participations WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_participants WHERE tenant_id = 1 AND pool_id = ?",
-		"DELETE FROM gashapon_sequences WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_buckets WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_prizes WHERE tenant_id = 1 AND pool_id = ?",
@@ -102,8 +103,13 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	pool := newTestPool(t, s, 10, 2, false)
 
 	req := fmt.Sprintf("test-draw-%d", time.Now().UnixNano())
+	if _, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req + "-noseed", PoolID: pool.ID, UserID: 1001, Count: 1, PaymentMethod: 1,
+	}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("reserve without engine_seed should be invalid, got %v", err)
+	}
 	order, err := s.Reserve(ctx, ReserveInput{
-		RequestID: req, PoolID: pool.ID, UserID: 1001, Count: 1, PaymentMethod: 1,
+		RequestID: req, PoolID: pool.ID, UserID: 1001, Count: 1, PaymentMethod: 1, EngineSeed: testEngineSeed,
 	})
 	if err != nil {
 		t.Fatalf("reserve: %v", err)
@@ -112,7 +118,7 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 		t.Fatalf("unexpected order: %+v", order)
 	}
 	again, err := s.Reserve(ctx, ReserveInput{
-		RequestID: req, PoolID: pool.ID, UserID: 1001, Count: 1, PaymentMethod: 1,
+		RequestID: req, PoolID: pool.ID, UserID: 1001, Count: 1, PaymentMethod: 1, EngineSeed: testEngineSeed,
 	})
 	if err != nil {
 		t.Fatalf("reserve idempotent: %v", err)
@@ -160,7 +166,7 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 
 	req2 := fmt.Sprintf("test-release-%d", time.Now().UnixNano())
 	order2, err := s.Reserve(ctx, ReserveInput{
-		RequestID: req2, PoolID: pool.ID, UserID: 1002, Count: 1, PaymentMethod: 1,
+		RequestID: req2, PoolID: pool.ID, UserID: 1002, Count: 1, PaymentMethod: 1, EngineSeed: testEngineSeed,
 	})
 	if err != nil {
 		t.Fatalf("reserve 2: %v", err)
@@ -196,7 +202,7 @@ func TestStoreLastAndMVP(t *testing.T) {
 
 	req := fmt.Sprintf("test-last-%d", time.Now().UnixNano())
 	if _, err := s.Reserve(ctx, ReserveInput{
-		RequestID: req, PoolID: pool.ID, UserID: 2001, Count: 2, PaymentMethod: 1,
+		RequestID: req, PoolID: pool.ID, UserID: 2001, Count: 2, PaymentMethod: 1, EngineSeed: testEngineSeed,
 	}); err != nil {
 		t.Fatalf("reserve: %v", err)
 	}
@@ -243,7 +249,7 @@ func TestStoreConcurrentReserveNoOversell(t *testing.T) {
 			defer wg.Done()
 			req := fmt.Sprintf("test-conc-%d-%d", time.Now().UnixNano(), i)
 			_, err := s.Reserve(ctx, ReserveInput{
-				RequestID: req, PoolID: pool.ID, UserID: int64(10000 + i), Count: 1, PaymentMethod: 1,
+				RequestID: req, PoolID: pool.ID, UserID: int64(10000 + i), Count: 1, PaymentMethod: 1, EngineSeed: testEngineSeed,
 			})
 			if err != nil {
 				errs <- err
@@ -317,7 +323,7 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 	counts := map[int32]int{}
 	for i := 0; i < 2; i++ {
 		req := fmt.Sprintf("unit-%d-%d", time.Now().UnixNano(), i)
-		if _, err := s.Reserve(ctx, ReserveInput{RequestID: req, PoolID: pool.ID, UserID: 3001, Count: 1, PaymentMethod: 1}); err != nil {
+		if _, err := s.Reserve(ctx, ReserveInput{RequestID: req, PoolID: pool.ID, UserID: 3001, Count: 1, PaymentMethod: 1, EngineSeed: testEngineSeed}); err != nil {
 			t.Fatalf("reserve %d: %v", i, err)
 		}
 		_, awards, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 3001})

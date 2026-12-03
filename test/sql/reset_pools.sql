@@ -14,7 +14,6 @@ TRUNCATE TABLE `gashapon_pools`;
 TRUNCATE TABLE `gashapon_prize_units`;
 TRUNCATE TABLE `gashapon_prizes`;
 TRUNCATE TABLE `gashapon_records`;
-TRUNCATE TABLE `gashapon_sequences`;
 
 TRUNCATE TABLE `infinite_awards`;
 TRUNCATE TABLE `infinite_orders`;

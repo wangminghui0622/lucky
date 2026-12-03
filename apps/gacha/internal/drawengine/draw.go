@@ -34,13 +34,6 @@ type Result struct {
 	AuditHash string
 }
 
-// RequestSeed 在 lucky 暂未透传客户端 engine_seed 时，从 request_id 派生稳定种子。
-// 该方法与 server_v2 的 seed 来源不同，但引擎选择算法和审计结构保持一致。
-func RequestSeed(requestID string) []byte {
-	sum := sha256.Sum256([]byte("luckybox-draw-v2/request/" + requestID))
-	return sum[:]
-}
-
 // Draw 与 server_v2 app/engine/draw/src/lib.rs 的 draw() 对齐。
 func Draw(requestID string, poolID, poolVersion uint64, seed []byte, count uint32, entries []Entry, quantityWeighted bool) (*Result, error) {
 	if requestID == "" || poolID == 0 || poolVersion == 0 || count == 0 {

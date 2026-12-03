@@ -32,7 +32,6 @@ TRUNCATE TABLE gacha_play.gashapon_pools;
 TRUNCATE TABLE gacha_play.gashapon_prize_units;
 TRUNCATE TABLE gacha_play.gashapon_prizes;
 TRUNCATE TABLE gacha_play.gashapon_records;
-TRUNCATE TABLE gacha_play.gashapon_sequences;
 
 -- ---------- gacha_play：无限赏 ----------
 TRUNCATE TABLE gacha_play.infinite_awards;

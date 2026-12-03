@@ -4,7 +4,7 @@
 >
 > 技术栈：go-zero + gorm + go-redis + MySQL 8 + Redis 6+。
 >
-> **现状说明（2026-12-03）**：本文件是早期设计计划，部分方案已被实现取代。当前准确实现以 [play-details.md](../play-details.md) 和 `docs/architecture.md` 为准：吉祥赏票号已改为 `gashapon_pools.ticket_next` 全局连续分配，`gacha_buckets` 只保留库存预占；无限赏已去掉档位开奖层；engine_seed 已由客户端透传。
+> **当前实现说明（2026-12-03）**：吉祥赏票号使用 `gashapon_pools.ticket_next` 全局连续分配，`gacha_buckets` 只保留库存预占；无限赏使用 KUJI 单层权重；engine_seed 由客户端强制透传。准确字段以 [play-details.md](../play-details.md) 和 `docs/architecture.md` 为准。
 
 ---
 
@@ -40,7 +40,7 @@
 | 服务数量 | 2 网关 + 10 RPC = 12 个部署单元 |
 | 抽奖事务 | gacha 本地 MySQL 事务 |
 | 库存 | 每池 64 个 bucket，原子扣减 |
-| 票号 | 赏池级 `ticket_next` 全局连续分配（早期方案为桶内序列） |
+| 票号 | 赏池级 `ticket_next` 全局连续分配 |
 | Last | `ticket_end == total_tickets` 的那次抽奖 |
 | 阶段赏 | 按已确认票号区间计算，参与记录表查询 |
 | 钱包 | assets 同步 hold，抽奖后 outbox capture |
@@ -150,7 +150,7 @@ ticket_end   = ticket_next + count - 1
 ticket_next  = ticket_end + 1
 ```
 
-分配和订单更新在同一个 MySQL 事务里，失败会回滚，不产生票号空洞；`gacha_sequences` 仅保留为兼容表。
+分配和订单更新在同一个 MySQL 事务里，失败会回滚，不产生票号空洞。
 
 ### 4.3 Last / 阶段赏 / MVP
 
@@ -287,11 +287,6 @@ gacha_prizes
 gacha_buckets
   pool_id, bucket_no, remaining, total,
   UNIQUE KEY (pool_id, bucket_no)
-
-gacha_sequences
-  pool_id, next_ticket,
-  PRIMARY KEY (pool_id)
-  -- 历史兼容，不再用于发票
 
 gacha_orders
   id, request_id UNIQUE, pool_id, user_id, count,
@@ -607,7 +602,6 @@ payment_orders.request_id UNIQUE
 gacha_participants (pool_id,user_id) UNIQUE KEY
 bucket remaining >= 0
 pool ticket_next >= 1
-sequence next_ticket > 0 (历史兼容)
 ```
 
 ### 9.4 回调校验
@@ -787,7 +781,7 @@ Redis 命中率
 1. gacha 单池 POC
 2. gateway 新路由按 poolId 灰度
 3. 新池走新链路
-4. mini/admin API 兼容验证
+4. mini/admin API 联调
 5. 其他玩法接入
 6. 1000 并发验收
 ```
@@ -801,7 +795,7 @@ Redis 命中率
 2. 现金/积分/券是否允许异步到账？
 3. 票号是否必须连续？（当前设计是连续，支付失败不消耗票号）
 4. 是否接受 gacha-rpc 独立实例组，而不是马上物理拆更多服务？
-5. mini/admin API 是否需要完全兼容？
+5. mini/admin API 接口确认？
 6. 其他玩法首期是否接入？
 7. Redis 是否开启 AOF？哨兵切换期间是否允许短暂降级？
 ```

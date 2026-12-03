@@ -241,13 +241,11 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
 		return nil, errInvalid
 	}
-	if in.EngineSeed != "" {
-		if len(in.EngineSeed) != 64 {
-			return nil, errInvalid
-		}
-		if _, err := hex.DecodeString(in.EngineSeed); err != nil {
-			return nil, errInvalid
-		}
+	if in.EngineSeed == "" {
+		return nil, errInvalid
+	}
+	if _, err := infiniteSeed(in.EngineSeed); err != nil {
+		return nil, err
 	}
 	if existing, err := s.loadOrder(ctx, s.db, tenant, in.RequestId); err == nil {
 		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
@@ -714,17 +712,22 @@ func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string,
 	return rows, err
 }
 
-func infiniteSeed(seedHex, fallbackKey string) []byte {
-	if len(seedHex) == 64 {
-		if raw, err := hex.DecodeString(seedHex); err == nil && len(raw) == 32 {
-			return raw
-		}
+func infiniteSeed(seedHex string) ([]byte, error) {
+	if len(seedHex) != 64 {
+		return nil, errInvalid
 	}
-	return drawengine.RequestSeed(fallbackKey)
+	raw, err := hex.DecodeString(seedHex)
+	if err != nil || len(raw) != 32 {
+		return nil, errInvalid
+	}
+	return raw, nil
 }
 
 func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRow, count int, requestID string, userID int64, engineSeed string) ([]awardRow, error) {
-	seed := infiniteSeed(engineSeed, requestID)
+	seed, err := infiniteSeed(engineSeed)
+	if err != nil {
+		return nil, err
+	}
 	available := make([]prizeRow, 0, len(prizes))
 	entries := make([]drawengine.Entry, 0, len(prizes))
 	for i := range prizes {
