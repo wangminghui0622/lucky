@@ -551,7 +551,6 @@ const form = reactive({
   endAt: null as Dayjs | null,
   priceYuan: 1,
   discount: 0,
-  isOnSale: false,
   isNew: false,
   isRecommended: false,
   isBargain: false,
@@ -577,7 +576,6 @@ const prizeTypeOptions = computed(() => {
 })
 
 const switchItems = [
-  { key: 'isOnSale', label: '是否上架' },
   { key: 'isNew', label: '是否新品' },
   { key: 'isRecommended', label: '是否推荐' },
   { key: 'isBargain', label: '是否捡漏' },
@@ -670,7 +668,6 @@ function applyInitial(initial?: PlayPoolCreateInitial | null) {
   form.startAt = initial.startAt ? dayjs(initial.startAt) : null
   form.endAt = initial.endAt ? dayjs(initial.endAt) : null
   form.discount = Number(initial.discount ?? 0)
-  form.isOnSale = initial.isOnSale ?? false
   form.isNew = initial.isNew ?? false
   form.isRecommended = initial.isRecommended ?? false
   form.isBargain = initial.isBargain ?? false
@@ -681,7 +678,6 @@ function applyInitial(initial?: PlayPoolCreateInitial | null) {
   form.allowBoxInBox = initial.allowBoxInBox ?? false
   if (initial.coupons?.length) coupons.value = initial.coupons.map((item) => ({ ...item }))
   const tags = new Set(initial.tags ?? [])
-  form.isOnSale = tags.has('展示')
   form.isNew = tags.has('新品')
   form.isRecommended = tags.has('推荐')
   form.isBargain = tags.has('捡漏')
@@ -2041,7 +2037,6 @@ async function submitBoxDraft() {
     return
   }
   const tags: string[] = []
-  if (form.isOnSale) tags.push('展示')
   if (form.isNew) tags.push('新品')
   if (form.isRecommended) tags.push('推荐')
   if (form.isBargain) tags.push('捡漏')
@@ -2050,7 +2045,6 @@ async function submitBoxDraft() {
     startAt: form.startAt ? form.startAt.format('YYYY-MM-DD HH:mm:ss') : '',
     endAt: form.endAt ? form.endAt.format('YYYY-MM-DD HH:mm:ss') : '',
     discount: form.discount,
-    isOnSale: form.isOnSale,
     isNew: form.isNew,
     isRecommended: form.isRecommended,
     isBargain: form.isBargain,
@@ -2207,7 +2201,6 @@ async function submit() {
     return
   }
   const tags: string[] = []
-  if (form.isOnSale) tags.push('展示')
   if (form.isNew) tags.push('新品')
   if (form.isRecommended) tags.push('推荐')
   if (form.isBargain) tags.push('捡漏')
@@ -2216,7 +2209,6 @@ async function submit() {
     startAt: form.startAt ? form.startAt.format('YYYY-MM-DD HH:mm:ss') : '',
     endAt: form.endAt ? form.endAt.format('YYYY-MM-DD HH:mm:ss') : '',
     discount: form.discount,
-    isOnSale: form.isOnSale,
     isNew: form.isNew,
     isRecommended: form.isRecommended,
     isBargain: form.isBargain,

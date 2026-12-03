@@ -44,7 +44,6 @@ export interface PlayPoolCreateInitial {
   startAt?: string
   endAt?: string
   discount?: number
-  isOnSale?: boolean
   isNew?: boolean
   isRecommended?: boolean
   isBargain?: boolean

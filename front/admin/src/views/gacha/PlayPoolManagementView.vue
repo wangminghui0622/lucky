@@ -764,7 +764,6 @@ async function openInfinitePoolForm(record: AdminPlayPool, kind: PoolFormKind) {
       startAt: asString(config.startAt) || unixToDateTime(record.startAt),
       endAt: asString(config.endAt),
       discount: asNumber(config.discount, 0),
-      isOnSale: asBool(config.isOnSale),
       isNew: asBool(config.isNew),
       isRecommended: asBool(config.isRecommended),
       isBargain: asBool(config.isBargain),
