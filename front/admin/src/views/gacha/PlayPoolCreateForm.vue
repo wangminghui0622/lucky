@@ -94,7 +94,10 @@
 
       <div class="form-right">
         <div class="prize-section">
-          <div class="prize-label">{{ form.mode === 'memorymatch' ? '奖档配置：' : '商品配置：' }}</div>
+          <div class="prize-head">
+            <div class="prize-label">{{ form.mode === 'memorymatch' ? '奖档配置：' : '商品配置：' }}</div>
+            <a-button v-if="selectedPrizeKeys.length" danger size="small" @click="deleteSelectedPrizes">全部删除</a-button>
+          </div>
           <div v-if="form.mode === 'memorymatch'" class="prize-hint">
             <span>每个目标碰数对应一个奖档（数量为库存份数，牌桌不会展开成多行），必须唯一；总碰数上限 {{ memoryTargetMax }}；未配置的档位不会中奖。</span>
             <a-button type="link" size="small" @click="autoAssignTargets">自动填目标碰数</a-button>
@@ -121,9 +124,6 @@
             </div>
           </div>
           <div class="prize-config">
-            <div v-if="selectedPrizeKeys.length" class="prize-selection-bar">
-              <a-button danger size="small" @click="deleteSelectedPrizes">全部删除</a-button>
-            </div>
             <div ref="prizeTableWrap" class="prize-table-wrap">
               <GroupBuyPrizeTable
                 v-if="isGroupBuy"
@@ -2348,6 +2348,13 @@ onMounted(loadOptions)
   margin-bottom: 0;
 }
 
+.prize-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .prize-label {
   padding: 6px 0 10px;
   color: #606266;
@@ -2416,12 +2423,6 @@ onMounted(loadOptions)
   min-width: 0;
   min-height: 0;
   border: 1px solid #f0f0f0;
-}
-
-.prize-selection-bar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 8px 8px 0;
 }
 
 .prize-table-wrap {
