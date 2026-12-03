@@ -7,6 +7,8 @@
 > 代码基线：当前 `lucky` 工作区，SQL 以 `script/sqls/` 为准，接口以 `pkg/proto/` 和 `apps/*/internal/handler/routes.go` 为准。
 >
 > 最后更新：2026-12-03
+>
+> 吉祥赏逐步详解（推荐先读）：[吉祥赏购买详细流程.md](吉祥赏购买详细流程.md)
 
 ---
 
