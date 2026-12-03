@@ -22,6 +22,7 @@ migrate_payment_pay_params.sql 支付单增加渠道支付参数 JSON 字段（�
 tune_mysql_concurrency.sql    并发压测前持久化 MySQL max_connections
 drop_match_unused_tables.sql  删除对对碰未使用的购买意图/擂主分成历史表（仅旧库需要执行）
 reset_pools.sql               清空全部赏池、订单、记录（危险操作，先备份）
+reset_play_data.sql           重置三玩法游玩数据、吉仓、订单、支付/钱包流水并重置钱包余额（危险操作，先备份）
 ```
 
 禁止在生产库执行。
