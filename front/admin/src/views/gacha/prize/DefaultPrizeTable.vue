@@ -12,6 +12,7 @@
     :special-editable="specialEditable"
     :grade-editable="gradeEditable"
     :grade-options="gradeOptions"
+    :paginate="paginate"
     :actions-width="100"
     @toggle="emit('toggle', $event)"
     @target-change="(record, value) => emit('targetChange', record, value)"
@@ -43,6 +44,7 @@ defineProps<{
   specialEditable?: boolean
   gradeEditable?: boolean
   gradeOptions?: Array<{ label: string; value: string }>
+  paginate?: boolean
 }>()
 
 const emit = defineEmits<{

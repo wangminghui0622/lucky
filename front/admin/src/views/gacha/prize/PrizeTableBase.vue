@@ -1,7 +1,7 @@
 <template>
   <a-table
     :data-source="data"
-    :pagination="false"
+    :pagination="tablePagination"
     :row-key="(record: DisplayPrize) => record.__rowKey"
     size="small"
     :locale="{ emptyText: '暂无数据' }"
@@ -131,8 +131,9 @@
 <script setup lang="ts">
 import PrizeQuantityCell from './PrizeQuantityCell.vue'
 import type { DisplayPrize } from './prizeTypes'
+import { computed } from 'vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     data: DisplayPrize[]
     probability: (prize: DisplayPrize) => string
@@ -147,6 +148,7 @@ withDefaults(
     specialEditable?: boolean
     gradeEditable?: boolean
     gradeOptions?: Array<{ label: string; value: string }>
+    paginate?: boolean
   }>(),
   {
     actionsWidth: 100,
@@ -159,8 +161,19 @@ withDefaults(
     specialEditable: false,
     gradeEditable: false,
     gradeOptions: () => [],
+    paginate: false,
   },
 )
+
+const tablePagination = computed(() => {
+  if (!props.paginate || props.data.length <= 80) return false
+  return {
+    pageSize: 50,
+    showSizeChanger: false,
+    size: 'small' as const,
+    showTotal: (total: number) => `共 ${total} 条`,
+  }
+})
 
 const emit = defineEmits<{
   toggle: [prize: DisplayPrize]

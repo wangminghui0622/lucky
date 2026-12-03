@@ -145,6 +145,7 @@
                 :special-editable="false"
                 :grade-editable="form.mode === 'gashapon'"
                 :grade-options="gradeOptions"
+                :paginate="form.mode === 'gashapon'"
                 @toggle="togglePrizeExpand"
                 @remove="confirmRemove"
                 @target-change="setPrizeTarget"
