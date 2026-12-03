@@ -95,7 +95,7 @@ gacha_awards
 outbox_events
 ```
 
-`gacha_sequences` 保留为兼容表，当前抽奖不再使用全池序列。
+`gacha_sequences` 保留为兼容表，当前发票使用 `gashapon_pools.ticket_next`。
 
 抽奖本地事务只碰 gacha 库。
 
@@ -135,23 +135,13 @@ gacha_buckets
   bucket_no
   remaining
   total
-  ticket_start
-  ticket_next
+  ticket_start   -- 历史字段，不再使用
+  ticket_next    -- 历史字段，不再使用
 
 UNIQUE KEY uk_pool_bucket (pool_id, bucket_no)
 ```
 
-每个桶同时拥有独立的票号段：
-
-```text
-ticket_start = 本桶第一个票号
-ticket_next  = 本桶下一个可分配票号
-ticket_next + count <= ticket_start + total
-```
-
-热点扣减只走唯一索引，不额外引入自增主键。
-
-预占容量：
+桶只负责库存预占，不再拥有独立票号段。热点扣减只走唯一索引：
 
 ```sql
 UPDATE gacha_buckets
@@ -159,42 +149,32 @@ SET remaining = remaining - ?
 WHERE pool_id = ? AND bucket_no = ? AND remaining >= ?
 ```
 
-影响行数为 0 就换桶；全部桶为空才是售罄。
+影响行数为 0 就换桶；全部桶为空才是售罄。每个候选桶在一个独立事务里尝试，桶满立即回滚，避免一个事务持有多行桶锁。
 
 ```text
 64 个桶，1000 并发 -> 每桶约 16 个等待者
 ```
 
-### 4.2 票号
+### 4.2 全局连续票号
 
-票号只在支付确认/抽奖时分配，不在创建订单时分配。
+票号只在 Draw 时分配，不在创建订单时分配。
 
-每个桶拥有独立票号段，例如 10000 票、64 桶：
-
-```text
-bucket 0 : ticket_start = 1
-bucket 1 : ticket_start = 158
-...
-bucket 63: ticket_start = 9845
-```
-
-抽奖事务内只更新订单所属的桶：
-
-```sql
-UPDATE gacha_buckets
-SET ticket_next = LAST_INSERT_ID(ticket_next + ?)
-WHERE tenant_id = ?
-  AND pool_id = ?
-  AND bucket_no = ?
-  AND ticket_next + ? <= ticket_start + total;
-```
+票号由赏池级水位统一分配：
 
 ```text
-ticket_start = LAST_INSERT_ID() - count + 1
-ticket_end   = LAST_INSERT_ID()
+gashapon_pools.ticket_next
+  = 下一个可分配的全局票号
 ```
 
-不同桶可以并行分配票号。更新和抽奖在同一个 MySQL 事务里，失败会回滚，不产生票号空洞。
+同一赏池的并发 Draw 会进入合并分配器：收集同一时刻的订单，按订单 ID 排序后在一个短事务里连续分配票号并推进 `ticket_next`。这样既保持全局连续无空洞，又避免每个抽奖都串行等待一次独立提交。
+
+```text
+ticket_start = 当前水位
+ticket_end   = ticket_start + count - 1
+ticket_next  = ticket_end + 1
+```
+
+分配和订单更新在同一个事务里；失败回滚，不产生票号空洞。跨实例并发通过 `gashapon_pools` 行锁 + 订单当前读保证不重号。
 
 ### 4.3 奖品库存
 
@@ -229,8 +209,8 @@ Last:
   ticket_end == total_tickets 的那次确认抽奖
 
 阶段 Lucky:
-  以已确认票号区间为准
-  按 (pool_id, ticket_start, ticket_end) 查询票主
+  以已确认订单的购买顺序合成票号区间
+  按阶段阈值和确定性随机选出票主
 
 MVP:
   gacha_participants 按 user_id 汇总 count
@@ -250,11 +230,11 @@ MVP:
 POST /buy
   gateway
     -> trade 资格/风控（base）
-    -> trade 创建幂等订单
+    -> trade 创建幂等订单（保存 engine_seed）
     -> gacha 预占容量
     -> assets 同步 hold
     -> gacha 本地事务抽奖
-         bucket 容量与桶内票号
+         合并分配全局连续票号
          prize_units 库存单元
          participation
          record

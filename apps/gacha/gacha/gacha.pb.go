@@ -1150,6 +1150,7 @@ type ReserveRequest struct {
 	Count         int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	PaymentMethod PaymentMethod          `protobuf:"varint,5,opt,name=payment_method,json=paymentMethod,proto3,enum=gacha.PaymentMethod" json:"payment_method,omitempty"`
 	ExpireAt      int64                  `protobuf:"varint,6,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
+	EngineSeed    string                 `protobuf:"bytes,7,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1224,6 +1225,13 @@ func (x *ReserveRequest) GetExpireAt() int64 {
 		return x.ExpireAt
 	}
 	return 0
+}
+
+func (x *ReserveRequest) GetEngineSeed() string {
+	if x != nil {
+		return x.EngineSeed
+	}
+	return ""
 }
 
 type ReleaseRequest struct {
@@ -4595,7 +4603,7 @@ const file_gacha_proto_rawDesc = "" +
 	"page_token\x18\x02 \x01(\tR\tpageToken\"^\n" +
 	"\x11ListPoolsResponse\x12!\n" +
 	"\x05pools\x18\x01 \x03(\v2\v.gacha.PoolR\x05pools\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xd1\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xf2\x01\n" +
 	"\x0eReserveRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -4603,7 +4611,9 @@ const file_gacha_proto_rawDesc = "" +
 	"\auser_id\x18\x03 \x01(\x03R\x06userId\x12\x14\n" +
 	"\x05count\x18\x04 \x01(\x05R\x05count\x12;\n" +
 	"\x0epayment_method\x18\x05 \x01(\x0e2\x14.gacha.PaymentMethodR\rpaymentMethod\x12\x1b\n" +
-	"\texpire_at\x18\x06 \x01(\x03R\bexpireAt\"G\n" +
+	"\texpire_at\x18\x06 \x01(\x03R\bexpireAt\x12\x1f\n" +
+	"\vengine_seed\x18\a \x01(\tR\n" +
+	"engineSeed\"G\n" +
 	"\x0eReleaseRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x16\n" +

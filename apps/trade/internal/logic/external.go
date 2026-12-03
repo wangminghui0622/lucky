@@ -152,6 +152,7 @@ func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) 
 		if _, err := f.svcCtx.Gacha.Infinite().Draw(ctx, &infinitepb.DrawRequest{
 			RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID, Count: order.Count,
 			PaymentMethod: infinitepb.PaymentMethod(order.PaymentMethod), PaymentId: order.PaymentID,
+			EngineSeed: order.EngineSeed,
 		}); err != nil {
 			refund, refundErr := f.svcCtx.Assets.Refund(ctx, &assets.RefundRequest{
 				RequestId: order.RequestID, PaymentId: order.PaymentID,

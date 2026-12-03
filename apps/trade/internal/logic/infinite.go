@@ -37,7 +37,7 @@ func (l *BuyLogic) buyInfinite(in *trade.BuyRequest) (*trade.BuyResponse, error)
 
 	expireAt := time.Now().Add(5 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod)),
-		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.PaymentMethod), expireAt)
+		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateBuyRequest(existing, in); verr != nil {
@@ -104,6 +104,7 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 	drawn, err := client.Draw(ctx, &infinitepb.DrawRequest{
 		RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID, Count: order.Count,
 		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, PaymentId: order.RequestID,
+		EngineSeed: order.EngineSeed,
 	})
 	if err != nil {
 		if isDefinite(err) {

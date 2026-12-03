@@ -42,7 +42,7 @@ func (s *Store) ListPools(ctx context.Context, status int32, offset, limit int, 
 	if offset < 0 {
 		offset = 0
 	}
-	q := `SELECT id, name, status, total_tickets, price_fen, bucket_count, config_json, version,
+	q := `SELECT id, name, status, total_tickets, price_fen, bucket_count, ticket_next, config_json, version,
 		published_at, created_at, updated_at FROM gashapon_pools WHERE tenant_id = ?`
 	args := []any{tenant}
 	switch {
@@ -351,7 +351,7 @@ func (s *Store) VoidPool(ctx context.Context, poolID int64) (*Pool, error) {
 		if pool.Status != poolDraft {
 			var sold int64
 			if err := tx.WithContext(ctx).Raw(
-				"SELECT COALESCE(SUM(ticket_next - ticket_start), 0) FROM gashapon_buckets WHERE tenant_id=? AND pool_id=?",
+				"SELECT COALESCE(SUM(total - remaining), 0) FROM gashapon_buckets WHERE tenant_id=? AND pool_id=?",
 				tenant, poolID,
 			).Scan(&sold).Error; err != nil {
 				return err
@@ -419,7 +419,6 @@ func insertPrizeUnits(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, 
 func insertBuckets(ctx context.Context, tx *gorm.DB, tenantID, poolID, total int64, bucketCount int32) error {
 	base := total / int64(bucketCount)
 	rem := total % int64(bucketCount)
-	ticketNext := int64(1)
 	for i := int32(0); i < bucketCount; i++ {
 		n := base
 		if int64(i) < rem {
@@ -427,11 +426,10 @@ func insertBuckets(ctx context.Context, tx *gorm.DB, tenantID, poolID, total int
 		}
 		if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_buckets
 			(tenant_id, pool_id, bucket_no, remaining, total, ticket_start, ticket_next, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
-			tenantID, poolID, i, n, n, ticketNext, ticketNext).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, 1, 1, NOW())`,
+			tenantID, poolID, i, n, n).Error; err != nil {
 			return err
 		}
-		ticketNext += n
 	}
 	return nil
 }

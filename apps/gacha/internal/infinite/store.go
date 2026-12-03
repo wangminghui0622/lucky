@@ -2,13 +2,15 @@ package infinite
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/rand/v2"
+	"strconv"
 	"strings"
 	"time"
 
+	"lucky/apps/gacha/internal/drawengine"
 	"lucky/pkg/utils/tenantctx"
 
 	infinitepb "lucky/apps/gacha/infinite"
@@ -84,6 +86,7 @@ type orderRow struct {
 	PaymentMethod int32      `gorm:"column:payment_method"`
 	Status        int32      `gorm:"column:status"`
 	PaymentID     string     `gorm:"column:payment_id"`
+	EngineSeed    string     `gorm:"column:engine_seed"`
 	CreatedAt     time.Time  `gorm:"column:created_at"`
 	Awards        []awardRow `gorm:"-"`
 }
@@ -238,9 +241,20 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
 		return nil, errInvalid
 	}
+	if in.EngineSeed != "" {
+		if len(in.EngineSeed) != 64 {
+			return nil, errInvalid
+		}
+		if _, err := hex.DecodeString(in.EngineSeed); err != nil {
+			return nil, errInvalid
+		}
+	}
 	if existing, err := s.loadOrder(ctx, s.db, tenant, in.RequestId); err == nil {
 		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
 			existing.PaymentMethod != int32(in.PaymentMethod) {
+			return nil, errConflict
+		}
+		if existing.EngineSeed != "" && in.EngineSeed != "" && existing.EngineSeed != in.EngineSeed {
 			return nil, errConflict
 		}
 		return &infinitepb.OrderResponse{Order: toOrder(existing)}, nil
@@ -266,25 +280,17 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		if err != nil {
 			return err
 		}
-		groups, err := s.loadGroupsTx(ctx, tx, tenant, in.PoolId)
-		if err != nil {
-			return err
-		}
-		var awards []awardRow
-		if len(groups) > 0 {
-			awards, err = drawPrizesGrouped(ctx, tx, tenant, groups, prizes, int(in.Count), in.RequestId, in.UserId)
-		} else {
-			awards, err = drawPrizes(ctx, tx, tenant, prizes, int(in.Count), in.RequestId, in.UserId)
-		}
+		// KUJI 是单层权重奖池；lucky 的 group 只保留为展示/运营分组，不参与开奖。
+		awards, err := drawPrizes(ctx, tx, tenant, prizes, int(in.Count), in.RequestId, in.UserId, in.EngineSeed)
 		if err != nil {
 			return err
 		}
 		amount := p.PriceFen * int64(in.Count)
 		if err := tx.Exec(`INSERT INTO infinite_orders
 			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen,
-			 payment_method, status, payment_id, created_at, updated_at)
-			VALUES (?, ?, '', ?, ?, ?, ?, ?, 4, ?, NOW(), NOW())`,
-			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), in.PaymentId).Error; err != nil {
+			 payment_method, status, payment_id, engine_seed, created_at, updated_at)
+			VALUES (?, ?, '', ?, ?, ?, ?, ?, 4, ?, ?, NOW(), NOW())`,
+			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), in.PaymentId, in.EngineSeed).Error; err != nil {
 			return err
 		}
 		var orderID int64
@@ -451,6 +457,9 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			return err
 		}
 		for _, p := range in.Prizes {
+			if p.PrizeIndex <= 0 || strings.TrimSpace(p.Name) == "" || p.Weight <= 0 {
+				return errInvalid
+			}
 			stockMode := int32(p.StockMode)
 			quantity := p.Quantity
 			remaining := p.Remaining
@@ -528,6 +537,9 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 				}
 			}
 			for _, prize := range in.Prizes {
+				if prize.PrizeIndex <= 0 || strings.TrimSpace(prize.Name) == "" || prize.Weight <= 0 {
+					return errInvalid
+				}
 				stockMode := int32(prize.StockMode)
 				quantity, remaining := prize.Quantity, prize.Remaining
 				if stockMode == 2 {
@@ -679,7 +691,7 @@ func insertGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64, grou
 func (s *Server) loadOrder(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*orderRow, error) {
 	var o orderRow
 	res := tx.WithContext(ctx).Raw(`SELECT id, request_id, pool_id, user_id, count, amount_fen,
-		payment_method, status, payment_id, created_at
+		payment_method, status, payment_id, engine_seed, created_at
 		FROM infinite_orders WHERE tenant_id = ? AND request_id = ?`, tenant, requestID).Scan(&o)
 	if res.Error != nil {
 		return nil, res.Error
@@ -702,119 +714,73 @@ func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string,
 	return rows, err
 }
 
-func drawPrizesGrouped(ctx context.Context, tx *gorm.DB, tenant int64, groups []groupRow, prizes []prizeRow, count int, requestID string, userID int64) ([]awardRow, error) {
-	awards := make([]awardRow, 0, count)
-	for unit := 1; unit <= count; unit++ {
-		p, err := pickGroupedPrize(ctx, tx, tenant, groups, &prizes)
-		if err != nil {
-			return nil, err
+func infiniteSeed(seedHex, fallbackKey string) []byte {
+	if len(seedHex) == 64 {
+		if raw, err := hex.DecodeString(seedHex); err == nil && len(raw) == 32 {
+			return raw
 		}
-		awards = append(awards, awardRow{
-			RequestID: requestID, PoolID: p.PoolID, UserID: userID, PrizeIndex: p.PrizeIndex,
-			Unit: int32(unit), Name: p.Name, Grade: p.Grade, PrizeKind: p.PrizeKind,
-			CashFen: p.CashFen, PointsAmount: p.PointsAmount,
-			CouponTemplateNo: p.CouponTemplateNo, ImageURL: p.ImageURL, SkuID: p.SkuID, BoxTemplateID: p.BoxTemplateID,
-		})
 	}
-	return awards, nil
+	return drawengine.RequestSeed(fallbackKey)
 }
 
-func pickGroupedPrize(ctx context.Context, tx *gorm.DB, tenant int64, groups []groupRow, prizes *[]prizeRow) (*prizeRow, error) {
-	for attempt := 0; attempt <= len(groups)+len(*prizes)+5; attempt++ {
-		eligible := make([]groupRow, 0, len(groups))
-		var groupTotal int64
-		for _, g := range groups {
-			if g.Weight <= 0 {
+func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRow, count int, requestID string, userID int64, engineSeed string) ([]awardRow, error) {
+	seed := infiniteSeed(engineSeed, requestID)
+	available := make([]prizeRow, 0, len(prizes))
+	entries := make([]drawengine.Entry, 0, len(prizes))
+	for i := range prizes {
+		p := prizes[i]
+		if p.StockMode == 2 || (p.StockMode == 1 && p.Remaining > 0) {
+			available = append(available, p)
+			if p.Weight <= 0 {
 				continue
 			}
-			for i := range *prizes {
-				p := &(*prizes)[i]
-				if p.GroupCode == g.GroupCode && prizeAvailable(p) {
-					eligible = append(eligible, g)
-					groupTotal += int64(g.Weight)
-					break
-				}
+			remaining := uint32(1)
+			if p.StockMode == 1 {
+				remaining = uint32(p.Remaining)
+			} else {
+				remaining = 1_000_000
 			}
+			entries = append(entries, drawengine.Entry{
+				EntryID: uint64(p.PrizeIndex), Weight: uint64(p.Weight), Remaining: remaining,
+			})
 		}
-		if groupTotal <= 0 {
-			return nil, errPrizeExhausted
-		}
-		r := rand.Int64N(groupTotal)
-		groupCode := ""
-		for _, g := range eligible {
-			if r < int64(g.Weight) {
-				groupCode = g.GroupCode
-				break
-			}
-			r -= int64(g.Weight)
-		}
-		if groupCode == "" {
-			continue
-		}
-		var prizeTotal int64
-		for i := range *prizes {
-			p := &(*prizes)[i]
-			if p.GroupCode == groupCode && prizeAvailable(p) && p.Weight > 0 {
-				prizeTotal += int64(p.Weight)
-			}
-		}
-		if prizeTotal <= 0 {
-			continue
-		}
-		r = rand.Int64N(prizeTotal)
+	}
+	if len(entries) == 0 {
+		return nil, errPrizeExhausted
+	}
+	result, err := drawengine.Draw(requestID, 1, 1, seed, uint32(count), entries, false)
+	if err != nil {
+		return nil, err
+	}
+	awards := make([]awardRow, 0, count)
+	for unit, outcome := range result.Outcomes {
 		idx := -1
-		for i := range *prizes {
-			p := &(*prizes)[i]
-			if p.GroupCode != groupCode || !prizeAvailable(p) || p.Weight <= 0 {
-				continue
-			}
-			if r < int64(p.Weight) {
+		for i, p := range prizes {
+			if uint64(p.PrizeIndex) == outcome.EntryID {
 				idx = i
 				break
 			}
-			r -= int64(p.Weight)
 		}
 		if idx < 0 {
-			continue
+			return nil, errPrizeExhausted
 		}
-		p := &(*prizes)[idx]
+		p := prizes[idx]
 		if p.StockMode == 1 {
-			res := tx.WithContext(ctx).Exec(`UPDATE infinite_prizes SET remaining=remaining-1, updated_at=NOW()
-				WHERE tenant_id=? AND id=? AND remaining>0`, tenant, p.ID)
+			res := tx.WithContext(ctx).Exec("UPDATE infinite_prizes SET remaining=remaining-1 WHERE tenant_id=? AND id=? AND remaining>0", tenant, p.ID)
 			if res.Error != nil {
 				return nil, res.Error
 			}
-			if res.RowsAffected != 1 {
-				p.Remaining = 0
-				continue
+			if res.RowsAffected == 0 {
+				fallback, ferr := pickPrize(ctx, tx, tenant, &available, fmt.Sprintf("%s:fallback:%d", requestID, unit), seed)
+				if ferr != nil {
+					return nil, ferr
+				}
+				p = *fallback
 			}
-			p.Remaining--
-		}
-		return p, nil
-	}
-	return nil, errPrizeExhausted
-}
-
-func prizeAvailable(p *prizeRow) bool {
-	return p.StockMode == 2 || (p.StockMode == 1 && p.Remaining > 0)
-}
-
-func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRow, count int, requestID string, userID int64) ([]awardRow, error) {
-	available := make([]prizeRow, 0, len(prizes))
-	for _, p := range prizes {
-		if p.StockMode == 2 || (p.StockMode == 1 && p.Remaining > 0) {
-			available = append(available, p)
-		}
-	}
-	awards := make([]awardRow, 0, count)
-	for unit := 1; unit <= count; unit++ {
-		p, err := pickPrize(ctx, tx, tenant, &available)
-		if err != nil {
-			return nil, err
 		}
 		awards = append(awards, awardRow{
 			RequestID: requestID, PoolID: p.PoolID, UserID: userID, PrizeIndex: p.PrizeIndex,
-			Unit: int32(unit), Name: p.Name, Grade: p.Grade, PrizeKind: p.PrizeKind,
+			Unit: int32(unit + 1), Name: p.Name, Grade: p.Grade, PrizeKind: p.PrizeKind,
 			CashFen: p.CashFen, PointsAmount: p.PointsAmount,
 			CouponTemplateNo: p.CouponTemplateNo, ImageURL: p.ImageURL, SkuID: p.SkuID, BoxTemplateID: p.BoxTemplateID,
 		})
@@ -822,45 +788,39 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRo
 	return awards, nil
 }
 
-func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, prizes *[]prizeRow) (*prizeRow, error) {
+func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, prizes *[]prizeRow, drawKey string, seed []byte) (*prizeRow, error) {
 	for attempt := 0; attempt <= len(*prizes)+5; attempt++ {
 		if len(*prizes) == 0 {
 			return nil, errPrizeExhausted
 		}
-		var total int64
-		for _, p := range *prizes {
-			if p.StockMode == 2 || p.Remaining > 0 {
-				if p.Weight > 0 {
-					total += int64(p.Weight)
-				}
+		entries := make([]drawengine.Entry, 0, len(*prizes))
+		indexes := make([]int, 0, len(*prizes))
+		for i := range *prizes {
+			p := &(*prizes)[i]
+			if p.Weight <= 0 || (p.StockMode == 1 && p.Remaining <= 0) {
+				continue
 			}
+			remaining := uint32(1)
+			if p.StockMode == 1 && p.Remaining > 1 {
+				remaining = uint32(p.Remaining)
+			}
+			if p.StockMode == 2 {
+				remaining = 1_000_000
+			}
+			indexes = append(indexes, i)
+			entries = append(entries, drawengine.Entry{
+				EntryID: uint64(len(entries) + 1), Weight: uint64(p.Weight), Remaining: remaining,
+			})
 		}
-		idx := -1
-		if total > 0 {
-			r := rand.Int64N(total)
-			for i := range *prizes {
-				p := &(*prizes)[i]
-				if p.Weight <= 0 || (p.StockMode == 1 && p.Remaining <= 0) {
-					continue
-				}
-				w := int64(p.Weight)
-				if r < w {
-					idx = i
-					break
-				}
-				r -= w
-			}
-		} else {
-			for i := range *prizes {
-				if (*prizes)[i].StockMode == 2 || (*prizes)[i].Remaining > 0 {
-					idx = i
-					break
-				}
-			}
-		}
-		if idx < 0 {
+		if len(entries) == 0 {
 			return nil, errPrizeExhausted
 		}
+		key := drawKey + ":" + strconv.Itoa(attempt)
+		outcome, err := drawengine.Draw(key, 1, 1, seed, 1, entries, false)
+		if err != nil {
+			return nil, err
+		}
+		idx := indexes[outcome.Outcomes[0].EntryID-1]
 		p := &(*prizes)[idx]
 		if p.StockMode == 1 {
 			res := tx.WithContext(ctx).Exec("UPDATE infinite_prizes SET remaining=remaining-1 WHERE tenant_id=? AND id=? AND remaining>0", tenant, p.ID)
@@ -898,17 +858,24 @@ func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 		PriceFen: p.PriceFen, ConfigJson: p.ConfigJSON, Version: p.Version,
 		PublishedAt: unixPtr(p.PublishedAt), CreatedAt: p.CreatedAt.Unix(), UpdatedAt: p.UpdatedAt.Unix(),
 	}
-	var groupTotal int64
-	for _, g := range groups {
-		if g.Weight > 0 {
-			groupTotal += int64(g.Weight)
+	var totalWeight int64
+	for _, prize := range prizes {
+		if prize.Weight > 0 {
+			totalWeight += int64(prize.Weight)
+		}
+	}
+	// KUJI 单层权重：档位只做展示/运营分组，概率按全部奖品权重计算。
+	groupWeight := make(map[string]int64, len(groups))
+	for _, prize := range prizes {
+		if prize.Weight > 0 {
+			groupWeight[prize.GroupCode] += int64(prize.Weight)
 		}
 	}
 	groupProbability := make(map[string]string, len(groups))
 	for _, g := range groups {
 		prob := ""
-		if groupTotal > 0 && g.Weight > 0 {
-			prob = fmt.Sprintf("%.2f%%", float64(g.Weight)*100/float64(groupTotal))
+		if totalWeight > 0 && groupWeight[g.GroupCode] > 0 {
+			prob = fmt.Sprintf("%.2f%%", float64(groupWeight[g.GroupCode])*100/float64(totalWeight))
 		}
 		groupProbability[g.GroupCode] = prob
 		out.Groups = append(out.Groups, &infinitepb.PrizeGroup{
@@ -916,16 +883,10 @@ func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 			Probability: prob, SortOrder: g.SortOrder,
 		})
 	}
-	innerTotal := make(map[string]int64)
-	for _, prize := range prizes {
-		if prize.Weight > 0 {
-			innerTotal[prize.GroupCode] += int64(prize.Weight)
-		}
-	}
 	for _, prize := range prizes {
 		prob := ""
-		if innerTotal[prize.GroupCode] > 0 && prize.Weight > 0 {
-			prob = fmt.Sprintf("%.2f%%", float64(prize.Weight)*100/float64(innerTotal[prize.GroupCode]))
+		if totalWeight > 0 && prize.Weight > 0 {
+			prob = fmt.Sprintf("%.2f%%", float64(prize.Weight)*100/float64(totalWeight))
 		}
 		out.Prizes = append(out.Prizes, &infinitepb.Prize{
 			PrizeIndex: prize.PrizeIndex, Name: prize.Name, Grade: prize.Grade,

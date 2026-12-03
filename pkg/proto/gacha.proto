@@ -141,6 +141,7 @@ message ReserveRequest {
   int32         count          = 4;
   PaymentMethod payment_method = 5;
   int64         expire_at      = 6;
+  string        engine_seed    = 7;
 }
 
 message ReleaseRequest {

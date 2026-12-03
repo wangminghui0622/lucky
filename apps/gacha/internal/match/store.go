@@ -5,10 +5,10 @@ import (
 	cryptorand "crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	randv2 "math/rand/v2"
 	"strings"
 	"time"
 
@@ -124,12 +124,15 @@ type appearanceRow struct {
 }
 
 type roundState struct {
-	Deck             []int32  `json:"deck"`
-	DrawPos          int      `json:"drawPos"`
-	Hand             []int32  `json:"hand"`
-	PairCount        int      `json:"pairCount"`
-	AvailableDestiny int      `json:"availableDestiny"`
-	Actions          []string `json:"actions"`
+	Deck                  []int32  `json:"deck"`
+	DrawPos               int      `json:"drawPos"`
+	Hand                  []int32  `json:"hand"`
+	PairCount             int      `json:"pairCount"`
+	AvailableDestiny      int      `json:"availableDestiny"`
+	DestinyDraws          int      `json:"destinyDraws"`
+	DestinyPairBonusGains int      `json:"destinyPairBonusGains"`
+	Actions               []string `json:"actions"`
+	SeedCommitment        string   `json:"seedCommitment,omitempty"`
 }
 
 type rules struct {
@@ -356,10 +359,17 @@ func rollBuffOffered(configJSON string) int32 {
 }
 
 func (s *Server) createRound(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, roundNo int32) error {
-	deck := deckForRound(session.EngineSeed, session.ID, roundNo)
+	deck, _, err := dealMatchDeck(session.EngineSeed, session.ID, roundNo, session.MaxPairCount,
+		session.DestinyPattern, session.SecondDestinyPattern, parseDeckPlan(session.RulesJSON))
+	if err != nil {
+		return err
+	}
 	state := roundState{Deck: deck, DrawPos: 9}
 	state.Hand = append(state.Hand, deck[:9]...)
 	state.AvailableDestiny = countDestinyInHand(state.Hand, session.DestinyPattern, session.SecondDestinyPattern)
+	roundSeed := matchRoundSeed(session.EngineSeed, session.ID, roundNo)
+	seedHash := sha256.Sum256(roundSeed[:])
+	state.SeedCommitment = hex.EncodeToString(seedHash[:])
 	stateJSON, _ := json.Marshal(state)
 	roundStateValue := int32(1)
 	resultJSON := ""
@@ -427,14 +437,9 @@ func (s *Server) ApplyPair(ctx context.Context, in *matchpb.ApplyPairRequest) (*
 		state.Hand = append(state.Hand[:max(ia, ib)], state.Hand[max(ia, ib)+1:]...)
 		state.Hand = append(state.Hand[:min(ia, ib)], state.Hand[min(ia, ib)+1:]...)
 		state.PairCount++
-		if pattern == session.DestinyPattern {
+		if session.SecondDestinyPattern == session.DestinyPattern && pattern == session.DestinyPattern {
 			state.AvailableDestiny++
-			if session.BuffActive == 1 {
-				// 超吉BUFF：两张吉祥卡完成1碰，吉祥数额外+1。
-				state.AvailableDestiny++
-			}
-		} else if session.SecondDestinyPattern > 0 && pattern == session.SecondDestinyPattern {
-			state.AvailableDestiny++
+			state.DestinyPairBonusGains++
 		}
 		state.Actions = append(state.Actions, fmt.Sprintf("pair:%d:%d", in.CardA, in.CardB))
 		// 规则页：消除两张后从牌堆再拿1张（不是补满到9张）。
@@ -491,6 +496,7 @@ func (s *Server) ApplyDestinyDraw(ctx context.Context, in *matchpb.ApplyDestinyD
 		}
 		state.AvailableDestiny--
 		drawOneCard(&state, session)
+		state.DestinyDraws++
 		state.Actions = append(state.Actions, fmt.Sprintf("destiny_draw:%d", state.Hand[len(state.Hand)-1]))
 		if terminal(session, &state) {
 			round.State = 2
@@ -716,6 +722,9 @@ func (s *Server) CreatePool(ctx context.Context, in *matchpb.CreatePoolRequest) 
 		in.MaxPairCount < 1 || in.MaxPairCount > 27 || len(in.Prizes) == 0 {
 		return nil, errInvalid
 	}
+	if err := validateDeckConfig(in.ConfigJson, in.MaxPairCount); err != nil {
+		return nil, err
+	}
 	var poolID int64
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO match_pools
@@ -769,6 +778,12 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 		}
 		if in.ConfigJson != "" {
 			config = in.ConfigJson
+		}
+		if rounds < 1 || rounds > 100 || maxPairs < 1 || maxPairs > 27 {
+			return errInvalid
+		}
+		if err := validateDeckConfig(config, maxPairs); err != nil {
+			return err
 		}
 		if err := tx.Exec(`UPDATE match_pools SET name=?, price_fen=?, rounds_per_purchase=?,
 			max_pair_count=?, config_json=?, version=version+1, updated_at=NOW()
@@ -1104,27 +1119,6 @@ func insertMatchPrizes(ctx context.Context, tx *gorm.DB, tenant, poolID int64, p
 	return nil
 }
 
-func deckForRound(seed []byte, sessionID int64, roundNo int32) []int32 {
-	h := sha256.New()
-	h.Write(seed)
-	var buf [8]byte
-	binary.BigEndian.PutUint64(buf[:], uint64(sessionID))
-	h.Write(buf[:])
-	binary.BigEndian.PutUint32(buf[:4], uint32(roundNo))
-	h.Write(buf[:4])
-	sum := h.Sum(nil)
-	r := randv2.New(randv2.NewPCG(binary.BigEndian.Uint64(sum[0:8]), binary.BigEndian.Uint64(sum[8:16])))
-	deck := make([]int32, 54)
-	for i := range deck {
-		deck[i] = int32(i + 1)
-	}
-	for i := len(deck) - 1; i > 0; i-- {
-		j := r.IntN(i + 1)
-		deck[i], deck[j] = deck[j], deck[i]
-	}
-	return deck
-}
-
 func patternOf(card int32) int32 {
 	if card < 1 || card > 54 {
 		return 0
@@ -1152,10 +1146,10 @@ func hasPair(hand []int32) bool {
 	return false
 }
 
-func countDestinyInHand(hand []int32, destiny, second int32) int {
+func countDestinyInHand(hand []int32, destiny, _ int32) int {
 	n := 0
 	for _, c := range hand {
-		if patternOf(c) == destiny || (second > 0 && patternOf(c) == second) {
+		if patternOf(c) == destiny {
 			n++
 		}
 	}
@@ -1169,7 +1163,7 @@ func drawOneCard(state *roundState, session *sessionRow) {
 	card := state.Deck[state.DrawPos]
 	state.DrawPos++
 	state.Hand = append(state.Hand, card)
-	if patternOf(card) == session.DestinyPattern || (session.SecondDestinyPattern > 0 && patternOf(card) == session.SecondDestinyPattern) {
+	if patternOf(card) == session.DestinyPattern {
 		state.AvailableDestiny++
 	}
 }
@@ -1230,11 +1224,19 @@ func toSession(s *sessionRow, awards []awardRow) *matchpb.Session {
 func toRound(session *sessionRow, r *roundRow) *matchpb.Round {
 	var state roundState
 	_ = json.Unmarshal([]byte(r.StateJSON), &state)
+	resultHash := ""
+	if r.ResultJSON != "" {
+		sum := sha256.Sum256([]byte(r.ResultJSON))
+		resultHash = hex.EncodeToString(sum[:])
+	}
 	out := &matchpb.Round{
 		SessionId: r.SessionID, RoundNo: r.RoundNo, State: matchpb.RoundState(r.State + 1),
 		PairCount: r.PairCount, MaxPairCount: session.MaxPairCount,
 		DestinyPattern: session.DestinyPattern, SecondDestinyPattern: session.SecondDestinyPattern,
 		AvailableDestiny: int32(state.AvailableDestiny), DeckRemaining: int32(len(state.Deck) - state.DrawPos),
+		DestinyDraws: int32(state.DestinyDraws), SeedCommitment: state.SeedCommitment,
+		DestinyPairBonusGains: int32(state.DestinyPairBonusGains),
+		Actions:               state.Actions, ResultHash: resultHash,
 		Completed: r.State == 2 || r.State == 3,
 	}
 	for _, c := range state.Hand {

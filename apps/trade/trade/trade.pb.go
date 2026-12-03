@@ -573,6 +573,8 @@ type BuyRequest struct {
 	PoolId        int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
 	Count         int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	PaymentMethod PaymentMethod          `protobuf:"varint,5,opt,name=payment_method,json=paymentMethod,proto3,enum=trade.PaymentMethod" json:"payment_method,omitempty"`
+	// engine_seed 为 64 位十六进制字符串，对应 server_v2 的 32 字节 engine_seed。
+	EngineSeed    string `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -642,6 +644,13 @@ func (x *BuyRequest) GetPaymentMethod() PaymentMethod {
 	return PaymentMethod_PAYMENT_METHOD_UNSPECIFIED
 }
 
+func (x *BuyRequest) GetEngineSeed() string {
+	if x != nil {
+		return x.EngineSeed
+	}
+	return ""
+}
+
 type BuyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Order         *Order                 `protobuf:"bytes,1,opt,name=order,proto3" json:"order,omitempty"`
@@ -701,6 +710,7 @@ type CreatePaymentRequest struct {
 	PoolId        int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
 	Count         int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	Method        PaymentMethod          `protobuf:"varint,5,opt,name=method,proto3,enum=trade.PaymentMethod" json:"method,omitempty"`
+	EngineSeed    string                 `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -768,6 +778,13 @@ func (x *CreatePaymentRequest) GetMethod() PaymentMethod {
 		return x.Method
 	}
 	return PaymentMethod_PAYMENT_METHOD_UNSPECIFIED
+}
+
+func (x *CreatePaymentRequest) GetEngineSeed() string {
+	if x != nil {
+		return x.EngineSeed
+	}
+	return ""
 }
 
 type CreatePaymentResponse struct {
@@ -1130,7 +1147,7 @@ const file_trade_proto_rawDesc = "" +
 	"\x06method\x18\x01 \x01(\x0e2\x14.trade.PaymentMethodR\x06method\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x17\n" +
 	"\apay_url\x18\x03 \x01(\tR\x06payUrl\x12\x1b\n" +
-	"\texpire_at\x18\x04 \x01(\x03R\bexpireAt\"\xb0\x01\n" +
+	"\texpire_at\x18\x04 \x01(\x03R\bexpireAt\"\xd1\x01\n" +
 	"\n" +
 	"BuyRequest\x12\x1d\n" +
 	"\n" +
@@ -1138,17 +1155,21 @@ const file_trade_proto_rawDesc = "" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x17\n" +
 	"\apool_id\x18\x03 \x01(\x03R\x06poolId\x12\x14\n" +
 	"\x05count\x18\x04 \x01(\x05R\x05count\x12;\n" +
-	"\x0epayment_method\x18\x05 \x01(\x0e2\x14.trade.PaymentMethodR\rpaymentMethod\"_\n" +
+	"\x0epayment_method\x18\x05 \x01(\x0e2\x14.trade.PaymentMethodR\rpaymentMethod\x12\x1f\n" +
+	"\vengine_seed\x18\x06 \x01(\tR\n" +
+	"engineSeed\"_\n" +
 	"\vBuyResponse\x12\"\n" +
 	"\x05order\x18\x01 \x01(\v2\f.trade.OrderR\x05order\x12,\n" +
-	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\xab\x01\n" +
+	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\xcc\x01\n" +
 	"\x14CreatePaymentRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x17\n" +
 	"\apool_id\x18\x03 \x01(\x03R\x06poolId\x12\x14\n" +
 	"\x05count\x18\x04 \x01(\x05R\x05count\x12,\n" +
-	"\x06method\x18\x05 \x01(\x0e2\x14.trade.PaymentMethodR\x06method\"i\n" +
+	"\x06method\x18\x05 \x01(\x0e2\x14.trade.PaymentMethodR\x06method\x12\x1f\n" +
+	"\vengine_seed\x18\x06 \x01(\tR\n" +
+	"engineSeed\"i\n" +
 	"\x15CreatePaymentResponse\x12\"\n" +
 	"\x05order\x18\x01 \x01(\v2\f.trade.OrderR\x05order\x12,\n" +
 	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\x8d\x01\n" +

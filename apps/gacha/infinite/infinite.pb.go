@@ -1114,6 +1114,7 @@ type DrawRequest struct {
 	Count         int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	PaymentMethod PaymentMethod          `protobuf:"varint,5,opt,name=payment_method,json=paymentMethod,proto3,enum=infinite.PaymentMethod" json:"payment_method,omitempty"`
 	PaymentId     string                 `protobuf:"bytes,6,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
+	EngineSeed    string                 `protobuf:"bytes,7,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1186,6 +1187,13 @@ func (x *DrawRequest) GetPaymentMethod() PaymentMethod {
 func (x *DrawRequest) GetPaymentId() string {
 	if x != nil {
 		return x.PaymentId
+	}
+	return ""
+}
+
+func (x *DrawRequest) GetEngineSeed() string {
+	if x != nil {
+		return x.EngineSeed
 	}
 	return ""
 }
@@ -2056,7 +2064,7 @@ const file_infinite_proto_rawDesc = "" +
 	"\x04pool\x18\x01 \x01(\v2\x0e.infinite.PoolR\x04pool\"a\n" +
 	"\x11ListPoolsResponse\x12$\n" +
 	"\x05pools\x18\x01 \x03(\v2\x0e.infinite.PoolR\x05pools\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xd3\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xf4\x01\n" +
 	"\vDrawRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -2065,7 +2073,9 @@ const file_infinite_proto_rawDesc = "" +
 	"\x05count\x18\x04 \x01(\x05R\x05count\x12>\n" +
 	"\x0epayment_method\x18\x05 \x01(\x0e2\x17.infinite.PaymentMethodR\rpaymentMethod\x12\x1d\n" +
 	"\n" +
-	"payment_id\x18\x06 \x01(\tR\tpaymentId\"6\n" +
+	"payment_id\x18\x06 \x01(\tR\tpaymentId\x12\x1f\n" +
+	"\vengine_seed\x18\a \x01(\tR\n" +
+	"engineSeed\"6\n" +
 	"\rOrderResponse\x12%\n" +
 	"\x05order\x18\x01 \x01(\v2\x0f.infinite.OrderR\x05order\"I\n" +
 	"\x0fGetOrderRequest\x12\x1d\n" +

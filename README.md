@@ -46,7 +46,7 @@ powershell -File script/build-windows.ps1
 | marketing-rpc | 券、活动、报价 |
 | assets-rpc | 钱包、hold/capture、支付单、支付宝/微信/银行卡回调 |
 | trade-rpc | 订单状态机、支付编排、outbox、补偿 |
-| gacha-rpc | 所有玩法、分桶库存、抽奖、记录、特别奖 |
+| gacha-rpc | 所有玩法、分桶库存、全局连续票号、抽奖、记录、特别奖 |
 | task-rpc | 任务、签到、通行证 |
 | ops-rpc | 运营后台 |
 | integration-rpc | 短信、OSS、三方集成 |
@@ -55,10 +55,11 @@ powershell -File script/build-windows.ps1
 
 ```text
 1. 抽奖是 gacha 的本地事务
-   桶扣减 + 订单 + 参与记录 + 抽奖记录 + 奖品 + outbox 同一事务
+   全局票号分配 + 订单 + 参与记录 + 抽奖记录 + 奖品 + outbox 最终一致
 
 2. 库存分桶
-   单池 64 个 gacha_buckets，不让所有请求抢同一行
+   单池 64 个 gacha_buckets，只做库存预占，不让所有请求抢同一行
+   票号由 gashapon_pools.ticket_next 全局连续分配
 
 3. 支付状态机
    钱包同步 hold/capture；外部支付回调/查单后确认

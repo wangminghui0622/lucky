@@ -36,6 +36,7 @@ func (l *ReserveLogic) Reserve(in *gacha.ReserveRequest) (*gacha.OrderResponse, 
 		UserID:        in.UserId,
 		Count:         in.Count,
 		PaymentMethod: int32(in.PaymentMethod),
+		EngineSeed:    in.EngineSeed,
 		ExpireAt:      expireAt,
 	})
 	if err != nil {

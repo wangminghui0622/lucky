@@ -3,6 +3,8 @@
 > 目标：单池 1000 并发、支付完成后秒级出结果、支持站内钱包/支付宝/微信/银行卡、Redis 单点/哨兵。
 >
 > 技术栈：go-zero + gorm + go-redis + MySQL 8 + Redis 6+。
+>
+> **现状说明（2026-12-03）**：本文件是早期设计计划，部分方案已被实现取代。当前准确实现以 [play-details.md](../play-details.md) 和 `docs/architecture.md` 为准：吉祥赏票号已改为 `gashapon_pools.ticket_next` 全局连续分配，`gacha_buckets` 只保留库存预占；无限赏已去掉档位开奖层；engine_seed 已由客户端透传。
 
 ---
 
@@ -38,7 +40,7 @@
 | 服务数量 | 2 网关 + 10 RPC = 12 个部署单元 |
 | 抽奖事务 | gacha 本地 MySQL 事务 |
 | 库存 | 每池 64 个 bucket，原子扣减 |
-| 票号 | 支付确认/抽奖时分配，MySQL 序列行 + 同事务 |
+| 票号 | 赏池级 `ticket_next` 全局连续分配（早期方案为桶内序列） |
 | Last | `ticket_end == total_tickets` 的那次抽奖 |
 | 阶段赏 | 按已确认票号区间计算，参与记录表查询 |
 | 钱包 | assets 同步 hold，抽奖后 outbox capture |
@@ -132,27 +134,23 @@ WHERE pool_id = ? AND bucket_no = ? AND remaining >= ?
 
 票号只在支付确认/抽奖时分配，不在创建订单时分配。
 
+当前实现使用赏池级全局连续票号：
+
 ```sql
-gacha_sequences (
-  pool_id bigint PRIMARY KEY,
-  next_ticket bigint NOT NULL
+gashapon_pools (
+  ticket_next bigint NOT NULL DEFAULT 1
 )
 ```
 
-抽奖事务内：
-
-```sql
-UPDATE gacha_sequences
-SET next_ticket = next_ticket + ?
-WHERE pool_id = ?;
-```
+同一赏池的并发 Draw 由合并分配器在一个短事务里按订单 ID 顺序连续分配：
 
 ```text
-ticket_start = next_ticket - count + 1
-ticket_end   = next_ticket
+ticket_start = ticket_next
+ticket_end   = ticket_next + count - 1
+ticket_next  = ticket_end + 1
 ```
 
-更新和抽奖在同一个 MySQL 事务里，失败会回滚，不产生票号空洞。
+分配和订单更新在同一个 MySQL 事务里，失败会回滚，不产生票号空洞；`gacha_sequences` 仅保留为兼容表。
 
 ### 4.3 Last / 阶段赏 / MVP
 
@@ -192,7 +190,7 @@ POST /gacha/api/v1/buy
     -> gacha 预占 bucket 容量
     -> assets 同步 hold
     -> gacha 抽奖本地事务
-         sequence
+         ticket_next 全局票号
          participation
          participants
          record
@@ -278,7 +276,7 @@ CREATED -> RESERVED -> PAYING -> PAID -> DRAWN -> GRANTED -> CLOSED
 ```sql
 gacha_pools
   id, name, status, total_tickets, price_fen, bucket_count,
-  config_json, created_at, updated_at
+  ticket_next, config_json, created_at, updated_at
 
 gacha_prizes
   id, pool_id, prize_index, name, grade,
@@ -293,11 +291,12 @@ gacha_buckets
 gacha_sequences
   pool_id, next_ticket,
   PRIMARY KEY (pool_id)
+  -- 历史兼容，不再用于发票
 
 gacha_orders
   id, request_id UNIQUE, pool_id, user_id, count,
   amount_fen, status, ticket_start, ticket_end, bucket_no,
-  payment_id, created_at, updated_at
+  payment_id, engine_seed, created_at, updated_at
 
 gacha_participations
   id, request_id UNIQUE, pool_id, user_id, count,
@@ -374,7 +373,7 @@ outbox_events
 抽奖：
 
 ```text
-gacha_sequences
+gashapon_pools.ticket_next
 gacha_participations
 gacha_participants
 gacha_records
@@ -383,7 +382,7 @@ gacha_orders
 outbox_events
 ```
 
-同一 MySQL 事务。
+同一 MySQL 事务（票号分配由合并分配器单独短事务完成后，抽奖事务再写记录）。
 
 钱包/支付：
 
@@ -607,7 +606,8 @@ gacha_participations.request_id UNIQUE
 payment_orders.request_id UNIQUE
 gacha_participants (pool_id,user_id) UNIQUE KEY
 bucket remaining >= 0
-sequence next_ticket > 0
+pool ticket_next >= 1
+sequence next_ticket > 0 (历史兼容)
 ```
 
 ### 9.4 回调校验

@@ -8,7 +8,7 @@ import * as userApi from '@/services/user'
 import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
 import { formatMoney, formatUnix } from '@/utils/format'
-import { randomUUID } from '@/utils/id'
+import { randomSeedHex, randomUUID } from '@/utils/id'
 
 import type {
   DigPrizeItem,
@@ -39,6 +39,7 @@ let pollTimer: ReturnType<typeof setInterval> | null = null
 
 // 同一次购买在结果确认前复用同一个幂等键；只有成功/明确失败/参数变化后才换新键。
 let purchaseKey = ''
+let purchaseSeed = ''
 let purchaseKeyCount = 0
 let purchaseKeyUsed = false
 
@@ -251,6 +252,7 @@ function stopPoll() {
 
 function resetPurchaseKey() {
   purchaseKey = ''
+  purchaseSeed = ''
   purchaseKeyCount = 0
   purchaseKeyUsed = false
 }
@@ -363,6 +365,7 @@ async function buy() {
   try {
     if (!purchaseKey) {
       purchaseKey = randomUUID()
+      purchaseSeed = randomSeedHex()
       purchaseKeyCount = count
       purchaseKeyUsed = false
     }
@@ -372,15 +375,17 @@ async function buy() {
       if (resolved !== 'missing') return
       if (purchaseKeyCount !== count) {
         purchaseKey = randomUUID()
+        purchaseSeed = randomSeedHex()
         purchaseKeyCount = count
       }
     } else if (purchaseKeyCount !== count) {
       purchaseKey = randomUUID()
+      purchaseSeed = randomSeedHex()
       purchaseKeyCount = count
     }
 
     purchaseKeyUsed = true
-    const res = await gashaponApi.gashaponBuy(configId.value, count, purchaseKey)
+    const res = await gashaponApi.gashaponBuy(configId.value, count, purchaseKey, purchaseSeed)
     if (res.status === 'success') {
       if (await showRecordByRequest(res.requestId)) {
         resetPurchaseKey()

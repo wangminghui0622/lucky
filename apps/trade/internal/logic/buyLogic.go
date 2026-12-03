@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
@@ -54,6 +55,9 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 		in.PaymentMethod > trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
 		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
 	}
+	if err := validateEngineSeed(in.EngineSeed); err != nil {
+		return nil, err
+	}
 	// 同一个 request_id 的并发请求在 trade 层串行化：
 	// 后到的请求等前一个完成后再读回订单，避免多个 goroutine 同时穿透到 gacha Reserve/Draw。
 	unlock, err := l.lockBuyRequest(in.RequestId)
@@ -66,6 +70,9 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	// 必须在无限赏/吉祥赏、钱包/外部支付分流之前完成，避免某个分支校验缺失导致串单。
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
 		if err := validateBuyRequest(existing, in); err != nil {
+			return nil, err
+		}
+		if err := validateSeed(existing, in.EngineSeed); err != nil {
 			return nil, err
 		}
 		return l.resumeExisting(existing)
@@ -82,7 +89,7 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 			// 支付成功后由 paymentFlow.syncInfinitePaid 推进抽奖。
 			resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).createPayment(&trade.CreatePaymentRequest{
 				RequestId: in.RequestId, UserId: in.UserId, PoolId: in.PoolId,
-				Count: in.Count, Method: in.PaymentMethod,
+				Count: in.Count, Method: in.PaymentMethod, EngineSeed: in.EngineSeed,
 			})
 			if err != nil {
 				return nil, err
@@ -97,11 +104,12 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	// 支付成功后由 paymentFlow.sync 调 Gacha.Draw 并完成发奖。
 	if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET { //非钱包 (支付宝，微信，银行卡)
 		resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).createPayment(&trade.CreatePaymentRequest{
-			RequestId: in.RequestId,
-			UserId:    in.UserId,
-			PoolId:    in.PoolId,
-			Count:     in.Count,
-			Method:    in.PaymentMethod,
+			RequestId:  in.RequestId,
+			UserId:     in.UserId,
+			PoolId:     in.PoolId,
+			Count:      in.Count,
+			Method:     in.PaymentMethod,
+			EngineSeed: in.EngineSeed,
 		})
 		if err != nil {
 			return nil, err
@@ -113,11 +121,14 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	// 首次请求：创建 CREATED 订单。amount 先置 0，等 Reserve 拿到服务端定价后再回填。
 	expireAt := time.Now().Add(5 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod)),
-		in.UserId, in.PoolId, 1, in.Count, 0, int32(in.PaymentMethod), expireAt)
+		in.UserId, in.PoolId, 1, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
 	if err != nil {
 		// 并发下同一个 request_id 可能已被另一个请求插入成功；读回后必须重新校验参数。
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateBuyRequest(existing, in); verr != nil {
+				return nil, verr
+			}
+			if verr := validateSeed(existing, in.EngineSeed); verr != nil {
 				return nil, verr
 			}
 			return l.resumeExisting(existing)
@@ -146,6 +157,27 @@ func (l *BuyLogic) resumeExisting(order *store.Order) (*trade.BuyResponse, error
 // validateBuyRequest 统一校验同一个幂等键的参数一致性。
 func validateBuyRequest(order *store.Order, in *trade.BuyRequest) error {
 	return validateOrderParams(order, in.UserId, in.PoolId, in.Count, in.PaymentMethod)
+}
+
+func validateSeed(order *store.Order, seed string) error {
+	if order.EngineSeed != "" && seed != "" && order.EngineSeed != seed {
+		return status.Error(codes.FailedPrecondition, "request_id already used with a different engine_seed")
+	}
+	return nil
+}
+
+// validateEngineSeed 校验客户端种子格式：空表示回退 request_id，非空必须是 32 字节十六进制。
+func validateEngineSeed(seed string) error {
+	if seed == "" {
+		return nil
+	}
+	if len(seed) != 64 {
+		return status.Error(codes.InvalidArgument, "engine_seed must be 64 hex characters")
+	}
+	if _, err := hex.DecodeString(seed); err != nil {
+		return status.Error(codes.InvalidArgument, "engine_seed must be 64 hex characters")
+	}
+	return nil
 }
 
 // validateOrderParams 校验订单与本次请求是否完全一致。
@@ -213,7 +245,7 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 		reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
 			RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID,
 			Count: order.Count, PaymentMethod: gacha.PaymentMethod(order.PaymentMethod),
-			ExpireAt: order.ExpireAt.Unix(),
+			ExpireAt: order.ExpireAt.Unix(), EngineSeed: order.EngineSeed,
 		})
 		if err != nil {
 			// 只有“确定失败”才把订单置失败；网络超时等不确定错误保留 CREATED，

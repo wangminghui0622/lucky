@@ -33,6 +33,9 @@
 <div class="page">
   <h1>Lucky 核心服务流转</h1>
   <p class="sub">玩家购买主链路 + 三库核心字段。SQL 是事实源，金额统一整数分。</p>
+  <div style="margin:0 0 18px;padding:10px 14px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:10px;font-size:13px;">
+    字段说明以 docs/service-flow.md 为准：吉祥赏已改为 gashapon_pools.ticket_next 全局连续票号，gacha_buckets 仅做库存预占；本页旧图中的 gacha_sequences 为历史兼容。
+  </div>
   <div class="legend">
     <span><i class="dot sync"></i>同步 RPC</span>
     <span><i class="dot async"></i>outbox / 异步</span>

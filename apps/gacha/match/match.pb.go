@@ -556,20 +556,25 @@ func (x *Card) GetMatched() bool {
 }
 
 type Round struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	SessionId            int64                  `protobuf:"varint,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	RoundNo              int32                  `protobuf:"varint,2,opt,name=round_no,json=roundNo,proto3" json:"round_no,omitempty"`
-	State                RoundState             `protobuf:"varint,3,opt,name=state,proto3,enum=match.RoundState" json:"state,omitempty"`
-	PairCount            int32                  `protobuf:"varint,4,opt,name=pair_count,json=pairCount,proto3" json:"pair_count,omitempty"`
-	MaxPairCount         int32                  `protobuf:"varint,5,opt,name=max_pair_count,json=maxPairCount,proto3" json:"max_pair_count,omitempty"`
-	DestinyPattern       int32                  `protobuf:"varint,6,opt,name=destiny_pattern,json=destinyPattern,proto3" json:"destiny_pattern,omitempty"`
-	SecondDestinyPattern int32                  `protobuf:"varint,7,opt,name=second_destiny_pattern,json=secondDestinyPattern,proto3" json:"second_destiny_pattern,omitempty"`
-	AvailableDestiny     int32                  `protobuf:"varint,8,opt,name=available_destiny,json=availableDestiny,proto3" json:"available_destiny,omitempty"`
-	Hand                 []*Card                `protobuf:"bytes,9,rep,name=hand,proto3" json:"hand,omitempty"`
-	DeckRemaining        int32                  `protobuf:"varint,10,opt,name=deck_remaining,json=deckRemaining,proto3" json:"deck_remaining,omitempty"`
-	Completed            bool                   `protobuf:"varint,11,opt,name=completed,proto3" json:"completed,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	SessionId             int64                  `protobuf:"varint,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	RoundNo               int32                  `protobuf:"varint,2,opt,name=round_no,json=roundNo,proto3" json:"round_no,omitempty"`
+	State                 RoundState             `protobuf:"varint,3,opt,name=state,proto3,enum=match.RoundState" json:"state,omitempty"`
+	PairCount             int32                  `protobuf:"varint,4,opt,name=pair_count,json=pairCount,proto3" json:"pair_count,omitempty"`
+	MaxPairCount          int32                  `protobuf:"varint,5,opt,name=max_pair_count,json=maxPairCount,proto3" json:"max_pair_count,omitempty"`
+	DestinyPattern        int32                  `protobuf:"varint,6,opt,name=destiny_pattern,json=destinyPattern,proto3" json:"destiny_pattern,omitempty"`
+	SecondDestinyPattern  int32                  `protobuf:"varint,7,opt,name=second_destiny_pattern,json=secondDestinyPattern,proto3" json:"second_destiny_pattern,omitempty"`
+	AvailableDestiny      int32                  `protobuf:"varint,8,opt,name=available_destiny,json=availableDestiny,proto3" json:"available_destiny,omitempty"`
+	Hand                  []*Card                `protobuf:"bytes,9,rep,name=hand,proto3" json:"hand,omitempty"`
+	DeckRemaining         int32                  `protobuf:"varint,10,opt,name=deck_remaining,json=deckRemaining,proto3" json:"deck_remaining,omitempty"`
+	Completed             bool                   `protobuf:"varint,11,opt,name=completed,proto3" json:"completed,omitempty"`
+	SeedCommitment        string                 `protobuf:"bytes,12,opt,name=seed_commitment,json=seedCommitment,proto3" json:"seed_commitment,omitempty"`
+	DestinyDraws          int32                  `protobuf:"varint,13,opt,name=destiny_draws,json=destinyDraws,proto3" json:"destiny_draws,omitempty"`
+	DestinyPairBonusGains int32                  `protobuf:"varint,14,opt,name=destiny_pair_bonus_gains,json=destinyPairBonusGains,proto3" json:"destiny_pair_bonus_gains,omitempty"`
+	Actions               []string               `protobuf:"bytes,15,rep,name=actions,proto3" json:"actions,omitempty"`
+	ResultHash            string                 `protobuf:"bytes,16,opt,name=result_hash,json=resultHash,proto3" json:"result_hash,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *Round) Reset() {
@@ -677,6 +682,41 @@ func (x *Round) GetCompleted() bool {
 		return x.Completed
 	}
 	return false
+}
+
+func (x *Round) GetSeedCommitment() string {
+	if x != nil {
+		return x.SeedCommitment
+	}
+	return ""
+}
+
+func (x *Round) GetDestinyDraws() int32 {
+	if x != nil {
+		return x.DestinyDraws
+	}
+	return 0
+}
+
+func (x *Round) GetDestinyPairBonusGains() int32 {
+	if x != nil {
+		return x.DestinyPairBonusGains
+	}
+	return 0
+}
+
+func (x *Round) GetActions() []string {
+	if x != nil {
+		return x.Actions
+	}
+	return nil
+}
+
+func (x *Round) GetResultHash() string {
+	if x != nil {
+		return x.ResultHash
+	}
+	return ""
 }
 
 type Award struct {
@@ -3810,7 +3850,7 @@ const file_match_proto_rawDesc = "" +
 	"\acard_id\x18\x01 \x01(\x05R\x06cardId\x12\x1d\n" +
 	"\n" +
 	"pattern_id\x18\x02 \x01(\x05R\tpatternId\x12\x18\n" +
-	"\amatched\x18\x03 \x01(\bR\amatched\"\xa1\x03\n" +
+	"\amatched\x18\x03 \x01(\bR\amatched\"\xe3\x04\n" +
 	"\x05Round\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\x03R\tsessionId\x12\x19\n" +
@@ -3825,7 +3865,13 @@ const file_match_proto_rawDesc = "" +
 	"\x04hand\x18\t \x03(\v2\v.match.CardR\x04hand\x12%\n" +
 	"\x0edeck_remaining\x18\n" +
 	" \x01(\x05R\rdeckRemaining\x12\x1c\n" +
-	"\tcompleted\x18\v \x01(\bR\tcompleted\"\x9c\x02\n" +
+	"\tcompleted\x18\v \x01(\bR\tcompleted\x12'\n" +
+	"\x0fseed_commitment\x18\f \x01(\tR\x0eseedCommitment\x12#\n" +
+	"\rdestiny_draws\x18\r \x01(\x05R\fdestinyDraws\x127\n" +
+	"\x18destiny_pair_bonus_gains\x18\x0e \x01(\x05R\x15destinyPairBonusGains\x12\x18\n" +
+	"\aactions\x18\x0f \x03(\tR\aactions\x12\x1f\n" +
+	"\vresult_hash\x18\x10 \x01(\tR\n" +
+	"resultHash\"\x9c\x02\n" +
 	"\x05Award\x12\x1f\n" +
 	"\vprize_index\x18\x01 \x01(\x05R\n" +
 	"prizeIndex\x12\x12\n" +

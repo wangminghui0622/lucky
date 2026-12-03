@@ -43,6 +43,7 @@ node test/load/concurrency.mjs \
   --count 500 --concurrency 500 --user-start 9000001
 ```
 
+```bash
 # 外部支付创建（支付宝/微信 Mock）
 node test/load/concurrency.mjs \
   --url http://192.168.197.128:9310 \
@@ -93,15 +94,18 @@ mysql -e "SET GLOBAL max_connections=1000;"
 
 100 并发实测需要 `max_connections >= 500`，否则会出现 `Too many connections`，客户端触发 circuit breaker。
 
-吉祥赏高并发还依赖桶数量：500 并发用 10 个桶时 Reserve 行锁竞争会触发 15s deadline；改成 100 个桶后 500 并发全部通过。生产高并发赏池建议 `bucket_count >= 64`。
+吉祥赏高并发仍建议给足桶数量：`gacha_buckets` 只做库存预占，Reserve 每次只锁一个桶，桶满立即回滚换桶，不再持有多行桶锁；生产高并发赏池建议 `bucket_count >= 64`。
 
 1000 并发实测：
 
 ```text
-吉祥赏 1000 并发（1000 个不同用户）：1000/1000 成功
+吉祥赏 1000 并发（1000 个不同用户，全局票号 + 客户端 engineSeed）：1000/1000 成功
+  -> 票号 1..1000 连续、无重号、无空洞；ticket_next=1001
+  -> 订单/奖品各 1000 条，钱包每人扣 100 分、held=0
 单用户 500 并发（同一用户、不同 request_id）：500/500 成功
   -> 钱包 available 扣减 50000 分，held=0，无超卖/无重复扣款
-无限赏 1000 并发：1000/1000 成功
+无限赏 1000 并发（KUJI 单层权重）：1000/1000 成功
+  -> 奖品权重分布接近配置比例；档位权重不参与开奖
 对对碰 1000 并发：1000/1000 成功
 ```
 
@@ -111,6 +115,7 @@ mysql -e "SET GLOBAL max_connections=1000;"
 - gateway/trade `Timeout = 60000`
 - gacha/assets/marketing `Timeout = 30000`
 - 高并发赏池 `bucket_count = 100`
+- 资格决策日志使用 base 内置批量异步写入，避免每笔购买等待独立提交
 
 单用户高并发钱包优化：
 

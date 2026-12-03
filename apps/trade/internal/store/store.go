@@ -37,6 +37,7 @@ type Order struct {
 	PaymentStatus int32     `gorm:"column:payment_status"`
 	OrderStatus   int32     `gorm:"column:order_status"`
 	PaymentID     string    `gorm:"column:payment_id"`
+	EngineSeed    string    `gorm:"column:engine_seed"`
 	ExpireAt      time.Time `gorm:"column:expire_at"`
 	CreatedAt     time.Time `gorm:"column:created_at"`
 	UpdatedAt     time.Time `gorm:"column:updated_at"`
@@ -57,7 +58,7 @@ func (s *Store) Get(ctx context.Context, requestID string) (*Order, error) {
 	}
 	var o Order
 	res := s.db.WithContext(ctx).Raw(`SELECT id, request_id, request_hash, user_id, pool_id, mode, count,
-		amount_fen, payment_method, payment_status, order_status, payment_id, expire_at, created_at, updated_at
+		amount_fen, payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at
 		FROM orders WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&o)
 	if res.Error != nil {
 		return nil, res.Error
@@ -68,16 +69,16 @@ func (s *Store) Get(ctx context.Context, requestID string) (*Order, error) {
 	return &o, nil
 }
 
-func (s *Store) Create(ctx context.Context, requestID, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, expireAt time.Time) (*Order, error) {
+func (s *Store) Create(ctx context.Context, requestID, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, engineSeed string, expireAt time.Time) (*Order, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if err := s.db.WithContext(ctx).Exec(`INSERT INTO orders
 		(tenant_id, request_id, request_hash, user_id, pool_id, mode, count, amount_fen,
-		 payment_method, payment_status, order_status, payment_id, expire_at, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, '', ?, NOW(), NOW())`,
-		tenant, requestID, hash, userID, poolID, mode, count, amount, method, expireAt).Error; err != nil {
+		 payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, '', ?, ?, NOW(), NOW())`,
+		tenant, requestID, hash, userID, poolID, mode, count, amount, method, engineSeed, expireAt).Error; err != nil {
 		return nil, err
 	}
 	return s.Get(ctx, requestID)

@@ -8,8 +8,9 @@ import (
 )
 
 type ServiceContext struct {
-	Config config.Config
-	DB     *gorm.DB
+	Config    config.Config
+	DB        *gorm.DB
+	Decisions *DecisionWriter
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -17,5 +18,5 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err != nil {
 		panic(err)
 	}
-	return &ServiceContext{Config: c, DB: db}
+	return &ServiceContext{Config: c, DB: db, Decisions: NewDecisionWriter(db)}
 }

@@ -132,12 +132,12 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 		t.Fatalf("expected 1 award, got %d", len(awards))
 	}
 	var next int64
-	if err := s.db.Raw("SELECT ticket_next FROM gashapon_buckets WHERE pool_id=? AND bucket_no=?",
-		pool.ID, order.BucketNo).Scan(&next).Error; err != nil {
+	if err := s.db.Raw("SELECT ticket_next FROM gashapon_pools WHERE tenant_id=1 AND id=?",
+		pool.ID).Scan(&next).Error; err != nil {
 		t.Fatal(err)
 	}
 	if next != drawn.TicketEnd+1 {
-		t.Fatalf("expected bucket ticket_next=%d, got %d", drawn.TicketEnd+1, next)
+		t.Fatalf("expected pool ticket_next=%d, got %d", drawn.TicketEnd+1, next)
 	}
 
 	drawn2, awards2, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 1001})
@@ -147,8 +147,8 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	if drawn2.TicketStart != drawn.TicketStart || len(awards2) != 1 {
 		t.Fatalf("draw idempotency failed: %+v awards=%d", drawn2, len(awards2))
 	}
-	if err := s.db.Raw("SELECT ticket_next FROM gashapon_buckets WHERE pool_id=? AND bucket_no=?",
-		pool.ID, order.BucketNo).Scan(&next).Error; err != nil {
+	if err := s.db.Raw("SELECT ticket_next FROM gashapon_pools WHERE tenant_id=1 AND id=?",
+		pool.ID).Scan(&next).Error; err != nil {
 		t.Fatal(err)
 	}
 	if next != drawn.TicketEnd+1 {
@@ -297,13 +297,13 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 	ctx := tenantctx.WithTenant(context.Background(), 1)
 	pool, err := s.CreatePool(ctx, CreatePoolInput{
 		Name:         fmt.Sprintf("unit-test-%d", time.Now().UnixNano()),
-		TotalTickets: 4,
+		TotalTickets: 2,
 		PriceFen:     100,
 		BucketCount:  1,
 		ConfigJSON:   "{}",
 		Prizes: []PrizeInput{
-			{PrizeIndex: 1, Name: "PRIZE", Grade: "A", Weight: 1, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 100},
-			{PrizeIndex: 2, Name: "NONE", Grade: "N", Weight: 0, Quantity: 3, IsPrize: false},
+			{PrizeIndex: 1, Name: "PRIZE A", Grade: "A", Weight: 1, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 100},
+			{PrizeIndex: 2, Name: "PRIZE B", Grade: "B", Weight: 1, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 50},
 		},
 	})
 	if err != nil {
@@ -314,33 +314,32 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 		t.Fatalf("publish pool: %v", err)
 	}
 
-	for i := 0; i < 4; i++ {
+	counts := map[int32]int{}
+	for i := 0; i < 2; i++ {
 		req := fmt.Sprintf("unit-%d-%d", time.Now().UnixNano(), i)
 		if _, err := s.Reserve(ctx, ReserveInput{RequestID: req, PoolID: pool.ID, UserID: 3001, Count: 1, PaymentMethod: 1}); err != nil {
 			t.Fatalf("reserve %d: %v", i, err)
 		}
-		order, awards, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 3001})
+		_, awards, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 3001})
 		if err != nil {
 			t.Fatalf("draw %d: %v", i, err)
 		}
 		if len(awards) != 1 {
 			t.Fatalf("draw %d awards=%d", i, len(awards))
 		}
-		want := int32(2)
-		if i < 1 {
-			want = 1
-		}
-		if awards[0].PrizeIndex != want {
-			t.Fatalf("draw %d prize=%d want %d (order=%+v)", i, awards[0].PrizeIndex, want, order)
-		}
+		counts[awards[0].PrizeIndex]++
+	}
+	// 两个奖品各 1 个库存单元，2 次抽奖必须各命中一次，不能超发。
+	if counts[1] != 1 || counts[2] != 1 {
+		t.Fatalf("unexpected prize counts: %+v", counts)
 	}
 
 	var used int64
 	if err := s.db.Raw("SELECT COUNT(*) FROM gashapon_prize_units WHERE tenant_id=1 AND pool_id=? AND status=1", pool.ID).Scan(&used).Error; err != nil {
 		t.Fatal(err)
 	}
-	if used != 1 {
-		t.Fatalf("expected 1 used prize unit, got %d", used)
+	if used != 2 {
+		t.Fatalf("expected 2 used prize units, got %d", used)
 	}
 }
 

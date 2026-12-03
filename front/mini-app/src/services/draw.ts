@@ -301,8 +301,8 @@ export function boxDetail(boxId: number): Promise<BoxDetailResponse> {
 }
 
 /** 钱包购买：走统一 /buy，按 poolId 路由到对应玩法 */
-export function buyBox(boxId: number, idempotencyKey: string, count = 1): Promise<BuyBoxResponse> {
-  return post<ApiBuyResp>('/buy', { poolId: boxId, count, paymentMethod: 'WALLET' }, {
+export function buyBox(boxId: number, idempotencyKey: string, count = 1, engineSeed = ''): Promise<BuyBoxResponse> {
+  return post<ApiBuyResp>('/buy', { poolId: boxId, count, paymentMethod: 'WALLET', engineSeed }, {
     headers: { 'Idempotency-Key': idempotencyKey },
   }).then((res) => ({ requestId: res.requestId, orderNo: res.requestId, status: res.status }))
 }

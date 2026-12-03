@@ -164,8 +164,8 @@ export function getGashapon(configId: number): Promise<GashaponDetailResponse> {
 }
 
 /** 钱包购买（/buy，按 poolId 路由） */
-export function gashaponBuy(configId: number, count: number, idempotencyKey: string): Promise<GashaponBuyResponse> {
-  return post<ApiBuyResp>('/buy', { poolId: configId, count, paymentMethod: 'WALLET' }, {
+export function gashaponBuy(configId: number, count: number, idempotencyKey: string, engineSeed = ''): Promise<GashaponBuyResponse> {
+  return post<ApiBuyResp>('/buy', { poolId: configId, count, paymentMethod: 'WALLET', engineSeed }, {
     headers: { 'Idempotency-Key': idempotencyKey },
   }).then((res) => ({ requestId: res.requestId, status: res.status }))
 }

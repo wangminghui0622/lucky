@@ -11,3 +11,19 @@ export function randomUUID(): string {
     return v.toString(16)
   })
 }
+
+/** 生成 32 字节开奖种子（64 位十六进制），同一次购买重试必须复用。 */
+export function randomSeedHex(): string {
+  const bytes = new Uint8Array(32)
+  // #ifdef H5
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = (Math.random() * 256) | 0
+  }
+  // #endif
+  // #ifndef H5
+  for (let i = 0; i < bytes.length; i += 1) bytes[i] = (Math.random() * 256) | 0
+  // #endif
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}

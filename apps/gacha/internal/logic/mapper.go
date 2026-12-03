@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"lucky/apps/gacha/gacha"
@@ -183,6 +184,12 @@ func toPrizeInputs(prizes []*gacha.Prize) []store.PrizeInput {
 		if p == nil {
 			continue
 		}
+		stage := p.StageOrder
+		if stage == 0 && p.SpecialKind == gacha.SpecialKind_SPECIAL_KIND_LUCKY {
+			if parsed, err := strconv.ParseInt(strings.TrimSpace(p.TargetValue), 10, 32); err == nil && parsed > 0 {
+				stage = int32(parsed)
+			}
+		}
 		out = append(out, store.PrizeInput{
 			PrizeIndex:       p.PrizeIndex,
 			Name:             p.Name,
@@ -197,7 +204,7 @@ func toPrizeInputs(prizes []*gacha.Prize) []store.PrizeInput {
 			SkuID:            p.SkuId,
 			ImageURL:         p.ImageUrl,
 			SpecialKind:      int32(p.SpecialKind),
-			StageOrder:       p.StageOrder,
+			StageOrder:       stage,
 			TargetValue:      p.TargetValue,
 		})
 	}

@@ -39,9 +39,12 @@ func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*tra
 	if in.Method < trade.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
 		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
 	}
+	if err := validateEngineSeed(in.EngineSeed); err != nil {
+		return nil, err
+	}
 	// 统一幂等校验：吉祥赏/无限赏、所有外部支付方式共用，必须在分支前完成。
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
-		if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
+		if verr := validatePaymentOrder(existing, in); verr != nil {
 			return nil, verr
 		}
 		return l.resume(existing)
@@ -68,7 +71,7 @@ func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trad
 	expireAt := time.Now().Add(15 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
 		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
-		in.UserId, in.PoolId, 1, in.Count, 0, int32(in.Method), expireAt)
+		in.UserId, in.PoolId, 1, in.Count, 0, int32(in.Method), in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
@@ -104,7 +107,7 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
 		RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID,
 		Count: order.Count, PaymentMethod: gacha.PaymentMethod(order.PaymentMethod),
-		ExpireAt: order.ExpireAt.Unix(),
+		ExpireAt: order.ExpireAt.Unix(), EngineSeed: order.EngineSeed,
 	})
 	if err != nil {
 		if isDefinite(err) {
@@ -164,7 +167,7 @@ func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trad
 	expireAt := time.Now().Add(15 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
 		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
-		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.Method), expireAt)
+		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.Method), in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
@@ -265,6 +268,13 @@ func (l *CreatePaymentLogic) infiniteResponse(ctx context.Context, order *store.
 		resp.Order = toTradeOrder(order)
 	}
 	return resp, nil
+}
+
+func validatePaymentOrder(order *store.Order, in *trade.CreatePaymentRequest) error {
+	if err := validateOrderParams(order, in.UserId, in.PoolId, in.Count, in.Method); err != nil {
+		return err
+	}
+	return validateSeed(order, in.EngineSeed)
 }
 
 func (l *CreatePaymentLogic) resume(order *store.Order) (*trade.CreatePaymentResponse, error) {

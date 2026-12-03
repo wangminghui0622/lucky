@@ -2,13 +2,18 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/rand/v2"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"lucky/apps/gacha/internal/drawengine"
 
 	"gorm.io/gorm"
 )
@@ -40,6 +45,10 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 			return order, order.Awards, nil
 		case orderClosed, orderExpired, orderFailed, orderRefunded:
 			return nil, nil, fmt.Errorf("%w: order is not drawable", ErrConflict)
+		}
+		// 全局连续票号在独立短事务中分配，避免赏池行锁被整个抽奖事务持有。
+		if err := s.ensureTicketRange(ctx, tenant, order.RequestID); err != nil {
+			return nil, nil, err
 		}
 	} else if !errors.Is(err, ErrNotFound) {
 		return nil, nil, err
@@ -83,53 +92,18 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 			return err
 		}
 
-		allAwards, err := s.drawRegular(ctx, tx, tenant, order)
+		allAwards, err := s.drawRegular(ctx, tx, tenant, order, uint64(pool.Version))
 		if err != nil {
 			return err
 		}
-		nextUnit := order.Count + 1
-
-		if ticketEnd == pool.TotalTickets {
-			a, err := s.specialAward(ctx, tx, tenant, pool.ID, specialLast, order.UserID, order.RequestID, nextUnit)
-			if err != nil {
-				return err
-			}
-			if a != nil {
-				allAwards = append(allAwards, *a)
-				nextUnit++
-			}
-		}
-
-		luckyAwards, err := s.luckyAwards(ctx, tx, tenant, order, ticketStart, ticketEnd, &nextUnit)
-		if err != nil {
-			return err
-		}
-		allAwards = append(allAwards, luckyAwards...)
-
 		if err := upsertParticipant(ctx, tx, tenant, order); err != nil {
 			return err
 		}
-
-		// MVP: only award when the final ticket belongs to the current MVP.
-		// Cross-user MVP grant can be added with a dedicated award query later.
-		if ticketEnd == pool.TotalTickets {
-			var topUser int64
-			if err := tx.Raw(`SELECT user_id FROM gashapon_participants
-				WHERE tenant_id = ? AND pool_id = ? ORDER BY count DESC, user_id ASC LIMIT 1`,
-				tenant, pool.ID).Scan(&topUser).Error; err != nil {
-				return err
-			}
-			if topUser == order.UserID {
-				a, err := s.specialAward(ctx, tx, tenant, pool.ID, specialMVP, order.UserID, order.RequestID, nextUnit)
-				if err != nil {
-					return err
-				}
-				if a != nil {
-					allAwards = append(allAwards, *a)
-					nextUnit++
-				}
-			}
+		specialAwards, err := s.specialAwards(ctx, tx, tenant, pool, order)
+		if err != nil {
+			return err
 		}
+		allAwards = append(allAwards, specialAwards...)
 
 		currentAwards := awardsForUser(allAwards, order.UserID)
 		entriesJSON, err := marshalEntries(currentAwards)
@@ -194,37 +168,56 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 }
 
 func allocateTickets(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, pool *Pool) (int64, int64, error) {
-	if order.BucketNo < 0 || order.BucketNo >= pool.BucketCount {
-		return 0, 0, fmt.Errorf("%w: invalid bucket_no", ErrConflict)
+	if order.TicketStart > 0 && order.TicketEnd >= order.TicketStart {
+		return order.TicketStart, order.TicketEnd, nil
 	}
-	res := tx.WithContext(ctx).Exec(`UPDATE gashapon_buckets
-		SET ticket_next = LAST_INSERT_ID(ticket_next + ?), updated_at = NOW()
-		WHERE tenant_id = ? AND pool_id = ? AND bucket_no = ?
-		  AND ticket_next + ? <= ticket_start + total`,
-		order.Count, tenant, order.PoolID, order.BucketNo, order.Count)
-	if res.Error != nil {
-		return 0, 0, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return 0, 0, fmt.Errorf("%w: bucket ticket exhausted", ErrConflict)
-	}
-	var newNext int64
-	if err := tx.WithContext(ctx).Raw("SELECT LAST_INSERT_ID()").Scan(&newNext).Error; err != nil {
-		return 0, 0, err
-	}
-	start := newNext - int64(order.Count)
-	end := newNext - 1
-	if start < 1 || end > pool.TotalTickets {
-		return 0, 0, fmt.Errorf("%w: ticket overrun", ErrConflict)
-	}
-	return start, end, nil
+	return 0, 0, fmt.Errorf("%w: ticket range not allocated", ErrConflict)
 }
 
-func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, order *Order) ([]Award, error) {
+// ensureTicketRange 通过合并分配器申请全局连续票号；分配器把同一赏池的并发请求
+// 合并成一次短事务提交，票号按订单 ID 顺序连续分配。
+func (s *Store) ensureTicketRange(ctx context.Context, tenant int64, requestID string) error {
+	var order struct {
+		ID          int64 `gorm:"column:id"`
+		PoolID      int64 `gorm:"column:pool_id"`
+		TicketStart int64 `gorm:"column:ticket_start"`
+		TicketEnd   int64 `gorm:"column:ticket_end"`
+		Status      int32 `gorm:"column:status"`
+	}
+	res := s.db.WithContext(ctx).Raw(`SELECT id, pool_id, ticket_start, ticket_end, status
+		FROM gashapon_orders WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&order)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrNotFound
+	}
+	if order.Status == orderDrawn || order.Status == orderGranted {
+		return nil
+	}
+	if order.TicketStart > 0 && order.TicketEnd >= order.TicketStart {
+		return nil
+	}
+	return s.requestTicketRange(ctx, tenant, order.PoolID, order.ID)
+}
+
+func orderSeed(order *Order, fallbackKey string) []byte {
+	if order != nil && len(order.EngineSeed) == 64 {
+		if raw, err := hex.DecodeString(order.EngineSeed); err == nil && len(raw) == 32 {
+			return raw
+		}
+	}
+	return drawengine.RequestSeed(fallbackKey)
+}
+
+func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, poolVersion uint64) ([]Award, error) {
 	var prizes []Prize
 	if err := tx.WithContext(ctx).Raw(`SELECT p.id, p.pool_id, p.prize_index, p.name, p.grade, p.weight,
 		p.quantity, p.remaining, p.is_prize, p.prize_kind, p.cash_fen, p.points_amount,
 		p.coupon_template_no, p.sku_id, p.image_url, p.special_kind, p.stage_order, p.target_value,
+		(SELECT COUNT(*) FROM gashapon_prize_units u
+		 WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
+		   AND u.prize_index = p.prize_index AND u.status = 0) AS available_count,
 		CASE WHEN p.is_prize = 0 THEN 1 ELSE EXISTS (
 			SELECT 1 FROM gashapon_prize_units u
 			WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
@@ -244,56 +237,116 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 		return nil, ErrPrizeExhausted
 	}
 	awards := make([]Award, 0, order.Count)
-	for unit := int32(1); unit <= order.Count; unit++ {
-		p, err := pickPrize(ctx, tx, tenant, order, &prizes)
-		if err != nil {
-			return nil, err
+	entries := make([]drawengine.Entry, 0, len(prizes))
+	for i := range prizes {
+		p := &prizes[i]
+		if p.Weight <= 0 {
+			continue
 		}
-		awards = append(awards, awardFromPrize(*p, order.RequestID, order.UserID, unit, 0))
+		remaining := p.AvailableCount
+		if !p.IsPrize {
+			remaining = p.Remaining
+			if remaining <= 0 {
+				remaining = 1
+			}
+		}
+		if remaining <= 0 {
+			continue
+		}
+		entries = append(entries, drawengine.Entry{
+			EntryID: uint64(p.PrizeIndex), Weight: uint64(p.Weight), Remaining: uint32(remaining),
+		})
 	}
-	return awards, nil
-}
-
-func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, prizes *[]Prize) (*Prize, error) {
-	for attempt := 0; attempt <= len(*prizes)+5; attempt++ {
-		if len(*prizes) == 0 {
-			return nil, ErrPrizeExhausted
-		}
-		var total int64
-		for _, p := range *prizes {
-			if (p.IsPrize == false || p.Available) && p.Weight > 0 {
-				total += int64(p.Weight)
-			}
-		}
+	if len(entries) == 0 {
+		return nil, ErrPrizeExhausted
+	}
+	result, err := drawengine.Draw(order.RequestID, uint64(order.PoolID), poolVersion,
+		orderSeed(order, order.RequestID), uint32(order.Count), entries, true)
+	if err != nil {
+		return nil, err
+	}
+	for unit, outcome := range result.Outcomes {
 		idx := -1
-		if total > 0 {
-			r := rand.Int64N(total)
-			for i := range *prizes {
-				p := &(*prizes)[i]
-				if (p.IsPrize && !p.Available) || p.Weight <= 0 {
-					continue
-				}
-				w := int64(p.Weight)
-				if r < w {
-					idx = i
-					break
-				}
-				r -= w
-			}
-		} else {
-			for i := range *prizes {
-				if !(*prizes)[i].IsPrize || (*prizes)[i].Available {
-					idx = i
-					break
-				}
+		for i, p := range prizes {
+			if uint64(p.PrizeIndex) == outcome.EntryID {
+				idx = i
+				break
 			}
 		}
 		if idx < 0 {
 			return nil, ErrPrizeExhausted
 		}
+		p := prizes[idx]
+		if p.IsPrize {
+			ok, err := claimPrizeUnit(ctx, tx, tenant, order, p.PrizeIndex)
+			if err != nil {
+				return nil, err
+			}
+			if !ok {
+				// 极端并发下库存被其他事务抢空，退回单次确定性选择；正常路径不会走到这里。
+				fallback, ferr := pickPrizeV2(ctx, tx, tenant, order, &prizes, poolVersion, int32(unit+1))
+				if ferr != nil {
+					return nil, ferr
+				}
+				p = *fallback
+			}
+		}
+		awards = append(awards, awardFromPrize(p, order.RequestID, order.UserID, int32(unit+1), 0))
+	}
+	return awards, nil
+}
+
+// pickPrizeV2 使用 server_v2 的确定性抽奖引擎选择普通奖。
+// GASHAPON 默认概率策略为 REMAINING_TICKETS，因此 quantityWeighted=true。
+func pickPrizeV2(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, prizes *[]Prize, poolVersion uint64, unit int32) (*Prize, error) {
+	for attempt := 0; attempt <= len(*prizes)+5; attempt++ {
+		if len(*prizes) == 0 {
+			return nil, ErrPrizeExhausted
+		}
+		entries := make([]drawengine.Entry, 0, len(*prizes))
+		indexes := make([]int, 0, len(*prizes))
+		for i := range *prizes {
+			p := &(*prizes)[i]
+			if p.Weight <= 0 {
+				continue
+			}
+			remaining := p.AvailableCount
+			if !p.IsPrize {
+				remaining = p.Remaining
+				if remaining <= 0 {
+					remaining = 1
+				}
+			}
+			if remaining <= 0 {
+				continue
+			}
+			indexes = append(indexes, i)
+			entries = append(entries, drawengine.Entry{
+				EntryID: uint64(p.PrizeIndex), Weight: uint64(p.Weight), Remaining: uint32(remaining),
+			})
+		}
+		if len(entries) == 0 {
+			return nil, ErrPrizeExhausted
+		}
+		key := fmt.Sprintf("%s:regular:%d:%d", order.RequestID, unit, attempt)
+		outcome, err := drawengine.Draw(key, uint64(order.PoolID), poolVersion,
+			orderSeed(order, key), 1, entries, true)
+		if err != nil {
+			return nil, err
+		}
+		prizeIndex := int32(outcome.Outcomes[0].EntryID)
+		idx := -1
+		for i, p := range *prizes {
+			if p.PrizeIndex == prizeIndex {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			continue
+		}
 		p := &(*prizes)[idx]
 		if !p.IsPrize {
-			// “谢谢参与”等非奖品不消耗库存，避免所有抽奖都争抢同一行。
 			return p, nil
 		}
 		ok, err := claimPrizeUnit(ctx, tx, tenant, order, p.PrizeIndex)
@@ -302,14 +355,16 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, pri
 		}
 		if !ok {
 			p.Available = false
+			p.AvailableCount = 0
 			*prizes = append((*prizes)[:idx], (*prizes)[idx+1:]...)
 			continue
 		}
 		selected := *p
-		if selected.Remaining > 0 {
-			selected.Remaining--
+		if selected.AvailableCount > 0 {
+			selected.AvailableCount--
 		}
-		if selected.Remaining <= 0 {
+		if selected.AvailableCount <= 0 {
+			selected.Available = false
 			*prizes = append((*prizes)[:idx], (*prizes)[idx+1:]...)
 		}
 		return &selected, nil
@@ -363,57 +418,244 @@ func claimPrizeUnit(ctx context.Context, tx *gorm.DB, tenant int64, order *Order
 	return res.RowsAffected == 1, nil
 }
 
-func (s *Store) specialAward(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, kind int32, userID int64, requestID string, unit int32) (*Award, error) {
-	var p Prize
-	res := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight,
-		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount,
-		coupon_template_no, sku_id, image_url, special_kind, stage_order, target_value
-		FROM gashapon_prizes
-		WHERE tenant_id = ? AND pool_id = ? AND special_kind = ? AND remaining > 0
-		ORDER BY prize_index LIMIT 1`, tenant, poolID, kind).Scan(&p)
-	if res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 || p.ID == 0 {
-		return nil, nil
-	}
-	upd := tx.WithContext(ctx).Exec("UPDATE gashapon_prizes SET remaining = remaining - 1 WHERE tenant_id = ? AND id = ? AND remaining > 0", tenant, p.ID)
-	if upd.Error != nil {
-		return nil, upd.Error
-	}
-	if upd.RowsAffected == 0 {
-		return nil, nil
-	}
-	a := awardFromPrize(p, requestID, userID, unit, kind)
-	return &a, nil
+type specialPrizeRow struct {
+	Prize Prize
+	Sent  int32
 }
 
-func (s *Store) luckyAwards(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, start, end int64, nextUnit *int32) ([]Award, error) {
-	var prizes []Prize
+type specialTicketRange struct {
+	UserID int64
+	Start  int64
+	End    int64
+}
+
+type specialUnit struct {
+	PrizePos int
+	Stage    int32
+	Unit     int32
+}
+
+func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, pool *Pool, order *Order) ([]Award, error) {
+	var prizeRows []Prize
 	if err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight,
 		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount,
 		coupon_template_no, sku_id, image_url, special_kind, stage_order, target_value
 		FROM gashapon_prizes
-		WHERE tenant_id = ? AND pool_id = ? AND special_kind = ? AND remaining > 0
-		ORDER BY prize_index`, tenant, order.PoolID, specialLucky).Scan(&prizes).Error; err != nil {
+		WHERE tenant_id = ? AND pool_id = ? AND special_kind <> 0
+		ORDER BY prize_index`, tenant, pool.ID).Scan(&prizeRows).Error; err != nil {
 		return nil, err
 	}
-	var out []Award
-	for _, p := range prizes {
-		target, err := strconv.ParseInt(strings.TrimSpace(p.TargetValue), 10, 64)
-		if err != nil || target < start || target > end {
+	if len(prizeRows) == 0 {
+		return nil, nil
+	}
+	prizes := make([]specialPrizeRow, len(prizeRows))
+	for i := range prizeRows {
+		prizes[i].Prize = prizeRows[i]
+		prizes[i].Sent = prizeRows[i].Quantity - prizeRows[i].Remaining
+		if prizes[i].Sent < 0 {
+			prizes[i].Sent = 0
+		}
+	}
+
+	var prior []struct {
+		UserID int64 `gorm:"column:user_id"`
+		Count  int32 `gorm:"column:count"`
+	}
+	if err := tx.WithContext(ctx).Raw(`SELECT user_id, count FROM gashapon_orders
+		WHERE tenant_id = ? AND pool_id = ? AND request_id <> ? AND status IN (?, ?)
+		ORDER BY id`, tenant, pool.ID, order.RequestID, orderDrawn, orderGranted).Scan(&prior).Error; err != nil {
+		return nil, err
+	}
+	ranges := make([]specialTicketRange, 0, len(prior)+1)
+	var cursor int64
+	for _, item := range prior {
+		start := cursor + 1
+		cursor += int64(item.Count)
+		ranges = append(ranges, specialTicketRange{UserID: item.UserID, Start: start, End: cursor})
+	}
+	currentStart := cursor + 1
+	currentEnd := cursor + int64(order.Count)
+	ranges = append(ranges, specialTicketRange{UserID: order.UserID, Start: currentStart, End: currentEnd})
+
+	participants := make(map[int64]int32)
+	var rows []struct {
+		UserID int64 `gorm:"column:user_id"`
+		Count  int32 `gorm:"column:count"`
+	}
+	if err := tx.WithContext(ctx).Raw(`SELECT user_id, count FROM gashapon_participants
+		WHERE tenant_id = ? AND pool_id = ?`, tenant, pool.ID).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		participants[row.UserID] = row.Count
+	}
+
+	seed := orderSeed(order, order.RequestID)
+	nextUnit := order.Count + 1
+	out := make([]Award, 0, 2)
+	appendAward := func(prize *Prize, winner int64, kind int32) (bool, error) {
+		if winner == 0 || prize.Remaining <= 0 {
+			return false, nil
+		}
+		upd := tx.WithContext(ctx).Exec(`UPDATE gashapon_prizes SET remaining = remaining - 1
+			WHERE tenant_id = ? AND id = ? AND remaining > 0`, tenant, prize.ID)
+		if upd.Error != nil {
+			return false, upd.Error
+		}
+		if upd.RowsAffected != 1 {
+			return false, nil
+		}
+		out = append(out, awardFromPrize(*prize, order.RequestID, winner, nextUnit, kind))
+		nextUnit++
+		prize.Remaining--
+		return true, nil
+	}
+
+	// 阶段 LUCKY：与 server_v2 stagedGashaponAwards 对齐。
+	units := make([]specialUnit, 0)
+	for i := range prizes {
+		p := &prizes[i].Prize
+		if p.SpecialKind != specialLucky {
 			continue
 		}
-		upd := tx.WithContext(ctx).Exec("UPDATE gashapon_prizes SET remaining = remaining - 1 WHERE tenant_id = ? AND id = ? AND remaining > 0", tenant, p.ID)
-		if upd.Error != nil {
-			return nil, upd.Error
+		stage := p.StageOrder
+		if stage <= 0 {
+			if parsed, err := strconv.ParseInt(strings.TrimSpace(p.TargetValue), 10, 32); err == nil {
+				stage = int32(parsed)
+			}
 		}
-		if upd.RowsAffected == 1 {
-			out = append(out, awardFromPrize(p, order.RequestID, order.UserID, *nextUnit, specialLucky))
-			(*nextUnit)++
+		if stage <= 0 {
+			continue
+		}
+		for unit := int32(0); unit < p.Quantity; unit++ {
+			units = append(units, specialUnit{PrizePos: i, Stage: stage, Unit: unit})
+		}
+	}
+	sort.Slice(units, func(i, j int) bool {
+		if units[i].Stage != units[j].Stage {
+			return units[i].Stage < units[j].Stage
+		}
+		if prizes[units[i].PrizePos].Prize.PrizeIndex != prizes[units[j].PrizePos].Prize.PrizeIndex {
+			return prizes[units[i].PrizePos].Prize.PrizeIndex < prizes[units[j].PrizePos].Prize.PrizeIndex
+		}
+		return units[i].Unit < units[j].Unit
+	})
+	for position, item := range units {
+		row := &prizes[item.PrizePos]
+		if row.Sent > item.Unit {
+			continue
+		}
+		threshold := int64((uint64(position+1) * uint64(pool.TotalTickets)) / uint64(len(units)))
+		if currentEnd < threshold {
+			continue
+		}
+		previous := int64((uint64(position) * uint64(pool.TotalTickets)) / uint64(len(units)))
+		minTicket := previous + 1
+		if threshold < minTicket {
+			continue
+		}
+		winningTicket := minTicket + int64(gashaponRandom(seed, "stage", uint32(position))%uint64(threshold-minTicket+1))
+		winner := ticketOwner(ranges, winningTicket)
+		ok, err := appendAward(&row.Prize, winner, specialLucky)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			row.Sent++
+		}
+	}
+
+	// 终局：LAST / MVP / 剩余 LUCKY。
+	if currentEnd >= pool.TotalTickets {
+		mvpUsers := ticketMVPUsers(participants)
+		for i := range prizes {
+			row := &prizes[i]
+			for row.Sent < row.Prize.Quantity {
+				unit := row.Sent
+				var winner int64
+				switch row.Prize.SpecialKind {
+				case specialLast:
+					winner = order.UserID
+				case specialMVP:
+					if int(unit) < len(mvpUsers) {
+						winner = mvpUsers[unit]
+					}
+				case specialLucky:
+					winner = weightedTicketUser(participants, gashaponRandom(seed, "lucky", uint32(i)<<16|uint32(unit)))
+				}
+				if winner == 0 {
+					break
+				}
+				ok, err := appendAward(&row.Prize, winner, row.Prize.SpecialKind)
+				if err != nil {
+					return nil, err
+				}
+				if !ok {
+					break
+				}
+				row.Sent++
+			}
 		}
 	}
 	return out, nil
+}
+
+func ticketOwner(ranges []specialTicketRange, ticket int64) int64 {
+	for _, item := range ranges {
+		if ticket >= item.Start && ticket <= item.End {
+			return item.UserID
+		}
+	}
+	return 0
+}
+
+func ticketMVPUsers(participants map[int64]int32) []int64 {
+	var max int32
+	users := make([]int64, 0)
+	for userID, count := range participants {
+		if count > max {
+			max, users = count, []int64{userID}
+		} else if count == max {
+			users = append(users, userID)
+		}
+	}
+	sort.Slice(users, func(i, j int) bool { return users[i] < users[j] })
+	return users
+}
+
+func weightedTicketUser(participants map[int64]int32, random uint64) int64 {
+	users := make([]int64, 0, len(participants))
+	var total uint64
+	for userID, count := range participants {
+		if count <= 0 {
+			continue
+		}
+		users = append(users, userID)
+		total += uint64(count)
+	}
+	sort.Slice(users, func(i, j int) bool { return users[i] < users[j] })
+	if total == 0 {
+		return 0
+	}
+	selected := random % total
+	for _, userID := range users {
+		weight := uint64(participants[userID])
+		if selected < weight {
+			return userID
+		}
+		selected -= weight
+	}
+	return 0
+}
+
+func gashaponRandom(seed []byte, domain string, index uint32) uint64 {
+	hash := sha256.New()
+	hash.Write(seed)
+	hash.Write([]byte(domain))
+	var encoded [4]byte
+	binary.BigEndian.PutUint32(encoded[:], index)
+	hash.Write(encoded[:])
+	return binary.BigEndian.Uint64(hash.Sum(nil)[:8])
 }
 
 func upsertParticipant(ctx context.Context, tx *gorm.DB, tenant int64, order *Order) error {

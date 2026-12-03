@@ -23,6 +23,7 @@ type Pool struct {
 	TotalTickets     int64      `json:"totalTickets"`
 	PriceFen         int64      `json:"priceFen"`
 	BucketCount      int32      `json:"bucketCount"`
+	TicketNext       int64      `json:"ticketNext"`
 	ConfigJSON       string     `json:"configJson"`
 	Version          int32      `json:"version"`
 	PublishedAt      *time.Time `json:"publishedAt"`
@@ -41,6 +42,7 @@ type Prize struct {
 	Weight           int32  `json:"weight"`
 	Quantity         int32  `json:"quantity"`
 	Remaining        int32  `json:"remaining"`
+	AvailableCount   int32  `json:"availableCount" gorm:"column:available_count"`
 	Available        bool   `json:"available" gorm:"column:available"`
 	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        int32  `json:"prizeKind"`
@@ -68,6 +70,7 @@ type Order struct {
 	TicketEnd        int64      `json:"ticketEnd"`
 	BucketNo         int32      `json:"bucketNo"`
 	PaymentID        string     `json:"paymentId"`
+	EngineSeed       string     `json:"engineSeed"`
 	ExpireAt         *time.Time `json:"expireAt"`
 	CreatedAt        time.Time  `json:"createdAt"`
 	UpdatedAt        time.Time  `json:"updatedAt"`
@@ -101,6 +104,7 @@ type ReserveInput struct {
 	UserID        int64
 	Count         int32
 	PaymentMethod int32
+	EngineSeed    string
 	ExpireAt      time.Time
 }
 

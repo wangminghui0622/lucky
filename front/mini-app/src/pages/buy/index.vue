@@ -8,7 +8,7 @@ import * as userApi from '@/services/user'
 import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
 import { formatMoney } from '@/utils/format'
-import { randomUUID } from '@/utils/id'
+import { randomSeedHex, randomUUID } from '@/utils/id'
 
 import type { BoxDetailResponse, DrawRecordItem } from '@/services/types'
 
@@ -30,6 +30,7 @@ const orderNo = ref('')
 
 // 幂等键：同一笔购买重试复用；结果确认后再次购买换新键
 let idempotencyKey = randomUUID()
+let engineSeed = randomSeedHex()
 let purchaseKeyCount = 0
 let purchaseKeyUsed = false
 let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -98,6 +99,7 @@ function stopPoll() {
 // 轮询订单状态：成功后再取记录，失败立即结束，避免同一个失败单号卡住重试
 function resetPurchaseKey() {
   idempotencyKey = randomUUID()
+  engineSeed = randomSeedHex()
   purchaseKeyCount = 0
   purchaseKeyUsed = false
 }
@@ -202,7 +204,7 @@ async function buy() {
     }
     purchaseKeyCount = countNow
     purchaseKeyUsed = true
-    const res = await drawApi.buyBox(boxId.value, idempotencyKey, countNow)
+    const res = await drawApi.buyBox(boxId.value, idempotencyKey, countNow, engineSeed)
     // status=pending：SAGA 已提交异步开奖；success：同 Key 重试命中已有单号
     if (res.orderNo) orderNo.value = res.orderNo
     if (res.status === 'success') {
@@ -259,7 +261,7 @@ function onBuyClick() {
 
 function drawAgain() {
   // 已成功开奖后再抽是新的购买，换新幂等键；失败重试沿用原键
-  if (record.value) idempotencyKey = randomUUID()
+  if (record.value) resetPurchaseKey()
   void buy()
 }
 

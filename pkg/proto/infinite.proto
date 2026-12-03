@@ -143,6 +143,7 @@ message DrawRequest {
   int32         count          = 4;
   PaymentMethod payment_method = 5;
   string        payment_id     = 6;
+  string        engine_seed    = 7;
 }
 
 message OrderResponse {

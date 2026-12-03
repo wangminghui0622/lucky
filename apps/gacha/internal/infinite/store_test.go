@@ -249,7 +249,11 @@ func TestInfinitePrizeGroups(t *testing.T) {
 	if err != nil {
 		t.Fatalf("draw: %v", err)
 	}
-	if len(resp.Order.Awards) != 1 || resp.Order.Awards[0].Name != "A PRIZE" {
+	if len(resp.Order.Awards) != 1 {
+		t.Fatalf("unexpected grouped award: %+v", resp.Order.Awards)
+	}
+	drawn := resp.Order.Awards[0].Name
+	if drawn != "A PRIZE" && drawn != "B PRIZE" {
 		t.Fatalf("unexpected grouped award: %+v", resp.Order.Awards)
 	}
 
@@ -257,10 +261,12 @@ func TestInfinitePrizeGroups(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get pool: %v", err)
 	}
-	if len(detail.Pool.Groups) != 2 || detail.Pool.Groups[0].Probability != "100.00%" {
+	// 档位权重不参与开奖；组概率按组内奖品的单层权重汇总展示。
+	if len(detail.Pool.Groups) != 2 || detail.Pool.Groups[0].Probability != "50.00%" || detail.Pool.Groups[1].Probability != "50.00%" {
 		t.Fatalf("unexpected groups: %+v", detail.Pool.Groups)
 	}
-	if len(detail.Pool.Prizes) != 2 || detail.Pool.Prizes[0].GroupCode != "A" || detail.Pool.Prizes[0].Probability != "100.00%" {
+	if len(detail.Pool.Prizes) != 2 || detail.Pool.Prizes[0].GroupCode != "A" || detail.Pool.Prizes[0].Probability != "50.00%" ||
+		detail.Pool.Prizes[1].GroupCode != "B" || detail.Pool.Prizes[1].Probability != "50.00%" {
 		t.Fatalf("unexpected grouped prizes: %+v", detail.Pool.Prizes)
 	}
 	stats, err := s.GetPoolStats(ctx, &infinitepb.PoolStatsRequest{PoolId: pool.Pool.Id})
@@ -270,7 +276,11 @@ func TestInfinitePrizeGroups(t *testing.T) {
 	if stats.Stats.TotalDraws != 1 || len(stats.Stats.Groups) != 2 {
 		t.Fatalf("unexpected stats: %+v", stats.Stats)
 	}
-	if stats.Stats.Groups[0].DrawsSinceLastHit != 0 || stats.Stats.Groups[1].DrawsSinceLastHit != 1 {
+	wantA, wantB := int64(0), int64(1)
+	if drawn == "B PRIZE" {
+		wantA, wantB = 1, 0
+	}
+	if stats.Stats.Groups[0].DrawsSinceLastHit != wantA || stats.Stats.Groups[1].DrawsSinceLastHit != wantB {
 		t.Fatalf("unexpected group hit stats: %+v", stats.Stats.Groups)
 	}
 }

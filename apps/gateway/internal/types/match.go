@@ -218,6 +218,7 @@ type MatchRoundResp struct {
 	MaxPairCount           int32    `json:"maxPairCount"`
 	AvailableDestiny       int32    `json:"availableDestiny"`
 	DestinyDraws           int32    `json:"destinyDraws"`
+	DestinyPairBonusGains  int32    `json:"destinyPairBonusGains"`
 	SeedCommitment         string   `json:"seedCommitment"`
 	Actions                []string `json:"actions"`
 	Terminal               bool     `json:"terminal"`

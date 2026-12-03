@@ -88,6 +88,11 @@ message Round {
   repeated Card hand                  = 9;
   int32         deck_remaining        = 10;
   bool          completed             = 11;
+  string        seed_commitment       = 12;
+  int32         destiny_draws         = 13;
+  int32         destiny_pair_bonus_gains = 14;
+  repeated string actions             = 15;
+  string        result_hash           = 16;
 }
 
 message Award {

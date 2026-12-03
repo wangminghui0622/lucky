@@ -42,6 +42,7 @@ func (l *BuyLogic) Buy(req *types.BuyReq) (*types.BuyResp, error) {
 		PoolId:        req.PoolId,
 		Count:         req.Count,
 		PaymentMethod: paymentMethod(req.PaymentMethod),
+		EngineSeed:    req.EngineSeed,
 	})
 	if err != nil {
 		return nil, err

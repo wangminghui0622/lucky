@@ -141,16 +141,22 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 	if len(policyNo) > 64 {
 		policyNo = policyNo[:64]
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO eligibility_decision_logs
-		(decision_no, scene, policy_no, user_id, box_id, result, matched_rule_id, reason, created_at, tenant_id)
-		VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW(), ?)
-		ON DUPLICATE KEY UPDATE id=id`,
-		decisionNo, scene, policyNo, in.UserId, in.BoxId, result, reason, tenant).Error; err != nil {
-		return nil, status.Error(codes.Internal, err.Error())
-	}
+	// 放行决策走批量异步审计，避免每笔购买等待一次独立事务提交；
+	// 拒绝决策同步落库，确保失败原因在返回前已经持久化。
 	if result == 0 {
+		if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO eligibility_decision_logs
+			(decision_no, scene, policy_no, user_id, box_id, result, matched_rule_id, reason, created_at, tenant_id)
+			VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW(), ?)
+			ON DUPLICATE KEY UPDATE id=id`,
+			decisionNo, scene, policyNo, in.UserId, in.BoxId, result, reason, tenant).Error; err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
 		return nil, status.Error(codes.Aborted, reason)
 	}
+	l.svcCtx.Decisions.Enqueue(svc.DecisionLog{
+		DecisionNo: decisionNo, Scene: scene, PolicyNo: policyNo,
+		UserID: in.UserId, BoxID: in.BoxId, Result: result, Reason: reason, TenantID: int64(tenant),
+	})
 	return &base.EvaluatePolicyResp{Allowed: true, PolicyNo: policyNo}, nil
 }
 

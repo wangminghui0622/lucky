@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"hash/fnv"
@@ -42,6 +43,14 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 	if in.PaymentMethod < 1 || in.PaymentMethod > 4 {
 		return nil, fmt.Errorf("%w: invalid payment_method", ErrInvalid)
 	}
+	if in.EngineSeed != "" {
+		if len(in.EngineSeed) != 64 {
+			return nil, fmt.Errorf("%w: engine_seed must be 64 hex characters", ErrInvalid)
+		}
+		if _, err := hex.DecodeString(in.EngineSeed); err != nil {
+			return nil, fmt.Errorf("%w: engine_seed must be 64 hex characters", ErrInvalid)
+		}
+	}
 
 	if existing, err := s.loadOrder(ctx, s.db, tenant, in.RequestID, false); err == nil {
 		return s.checkExistingOrder(ctx, tenant, existing, in)
@@ -55,56 +64,79 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 		expireAt = time.Now().Add(5 * time.Minute)
 	}
 	var out *Order
-
-	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		pool, err := s.loadPool(ctx, tx, tenant, in.PoolID, false)
-		if err != nil {
-			return err
-		}
-		if pool.Status == poolSoldOut {
-			return ErrSoldOut
-		}
-		if pool.Status != poolLive {
-			return fmt.Errorf("%w: pool is not live", ErrConflict)
-		}
-
-		bucketNo, err := reserveBucket(ctx, tx, tenant, pool, in.Count, in.RequestID)
-		if err != nil {
-			return err
-		}
-		amount := pool.PriceFen * int64(in.Count)
-		order := Order{
-			RequestID:     in.RequestID,
-			RequestHash:   hash,
-			PoolID:        in.PoolID,
-			UserID:        in.UserID,
-			Count:         in.Count,
-			AmountFen:     amount,
-			PaymentMethod: in.PaymentMethod,
-			Status:        orderReserved,
-			BucketNo:      int32(bucketNo),
-			ExpireAt:      &expireAt,
-		}
-		if err := tx.Exec(`INSERT INTO gashapon_orders
-			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen, payment_method,
-			 status, ticket_start, ticket_end, bucket_no, payment_id, expire_at, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, '', ?, NOW(), NOW())`,
-			tenant, order.RequestID, order.RequestHash, order.PoolID, order.UserID, order.Count,
-			order.AmountFen, order.PaymentMethod, order.Status, order.BucketNo, expireAt).Error; err != nil {
-			return err
-		}
-		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&order.ID).Error; err != nil {
-			return err
-		}
-		out = &order
-		return nil
-	})
+	pool, err := s.loadPool(ctx, s.db, tenant, in.PoolID, false)
 	if err != nil {
+		return nil, err
+	}
+	if pool.Status == poolSoldOut {
+		return nil, ErrSoldOut
+	}
+	if pool.Status != poolLive {
+		return nil, fmt.Errorf("%w: pool is not live", ErrConflict)
+	}
+	if pool.BucketCount <= 0 {
+		return nil, fmt.Errorf("%w: invalid bucket_count", ErrInvalid)
+	}
+	start := bucketStart(pool.BucketCount, in.RequestID)
+	// 每次尝试只锁一个桶：桶满就回滚重试下一个桶，避免事务持有多个桶行锁导致死锁/锁等待超时。
+	for i := int32(0); i < pool.BucketCount; i++ {
+		bucketNo := (start + i) % pool.BucketCount
+		err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			p, err := s.loadPool(ctx, tx, tenant, in.PoolID, false)
+			if err != nil {
+				return err
+			}
+			if p.Status == poolSoldOut {
+				return ErrSoldOut
+			}
+			if p.Status != poolLive {
+				return fmt.Errorf("%w: pool is not live", ErrConflict)
+			}
+			if err := reserveBucketAt(ctx, tx, tenant, p.ID, bucketNo, in.Count); err != nil {
+				return err
+			}
+			amount := p.PriceFen * int64(in.Count)
+			order := Order{
+				RequestID:     in.RequestID,
+				RequestHash:   hash,
+				PoolID:        in.PoolID,
+				UserID:        in.UserID,
+				Count:         in.Count,
+				AmountFen:     amount,
+				PaymentMethod: in.PaymentMethod,
+				Status:        orderReserved,
+				BucketNo:      bucketNo,
+				EngineSeed:    in.EngineSeed,
+				ExpireAt:      &expireAt,
+			}
+			if err := tx.Exec(`INSERT INTO gashapon_orders
+			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen, payment_method,
+			 status, ticket_start, ticket_end, bucket_no, payment_id, engine_seed, expire_at, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, '', ?, ?, NOW(), NOW())`,
+				tenant, order.RequestID, order.RequestHash, order.PoolID, order.UserID, order.Count,
+				order.AmountFen, order.PaymentMethod, order.Status, order.BucketNo, order.EngineSeed, expireAt).Error; err != nil {
+				return err
+			}
+			if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&order.ID).Error; err != nil {
+				return err
+			}
+			out = &order
+			return nil
+		})
+		if err == nil {
+			break
+		}
+		if errors.Is(err, errBucketFull) {
+			continue
+		}
 		// A concurrent request with the same idempotency key may have won the insert.
 		if existing, e := s.loadOrder(ctx, s.db, tenant, in.RequestID, false); e == nil {
 			return s.checkExistingOrder(ctx, tenant, existing, in)
 		}
 		return nil, err
+	}
+	if out == nil {
+		return nil, ErrSoldOut
 	}
 	if full, err := s.GetOrder(ctx, out.RequestID, out.UserID); err == nil {
 		return full, nil
@@ -115,7 +147,8 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 
 func (s *Store) checkExistingOrder(ctx context.Context, tenant int64, existing *Order, in ReserveInput) (*Order, error) {
 	if existing.UserID != in.UserID || existing.PoolID != in.PoolID ||
-		existing.Count != in.Count || existing.PaymentMethod != in.PaymentMethod {
+		existing.Count != in.Count || existing.PaymentMethod != in.PaymentMethod ||
+		(existing.EngineSeed != "" && in.EngineSeed != "" && existing.EngineSeed != in.EngineSeed) {
 		return nil, fmt.Errorf("%w: request_id already used with different parameters", ErrConflict)
 	}
 	existing.RemainingTickets, _ = s.remainingTickets(ctx, s.db, tenant, existing.PoolID)
@@ -123,27 +156,26 @@ func (s *Store) checkExistingOrder(ctx context.Context, tenant int64, existing *
 	return existing, nil
 }
 
-func reserveBucket(ctx context.Context, tx *gorm.DB, tenant int64, pool *Pool, count int32, requestID string) (int32, error) {
-	if pool.BucketCount <= 0 {
-		return 0, fmt.Errorf("%w: invalid bucket_count", ErrInvalid)
-	}
+var errBucketFull = errors.New("bucket full")
+
+func bucketStart(bucketCount int32, requestID string) int32 {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(requestID))
-	start := int32(h.Sum32() % uint32(pool.BucketCount))
-	for i := int32(0); i < pool.BucketCount; i++ {
-		bucket := (start + i) % pool.BucketCount
-		res := tx.WithContext(ctx).Exec(`UPDATE gashapon_buckets
-			SET remaining = remaining - ?
-			WHERE tenant_id = ? AND pool_id = ? AND bucket_no = ? AND remaining >= ?`,
-			count, tenant, pool.ID, bucket, count)
-		if res.Error != nil {
-			return 0, res.Error
-		}
-		if res.RowsAffected == 1 {
-			return bucket, nil
-		}
+	return int32(h.Sum32() % uint32(bucketCount))
+}
+
+func reserveBucketAt(ctx context.Context, tx *gorm.DB, tenant, poolID int64, bucketNo, count int32) error {
+	res := tx.WithContext(ctx).Exec(`UPDATE gashapon_buckets
+		SET remaining = remaining - ?
+		WHERE tenant_id = ? AND pool_id = ? AND bucket_no = ? AND remaining >= ?`,
+		count, tenant, poolID, bucketNo, count)
+	if res.Error != nil {
+		return res.Error
 	}
-	return 0, ErrSoldOut
+	if res.RowsAffected == 0 {
+		return errBucketFull
+	}
+	return nil
 }
 
 func (s *Store) Release(ctx context.Context, requestID, reason string) (bool, error) {

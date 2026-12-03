@@ -25,13 +25,13 @@ flowchart TB
 
   subgraph L3["核心交易"]
     T["trade-rpc<br/>订单状态机 / 支付编排"]
-    G["gacha-rpc<br/>分桶库存 / 票号 / 抽奖"]
+    G["gacha-rpc<br/>分桶库存 / 全局票号 / 抽奖"]
     AS["assets-rpc<br/>钱包 / 支付 / 退款"]
   end
 
   subgraph L4["MySQL 事实源"]
     TDB[("gacha_trade<br/>orders: request_id, payment_status, order_status<br/>order_state_logs: from_status, to_status")]
-    GDB[("gacha_play<br/>buckets: pool_id, bucket_no, remaining<br/>sequences: pool_id, next_ticket<br/>orders: request_id, ticket_start, ticket_end<br/>awards: request_id, prize_index, unit, grant_status")]
+    GDB[("gacha_play<br/>pools: ticket_next 全局票号<br/>buckets: pool_id, bucket_no, remaining<br/>orders: request_id, ticket_start, ticket_end, engine_seed<br/>awards: request_id, prize_index, unit, grant_status")]
     ADB[("gacha_assets<br/>wallet_accounts: available, held, version<br/>wallet_holds: request_id, amount_fen, status<br/>payment_orders: request_id, method, status")]
   end
 
@@ -86,18 +86,18 @@ sequenceDiagram
   participant DBG as gacha_play
   participant DBA as gacha_assets
 
-  U->>GW: POST /buy (WALLET, count)
-  GW->>T: Buy(requestId,userId,poolId,count)
+  U->>GW: POST /buy (WALLET, count, engineSeed)
+  GW->>T: Buy(requestId,userId,poolId,count,engineSeed)
   T->>B: EvaluatePolicy + RiskEvaluate
   B-->>T: allow
-  T->>DBT: insert orders (CREATED)
-  T->>G: Reserve(requestId,poolId,count)
+  T->>DBT: insert orders (CREATED, engine_seed)
+  T->>G: Reserve(requestId,poolId,count,engineSeed)
   G->>DBG: UPDATE gacha_buckets remaining -= count
-  G->>DBG: insert gacha_orders (RESERVED)
+  G->>DBG: insert gacha_orders (RESERVED, engine_seed)
   T->>A: Hold(requestId,userId,amount_fen)
   A->>DBA: UPDATE wallet_accounts available/held
   T->>G: Draw(requestId,paymentId)
-  G->>DBG: UPDATE gacha_sequences next_ticket += count
+  G->>DBG: 合并分配 gashapon_pools.ticket_next 全局票号
   G->>DBG: insert participations / participants / records / awards / outbox
   G-->>T: DRAWN + awards
   T->>A: CaptureHold(requestId)
@@ -123,16 +123,16 @@ sequenceDiagram
   participant DBG as gacha_play
   participant DBA as gacha_assets
 
-  U->>GW: POST /buy (ALIPAY / WECHAT / BANK_CARD)
+  U->>GW: POST /buy (ALIPAY / WECHAT / BANK_CARD, engineSeed)
   GW->>T: Buy(...)
   T->>B: EvaluatePolicy + RiskEvaluate
   B-->>T: allow
-  T->>G: Reserve (TTL 5min)
-  G->>DBG: 扣桶 + gacha_orders (RESERVED)
+  T->>G: Reserve (TTL 5min, engineSeed)
+  G->>DBG: 扣桶 + gacha_orders (RESERVED, engine_seed)
   T->>A: CreatePayment(requestId,amount_fen)
   A->>DBA: insert payment_orders (PAYING)
   A-->>T: payUrl / expireAt
-  T->>DBT: orders (PAYING)
+  T->>DBT: orders (PAYING, engine_seed)
   T-->>GW: PAYING + payment
   GW-->>U: 返回支付参数
   U->>P: 完成支付
@@ -142,7 +142,7 @@ sequenceDiagram
   A-->>GW: accepted
   GW->>T: ConfirmPayment(requestId,paymentId)
   T->>G: Draw(requestId,paymentId)
-  G->>DBG: 分配票号 + 写参与/记录/奖品/outbox
+  G->>DBG: 分配全局票号 + 写参与/记录/奖品/outbox
   G-->>T: DRAWN + awards
   T->>DBT: orders -> DRAWN
   U->>GW: GET /orders/:requestId（短轮询）
@@ -155,15 +155,15 @@ sequenceDiagram
 
 | 库 / 表 | 核心字段 | 作用 |
 |---|---|---|
-| `gacha_play.gacha_pools` | `id, status, total_tickets, price_fen, bucket_count, version` | 赏池配置与发布状态 |
-| `gacha_play.gacha_buckets` | `pool_id, bucket_no, remaining, total` | 64 桶原子扣减，防超卖 |
-| `gacha_play.gacha_sequences` | `pool_id, next_ticket` | 确认支付后分配票号 |
-| `gacha_play.gacha_orders` | `request_id, status, ticket_start, ticket_end, bucket_no` | 抽赏订单与票号区间 |
+| `gacha_play.gacha_pools` | `id, status, total_tickets, price_fen, bucket_count, ticket_next, version` | 赏池配置、发布状态与全局票号水位 |
+| `gacha_play.gacha_buckets` | `pool_id, bucket_no, remaining, total` | 分桶库存预占，防超卖 |
+| `gacha_play.gacha_sequences` | `pool_id, next_ticket` | 历史兼容表，不再用于发票 |
+| `gacha_play.gacha_orders` | `request_id, status, ticket_start, ticket_end, bucket_no, engine_seed` | 抽赏订单、票号区间与开奖种子 |
 | `gacha_play.gacha_awards` | `request_id, prize_index, unit, special_kind, grant_status` | 中奖明细，唯一键防重复发奖 |
 | `gacha_assets.wallet_accounts` | `user_id, available, held, version` | 钱包可用/冻结双余额 |
 | `gacha_assets.wallet_holds` | `request_id, amount_fen, status, expires_at` | 冻结单，支付失败释放 |
 | `gacha_assets.payment_orders` | `request_id, method, status, provider_order_id, expire_at` | 外部支付单与回调幂等 |
-| `gacha_trade.orders` | `request_id, payment_method, payment_status, order_status, payment_id` | 订单状态机与支付编排 |
+| `gacha_trade.orders` | `request_id, payment_method, payment_status, order_status, payment_id, engine_seed` | 订单状态机与支付编排 |
 | `gacha_*.outbox_events` | `event_key, event_type, payload, status, attempts, next_at` | 本地事务发件箱，异步补偿 |
 
 核心链路：

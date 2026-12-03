@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 
 	"lucky/pkg/utils/tenantctx"
 
@@ -14,7 +15,8 @@ import (
 )
 
 type Store struct {
-	db *gorm.DB
+	db            *gorm.DB
+	ticketBatches sync.Map
 }
 
 func New(db *gorm.DB) *Store {
@@ -47,7 +49,7 @@ func (s *Store) remainingTickets(ctx context.Context, tx *gorm.DB, tenantID, poo
 }
 
 func (s *Store) loadPool(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, forUpdate bool) (*Pool, error) {
-	q := `SELECT id, name, status, total_tickets, price_fen, bucket_count, config_json, version,
+	q := `SELECT id, name, status, total_tickets, price_fen, bucket_count, ticket_next, config_json, version,
 		published_at, created_at, updated_at
 		FROM gashapon_pools WHERE tenant_id = ? AND id = ?`
 	if forUpdate {
@@ -82,7 +84,7 @@ func (s *Store) loadPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID in
 
 func (s *Store) loadOrder(ctx context.Context, tx *gorm.DB, tenantID int64, requestID string, forUpdate bool) (*Order, error) {
 	q := `SELECT id, request_id, request_hash, pool_id, user_id, count, amount_fen,
-		payment_method, status, ticket_start, ticket_end, bucket_no, payment_id,
+		payment_method, status, ticket_start, ticket_end, bucket_no, payment_id, engine_seed,
 		expire_at, created_at, updated_at
 		FROM gashapon_orders WHERE tenant_id = ? AND request_id = ?`
 	if forUpdate {
@@ -136,6 +138,7 @@ func validatePrizes(prizes []PrizeInput, totalTickets int64) error {
 		return fmt.Errorf("%w: at least one prize is required", ErrInvalid)
 	}
 	seen := make(map[int32]struct{}, len(prizes))
+	stageSeen := make(map[int32]struct{})
 	var regular int64
 	for _, p := range prizes {
 		if p.PrizeIndex <= 0 {
@@ -157,6 +160,16 @@ func validatePrizes(prizes []PrizeInput, totalTickets int64) error {
 		if p.SpecialKind > 0 {
 			if p.Quantity <= 0 {
 				return fmt.Errorf("%w: special prize quantity must be > 0", ErrInvalid)
+			}
+			// 与 server_v2 一致：只有 LUCKY 允许阶段序号，且阶段序号不能重复。
+			if p.StageOrder > 0 {
+				if p.SpecialKind != specialLucky {
+					return fmt.Errorf("%w: only LUCKY prize accepts stage_order", ErrInvalid)
+				}
+				if _, ok := stageSeen[p.StageOrder]; ok {
+					return fmt.Errorf("%w: duplicate gashapon stage_order %d", ErrInvalid, p.StageOrder)
+				}
+				stageSeen[p.StageOrder] = struct{}{}
 			}
 			continue
 		}
