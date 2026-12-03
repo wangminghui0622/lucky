@@ -8,6 +8,7 @@ type MatchPrize struct {
 	CouponName       string `json:"couponName"`
 	SkuId            int64  `json:"skuId"`
 	ItemName         string `json:"itemName"`
+	ImageUrl         string `json:"imageUrl,omitempty"`
 }
 
 type MatchEntry struct {
@@ -118,20 +119,62 @@ type MatchConfigListResp struct {
 }
 
 type MatchPurchaseReq struct {
-	RequestId     string `header:"Idempotency-Key,optional"`
-	ConfigId      int64  `json:"configId" validate:"required,gte=1"`
-	FacePresetId  int64  `json:"facePresetId,optional"`
-	BackPresetId  int64  `json:"backPresetId,optional"`
-	PaymentMethod string `json:"paymentMethod,optional,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
+	RequestId        string `header:"Idempotency-Key,optional"`
+	ConfigId         int64  `json:"configId" validate:"required,gte=1"`
+	FacePresetId     int64  `json:"facePresetId,optional"`
+	BackPresetId     int64  `json:"backPresetId,optional"`
+	PaymentMethod    string `json:"paymentMethod,optional" validate:"omitempty,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
+	UserCouponId     int64  `json:"userCouponId,optional"`
+	UseLoyaltyOffset bool   `json:"useLoyaltyOffset,optional"`
 }
 
 type MatchPurchaseResp struct {
-	SessionId       int64 `json:"sessionId"`
-	PurchasedRounds int32 `json:"purchasedRounds"`
-	PaidMinor       int64 `json:"paidMinor"`
-	State           int32 `json:"state"`
-	FacePresetId    int64 `json:"facePresetId"`
-	BackPresetId    int64 `json:"backPresetId"`
+	SessionId          int64  `json:"sessionId"`
+	PurchasedRounds    int32  `json:"purchasedRounds"`
+	PaidMinor          int64  `json:"paidMinor"`
+	GrossFen           int64  `json:"grossFen"`
+	CouponDiscountFen  int64  `json:"couponDiscountFen"`
+	CouponNo           string `json:"couponNo"`
+	LoyaltyPointsDebit int64  `json:"loyaltyPointsDebit"`
+	LoyaltyFen         int64  `json:"loyaltyFen"`
+	PayableFen         int64  `json:"payableFen"`
+	CashFen            int64  `json:"cashFen"`
+	State              int32  `json:"state"`
+	FacePresetId       int64  `json:"facePresetId"`
+	BackPresetId       int64  `json:"backPresetId"`
+	// 外部支付字段：pending 时 sessionId=0，前端轮询 paymentStatus。
+	Status        string `json:"status"`
+	PaymentId     string `json:"paymentId,omitempty"`
+	PaymentMethod string `json:"paymentMethod,omitempty"`
+	PayUrl        string `json:"payUrl,omitempty"`
+	PayParams     string `json:"payParams,omitempty"`
+	ExpireAt      int64  `json:"expireAt,omitempty"`
+}
+
+type MatchPaymentStatusReq struct {
+	RequestId string `path:"requestId"`
+}
+
+type MatchQuoteReq struct {
+	RequestId        string `header:"Idempotency-Key,optional"`
+	ConfigId         int64  `json:"configId" validate:"required,gte=1"`
+	UserCouponId     int64  `json:"userCouponId,optional"`
+	UseLoyaltyOffset bool   `json:"useLoyaltyOffset,optional"`
+}
+
+type MatchQuoteResp struct {
+	RequestId           string `json:"requestId"`
+	QuoteToken          string `json:"quoteToken"`
+	GrossFen            int64  `json:"grossFen"`
+	CouponDiscountFen   int64  `json:"couponDiscountFen"`
+	CouponNo            string `json:"couponNo"`
+	LoyaltyPointsDebit  int64  `json:"loyaltyPointsDebit"`
+	LoyaltyFen          int64  `json:"loyaltyFen"`
+	PayableFen          int64  `json:"payableFen"`
+	CashFen             int64  `json:"cashFen"`
+	LoyaltyPointBalance int64  `json:"loyaltyPointBalance"`
+	LoyaltyOffsetRate   int64  `json:"loyaltyOffsetRate"`
+	LoyaltyMaxFen       int64  `json:"loyaltyMaxFen"`
 }
 
 type MatchRoundBrief struct {
@@ -161,6 +204,9 @@ type MatchSessionResp struct {
 	Settlement             *MatchSettlement  `json:"settlement,omitempty"`
 	FacePresetId           int64             `json:"facePresetId"`
 	BackPresetId           int64             `json:"backPresetId"`
+	BuffOffered            bool              `json:"buffOffered"`
+	BuffActive             bool              `json:"buffActive"`
+	BuffChoice             int32             `json:"buffChoice"`
 }
 
 type MatchRoundResp struct {
@@ -182,12 +228,14 @@ type MatchRoundResp struct {
 }
 
 type MatchDestinyReq struct {
-	PatternId int32 `json:"patternId" validate:"required,gte=1,lte=9"`
+	PatternId  int32 `json:"patternId" validate:"required,gte=1,lte=9"`
+	BuffChoice int32 `json:"buffChoice,optional" validate:"omitempty,gte=0,lte=9"`
 }
 
 type MatchActionResp struct {
-	PatternId int32  `json:"patternId"`
-	Status    string `json:"status"`
+	PatternId  int32  `json:"patternId"`
+	Status     string `json:"status"`
+	BuffActive bool   `json:"buffActive"`
 }
 
 type MatchPairReq struct {

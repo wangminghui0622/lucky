@@ -25,6 +25,7 @@ interface ApiPrize {
   cashFen: number
   pointsAmount: number
   couponTemplateNo: string
+  imageUrl?: string
   skuId: number
   boxTemplateId: number
   probability: string
@@ -55,6 +56,9 @@ interface ApiPoolConfig {
   discount?: number
   startAt?: string
   endAt?: string
+  totalDraws?: number
+  sinceLastBox?: number
+  sinceLastSuper?: number
 }
 
 function parsePoolConfig(raw?: string): ApiPoolConfig {
@@ -278,6 +282,9 @@ export function boxDetail(boxId: number): Promise<BoxDetailResponse> {
       ...poolCover(config),
       periods: Number(config.periods ?? 0),
       discount: Number(config.discount ?? 0),
+      totalDraws: Number(config.totalDraws ?? 0),
+      sinceLastBox: Number(config.sinceLastBox ?? 0),
+      sinceLastSuper: Number(config.sinceLastSuper ?? 0),
       entries: prizes.map((prize) => ({
         entryId: prize.prizeIndex,
         name: prize.name,
@@ -286,6 +293,7 @@ export function boxDetail(boxId: number): Promise<BoxDetailResponse> {
         isPrize: prize.isPrize,
         probability: effectiveProbability(prize),
         prizeGrade: prize.grade,
+        imageUrl: prize.imageUrl ?? '',
         costFen: prize.cashFen,
       })),
     }
@@ -297,6 +305,16 @@ export function buyBox(boxId: number, idempotencyKey: string, count = 1): Promis
   return post<ApiBuyResp>('/buy', { poolId: boxId, count, paymentMethod: 'WALLET' }, {
     headers: { 'Idempotency-Key': idempotencyKey },
   }).then((res) => ({ requestId: res.requestId, orderNo: res.requestId, status: res.status }))
+}
+
+export interface DrawOrderStatus {
+  requestId: string
+  status: 'pending' | 'success' | 'failed' | 'refunded' | string
+}
+
+/** 按 requestId 查询订单状态：重试前确认是否已经落单 */
+export function getDrawOrderStatus(requestId: string): Promise<DrawOrderStatus> {
+  return get<DrawOrderStatus>(`/orders/${encodeURIComponent(requestId)}`)
 }
 
 /** 按 requestId 查询记录：同时查吉祥赏与无限赏记录 */

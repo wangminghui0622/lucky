@@ -1,6 +1,7 @@
 Name: base.rpc
 ListenOn: 0.0.0.0:9314
-Timeout: 5000
+Timeout: 10000
+CpuThreshold: 995
 Mode: dev
 
 Etcd:
@@ -10,8 +11,8 @@ Etcd:
 
 MySQL:
   DataSource: ${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(${MYSQL_HOST}:${MYSQL_PORT})/gacha_base?charset=utf8mb4&parseTime=True&loc=Local
-  MaxOpenConns: 100
-  MaxIdleConns: 20
+  MaxOpenConns: 200
+  MaxIdleConns: 50
   ConnMaxLifetimeSeconds: 300
 
 BizRedis:

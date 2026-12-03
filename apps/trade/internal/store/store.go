@@ -93,6 +93,22 @@ func (s *Store) Update(ctx context.Context, requestID string, amount int64, paym
 		amount, paymentStatus, orderStatus, paymentID, tenant, requestID).Error
 }
 
+// MarkPaying 只在订单还没进入 PAYING 时更新，避免支付回调已经把订单推进到 GRANTED 后被降级。
+func (s *Store) MarkPaying(ctx context.Context, requestID string, amount int64, paymentID string) (bool, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return false, err
+	}
+	res := s.db.WithContext(ctx).Exec(`UPDATE orders SET amount_fen=?, payment_status=1, order_status=2,
+		payment_id=?, updated_at=NOW()
+		WHERE tenant_id=? AND request_id=? AND order_status < 2`,
+		amount, paymentID, tenant, requestID)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected == 1, nil
+}
+
 func (s *Store) Grant(ctx context.Context, requestID string, amount int64, from int32) error {
 	tenant, err := tenantID(ctx)
 	if err != nil {

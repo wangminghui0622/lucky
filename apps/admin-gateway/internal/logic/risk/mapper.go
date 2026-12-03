@@ -24,6 +24,16 @@ func toRiskTransition(row *base.RiskCaseTransition) types.RiskCaseTransition {
 	}
 }
 
+func toRiskRule(row *base.RiskRule) types.RiskRule {
+	return types.RiskRule{
+		Id: row.Id, RuleNo: row.RuleNo, Scene: row.Scene, FactKey: row.FactKey,
+		Op: row.Op, ExpectedValue: row.ExpectedValue, Severity: row.Severity,
+		Enabled:             row.Enabled,
+		CreatedAtUnixMillis: row.CreatedAtUnixMillis,
+		UpdatedAtUnixMillis: row.UpdatedAtUnixMillis,
+	}
+}
+
 func formatRiskMillis(value int64) string {
 	if value <= 0 {
 		return "0"

@@ -75,6 +75,9 @@ const (
 	Ops_UpdateShipmentOrder_FullMethodName            = "/ops.Ops/UpdateShipmentOrder"
 	Ops_CloseShipmentOrder_FullMethodName             = "/ops.Ops/CloseShipmentOrder"
 	Ops_ListSmsRecords_FullMethodName                 = "/ops.Ops/ListSmsRecords"
+	Ops_ListItemFlows_FullMethodName                  = "/ops.Ops/ListItemFlows"
+	Ops_ListUserBagItems_FullMethodName               = "/ops.Ops/ListUserBagItems"
+	Ops_RecycleUserBagItems_FullMethodName            = "/ops.Ops/RecycleUserBagItems"
 	Ops_ListExportTasks_FullMethodName                = "/ops.Ops/ListExportTasks"
 	Ops_RetryExportTask_FullMethodName                = "/ops.Ops/RetryExportTask"
 	Ops_GetExportTask_FullMethodName                  = "/ops.Ops/GetExportTask"
@@ -157,6 +160,11 @@ type OpsClient interface {
 	UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 	CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 	ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
+	// ── 物品流水查询 ──
+	ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error)
+	// ── 用户背包 ──
+	ListUserBagItems(ctx context.Context, in *ListUserBagItemsRequest, opts ...grpc.CallOption) (*ListUserBagItemsReply, error)
+	RecycleUserBagItems(ctx context.Context, in *RecycleUserBagItemsRequest, opts ...grpc.CallOption) (*RecycleUserBagItemsReply, error)
 	// ── 下载中心导出任务 ──
 	ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
 	RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
@@ -677,6 +685,33 @@ func (c *opsClient) ListSmsRecords(ctx context.Context, in *ListSmsRecordsReques
 	return out, nil
 }
 
+func (c *opsClient) ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error) {
+	out := new(ListItemFlowsReply)
+	err := c.cc.Invoke(ctx, Ops_ListItemFlows_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) ListUserBagItems(ctx context.Context, in *ListUserBagItemsRequest, opts ...grpc.CallOption) (*ListUserBagItemsReply, error) {
+	out := new(ListUserBagItemsReply)
+	err := c.cc.Invoke(ctx, Ops_ListUserBagItems_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) RecycleUserBagItems(ctx context.Context, in *RecycleUserBagItemsRequest, opts ...grpc.CallOption) (*RecycleUserBagItemsReply, error) {
+	out := new(RecycleUserBagItemsReply)
+	err := c.cc.Invoke(ctx, Ops_RecycleUserBagItems_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error) {
 	out := new(ListExportTasksReply)
 	err := c.cc.Invoke(ctx, Ops_ListExportTasks_FullMethodName, in, out, opts...)
@@ -789,6 +824,11 @@ type OpsServer interface {
 	UpdateShipmentOrder(context.Context, *UpdateShipmentOrderRequest) (*ShipmentOrder, error)
 	CloseShipmentOrder(context.Context, *CloseShipmentOrderRequest) (*ShipmentOrder, error)
 	ListSmsRecords(context.Context, *ListSmsRecordsRequest) (*ListSmsRecordsReply, error)
+	// ── 物品流水查询 ──
+	ListItemFlows(context.Context, *ListItemFlowsRequest) (*ListItemFlowsReply, error)
+	// ── 用户背包 ──
+	ListUserBagItems(context.Context, *ListUserBagItemsRequest) (*ListUserBagItemsReply, error)
+	RecycleUserBagItems(context.Context, *RecycleUserBagItemsRequest) (*RecycleUserBagItemsReply, error)
 	// ── 下载中心导出任务 ──
 	ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error)
 	RetryExportTask(context.Context, *RetryExportTaskRequest) (*ExportTask, error)
@@ -969,6 +1009,15 @@ func (UnimplementedOpsServer) CloseShipmentOrder(context.Context, *CloseShipment
 }
 func (UnimplementedOpsServer) ListSmsRecords(context.Context, *ListSmsRecordsRequest) (*ListSmsRecordsReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListSmsRecords not implemented")
+}
+func (UnimplementedOpsServer) ListItemFlows(context.Context, *ListItemFlowsRequest) (*ListItemFlowsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListItemFlows not implemented")
+}
+func (UnimplementedOpsServer) ListUserBagItems(context.Context, *ListUserBagItemsRequest) (*ListUserBagItemsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListUserBagItems not implemented")
+}
+func (UnimplementedOpsServer) RecycleUserBagItems(context.Context, *RecycleUserBagItemsRequest) (*RecycleUserBagItemsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecycleUserBagItems not implemented")
 }
 func (UnimplementedOpsServer) ListExportTasks(context.Context, *ListExportTasksRequest) (*ListExportTasksReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListExportTasks not implemented")
@@ -2003,6 +2052,60 @@ func _Ops_ListSmsRecords_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_ListItemFlows_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListItemFlowsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListItemFlows(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListItemFlows_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListItemFlows(ctx, req.(*ListItemFlowsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_ListUserBagItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUserBagItemsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListUserBagItems(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListUserBagItems_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListUserBagItems(ctx, req.(*ListUserBagItemsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_RecycleUserBagItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecycleUserBagItemsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).RecycleUserBagItems(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_RecycleUserBagItems_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).RecycleUserBagItems(ctx, req.(*RecycleUserBagItemsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_ListExportTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListExportTasksRequest)
 	if err := dec(in); err != nil {
@@ -2305,6 +2408,18 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListSmsRecords",
 			Handler:    _Ops_ListSmsRecords_Handler,
+		},
+		{
+			MethodName: "ListItemFlows",
+			Handler:    _Ops_ListItemFlows_Handler,
+		},
+		{
+			MethodName: "ListUserBagItems",
+			Handler:    _Ops_ListUserBagItems_Handler,
+		},
+		{
+			MethodName: "RecycleUserBagItems",
+			Handler:    _Ops_RecycleUserBagItems_Handler,
 		},
 		{
 			MethodName: "ListExportTasks",

@@ -1,36 +1,68 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
 
 import * as drawApi from '@/services/draw'
-import { formatMoney } from '@/utils/format'
+import { formatMoney, formatUnix } from '@/utils/format'
 
-import type { BoxDetailResponse } from '@/services/types'
+import type { BoxDetailResponse, DrawRecordItem } from '@/services/types'
 
-// 宝箱详情 + 概率公示（列表化，替代 web 的 antd 表格）
 const { t } = useI18n()
 
 const boxId = ref(0)
 const loading = ref(true)
 const detail = ref<BoxDetailResponse | null>(null)
 const error = ref('')
+const activeTab = ref<'prizes' | 'records'>('prizes')
+const records = ref<DrawRecordItem[]>([])
+const recordsLoading = ref(false)
 
 const cover = computed(() => detail.value?.coverImage || detail.value?.coverThumb || '')
+
+const gradeRank: Record<string, number> = {
+  宝箱赏: 0,
+  超神款: 1,
+  欧皇款: 2,
+}
 
 const gradeGroups = computed(() => {
   const map = new Map<string, { grade: string; probability: number; count: number }>()
   for (const entry of detail.value?.entries ?? []) {
     if (!entry.isPrize) continue
-    const grade = entry.prizeGrade?.trim() || '奖品'
+    const grade = entry.prizeGrade?.trim() || '欧皇款'
     const p = Number.parseFloat(entry.probability.replace('%', '')) || 0
     const item = map.get(grade) ?? { grade, probability: 0, count: 0 }
     item.probability += p
     item.count += 1
     map.set(grade, item)
   }
-  return [...map.values()].sort((a, b) => b.probability - a.probability)
+  return [...map.values()].sort((a, b) => {
+    const ar = gradeRank[a.grade] ?? 9
+    const br = gradeRank[b.grade] ?? 9
+    return ar - br || b.probability - a.probability
+  })
 })
+
+const sortedEntries = computed(() =>
+  [...(detail.value?.entries ?? [])].sort((a, b) => {
+    const ar = gradeRank[a.prizeGrade?.trim() || '欧皇款'] ?? 9
+    const br = gradeRank[b.prizeGrade?.trim() || '欧皇款'] ?? 9
+    return ar - br
+  }),
+)
+
+const totalDraws = computed(() => Number(detail.value?.totalDraws ?? 0))
+const sinceLastBox = computed(() => Number(detail.value?.sinceLastBox ?? 0))
+const sinceLastSuper = computed(() => Number(detail.value?.sinceLastSuper ?? 0))
+
+function gradeClass(grade?: string): string {
+  switch (grade) {
+    case '宝箱赏': return 'grade-box'
+    case '超神款': return 'grade-super'
+    default: return 'grade-normal'
+  }
+}
 
 async function load() {
   loading.value = true
@@ -44,79 +76,149 @@ async function load() {
   }
 }
 
+async function loadRecords() {
+  if (recordsLoading.value) return
+  recordsLoading.value = true
+  try {
+    const res = await drawApi.listRecords(1, 50)
+    records.value = (res.list ?? []).filter((item) => Number(item.boxId) === boxId.value)
+  } catch {
+    records.value = []
+  } finally {
+    recordsLoading.value = false
+  }
+}
+
+function switchTab(tab: 'prizes' | 'records') {
+  activeTab.value = tab
+  if (tab === 'records' && records.value.length === 0) void loadRecords()
+}
+
+function goBack() {
+  uni.navigateBack()
+}
+
+function refresh() {
+  void load()
+  uni.showToast({ title: '已刷新', icon: 'none' })
+}
+
+function openRules() {
+  uni.showModal({
+    title: '抽赏规则',
+    content: '奖品按权重随机抽取，概率以奖品概览为准。每抽必得一件奖品，抽中后可前往吉仓查看。',
+    showCancel: false,
+    confirmText: '知道了',
+  })
+}
+
+function goBuy(count: number) {
+  if (!detail.value || detail.value.soldOut) {
+    uni.showToast({ title: t('box.soldOut'), icon: 'none' })
+    return
+  }
+  uni.navigateTo({ url: `/pages/buy/index?boxId=${boxId.value}&count=${count}` })
+}
+
 onLoad((query) => {
   boxId.value = Number(query?.boxId ?? 0)
   void load()
 })
 
-function goBuy() {
-  if (!detail.value || detail.value.soldOut) {
-    uni.showToast({ title: t('box.soldOut'), icon: 'none' })
-    return
-  }
-  uni.navigateTo({ url: `/pages/buy/index?boxId=${boxId.value}` })
-}
+onShareAppMessage(() => ({
+  title: detail.value?.boxName || '无限赏',
+  path: `/pages/box-detail/index?boxId=${boxId.value}`,
+}))
 </script>
 
 <template>
-  <view>
-    <view v-if="loading" class="list-empty">{{ t('common.loading') }}</view>
-    <view v-else-if="error" class="error-text">{{ error }}</view>
-    <view v-else-if="!detail" class="list-empty">{{ t('common.empty') }}</view>
+  <view class="infinite-page">
+    <view class="top-bar">
+      <view class="round-btn" @click="goBack">‹</view>
+      <text class="top-title">{{ detail?.boxName || '无限赏' }}</text>
+      <button class="round-btn share-btn" open-type="share">↗</button>
+    </view>
+
+    <view v-if="loading" class="page-state">{{ t('common.loading') }}</view>
+    <view v-else-if="error" class="page-state error-text">{{ error }}</view>
+    <view v-else-if="!detail" class="page-state">{{ t('common.empty') }}</view>
 
     <template v-if="detail">
-      <view class="gacha-card detail-card">
-        <image v-if="cover" class="detail-cover" :src="cover" mode="aspectFill" />
-        <view class="detail-head">
-          <text class="detail-name">{{ detail.boxName }}</text>
-          <text v-if="detail.soldOut" class="soldout-tag">{{ t('box.soldOut') }}</text>
+      <view class="hero">
+        <view class="hero-halo" />
+        <image v-if="cover" class="hero-image" :src="cover" mode="aspectFit" />
+        <view v-else class="hero-image hero-empty">吉</view>
+        <view class="hero-arrows">
+          <text>‹‹‹</text>
+          <text>›››</text>
         </view>
-        <view class="detail-desc">{{ detail.description }}</view>
-        <view class="detail-meta">
-          <text v-if="Number(detail.periods ?? 0) > 0">第 {{ detail.periods }} 期</text>
-          <text v-if="Number(detail.discount ?? 0) > 0">{{ detail.discount }}% 折扣</text>
-        </view>
-        <view class="detail-price">
-          {{ t('box.price') }}：<text class="money">{{ formatMoney(detail.price) }}</text>
-        </view>
-        <view
-          class="btn-primary"
-          :class="{ disabled: detail.soldOut }"
-          @click="goBuy"
-        >
-          {{ detail.soldOut ? t('box.soldOut') : t('box.buy') }}
+        <view class="side-actions">
+          <view class="side-tab" @click="openRules">抽赏规则</view>
+          <view class="side-tab" @click="refresh">刷新</view>
         </view>
       </view>
 
-      <view v-if="gradeGroups.length" class="gacha-card grade-card">
-        <view class="prob-title">分类概率</view>
-        <view class="grade-list">
-          <view v-for="group in gradeGroups" :key="group.grade" class="grade-item">
-            <text class="grade-name">{{ group.grade }}</text>
-            <text class="grade-prob">{{ group.probability.toFixed(2) }}%</text>
+      <view class="stats-row">
+        <view class="stats-lines">
+          <text>距上一次出宝箱赏已过{{ sinceLastBox }}抽</text>
+          <text>距上一次出超神款已过{{ sinceLastSuper }}抽</text>
+        </view>
+        <text class="stats-total">此箱已抽：<text class="stats-orange">{{ totalDraws }}</text>抽</text>
+      </view>
+
+      <view class="tab-row">
+        <view class="tab-item" :class="{ active: activeTab === 'prizes' }" @click="switchTab('prizes')">
+          奖品概览
+        </view>
+        <view class="tab-item" :class="{ active: activeTab === 'records' }" @click="switchTab('records')">
+          中奖记录
+        </view>
+      </view>
+
+      <view v-if="activeTab === 'prizes'" class="prize-panel">
+        <view v-if="gradeGroups.length" class="grade-head">
+          <view v-for="group in gradeGroups" :key="group.grade" class="grade-head-item" :class="gradeClass(group.grade)">
+            <text class="grade-head-name">{{ group.grade }}</text>
+            <text class="grade-head-prob">{{ group.probability.toFixed(2) }}%</text>
           </view>
         </view>
-      </view>
 
-      <view class="gacha-card prob-card">
-        <view class="prob-title">奖品概览</view>
-        <view class="prob-notice">{{ t('box.notice') }}</view>
-        <view v-for="entry in detail.entries" :key="entry.entryId" class="entry-card">
-          <image v-if="entry.imageUrl" class="entry-image" :src="entry.imageUrl" mode="aspectFill" />
-          <view v-else class="entry-image entry-image-empty">吉</view>
-          <view class="entry-body">
-            <view class="entry-top">
-              <text v-if="entry.prizeGrade" class="entry-grade">{{ entry.prizeGrade }}</text>
-              <text class="entry-name" :class="{ 'prize-name': entry.isPrize }">{{ entry.name }}</text>
-            </view>
-            <view class="entry-bottom">
-              <text class="entry-prob">{{ entry.probability }}</text>
-              <text v-if="entry.remaining === -1" class="entry-remain">{{ t('box.unlimited') }}</text>
-              <text v-else class="entry-remain" :class="{ 'zero-stock': entry.remaining === 0 }">
-                {{ entry.remaining === 0 ? t('box.soldOut') : `剩余 ${entry.remaining}` }}
+        <view class="prize-grid">
+          <view v-for="entry in sortedEntries" :key="entry.entryId" class="prize-card">
+            <view class="prize-image-wrap">
+              <image v-if="entry.imageUrl" class="prize-image" :src="entry.imageUrl" mode="aspectFill" />
+              <view v-else class="prize-image prize-image-empty">吉</view>
+              <text v-if="entry.prizeGrade" class="prize-grade" :class="gradeClass(entry.prizeGrade)">
+                {{ entry.prizeGrade }}
               </text>
             </view>
+            <text class="prize-name">{{ entry.name }}</text>
+            <text class="prize-price">单抽价：<text class="prize-price-num">{{ formatMoney(detail.price) }}</text></text>
           </view>
+        </view>
+        <view v-if="!detail.entries.length" class="page-state">{{ t('common.empty') }}</view>
+      </view>
+
+      <view v-else class="record-panel">
+        <view v-if="recordsLoading" class="page-state">{{ t('common.loading') }}</view>
+        <view v-else-if="!records.length" class="page-state">暂无中奖记录</view>
+        <view v-for="record in records" :key="record.requestId" class="record-row">
+          <view class="record-main">
+            <text class="record-name">{{ record.entryName }}</text>
+            <text class="record-time">{{ formatUnix(record.createdAt) }}</text>
+          </view>
+          <text class="record-price">{{ formatMoney(record.price) }}</text>
+        </view>
+      </view>
+
+      <view class="bottom-space" />
+      <view class="bottom-bar">
+        <view class="all-btn" @click="goBuy(50)">火力全开 ↗</view>
+        <view class="draw-buttons">
+          <view class="draw-btn" @click="goBuy(1)">1抽</view>
+          <view class="draw-btn" @click="goBuy(3)">3抽</view>
+          <view class="draw-btn" @click="goBuy(10)">10抽</view>
+          <view class="draw-btn hot" @click="goBuy(50)">50抽</view>
         </view>
       </view>
     </template>
@@ -124,178 +226,425 @@ function goBuy() {
 </template>
 
 <style scoped lang="scss">
-.list-empty {
+.infinite-page {
+  min-height: 100vh;
+  padding: 0 20rpx 220rpx;
+  color: #eafff0;
+  background-color: #020704;
+  background-image:
+    radial-gradient(circle at 50% 12%, rgba(41, 255, 102, 0.28), transparent 42%),
+    linear-gradient(rgba(64, 255, 118, 0.06) 1rpx, transparent 1rpx),
+    linear-gradient(90deg, rgba(64, 255, 118, 0.06) 1rpx, transparent 1rpx);
+  background-size: auto, 46rpx 46rpx, 46rpx 46rpx;
+  box-sizing: border-box;
+}
+
+.page-state {
+  padding: 80rpx 0;
   text-align: center;
-  color: var(--color-text-secondary);
-  padding: 48rpx 0;
+  color: rgba(220, 255, 230, 0.62);
+  font-size: 26rpx;
 }
 
-.detail-card {
-  .detail-cover {
-    width: 100%;
-    height: 360rpx;
-    border-radius: 16rpx;
-    margin-bottom: 20rpx;
-    background: #f2f3f5;
-  }
-
-  .detail-head {
-    display: flex;
-    align-items: center;
-    gap: 16rpx;
-
-    .detail-name {
-      font-size: 40rpx;
-      font-weight: 700;
-    }
-
-    .soldout-tag {
-      font-size: 22rpx;
-      color: var(--color-text-secondary);
-      border: 1rpx solid var(--color-border);
-      border-radius: 6rpx;
-      padding: 0 8rpx;
-    }
-  }
-
-  .detail-desc {
-    font-size: 26rpx;
-    color: var(--color-text-secondary);
-    margin: 12rpx 0;
-  }
-
-  .detail-meta {
-    display: flex;
-    gap: 20rpx;
-    font-size: 24rpx;
-    color: var(--color-text-secondary);
-    margin-bottom: 12rpx;
-  }
-
-  .detail-price {
-    font-size: 30rpx;
-    margin-bottom: 24rpx;
-  }
+.error-text {
+  color: #ff8a8a;
 }
 
-.grade-card {
-  .grade-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16rpx;
-    margin-top: 16rpx;
-  }
-
-  .grade-item {
-    display: flex;
-    align-items: center;
-    gap: 12rpx;
-    padding: 12rpx 20rpx;
-    border-radius: 999rpx;
-    background: #f7f8fa;
-    border: 1rpx solid var(--color-border);
-  }
-
-  .grade-name {
-    font-size: 26rpx;
-    font-weight: 600;
-  }
-
-  .grade-prob {
-    font-size: 24rpx;
-    color: #ff5a3c;
-  }
+.top-bar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100rpx;
+  padding: 12rpx 8rpx 0;
 }
 
-.prob-card {
-  .prob-title {
-    font-size: 32rpx;
-    font-weight: 600;
-    margin-bottom: 8rpx;
-  }
+.round-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68rpx;
+  height: 68rpx;
+  padding: 0;
+  color: #061006;
+  font-size: 48rpx;
+  line-height: 1;
+  background: linear-gradient(145deg, #b9ff45, #47e85c);
+  border: none;
+  border-radius: 50%;
+  box-shadow: 0 0 24rpx rgba(71, 232, 92, 0.45);
+}
 
-  .prob-notice {
-    font-size: 24rpx;
-    color: var(--color-text-secondary);
-    margin-bottom: 20rpx;
-  }
+.share-btn {
+  font-size: 38rpx;
+}
 
-  .entry-card {
-    display: flex;
-    gap: 20rpx;
-    padding: 18rpx 0;
-    border-bottom: 1rpx solid var(--color-border);
+.top-title {
+  max-width: 60%;
+  overflow: hidden;
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #f4fff5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-    &:last-child {
-      border-bottom: none;
-    }
-  }
+.hero {
+  position: relative;
+  height: 560rpx;
+  margin-top: 6rpx;
+  overflow: hidden;
+}
 
-  .entry-image {
-    width: 120rpx;
-    height: 120rpx;
-    border-radius: 12rpx;
-    background: #f2f3f5;
-    flex-shrink: 0;
-  }
+.hero-halo {
+  position: absolute;
+  top: 40rpx;
+  left: 50%;
+  width: 520rpx;
+  height: 420rpx;
+  background: radial-gradient(ellipse, rgba(73, 255, 115, 0.32) 0%, rgba(17, 120, 48, 0.12) 45%, transparent 70%);
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
 
-  .entry-image-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #c0c4cc;
-    font-size: 36rpx;
-  }
+.hero-image {
+  position: absolute;
+  top: 20rpx;
+  left: 50%;
+  width: 76%;
+  height: 500rpx;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 20rpx 28rpx rgba(0, 0, 0, 0.65));
+}
 
-  .entry-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
+.hero-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(126, 255, 142, 0.4);
+  font-size: 160rpx;
+}
 
-  .entry-top {
-    display: flex;
-    align-items: center;
-    gap: 12rpx;
-  }
+.hero-arrows {
+  position: absolute;
+  right: 34rpx;
+  bottom: 36rpx;
+  left: 34rpx;
+  display: flex;
+  justify-content: space-between;
+  color: rgba(120, 255, 142, 0.34);
+  font-size: 48rpx;
+  letter-spacing: 4rpx;
+}
 
-  .entry-grade {
-    flex-shrink: 0;
-    padding: 2rpx 10rpx;
-    font-size: 22rpx;
-    color: #ff5a3c;
-    border: 1rpx solid #ff5a3c;
-    border-radius: 6rpx;
-  }
+.side-actions {
+  position: absolute;
+  top: 120rpx;
+  right: -4rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
 
-  .entry-name {
-    font-size: 28rpx;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+.side-tab {
+  width: 44rpx;
+  padding: 12rpx 8rpx;
+  color: #baff46;
+  font-size: 22rpx;
+  line-height: 1.2;
+  text-align: center;
+  background: rgba(4, 20, 8, 0.82);
+  border: 1rpx solid rgba(121, 255, 140, 0.55);
+  border-radius: 8rpx 0 0 8rpx;
+  writing-mode: vertical-rl;
+}
 
-  .prize-name {
-    font-weight: 600;
-  }
+.stats-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin: 2rpx 8rpx 18rpx;
+}
 
-  .entry-bottom {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 24rpx;
-    color: var(--color-text-secondary);
-  }
+.stats-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  color: #78ff8f;
+  font-size: 24rpx;
+  font-weight: 700;
+  text-shadow: 0 0 14rpx rgba(74, 255, 107, 0.55);
+}
 
-  .entry-prob {
-    color: #ff5a3c;
-    font-weight: 600;
-  }
+.stats-total {
+  flex-shrink: 0;
+  color: #eafff0;
+  font-size: 22rpx;
+}
 
-  .zero-stock {
-    color: var(--color-text-secondary);
-  }
+.stats-orange {
+  color: #ff9d2e;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.tab-row {
+  display: flex;
+  gap: 8rpx;
+  margin-bottom: 0;
+}
+
+.tab-item {
+  flex: 1;
+  padding: 20rpx 0;
+  color: rgba(220, 255, 230, 0.58);
+  font-size: 30rpx;
+  font-weight: 600;
+  text-align: center;
+  background: rgba(3, 16, 7, 0.72);
+  border: 2rpx solid rgba(88, 210, 110, 0.22);
+  border-bottom: none;
+  border-radius: 16rpx 16rpx 0 0;
+}
+
+.tab-item.active {
+  color: #0b210e;
+  background: linear-gradient(180deg, #ecffb5, #a9f75d);
+  border-color: transparent;
+}
+
+.prize-panel {
+  position: relative;
+  padding: 22rpx 18rpx 26rpx;
+  background: linear-gradient(160deg, rgba(17, 68, 31, 0.96), rgba(3, 18, 8, 0.98) 42%, rgba(8, 38, 16, 0.98));
+  border: 3rpx solid rgba(94, 255, 118, 0.75);
+  border-radius: 0 0 26rpx 26rpx;
+  box-shadow: inset 0 0 32rpx rgba(69, 255, 104, 0.15), 0 0 34rpx rgba(42, 255, 82, 0.18);
+}
+
+.grade-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  gap: 8rpx;
+  padding: 8rpx 0 18rpx;
+}
+
+.grade-head-item {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.grade-head-name {
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.grade-head-prob {
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.grade-box .grade-head-name,
+.grade-box .grade-head-prob {
+  color: #ffd166;
+}
+
+.grade-super .grade-head-name,
+.grade-super .grade-head-prob {
+  color: #d78bff;
+}
+
+.grade-normal .grade-head-name,
+.grade-normal .grade-head-prob {
+  color: #ff9d2e;
+}
+
+.prize-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+}
+
+.prize-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  min-width: 0;
+  padding: 10rpx;
+  background: rgba(2, 12, 6, 0.7);
+  border: 2rpx solid rgba(98, 255, 124, 0.24);
+  border-radius: 14rpx;
+}
+
+.prize-image-wrap {
+  position: relative;
+  width: 100%;
+  height: 250rpx;
+  overflow: hidden;
+  background: #08180d;
+  border: 2rpx solid rgba(160, 255, 178, 0.55);
+  border-radius: 12rpx;
+}
+
+.prize-image {
+  width: 100%;
+  height: 100%;
+}
+
+.prize-image-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(100, 255, 125, 0.35);
+  font-size: 64rpx;
+}
+
+.prize-grade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 4rpx 12rpx;
+  color: #fff;
+  font-size: 20rpx;
+  font-weight: 700;
+  border-radius: 0 10rpx 0 10rpx;
+}
+
+.grade-box .prize-grade,
+.prize-grade.grade-box {
+  background: #c28b00;
+}
+
+.prize-grade.grade-super {
+  background: #8e44c9;
+}
+
+.prize-grade.grade-normal {
+  background: #d87912;
+}
+
+.prize-name {
+  overflow: hidden;
+  color: #f0fff3;
+  font-size: 24rpx;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prize-price {
+  color: rgba(220, 255, 230, 0.72);
+  font-size: 22rpx;
+}
+
+.prize-price-num {
+  color: #ff6b45;
+  font-weight: 700;
+}
+
+.record-panel {
+  padding: 12rpx 18rpx 24rpx;
+  background: rgba(4, 22, 10, 0.9);
+  border: 3rpx solid rgba(94, 255, 118, 0.62);
+  border-radius: 0 0 26rpx 26rpx;
+}
+
+.record-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid rgba(100, 255, 120, 0.14);
+}
+
+.record-row:last-child {
+  border-bottom: none;
+}
+
+.record-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  min-width: 0;
+}
+
+.record-name {
+  overflow: hidden;
+  color: #ecfff0;
+  font-size: 26rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.record-time {
+  color: rgba(200, 255, 212, 0.46);
+  font-size: 20rpx;
+}
+
+.record-price {
+  color: #ff9d2e;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.bottom-space {
+  height: 16rpx;
+}
+
+.bottom-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9;
+  padding: 18rpx 22rpx calc(18rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(2, 12, 6, 0.72), rgba(2, 8, 4, 0.98) 32%);
+}
+
+.all-btn {
+  position: absolute;
+  top: -52rpx;
+  right: 22rpx;
+  padding: 12rpx 24rpx;
+  color: #0b210e;
+  font-size: 24rpx;
+  font-weight: 700;
+  background: linear-gradient(135deg, #d6ff73, #58e95f);
+  border-radius: 999rpx;
+  box-shadow: 0 0 20rpx rgba(82, 255, 100, 0.35);
+}
+
+.draw-buttons {
+  display: flex;
+  gap: 12rpx;
+}
+
+.draw-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 82rpx;
+  color: #0d2a12;
+  font-size: 30rpx;
+  font-weight: 700;
+  background: radial-gradient(circle at 30% 20%, #f0ffc0, #b9ff58 38%, #4de85e 100%);
+  border: 2rpx solid rgba(223, 255, 170, 0.8);
+  border-radius: 999rpx;
+  box-shadow: inset 0 -8rpx 12rpx rgba(22, 120, 44, 0.35), 0 0 18rpx rgba(63, 255, 90, 0.32);
+}
+
+.draw-btn.hot {
+  color: #fff;
+  background: radial-gradient(circle at 30% 20%, #fff2b0, #ffb232 38%, #ff7a18 100%);
+  border-color: rgba(255, 226, 150, 0.9);
+  box-shadow: inset 0 -8rpx 12rpx rgba(170, 72, 0, 0.32), 0 0 22rpx rgba(255, 150, 40, 0.42);
 }
 </style>

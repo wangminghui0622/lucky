@@ -39,6 +39,23 @@ func GetConfigHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	}
 }
 
+func QuoteHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req types.MatchQuoteReq
+		if err := httpx.Parse(r, &req); err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		l := matchlogic.NewMatchLogic(r.Context(), svcCtx)
+		resp, err := l.Quote(&req)
+		if err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		httpx.OkJsonCtx(r.Context(), w, resp)
+	}
+}
+
 func PurchaseHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req types.MatchPurchaseReq
@@ -48,6 +65,23 @@ func PurchaseHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 		l := matchlogic.NewMatchLogic(r.Context(), svcCtx)
 		resp, err := l.Purchase(&req)
+		if err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		httpx.OkJsonCtx(r.Context(), w, resp)
+	}
+}
+
+func PaymentStatusHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req types.MatchPaymentStatusReq
+		if err := httpx.Parse(r, &req); err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		l := matchlogic.NewMatchLogic(r.Context(), svcCtx)
+		resp, err := l.PaymentStatus(req.RequestId)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
@@ -76,15 +110,16 @@ func SessionHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 func DestinyHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			SessionId int64 `path:"sessionId" validate:"gte=1"`
-			PatternId int32 `json:"patternId" validate:"required,gte=1,lte=9"`
+			SessionId  int64 `path:"sessionId" validate:"gte=1"`
+			PatternId  int32 `json:"patternId" validate:"required,gte=1,lte=9"`
+			BuffChoice int32 `json:"buffChoice,optional" validate:"omitempty,gte=0,lte=9"`
 		}
 		if err := httpx.Parse(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
 		l := matchlogic.NewMatchLogic(r.Context(), svcCtx)
-		resp, err := l.SelectDestiny(req.SessionId, req.PatternId, false)
+		resp, err := l.SelectDestiny(req.SessionId, req.PatternId, req.BuffChoice, false)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
@@ -104,7 +139,7 @@ func SecondDestinyHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 		l := matchlogic.NewMatchLogic(r.Context(), svcCtx)
-		resp, err := l.SelectDestiny(req.SessionId, req.PatternId, true)
+		resp, err := l.SelectDestiny(req.SessionId, req.PatternId, 0, true)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return

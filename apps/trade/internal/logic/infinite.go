@@ -27,9 +27,8 @@ func isInfinitePool(poolID int64) bool {
 
 func (l *BuyLogic) buyInfinite(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
-		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
-			existing.PaymentMethod != int32(in.PaymentMethod) {
-			return nil, status.Error(codes.FailedPrecondition, "request_id already used with different parameters")
+		if verr := validateBuyRequest(existing, in); verr != nil {
+			return nil, verr
 		}
 		return l.runInfinite(existing)
 	} else if !errors.Is(err, store.ErrNotFound) {
@@ -38,9 +37,12 @@ func (l *BuyLogic) buyInfinite(in *trade.BuyRequest) (*trade.BuyResponse, error)
 
 	expireAt := time.Now().Add(5 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod)),
-		in.UserId, in.PoolId, 3, in.Count, 0, int32(in.PaymentMethod), expireAt)
+		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.PaymentMethod), expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
+			if verr := validateBuyRequest(existing, in); verr != nil {
+				return nil, verr
+			}
 			return l.runInfinite(existing)
 		}
 		return nil, mapError(l.ctx, err)
@@ -80,7 +82,8 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 			return nil, err
 		}
 		if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
+			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
+			Scene: "DRAW", AmountFen: amount,
 		}); err != nil {
 			_ = l.fail(ctx, order, "risk check failed")
 			return nil, err

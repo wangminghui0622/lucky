@@ -1,3 +1,12 @@
+-- 风控规则（幂等，tenant_id=1）
+INSERT INTO gacha_base.risk_rules
+  (rule_no, scene, fact_key, op, expected_value, severity, enabled, created_at, updated_at, tenant_id)
+VALUES
+  ('rule.amount.high', 'DRAW', 'amount_fen', 'gte', '80000', 'HIGH', 1, NOW(), NOW(), 1)
+ON DUPLICATE KEY UPDATE
+  fact_key=VALUES(fact_key), op=VALUES(op), expected_value=VALUES(expected_value),
+  severity=VALUES(severity), enabled=VALUES(enabled), updated_at=NOW();
+
 -- 风控案件展示数据（幂等，tenant_id=1）
 INSERT INTO gacha_base.risk_cases
   (case_no, decision_id, rule_no, scene, user_id, box_id, amount_fen, risk_score, action, status,

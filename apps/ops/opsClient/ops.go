@@ -55,10 +55,13 @@ type (
 	InviteReportReply                     = ops.InviteReportReply
 	InviteReportRequest                   = ops.InviteReportRequest
 	InviteReportRow                       = ops.InviteReportRow
+	ItemFlow                              = ops.ItemFlow
 	ListEffectiveGrantsReply              = ops.ListEffectiveGrantsReply
 	ListEffectiveGrantsRequest            = ops.ListEffectiveGrantsRequest
 	ListExportTasksReply                  = ops.ListExportTasksReply
 	ListExportTasksRequest                = ops.ListExportTasksRequest
+	ListItemFlowsReply                    = ops.ListItemFlowsReply
+	ListItemFlowsRequest                  = ops.ListItemFlowsRequest
 	ListMetricDefinitionsReply            = ops.ListMetricDefinitionsReply
 	ListMetricDefinitionsRequest          = ops.ListMetricDefinitionsRequest
 	ListPermissionCatalogReply            = ops.ListPermissionCatalogReply
@@ -81,6 +84,8 @@ type (
 	ListTaskPlansRequest                  = ops.ListTaskPlansRequest
 	ListTasksReply                        = ops.ListTasksReply
 	ListTasksRequest                      = ops.ListTasksRequest
+	ListUserBagItemsReply                 = ops.ListUserBagItemsReply
+	ListUserBagItemsRequest               = ops.ListUserBagItemsRequest
 	MarketReportReply                     = ops.MarketReportReply
 	MarketReportRequest                   = ops.MarketReportRequest
 	MarketReportRow                       = ops.MarketReportRow
@@ -114,6 +119,8 @@ type (
 	RealtimeSeries                        = ops.RealtimeSeries
 	RealtimeSummary                       = ops.RealtimeSummary
 	RechargeOrder                         = ops.RechargeOrder
+	RecycleUserBagItemsReply              = ops.RecycleUserBagItemsReply
+	RecycleUserBagItemsRequest            = ops.RecycleUserBagItemsRequest
 	RefundAutoConfig                      = ops.RefundAutoConfig
 	RefundOrder                           = ops.RefundOrder
 	RefundRechargeOrdersReply             = ops.RefundRechargeOrdersReply
@@ -148,6 +155,7 @@ type (
 	UpdateRoleRequest                     = ops.UpdateRoleRequest
 	UpdateShipmentOrderRequest            = ops.UpdateShipmentOrderRequest
 	UpdateWalletResetConfigRequest        = ops.UpdateWalletResetConfigRequest
+	UserBagItem                           = ops.UserBagItem
 	UserProfitCurvePoint                  = ops.UserProfitCurvePoint
 	WalletResetTask                       = ops.WalletResetTask
 	WalletResetUser                       = ops.WalletResetUser
@@ -229,6 +237,11 @@ type (
 		UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 		CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 		ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
+		// ── 物品流水查询 ──
+		ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error)
+		// ── 用户背包 ──
+		ListUserBagItems(ctx context.Context, in *ListUserBagItemsRequest, opts ...grpc.CallOption) (*ListUserBagItemsReply, error)
+		RecycleUserBagItems(ctx context.Context, in *RecycleUserBagItemsRequest, opts ...grpc.CallOption) (*RecycleUserBagItemsReply, error)
 		// ── 下载中心导出任务 ──
 		ListExportTasks(ctx context.Context, in *ListExportTasksRequest, opts ...grpc.CallOption) (*ListExportTasksReply, error)
 		RetryExportTask(ctx context.Context, in *RetryExportTaskRequest, opts ...grpc.CallOption) (*ExportTask, error)
@@ -542,6 +555,23 @@ func (m *defaultOps) CloseShipmentOrder(ctx context.Context, in *CloseShipmentOr
 func (m *defaultOps) ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.ListSmsRecords(ctx, in, opts...)
+}
+
+// ── 物品流水查询 ──
+func (m *defaultOps) ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListItemFlows(ctx, in, opts...)
+}
+
+// ── 用户背包 ──
+func (m *defaultOps) ListUserBagItems(ctx context.Context, in *ListUserBagItemsRequest, opts ...grpc.CallOption) (*ListUserBagItemsReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListUserBagItems(ctx, in, opts...)
+}
+
+func (m *defaultOps) RecycleUserBagItems(ctx context.Context, in *RecycleUserBagItemsRequest, opts ...grpc.CallOption) (*RecycleUserBagItemsReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.RecycleUserBagItems(ctx, in, opts...)
 }
 
 // ── 下载中心导出任务 ──

@@ -98,34 +98,65 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 
 	var result *HoldResult
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 先在唯一键上占住 request_id，只有真正插入成功的事务才扣钱包。
+		// 并发重复请求会命中 ON DUPLICATE KEY，不重复扣款，直接读回已有 Hold。
+		ins := tx.Exec(`INSERT INTO wallet_holds
+			(tenant_id, request_id, user_id, wallet_kind, amount_fen, status, biz_type, biz_id, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, 1, ?, ?, NOW(), NOW())
+			ON DUPLICATE KEY UPDATE id=id`,
+			tenant, requestID, userID, walletKind, amount, bizType, bizID)
+		if ins.Error != nil {
+			return ins.Error
+		}
+		if ins.RowsAffected == 0 {
+			existing, err := s.loadHold(ctx, tx, tenant, requestID)
+			if err != nil {
+				return err
+			}
+			if existing.UserID != userID || existing.WalletKind != walletKind || existing.AmountFen != amount {
+				return ErrConflict
+			}
+			if existing.Status != 1 && existing.Status != 2 {
+				return ErrConflict
+			}
+			var acc struct {
+				Available int64 `gorm:"column:available"`
+				Held      int64 `gorm:"column:held"`
+			}
+			if err := tx.Raw(`SELECT available, held FROM wallet_accounts
+				WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
+				tenant, userID, walletKind).Scan(&acc).Error; err != nil {
+				return err
+			}
+			result = &HoldResult{RequestID: requestID, Status: existing.Status, AvailableFen: acc.Available, HeldFen: acc.Held}
+			return nil
+		}
+
 		var acc struct {
 			Available int64 `gorm:"column:available"`
 			Held      int64 `gorm:"column:held"`
 		}
-		res := tx.Raw(`SELECT available, held FROM wallet_accounts
-			WHERE tenant_id=? AND user_id=? AND wallet_kind=? FOR UPDATE`,
-			tenant, userID, walletKind).Scan(&acc)
-		if res.Error != nil {
-			return res.Error
+		// 单条条件 UPDATE 同时完成“校验余额 + 扣减 + 冻结”，避免先 SELECT FOR UPDATE
+		// 再 UPDATE 造成两倍锁持有时间。单用户高并发时只有这一条语句排队。
+		upd := tx.Exec(`UPDATE wallet_accounts
+			SET available=available-?, held=held+?, version=version+1, updated_at=NOW()
+			WHERE tenant_id=? AND user_id=? AND wallet_kind=? AND available >= ?`,
+			amount, amount, tenant, userID, walletKind, amount)
+		if upd.Error != nil {
+			return upd.Error
 		}
-		if res.RowsAffected == 0 || acc.Available < amount {
+		if upd.RowsAffected == 0 {
 			return ErrInsufficient
 		}
-		if err := tx.Exec(`UPDATE wallet_accounts SET available=available-?, held=held+?, version=version+1, updated_at=NOW()
+		if err := tx.Raw(`SELECT available, held FROM wallet_accounts
 			WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
-			amount, amount, tenant, userID, walletKind).Error; err != nil {
-			return err
-		}
-		if err := tx.Exec(`INSERT INTO wallet_holds
-			(tenant_id, request_id, user_id, wallet_kind, amount_fen, status, biz_type, biz_id, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, 1, ?, ?, NOW(), NOW())`,
-			tenant, requestID, userID, walletKind, amount, bizType, bizID).Error; err != nil {
+			tenant, userID, walletKind).Scan(&acc).Error; err != nil {
 			return err
 		}
 		if err := tx.Exec(`INSERT INTO wallet_ledgers
 			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
 			VALUES (?, ?, ?, ?, ?, ?, 3, ?, ?, ?, NOW())`,
-			tenant, "h:"+requestID, requestID, userID, walletKind, -amount, acc.Available-amount, bizType, bizID).Error; err != nil {
+			tenant, "h:"+requestID, requestID, userID, walletKind, -amount, acc.Available, bizType, bizID).Error; err != nil {
 			return err
 		}
 		if err := saveOutbox(ctx, tx, tenant, "wallet.hold:"+requestID, requestID, "wallet.hold", map[string]any{
@@ -133,7 +164,7 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 		}); err != nil {
 			return err
 		}
-		result = &HoldResult{RequestID: requestID, Status: 1, AvailableFen: acc.Available - amount, HeldFen: acc.Held + amount}
+		result = &HoldResult{RequestID: requestID, Status: 1, AvailableFen: acc.Available, HeldFen: acc.Held}
 		return nil
 	})
 	if err != nil {
@@ -223,20 +254,38 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 		if h.Status != 1 {
 			return ErrConflict
 		}
-		if err := tx.Exec(`UPDATE wallet_accounts SET held=held-?, version=version+1, updated_at=NOW()
-			WHERE tenant_id=? AND user_id=? AND wallet_kind=? AND held>=?`,
-			h.AmountFen, tenant, h.UserID, h.WalletKind, h.AmountFen).Error; err != nil {
-			return err
+		// 条件更新确保只有一个并发 Capture 能推进状态；后到者直接按已捕获返回。
+		upd := tx.Exec(`UPDATE wallet_holds SET status=2, updated_at=NOW()
+			WHERE tenant_id=? AND id=? AND status=1`, tenant, h.ID)
+		if upd.Error != nil {
+			return upd.Error
 		}
-		if err := tx.Exec(`UPDATE wallet_holds SET status=2, updated_at=NOW() WHERE tenant_id=? AND id=?`, tenant, h.ID).Error; err != nil {
-			return err
+		if upd.RowsAffected == 0 {
+			var status int32
+			if err := tx.Raw(`SELECT status FROM wallet_holds WHERE tenant_id=? AND id=?`, tenant, h.ID).Scan(&status).Error; err != nil {
+				return err
+			}
+			if status == 2 {
+				return nil
+			}
+			return ErrConflict
+		}
+		held := tx.Exec(`UPDATE wallet_accounts SET held=held-?, version=version+1, updated_at=NOW()
+			WHERE tenant_id=? AND user_id=? AND wallet_kind=? AND held>=?`,
+			h.AmountFen, tenant, h.UserID, h.WalletKind, h.AmountFen)
+		if held.Error != nil {
+			return held.Error
+		}
+		if held.RowsAffected == 0 {
+			return ErrConflict
 		}
 		var available int64
 		_ = tx.Raw(`SELECT available FROM wallet_accounts WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
 			tenant, h.UserID, h.WalletKind).Scan(&available).Error
 		if err := tx.Exec(`INSERT INTO wallet_ledgers
 			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, 0, 5, ?, 'capture', ?, NOW())`,
+			VALUES (?, ?, ?, ?, ?, 0, 5, ?, 'capture', ?, NOW())
+			ON DUPLICATE KEY UPDATE ledger_no=ledger_no`,
 			tenant, "c:"+requestID, requestID, h.UserID, h.WalletKind, available, paymentID).Error; err != nil {
 			return err
 		}

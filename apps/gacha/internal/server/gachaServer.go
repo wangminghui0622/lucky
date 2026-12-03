@@ -131,3 +131,39 @@ func (s *GachaServer) ListAdminPools(ctx context.Context, in *gacha.ListAdminPoo
 	l := logic.NewListAdminPoolsLogic(ctx, s.svcCtx)
 	return l.ListAdminPools(in)
 }
+
+// 图鉴集合（管理端）
+func (s *GachaServer) ListCollectionSets(ctx context.Context, in *gacha.ListCollectionSetsRequest) (*gacha.ListCollectionSetsResponse, error) {
+	l := logic.NewListCollectionSetsLogic(ctx, s.svcCtx)
+	return l.ListCollectionSets(in)
+}
+
+func (s *GachaServer) CreateCollectionSet(ctx context.Context, in *gacha.CreateCollectionSetRequest) (*gacha.CollectionSet, error) {
+	l := logic.NewCreateCollectionSetLogic(ctx, s.svcCtx)
+	return l.CreateCollectionSet(in)
+}
+
+func (s *GachaServer) UpdateCollectionSet(ctx context.Context, in *gacha.UpdateCollectionSetRequest) (*gacha.CollectionSet, error) {
+	l := logic.NewUpdateCollectionSetLogic(ctx, s.svcCtx)
+	return l.UpdateCollectionSet(in)
+}
+
+func (s *GachaServer) SetCollectionSetStatus(ctx context.Context, in *gacha.SetCollectionSetStatusRequest) (*gacha.CollectionSet, error) {
+	l := logic.NewSetCollectionSetStatusLogic(ctx, s.svcCtx)
+	return l.SetCollectionSetStatus(in)
+}
+
+func (s *GachaServer) GetCollectionSetData(ctx context.Context, in *gacha.GetCollectionSetDataRequest) (*gacha.GetCollectionSetDataResponse, error) {
+	l := logic.NewGetCollectionSetDataLogic(ctx, s.svcCtx)
+	return l.GetCollectionSetData(in)
+}
+
+func (s *GachaServer) VoidAdminPools(ctx context.Context, in *gacha.VoidAdminPoolsRequest) (*gacha.VoidAdminPoolsResponse, error) {
+	l := logic.NewVoidAdminPoolsLogic(ctx, s.svcCtx)
+	return l.VoidAdminPools(in)
+}
+
+func (s *GachaServer) ListPoolHistory(ctx context.Context, in *gacha.ListPoolHistoryRequest) (*gacha.ListPoolHistoryResponse, error) {
+	l := logic.NewListPoolHistoryLogic(ctx, s.svcCtx)
+	return l.ListPoolHistory(in)
+}

@@ -91,6 +91,11 @@ service Ops {
     rpc UpdateShipmentOrder(UpdateShipmentOrderRequest) returns (ShipmentOrder);
     rpc CloseShipmentOrder(CloseShipmentOrderRequest) returns (ShipmentOrder);
     rpc ListSmsRecords(ListSmsRecordsRequest) returns (ListSmsRecordsReply);
+    // ── 物品流水查询 ──
+    rpc ListItemFlows(ListItemFlowsRequest) returns (ListItemFlowsReply);
+    // ── 用户背包 ──
+    rpc ListUserBagItems(ListUserBagItemsRequest) returns (ListUserBagItemsReply);
+    rpc RecycleUserBagItems(RecycleUserBagItemsRequest) returns (RecycleUserBagItemsReply);
     // ── 下载中心导出任务 ──
     rpc ListExportTasks(ListExportTasksRequest) returns (ListExportTasksReply);
     rpc RetryExportTask(RetryExportTaskRequest) returns (ExportTask);
@@ -1179,3 +1184,70 @@ message SmsRecord {
 }
 message ListSmsRecordsRequest { uint64 tenant_id = 1; string keyword = 2; string status = 3; uint32 page = 4; uint32 page_size = 5; }
 message ListSmsRecordsReply { repeated SmsRecord items = 1; uint64 total = 2; }
+
+// ── 物品流水查询 ──
+message ItemFlow {
+    uint64 id = 1;
+    uint64 user_id = 2;
+    string nickname = 3;
+    string project = 4;
+    string project_name = 5;
+    string item_name = 6;
+    int64 quantity = 7;
+    string prize_type = 8;
+    int64 balance_delta_fen = 9;
+    int64 cost_fen = 10;
+    string channel = 11;
+    int64 created_at_unix_millis = 12;
+}
+message ListItemFlowsRequest {
+    uint64 tenant_id = 1;
+    int64 start_at_unix_millis = 2;
+    int64 end_at_unix_millis = 3;
+    string user_id = 4;
+    string nickname = 5;
+    int64 phone_user_id = 6;
+    string user_type = 7;
+    string channel = 8;
+    repeated string projects = 9;
+    string project_name = 10;
+    int64 min_balance_fen = 11;
+    int64 max_balance_fen = 12;
+    int64 min_cost_fen = 13;
+    int64 max_cost_fen = 14;
+    uint32 page = 15;
+    uint32 page_size = 16;
+}
+message ListItemFlowsReply { repeated ItemFlow items = 1; uint64 total = 2; }
+
+// ── 用户背包 ──
+message UserBagItem {
+    uint64 id = 1;
+    uint64 user_id = 2;
+    string nickname = 3;
+    string item_name = 4;
+    string level = 5;
+    int32 status = 6;
+    string cover_url = 7;
+    int64 cost_fen = 8;
+    string channel = 9;
+    int64 created_at_unix_millis = 10;
+}
+message ListUserBagItemsRequest {
+    uint64 tenant_id = 1;
+    string user_id = 2;
+    string nickname = 3;
+    int64 phone_user_id = 4;
+    string user_type = 5;
+    string channel = 6;
+    string item_name = 7;
+    int32 status = 8;
+    int64 min_cost_fen = 9;
+    int64 max_cost_fen = 10;
+    string sort = 11;
+    uint32 page = 12;
+    uint32 page_size = 13;
+}
+message ListUserBagItemsReply { repeated UserBagItem items = 1; uint64 total = 2; }
+message RecycleUserBagItemsRequest { uint64 tenant_id = 1; repeated uint64 ids = 2; }
+message RecycleUserBagItemsReply { uint32 recycled = 1; }

@@ -13,10 +13,10 @@ func TestLoadGatewayConfig(t *testing.T) {
 	if err := conf.Load("../../../../pkg/etcs/gateway-api.yaml", &c, conf.UseEnv()); err != nil {
 		t.Fatal(err)
 	}
-	if c.Timeout != 30000 {
-		t.Fatalf("rest timeout = %d, want 30000", c.Timeout)
+	if c.Timeout != 60000 {
+		t.Fatalf("rest timeout = %d, want 60000", c.Timeout)
 	}
-	if c.TradeRpc.Timeout != 25000 {
-		t.Fatalf("trade timeout = %d, want 25000", c.TradeRpc.Timeout)
+	if c.TradeRpc.Timeout != 60000 {
+		t.Fatalf("trade timeout = %d, want 60000", c.TradeRpc.Timeout)
 	}
 }

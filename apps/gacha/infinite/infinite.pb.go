@@ -321,6 +321,7 @@ type Prize struct {
 	GroupCode        string                 `protobuf:"bytes,15,opt,name=group_code,json=groupCode,proto3" json:"group_code,omitempty"`
 	Probability      string                 `protobuf:"bytes,16,opt,name=probability,proto3" json:"probability,omitempty"`
 	GroupProbability string                 `protobuf:"bytes,17,opt,name=group_probability,json=groupProbability,proto3" json:"group_probability,omitempty"`
+	ImageUrl         string                 `protobuf:"bytes,18,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -474,6 +475,13 @@ func (x *Prize) GetGroupProbability() string {
 	return ""
 }
 
+func (x *Prize) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
 type PrizeGroup struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	GroupCode     string                 `protobuf:"bytes,1,opt,name=group_code,json=groupCode,proto3" json:"group_code,omitempty"`
@@ -561,6 +569,8 @@ type Pool struct {
 	PublishedAt   int64                  `protobuf:"varint,7,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
 	Prizes        []*Prize               `protobuf:"bytes,8,rep,name=prizes,proto3" json:"prizes,omitempty"`
 	Groups        []*PrizeGroup          `protobuf:"bytes,9,rep,name=groups,proto3" json:"groups,omitempty"`
+	CreatedAt     int64                  `protobuf:"varint,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     int64                  `protobuf:"varint,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -656,6 +666,20 @@ func (x *Pool) GetGroups() []*PrizeGroup {
 		return x.Groups
 	}
 	return nil
+}
+
+func (x *Pool) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+func (x *Pool) GetUpdatedAt() int64 {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return 0
 }
 
 type Award struct {
@@ -1942,7 +1966,7 @@ var File_infinite_proto protoreflect.FileDescriptor
 
 const file_infinite_proto_rawDesc = "" +
 	"\n" +
-	"\x0einfinite.proto\x12\binfinite\"\xc2\x04\n" +
+	"\x0einfinite.proto\x12\binfinite\"\xdf\x04\n" +
 	"\x05Prize\x12\x1f\n" +
 	"\vprize_index\x18\x01 \x01(\x05R\n" +
 	"prizeIndex\x12\x12\n" +
@@ -1965,7 +1989,8 @@ const file_infinite_proto_rawDesc = "" +
 	"\n" +
 	"group_code\x18\x0f \x01(\tR\tgroupCode\x12 \n" +
 	"\vprobability\x18\x10 \x01(\tR\vprobability\x12+\n" +
-	"\x11group_probability\x18\x11 \x01(\tR\x10groupProbability\"\x98\x01\n" +
+	"\x11group_probability\x18\x11 \x01(\tR\x10groupProbability\x12\x1b\n" +
+	"\timage_url\x18\x12 \x01(\tR\bimageUrl\"\x98\x01\n" +
 	"\n" +
 	"PrizeGroup\x12\x1d\n" +
 	"\n" +
@@ -1974,7 +1999,7 @@ const file_infinite_proto_rawDesc = "" +
 	"\x06weight\x18\x03 \x01(\x05R\x06weight\x12 \n" +
 	"\vprobability\x18\x04 \x01(\tR\vprobability\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\x05 \x01(\x05R\tsortOrder\"\xaa\x02\n" +
+	"sort_order\x18\x05 \x01(\x05R\tsortOrder\"\xe8\x02\n" +
 	"\x04Pool\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12,\n" +
@@ -1985,7 +2010,12 @@ const file_infinite_proto_rawDesc = "" +
 	"\aversion\x18\x06 \x01(\x05R\aversion\x12!\n" +
 	"\fpublished_at\x18\a \x01(\x03R\vpublishedAt\x12'\n" +
 	"\x06prizes\x18\b \x03(\v2\x0f.infinite.PrizeR\x06prizes\x12,\n" +
-	"\x06groups\x18\t \x03(\v2\x14.infinite.PrizeGroupR\x06groups\"\xc7\x02\n" +
+	"\x06groups\x18\t \x03(\v2\x14.infinite.PrizeGroupR\x06groups\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\n" +
+	" \x01(\x03R\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\v \x01(\x03R\tupdatedAt\"\xc7\x02\n" +
 	"\x05Award\x12\x1f\n" +
 	"\vprize_index\x18\x01 \x01(\x05R\n" +
 	"prizeIndex\x12\x12\n" +

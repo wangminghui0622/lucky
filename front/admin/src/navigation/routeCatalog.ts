@@ -607,7 +607,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.queryItemFlow',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/query/ItemFlowView.vue'),
   },
   {
     name: 'query-user-profit',
@@ -623,7 +623,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.queryUserBag',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/query/UserBagListView.vue'),
   },
   {
     name: 'query-box-revenue',

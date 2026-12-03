@@ -2,11 +2,16 @@ package logic
 
 import (
 	"context"
+	"errors"
+	"strings"
 
 	"lucky/apps/marketing/internal/svc"
 	"lucky/apps/marketing/marketing"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 type ReleaseQuoteLogic struct {
@@ -23,9 +28,89 @@ func NewReleaseQuoteLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Rele
 	}
 }
 
-// ReleaseQuote：quote LOCKED→RELEASED、券/资格 LOCKED→AVAILABLE（USED 不回退）
+// ReleaseQuote：quote LOCKED→RELEASED、券/资格 LOCKED→AVAILABLE（USED 不回退）。
 func (l *ReleaseQuoteLogic) ReleaseQuote(in *marketing.ReleaseQuoteReq) (*marketing.ReleaseQuoteResp, error) {
-	// todo: add your logic here and delete this line
+	tenant, err := couponTenant(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	requestID := strings.TrimSpace(in.RequestId)
+	token := strings.TrimSpace(in.QuoteToken)
+	if token == "" {
+		if requestID == "" || len(requestID) > 64 {
+			return nil, status.Error(codes.InvalidArgument, "quote_token or request_id is required")
+		}
+		token = quoteToken(requestID)
+	}
 
-	return &marketing.ReleaseQuoteResp{}, nil
+	out := &marketing.ReleaseQuoteResp{QuoteToken: token}
+	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		q, err := loadQuote(l.ctx, tx, tenant, token, true)
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return status.Error(codes.NotFound, "quote not found")
+			}
+			return err
+		}
+		if requestID != "" && q.RequestID != requestID {
+			return status.Error(codes.FailedPrecondition, "quote does not belong to this request")
+		}
+		switch q.Status {
+		case quoteStatusUsed:
+			out.Status = quoteStatusName(quoteStatusUsed)
+			return nil
+		case quoteStatusReleased:
+			out.Status = quoteStatusName(quoteStatusReleased)
+			return nil
+		case quoteStatusExpired:
+			out.Status = quoteStatusName(quoteStatusExpired)
+			return l.restoreQuoteLocks(tx, tenant, q, token)
+		case quoteStatusOpen, quoteStatusLocked:
+		default:
+			return status.Error(codes.FailedPrecondition, "unknown quote status")
+		}
+		if err := tx.Exec(`UPDATE quote_locks SET status=?, updated_at=NOW()
+			WHERE tenant_id=? AND id=?`, quoteStatusReleased, tenant, q.ID).Error; err != nil {
+			return err
+		}
+		if err := l.restoreQuoteLocks(tx, tenant, q, token); err != nil {
+			return err
+		}
+		out.Status = quoteStatusName(quoteStatusReleased)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (l *ReleaseQuoteLogic) restoreQuoteLocks(tx *gorm.DB, tenant int64, q *quoteRow, token string) error {
+	if q.CouponNo != "" {
+		uc, err := loadUserCouponByNo(l.ctx, tx, tenant, q.UserID, q.CouponNo)
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		if uc != nil {
+			res := tx.Exec(`UPDATE user_coupons SET status=1, locked_by='', updated_at=NOW()
+				WHERE tenant_id=? AND user_id=? AND coupon_no=? AND status=2 AND locked_by=?`,
+				tenant, q.UserID, q.CouponNo, token)
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected == 1 {
+				if err := writeCouponLedger(l.ctx, tx, tenant, uc, "RELEASE", 2, 1, token, "订单释放"); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if q.EntitlementNo != "" {
+		if err := tx.Exec(`UPDATE campaign_box_entitlements SET status=1, locked_by='', updated_at=NOW()
+			WHERE tenant_id=? AND entitlement_no=? AND user_id=? AND box_id=? AND status=2 AND locked_by=?`,
+			tenant, q.EntitlementNo, q.UserID, q.BoxID, token).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }

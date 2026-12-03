@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"strconv"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -223,7 +224,7 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 	var prizes []Prize
 	if err := tx.WithContext(ctx).Raw(`SELECT p.id, p.pool_id, p.prize_index, p.name, p.grade, p.weight,
 		p.quantity, p.remaining, p.is_prize, p.prize_kind, p.cash_fen, p.points_amount,
-		p.coupon_template_no, p.sku_id, p.special_kind, p.stage_order, p.target_value,
+		p.coupon_template_no, p.sku_id, p.image_url, p.special_kind, p.stage_order, p.target_value,
 		CASE WHEN p.is_prize = 0 THEN 1 ELSE EXISTS (
 			SELECT 1 FROM gashapon_prize_units u
 			WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
@@ -318,11 +319,36 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, pri
 
 func claimPrizeUnit(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, prizeIndex int32) (bool, error) {
 	var unitNo int32
-	if err := tx.WithContext(ctx).Raw(`SELECT unit_no FROM gashapon_prize_units
-		WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0
-		ORDER BY unit_no LIMIT 1 FOR UPDATE SKIP LOCKED`,
-		tenant, order.PoolID, prizeIndex).Scan(&unitNo).Error; err != nil {
-		return false, err
+	// 高并发下 SKIP LOCKED 可能短暂跳过所有库存单元；先重试，仍拿不到时
+	// 回退到阻塞式 FOR UPDATE，避免把“暂时被锁”误判成“库存耗尽”。
+	for attempt := 0; attempt < 20 && unitNo == 0; attempt++ {
+		if err := tx.WithContext(ctx).Raw(`SELECT unit_no FROM gashapon_prize_units
+			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0
+			ORDER BY unit_no LIMIT 1 FOR UPDATE SKIP LOCKED`,
+			tenant, order.PoolID, prizeIndex).Scan(&unitNo).Error; err != nil {
+			return false, err
+		}
+		if unitNo != 0 {
+			break
+		}
+		var remaining int64
+		if err := tx.WithContext(ctx).Raw(`SELECT COUNT(*) FROM gashapon_prize_units
+			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0`,
+			tenant, order.PoolID, prizeIndex).Scan(&remaining).Error; err != nil {
+			return false, err
+		}
+		if remaining == 0 {
+			return false, nil
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	if unitNo == 0 {
+		if err := tx.WithContext(ctx).Raw(`SELECT unit_no FROM gashapon_prize_units
+			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0
+			ORDER BY unit_no LIMIT 1 FOR UPDATE`,
+			tenant, order.PoolID, prizeIndex).Scan(&unitNo).Error; err != nil {
+			return false, err
+		}
 	}
 	if unitNo == 0 {
 		return false, nil
@@ -341,7 +367,7 @@ func (s *Store) specialAward(ctx context.Context, tx *gorm.DB, tenant int64, poo
 	var p Prize
 	res := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight,
 		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount,
-		coupon_template_no, sku_id, special_kind, stage_order, target_value
+		coupon_template_no, sku_id, image_url, special_kind, stage_order, target_value
 		FROM gashapon_prizes
 		WHERE tenant_id = ? AND pool_id = ? AND special_kind = ? AND remaining > 0
 		ORDER BY prize_index LIMIT 1`, tenant, poolID, kind).Scan(&p)
@@ -366,7 +392,7 @@ func (s *Store) luckyAwards(ctx context.Context, tx *gorm.DB, tenant int64, orde
 	var prizes []Prize
 	if err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight,
 		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount,
-		coupon_template_no, sku_id, special_kind, stage_order, target_value
+		coupon_template_no, sku_id, image_url, special_kind, stage_order, target_value
 		FROM gashapon_prizes
 		WHERE tenant_id = ? AND pool_id = ? AND special_kind = ? AND remaining > 0
 		ORDER BY prize_index`, tenant, order.PoolID, specialLucky).Scan(&prizes).Error; err != nil {
@@ -413,6 +439,7 @@ func awardFromPrize(p Prize, requestID string, userID int64, unit, specialKind i
 		PointsAmount:     p.PointsAmount,
 		CouponTemplateNo: p.CouponTemplateNo,
 		SkuID:            p.SkuID,
+		ImageURL:         p.ImageURL,
 	}
 }
 

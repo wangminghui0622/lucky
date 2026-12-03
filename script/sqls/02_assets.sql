@@ -80,6 +80,8 @@ CREATE TABLE IF NOT EXISTS `payment_orders` (
   `provider_order_id` varchar(128) NOT NULL DEFAULT '' COMMENT '渠道订单号',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0 CREATED 1 PAYING 2 PAID 3 FAILED 4 CLOSED 5 REFUNDING 6 REFUNDED',
   `pay_url` varchar(1024) NOT NULL DEFAULT '' COMMENT '支付跳转/二维码参数',
+  `metadata_json` text NOT NULL COMMENT '业务扩展信息 JSON（如对碰报价/券/积分/外观）',
+  `pay_params_json` text NOT NULL COMMENT '渠道支付参数 JSON（微信小程序 wx.requestPayment 等）',
   `expire_at` datetime NOT NULL COMMENT '支付过期时间',
   `paid_at` datetime DEFAULT NULL COMMENT '支付完成时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

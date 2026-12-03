@@ -84,3 +84,19 @@ func (s *BaseServer) ListRiskCases(ctx context.Context, in *base.ListRiskCasesRe
 	l := logic.NewListRiskCasesLogic(ctx, s.svcCtx)
 	return l.ListRiskCases(in)
 }
+
+// ── 控制台：风控规则维护 ──
+func (s *BaseServer) ListRiskRules(ctx context.Context, in *base.ListRiskRulesRequest) (*base.ListRiskRulesReply, error) {
+	l := logic.NewListRiskRulesLogic(ctx, s.svcCtx)
+	return l.ListRiskRules(in)
+}
+
+func (s *BaseServer) SaveRiskRule(ctx context.Context, in *base.SaveRiskRuleRequest) (*base.RiskRule, error) {
+	l := logic.NewSaveRiskRuleLogic(ctx, s.svcCtx)
+	return l.SaveRiskRule(in)
+}
+
+func (s *BaseServer) DeleteRiskRule(ctx context.Context, in *base.DeleteRiskRuleRequest) (*base.DeleteRiskRuleReply, error) {
+	l := logic.NewDeleteRiskRuleLogic(ctx, s.svcCtx)
+	return l.DeleteRiskRule(in)
+}

@@ -67,6 +67,7 @@ message Prize {
   string    group_code         = 15;
   string    probability        = 16;
   string    group_probability  = 17;
+  string    image_url          = 18;
 }
 
 message PrizeGroup {
@@ -87,6 +88,8 @@ message Pool {
   int64       published_at = 7;
   repeated Prize prizes    = 8;
   repeated PrizeGroup groups = 9;
+  int64       created_at   = 10;
+  int64       updated_at   = 11;
 }
 
 message Award {

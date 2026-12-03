@@ -2,6 +2,7 @@ package gacha
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 
@@ -89,6 +90,7 @@ func toBuyResp(order *trade.Order, payment *trade.PaymentInfo) *types.BuyResp {
 		PaymentId:        order.PaymentId,
 		TicketStart:      order.TicketStart,
 		TicketEnd:        order.TicketEnd,
+		BucketNo:         order.BucketNo,
 		RemainingTickets: order.RemainingTickets,
 		ExpireAt:         order.ExpireAt,
 		CreatedAt:        order.CreatedAt,
@@ -182,7 +184,25 @@ func poolItem(pool *gacha.Pool) types.PoolItem {
 		SoldOut:          pool.RemainingTickets <= 0,
 		Version:          pool.Version,
 		PublishedAt:      pool.PublishedAt,
+		CoverImage:       poolCoverImage(pool.ConfigJson),
 	}
+}
+
+func poolCoverImage(configJSON string) string {
+	if configJSON == "" {
+		return ""
+	}
+	var config struct {
+		CoverImage string `json:"coverImage"`
+		CoverThumb string `json:"coverThumb"`
+	}
+	if json.Unmarshal([]byte(configJSON), &config) != nil {
+		return ""
+	}
+	if config.CoverImage != "" {
+		return config.CoverImage
+	}
+	return config.CoverThumb
 }
 
 func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
@@ -196,6 +216,7 @@ func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
 		RemainingTickets: pool.RemainingTickets,
 		Version:          pool.Version,
 		PublishedAt:      pool.PublishedAt,
+		CoverImage:       poolCoverImage(pool.ConfigJson),
 	}
 	for _, prize := range pool.Prizes {
 		resp.Prizes = append(resp.Prizes, types.PrizeItem{
@@ -211,6 +232,7 @@ func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
 			PointsAmount:     prize.PointsAmount,
 			CouponTemplateNo: prize.CouponTemplateNo,
 			SkuId:            prize.SkuId,
+			ImageUrl:         prize.ImageUrl,
 			SpecialKind:      specialKindName(int32(prize.SpecialKind)),
 			StageOrder:       prize.StageOrder,
 			TargetValue:      prize.TargetValue,
@@ -347,7 +369,7 @@ func toInfinitePoolDetail(pool *infinitepb.Pool) *types.InfinitePoolDetailResp {
 			Remaining: prize.Remaining, IsPrize: prize.IsPrize,
 			PrizeKind: prizeKindName(int32(prize.PrizeKind)), CashFen: prize.CashFen,
 			PointsAmount: prize.PointsAmount, CouponTemplateNo: prize.CouponTemplateNo,
-			SkuId: prize.SkuId, BoxTemplateId: prize.BoxTemplateId, GroupCode: prize.GroupCode,
+			ImageUrl: prize.ImageUrl, SkuId: prize.SkuId, BoxTemplateId: prize.BoxTemplateId, GroupCode: prize.GroupCode,
 			Probability: probability, GroupProbability: groupProbability,
 		})
 	}

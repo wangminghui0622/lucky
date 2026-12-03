@@ -237,8 +237,8 @@ func (s *Store) OpenBox(ctx context.Context, userID, boxItemID int64, requestID 
 		if err := tx.Exec(`INSERT INTO user_warehouse_items
 			(tenant_id, user_id, item_type, source_type, source_request_id, source_key, pool_id, prize_index,
 			 box_template_id, sku_id, name, image_url, quantity, status, created_at, updated_at)
-			VALUES (?, ?, ?, 'box', ?, ?, ?, 0, 0, ?, ?, '', 1, 1, NOW(), NOW())`,
-			tenant, userID, WarehouseItemGoods, requestID, resultKey, box.PoolID, drop.SkuID, drop.Name).Error; err != nil {
+			VALUES (?, ?, ?, 'box', ?, ?, ?, 0, 0, ?, ?, ?, 1, 1, NOW(), NOW())`,
+			tenant, userID, WarehouseItemGoods, requestID, resultKey, box.PoolID, drop.SkuID, drop.Name, drop.ImageURL).Error; err != nil {
 			return err
 		}
 		var resultItemID int64

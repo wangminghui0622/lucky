@@ -537,6 +537,7 @@ const modeOptions = computed(() => {
 const mmConfig = reactive({
   roundsPerPurchase: 3,
   maxPairCount: 3,
+  buffChanceBps: 10000,
 })
 
 const form = reactive({
@@ -629,19 +630,23 @@ function memoryTargetBadgeColor(value: number): string {
 function applyMemoryMatchConfig(raw?: string | null) {
   let rounds = 3
   let maxPairs = 3
+  let buffChanceBps = 10000
   if (raw) {
     try {
-      const cfg = JSON.parse(raw) as { roundsPerPurchase?: unknown; maxPairCount?: unknown }
+      const cfg = JSON.parse(raw) as { roundsPerPurchase?: unknown; maxPairCount?: unknown; buffChanceBps?: unknown }
       const r = Number(cfg.roundsPerPurchase)
       const m = Number(cfg.maxPairCount)
+      const b = Number(cfg.buffChanceBps)
       if (Number.isFinite(r) && r >= 1) rounds = Math.min(100, Math.round(r))
       if (Number.isFinite(m) && m >= 1) maxPairs = Math.min(27, Math.round(m))
+      if (Number.isFinite(b) && b >= 0) buffChanceBps = Math.min(10000, Math.round(b))
     } catch {
       // 配置 JSON 非法时保留默认值，提交时由后端校验
     }
   }
   mmConfig.roundsPerPurchase = rounds
   mmConfig.maxPairCount = maxPairs
+  mmConfig.buffChanceBps = buffChanceBps
 }
 
 function applyInitial(initial?: PlayPoolCreateInitial | null) {
@@ -2043,6 +2048,7 @@ async function submitBoxDraft() {
       cashFen: prizeKind === 1 ? Number(prize.cashFen ?? 0) : 0,
       pointsAmount: prizeKind === 2 ? Number(prize.pointsAmount ?? 0) : 0,
       couponTemplateNo: prizeKind === 3 ? String(prize.couponTemplateNo ?? '') : '',
+      imageUrl: String(prize.imageUrl ?? ''),
       skuId: prizeKind === 4 ? skuId : 0,
       boxTemplateId: prizeKind === 5 ? boxTemplateId : 0,
       groupCode: String(prize.groupCode ?? ''),
@@ -2109,6 +2115,7 @@ async function submitMatchDraft() {
   const configJson = JSON.stringify({
     roundsPerPurchase: Math.round(mmConfig.roundsPerPurchase),
     maxPairCount: Math.round(mmConfig.maxPairCount),
+    buffChanceBps: Math.min(10000, Math.max(0, Math.round(mmConfig.buffChanceBps))),
     secondDestinyEnabled: false,
     deckStrategy: 0,
   })
@@ -2122,6 +2129,7 @@ async function submitMatchDraft() {
     pointsAmount: Number(prize.pointsAmount ?? 0),
     couponTemplateNo: prize.couponTemplateNo ?? '',
     skuId: Number(prize.skuId ?? 0),
+    imageUrl: prize.imageUrl ?? '',
   }))
   saving.value = true
   try {

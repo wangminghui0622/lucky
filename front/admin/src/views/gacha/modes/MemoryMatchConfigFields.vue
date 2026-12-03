@@ -6,10 +6,14 @@
     <a-input-number v-model:value="config.maxPairCount" :min="1" :max="27" :precision="0" style="width: 100%" />
     <div class="field-hint">总碰数上限：{{ config.roundsPerPurchase * config.maxPairCount }}</div>
   </a-form-item>
+  <a-form-item label="超吉BUFF概率">
+    <a-input-number v-model:value="config.buffChanceBps" :min="0" :max="10000" :precision="0" style="width: 100%" />
+    <div class="field-hint">万分比：10000=必出，0=不出</div>
+  </a-form-item>
 </template>
 
 <script setup lang="ts">
-const config = defineModel<{ roundsPerPurchase: number; maxPairCount: number }>({ required: true })
+const config = defineModel<{ roundsPerPurchase: number; maxPairCount: number; buffChanceBps: number }>({ required: true })
 </script>
 
 <style scoped>

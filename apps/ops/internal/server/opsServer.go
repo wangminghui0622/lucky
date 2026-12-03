@@ -319,6 +319,23 @@ func (s *OpsServer) ListSmsRecords(ctx context.Context, in *ops.ListSmsRecordsRe
 	return l.ListSmsRecords(in)
 }
 
+// ── 物品流水查询 ──
+func (s *OpsServer) ListItemFlows(ctx context.Context, in *ops.ListItemFlowsRequest) (*ops.ListItemFlowsReply, error) {
+	l := logic.NewListItemFlowsLogic(ctx, s.svcCtx)
+	return l.ListItemFlows(in)
+}
+
+// ── 用户背包 ──
+func (s *OpsServer) ListUserBagItems(ctx context.Context, in *ops.ListUserBagItemsRequest) (*ops.ListUserBagItemsReply, error) {
+	l := logic.NewListUserBagItemsLogic(ctx, s.svcCtx)
+	return l.ListUserBagItems(in)
+}
+
+func (s *OpsServer) RecycleUserBagItems(ctx context.Context, in *ops.RecycleUserBagItemsRequest) (*ops.RecycleUserBagItemsReply, error) {
+	l := logic.NewRecycleUserBagItemsLogic(ctx, s.svcCtx)
+	return l.RecycleUserBagItems(in)
+}
+
 // ── 下载中心导出任务 ──
 func (s *OpsServer) ListExportTasks(ctx context.Context, in *ops.ListExportTasksRequest) (*ops.ListExportTasksReply, error) {
 	l := logic.NewListExportTasksLogic(ctx, s.svcCtx)

@@ -21,6 +21,7 @@ interface ApiPoolItem {
   soldOut: boolean
   version: number
   publishedAt: number
+  coverImage?: string
 }
 
 interface ApiPoolPrize {
@@ -36,6 +37,7 @@ interface ApiPoolPrize {
   pointsAmount: number
   couponTemplateNo: string
   skuId: number
+  imageUrl: string
 }
 
 interface ApiPoolDetail extends ApiPoolItem {
@@ -52,11 +54,17 @@ interface ApiPrizeResult {
   pointsAmount: number
   couponTemplateNo: string
   skuId: number
+  imageUrl?: string
 }
 
 interface ApiBuyResp {
   requestId: string
   status: string
+}
+
+export interface GashaponOrderResponse {
+  requestId: string
+  status: 'pending' | 'success' | 'failed' | 'refunded' | string
 }
 
 interface ApiRecord {
@@ -96,6 +104,7 @@ function toPrizeItem(prize: ApiPoolPrize): GashaponPrizeItem {
     quantity: prize.quantity,
     weight: prize.weight,
     isPrize: prize.isPrize,
+    imageUrl: prize.imageUrl ?? '',
     prize: {
       kind: prizeKindNumber(prize.prizeKind),
       amount: yuan(prize.cashFen),
@@ -122,6 +131,7 @@ export function listPlayPools(mode = 'gashapon'): Promise<PlayPoolSummary[]> {
       totalTickets: pool.totalTickets,
       remainingTickets: pool.remainingTickets,
       soldOut: pool.soldOut,
+      coverImage: pool.coverImage ?? '',
     })),
   )
 }
@@ -149,6 +159,7 @@ export function getGashapon(configId: number): Promise<GashaponDetailResponse> {
     status: pool.status === 'LIVE' || pool.status === 'SOLD_OUT' ? 1 : 2,
     specialPrizes: [],
     prizes: (pool.prizes ?? []).map(toPrizeItem),
+    coverImage: pool.coverImage ?? '',
   }))
 }
 
@@ -157,6 +168,11 @@ export function gashaponBuy(configId: number, count: number, idempotencyKey: str
   return post<ApiBuyResp>('/buy', { poolId: configId, count, paymentMethod: 'WALLET' }, {
     headers: { 'Idempotency-Key': idempotencyKey },
   }).then((res) => ({ requestId: res.requestId, status: res.status }))
+}
+
+/** 订单查询：同 Key 重试前确认是否已存在订单，外部支付也用它轮询 */
+export function getGashaponOrder(requestId: string): Promise<GashaponOrderResponse> {
+  return get<GashaponOrderResponse>(`/orders/${encodeURIComponent(requestId)}`)
 }
 
 /** 扭蛋记录（/records） */
@@ -172,8 +188,10 @@ export function listGashaponRecords(params?: { requestId?: string; page?: number
         configId: record.poolId,
         count: record.count,
         entries: (record.prizes ?? []).map((prize) => ({
+          prizeIndex: prize.prizeIndex,
           name: prize.name,
           isPrize: prize.prizeKind !== '' || (prize.name !== '' && prize.name !== 'NONE'),
+          imageUrl: prize.imageUrl ?? '',
         })),
         price: yuan(record.count > 0 ? record.amountFen / record.count : record.amountFen),
         status: (record.prizes ?? []).length > 0 ? 2 : 1,

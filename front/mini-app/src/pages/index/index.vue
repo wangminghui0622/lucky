@@ -7,13 +7,14 @@ import BottomTabBar from '@/components/BottomTabBar.vue'
 import HorizontalScroll from '@/components/HorizontalScroll.vue'
 import * as drawApi from '@/services/draw'
 import * as gashaponApi from '@/services/gashapon'
+import * as memoryMatchApi from '@/services/memoryMatch'
 import * as rollingApi from '@/services/rolling'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
 
-import type { BoxItem, PlayPoolSummary } from '@/services/types'
+import type { BoxItem, MemoryMatchConfigSummary, PlayPoolSummary } from '@/services/types'
 
-type CategoryKey = 'hot' | 'lucky' | 'infinite'
+type CategoryKey = 'hot' | 'lucky' | 'infinite' | 'match'
 type CardKind = 'box' | 'gashapon'
 
 interface HomeCard {
@@ -76,6 +77,7 @@ onReady(() => {
 const loading = ref(true)
 const boxes = ref<BoxItem[]>([])
 const gashaponPools = ref<PlayPoolSummary[]>([])
+const matchPools = ref<MemoryMatchConfigSummary[]>([])
 const activeCategory = ref<CategoryKey>('hot')
 const bannerIndex = ref(0)
 
@@ -121,12 +123,34 @@ function toCard(box: BoxItem): HomeCard {
 
 const infiniteCards = computed<HomeCard[]>(() => boxes.value.map(toCard))
 
+interface MatchCard {
+  key: string
+  name: string
+  price: string
+  image: string
+  rounds: number
+  maxPairCount: number
+  configId: number
+}
+
+const matchCards = computed<MatchCard[]>(() =>
+  matchPools.value.map((pool) => ({
+    key: `match-${pool.configId}`,
+    name: pool.name,
+    price: pool.purchasePrice,
+    image: pool.coverImage || '/static/art/hero-1.png',
+    rounds: Number(pool.roundsPerPurchase ?? 1),
+    maxPairCount: Number(pool.maxPairCount ?? 3),
+    configId: Number(pool.configId),
+  })),
+)
+
 const luckyCards = computed<HomeCard[]>(() =>
   gashaponPools.value.slice(0, 5).map((pool) => ({
     key: `gashapon-${pool.poolId}`,
     name: pool.name,
     price: pool.price,
-    image: '/static/art/gashapon.png',
+    image: pool.coverImage || '/static/art/gashapon.png',
     soldOut: pool.soldOut || pool.remainingTickets <= 0,
     kind: 'gashapon' as const,
     poolId: pool.poolId,
@@ -167,6 +191,7 @@ const bannerSlides = computed<BannerSlide[]>(() => {
 
 const showLucky = computed(() => activeCategory.value === 'hot' || activeCategory.value === 'lucky')
 const showInfinite = computed(() => activeCategory.value === 'hot' || activeCategory.value === 'infinite')
+const showMatch = computed(() => activeCategory.value === 'hot' || activeCategory.value === 'match')
 
 async function refreshProfile() {
   if (auth.user) return
@@ -179,9 +204,10 @@ async function refreshProfile() {
 
 async function load() {
   loading.value = true
-  const [boxResult, gasResult, winsResult] = await Promise.allSettled([
+  const [boxResult, gasResult, matchResult, winsResult] = await Promise.allSettled([
     drawApi.listBoxes(),
     gashaponApi.listPlayPools('gashapon'),
+    memoryMatchApi.listMemoryMatchConfigs(),
     rollingApi.listRecentWins({ marqueeOnly: true, limit: 5 }),
   ])
   if (boxResult.status === 'fulfilled') {
@@ -190,6 +216,7 @@ async function load() {
     boxes.value = []
   }
   gashaponPools.value = gasResult.status === 'fulfilled' ? gasResult.value : []
+  matchPools.value = matchResult.status === 'fulfilled' ? (matchResult.value.configs ?? []) : []
   if (winsResult.status === 'fulfilled') {
     liveNotices.value = (winsResult.value.wins ?? []).map((win) => {
       const suffix = String(win.userId).padStart(4, '0').slice(-4)
@@ -221,10 +248,6 @@ onPullDownRefresh(async () => {
 })
 
 function onCategoryTap(key: string) {
-  if (key === 'match') {
-    uni.navigateTo({ url: '/pages/memory-match/list' })
-    return
-  }
   activeCategory.value = key as CategoryKey
 }
 
@@ -242,6 +265,14 @@ function goMore(kind: 'lucky' | 'infinite') {
     return
   }
   uni.navigateTo({ url: '/pages/boxes/index' })
+}
+
+function goMatchList() {
+  uni.navigateTo({ url: '/pages/memory-match/list' })
+}
+
+function goMatchCard(card: MatchCard) {
+  uni.navigateTo({ url: `/pages/memory-match/index?configId=${card.configId}` })
 }
 
 function goCard(card: HomeCard) {
@@ -444,7 +475,30 @@ function onQuickTap(key: string) {
         </HorizontalScroll>
       </view>
 
-      <view v-if="!luckyCards.length && !infiniteCards.length" class="status-box">
+      <view v-if="showMatch && matchCards.length" class="section-card match-section">
+        <view class="section-head">
+          <text class="section-title">{{ t('home.categories.match') }}</text>
+          <view class="more-link" @click="goMatchList">
+            <text>{{ t('home.viewMore') }}</text>
+            <text class="more-arrow">→</text>
+          </view>
+        </view>
+        <HorizontalScroll class="box-scroll">
+          <view class="box-row">
+            <view v-for="card in matchCards" :key="card.key" class="box-card" @click="goMatchCard(card)">
+              <view class="box-art-wrap">
+                <image class="box-art" :src="card.image" mode="aspectFill" />
+                <view class="new-badge">{{ t('home.newBox') }}</view>
+              </view>
+              <text class="box-title">{{ card.name }}</text>
+              <text class="box-price">¥{{ card.price }}</text>
+              <text class="box-meta">{{ card.rounds }} 回合 · 最多 {{ card.maxPairCount }} 对</text>
+            </view>
+          </view>
+        </HorizontalScroll>
+      </view>
+
+      <view v-if="!luckyCards.length && !infiniteCards.length && !matchCards.length" class="status-box">
         <text class="status-text">{{ t('home.empty') }}</text>
       </view>
     </template>
@@ -916,6 +970,12 @@ page {
   font-size: 30rpx;
   font-weight: 800;
   color: #b6ff3b;
+}
+
+.box-meta {
+  margin-top: 2rpx;
+  font-size: 20rpx;
+  color: #9aa59a;
 }
 
 .status-box {

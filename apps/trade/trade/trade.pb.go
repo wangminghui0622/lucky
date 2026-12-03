@@ -344,6 +344,7 @@ type Order struct {
 	TicketEnd        int64                  `protobuf:"varint,14,opt,name=ticket_end,json=ticketEnd,proto3" json:"ticket_end,omitempty"`
 	RemainingTickets int32                  `protobuf:"varint,15,opt,name=remaining_tickets,json=remainingTickets,proto3" json:"remaining_tickets,omitempty"`
 	Prizes           []*PrizeResult         `protobuf:"bytes,16,rep,name=prizes,proto3" json:"prizes,omitempty"`
+	BucketNo         int32                  `protobuf:"varint,17,opt,name=bucket_no,json=bucketNo,proto3" json:"bucket_no,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -488,6 +489,13 @@ func (x *Order) GetPrizes() []*PrizeResult {
 		return x.Prizes
 	}
 	return nil
+}
+
+func (x *Order) GetBucketNo() int32 {
+	if x != nil {
+		return x.BucketNo
+	}
+	return 0
 }
 
 type PaymentInfo struct {
@@ -1092,7 +1100,7 @@ const file_trade_proto_rawDesc = "" +
 	"\rpoints_amount\x18\b \x01(\x03R\fpointsAmount\x12,\n" +
 	"\x12coupon_template_no\x18\t \x01(\tR\x10couponTemplateNo\x12\x15\n" +
 	"\x06sku_id\x18\n" +
-	" \x01(\x03R\x05skuId\"\xd3\x04\n" +
+	" \x01(\x03R\x05skuId\"\xf0\x04\n" +
 	"\x05Order\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -1116,7 +1124,8 @@ const file_trade_proto_rawDesc = "" +
 	"\n" +
 	"ticket_end\x18\x0e \x01(\x03R\tticketEnd\x12+\n" +
 	"\x11remaining_tickets\x18\x0f \x01(\x05R\x10remainingTickets\x12*\n" +
-	"\x06prizes\x18\x10 \x03(\v2\x12.trade.PrizeResultR\x06prizes\"\x8d\x01\n" +
+	"\x06prizes\x18\x10 \x03(\v2\x12.trade.PrizeResultR\x06prizes\x12\x1b\n" +
+	"\tbucket_no\x18\x11 \x01(\x05R\bbucketNo\"\x8d\x01\n" +
 	"\vPaymentInfo\x12,\n" +
 	"\x06method\x18\x01 \x01(\x0e2\x14.trade.PaymentMethodR\x06method\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x17\n" +

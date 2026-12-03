@@ -323,6 +323,7 @@ CREATE TABLE IF NOT EXISTS `quote_locks` (
   `coupon_no` varchar(64) NOT NULL DEFAULT '' COMMENT '锁定的券号（空=未用券）',
   `coupon_discount_fen` bigint NOT NULL DEFAULT '0' COMMENT '券抵扣金额（分）',
   `entitlement_no` varchar(64) NOT NULL DEFAULT '' COMMENT '活动宝箱资格单号（空=未用资格）',
+  `use_loyalty_offset` tinyint NOT NULL DEFAULT '0' COMMENT '是否使用积分抵扣：1 是 0 否',
   `loyalty_points_debit` bigint NOT NULL DEFAULT '0' COMMENT '实际扣积分（点）',
   `loyalty_fen` bigint NOT NULL DEFAULT '0' COMMENT '积分抵扣金额（分，LOYALTY 腿）',
   `payable_fen` bigint NOT NULL COMMENT '实付总额（分）= cash_fen + loyalty_fen',

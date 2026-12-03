@@ -69,13 +69,15 @@ export interface AdminPlayPool {
   name?: string
   priceFen?: string
   startAt?: string
+  createdAt?: string
+  publishedAt?: string
+  updatedAt?: string
   status?: string | number
   mode?: string
   tags?: string[]
   periods?: string
   weight?: string
   ipId?: string
-  createdAt?: string
 }
 
 export interface ListAdminPlayPoolsReply {
@@ -141,6 +143,7 @@ interface ApiPoolPrize {
   pointsAmount: number
   couponTemplateNo: string
   skuId: number
+  imageUrl: string
   specialKind: string
   stageOrder: number
   targetValue: string
@@ -156,6 +159,8 @@ interface ApiPoolDetail {
   remainingTickets: number
   version: number
   publishedAt: number
+  createdAt?: number
+  updatedAt?: number
   prizes: ApiPoolPrize[]
 }
 
@@ -167,8 +172,9 @@ interface ApiPoolList {
 function statusNumber(status: string): number {
   switch (status) {
     case 'LIVE':
-    case 'SOLD_OUT':
       return 2
+    case 'SOLD_OUT':
+      return 5
     case 'SETTLED':
       return 3
     case 'VOID':
@@ -205,13 +211,15 @@ function toAdminPool(pool: ApiPoolDetail): AdminPlayPool {
     name: pool.name,
     priceFen: String(pool.priceFen),
     startAt: String(pool.publishedAt ?? 0),
+    createdAt: String(pool.createdAt ?? 0),
+    publishedAt: String(pool.publishedAt ?? 0),
+    updatedAt: String(pool.updatedAt ?? 0),
     status: statusNumber(pool.status),
     mode: 'gashapon',
     tags: [],
     periods: '',
     weight: '',
     ipId: '',
-    createdAt: String(pool.publishedAt ?? 0),
   }
 }
 
@@ -241,13 +249,15 @@ function toInfiniteAdminPool(pool: InfinitePool): AdminPlayPool {
     name: pool.name,
     priceFen: String(pool.priceFen),
     startAt,
+    createdAt: String(pool.createdAt ?? 0),
+    publishedAt: String(pool.publishedAt ?? 0),
+    updatedAt: String(pool.updatedAt ?? 0),
     status: infiniteStatusNumber(pool.status),
     mode: 'box',
     tags: Array.isArray(config.tags) ? (config.tags as string[]) : [],
     periods: config.periods == null ? '' : String(config.periods),
     weight: config.sortWeight == null ? '' : String(config.sortWeight),
     ipId: config.ipId == null ? '' : String(config.ipId),
-    createdAt: String(pool.publishedAt ?? 0),
   }
 }
 
@@ -263,13 +273,15 @@ function toMatchAdminPool(pool: MatchPool): AdminPlayPool {
     name: pool.name,
     priceFen: String(pool.priceFen ?? 0),
     startAt: String(pool.publishedAt ?? 0),
+    createdAt: String(pool.createdAt ?? 0),
+    publishedAt: String(pool.publishedAt ?? 0),
+    updatedAt: String(pool.updatedAt ?? 0),
     status: Number(pool.status ?? 1),
     mode: 'memorymatch',
     tags: Array.isArray(config.tags) ? (config.tags as string[]) : [],
     periods: config.periods == null ? '' : String(config.periods),
     weight: config.sortWeight == null ? '' : String(config.sortWeight),
     ipId: config.ipId == null ? '' : String(config.ipId),
-    createdAt: String(pool.publishedAt ?? 0),
   }
 }
 
@@ -299,6 +311,7 @@ function toPlayPoolDetail(pool: ApiPoolDetail): PlayPoolDetail {
       prizeType: prize.prizeKind === 'GOODS' ? 2 : 0,
       name: prize.name,
       skuId: prize.skuId,
+      imageUrl: prize.imageUrl,
       weight: prize.weight,
       quantity: prize.quantity,
       remaining: prize.remaining,
@@ -358,9 +371,12 @@ export const playPoolClient = {
       )
     }
     if (params.status) {
-      const statusMap: Record<string, number> = { draft: 1, published: 2, retired: 3, void: 4 }
+      const statusMap: Record<string, number> = { draft: 1, published: 2, retired: 3, void: 4, soldout: 5 }
       const target = statusMap[params.status]
       if (target) items = items.filter((item) => Number(item.status) === target)
+    } else {
+      // 默认赏池列表不展示已作废赏池，需从「作废列表」单独查看。
+      items = items.filter((item) => Number(item.status) !== 4)
     }
     if (params.ipId) items = items.filter((item) => String(item.ipId ?? '') === params.ipId)
     if (params.tag) items = items.filter((item) => (item.tags ?? []).includes(params.tag))
@@ -392,16 +408,18 @@ export const playPoolClient = {
   SaveAdminWeights(_weights: Array<{ poolId: string; weight: number }>): Promise<{ saved?: boolean }> {
     return Promise.resolve({ saved: true })
   },
-  DeleteAdminPools(poolIds: string[]): Promise<{ deleted?: string }> {
-    return Promise.all(poolIds.map((poolId) =>
-      http.post(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}/void`, { reason: 'admin delete' }),
-    )).then(() => ({ deleted: String(poolIds.length) }))
+  VoidAdminPools(pools: Array<{ poolId: string; mode: string }>): Promise<{ voided?: string }> {
+    return postData<{ voided?: string | number }>('/console/v2/api/gacha/admin/pools/void', {
+      pools: pools.map((pool) => ({ poolId: Number(pool.poolId), mode: pool.mode })),
+    }).then((res) => ({ voided: String(res.voided ?? 0) }))
   },
   Get({ poolId }: { poolId: string }): Promise<PlayPoolDetail> {
     return getData<ApiPoolDetail>(`/console/v2/api/gacha/pools/${encodeURIComponent(poolId)}`).then(toPlayPoolDetail)
   },
-  History(_params: { poolId: string; limit?: number }): Promise<{ items?: PlayPoolHistoryItem[] }> {
-    return Promise.resolve({ items: [] })
+  History(params: { poolId: string; limit?: number }): Promise<{ items?: PlayPoolHistoryItem[] }> {
+    return getData<{ items?: PlayPoolHistoryItem[] }>(
+      `/console/v2/api/gacha/pools/${encodeURIComponent(params.poolId)}/history`,
+    )
   },
   QueryReferences(params: {
     refType: number
@@ -440,6 +458,7 @@ export const playPoolClient = {
       pointsAmount: prize.pointsAmount ?? 0,
       couponTemplateNo: prize.couponTemplateNo ?? '',
       skuId: prize.skuId ?? 0,
+      imageUrl: prize.imageUrl ?? '',
       specialKind: prize.specialKind ?? 'NONE',
       stageOrder: 0,
       targetValue: String(prize.targetValue ?? ''),

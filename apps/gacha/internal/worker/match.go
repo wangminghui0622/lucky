@@ -39,6 +39,7 @@ type matchAward struct {
 	CouponTemplateNo string
 	SkuID            int64
 	Name             string
+	ImageURL         string
 }
 
 func tickMatch(svcCtx *svc.ServiceContext) {
@@ -96,7 +97,8 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 	ctx := context.Background()
 	var awards []matchAward
 	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT a.id, a.request_id, a.user_id, a.pool_id, a.prize_index, a.prize_kind,
-		a.cash_fen, a.points_amount, a.coupon_template_no, a.sku_id, COALESCE(p.name, '') AS name
+		a.cash_fen, a.points_amount, a.coupon_template_no, a.sku_id, COALESCE(p.name, '') AS name,
+		COALESCE(p.image_url, '') AS image_url
 		FROM match_awards a
 		LEFT JOIN match_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
 		WHERE a.tenant_id=? AND a.request_id=? AND a.grant_status=0`, tenantID, event.AggregateID).
@@ -176,6 +178,7 @@ func fulfillMatchAward(svcCtx *svc.ServiceContext, tenantID int64, award *matchA
 			PrizeIndex:      award.PrizeIndex,
 			SkuID:           award.SkuID,
 			Name:            award.Name,
+			ImageURL:        award.ImageURL,
 			Quantity:        1,
 		})
 		return err

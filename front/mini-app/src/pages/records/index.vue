@@ -4,14 +4,16 @@ import { onLoad, onReachBottom } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
 
 import * as drawApi from '@/services/draw'
+import * as memoryMatchApi from '@/services/memoryMatch'
 import { formatMoney, formatUnix } from '@/utils/format'
 
-import type { DrawRecordItem } from '@/services/types'
+import type { DrawRecordItem, MemoryMatchRecordItem } from '@/services/types'
 
 // 抽赏记录：分页 + 上拉加载（规范 07 第 12 条：禁止一次性渲染全量数据）
 
 const { t } = useI18n()
 
+const mode = ref<'draw' | 'match'>('draw')
 const loading = ref(true)
 const loadingMore = ref(false)
 const records = ref<DrawRecordItem[]>([])
@@ -26,6 +28,27 @@ function prizeText(item: DrawRecordItem): string {
   return item.isPrize ? item.entryName : t('records.thanks')
 }
 
+function matchRecordToDrawRecord(record: MemoryMatchRecordItem): DrawRecordItem {
+  const rewards = (record.awards ?? [])
+    .filter((award) => Number(award.prizeKind) !== 0)
+    .map((award) => ({ name: award.name, isPrize: true }))
+  return {
+    recordId: record.recordId,
+    requestId: record.requestId,
+    boxId: record.poolId,
+    boxName: record.poolName,
+    entryName: rewards.map((reward) => reward.name).join('、'),
+    isPrize: rewards.length > 0,
+    price: (Number(record.amountFen) / 100).toFixed(2),
+    createdAt: record.createdAt,
+    orderNo: record.requestId,
+    mode: 'memorymatch',
+    count: record.count,
+    totalPairCount: record.totalPairCount,
+    rewards,
+  }
+}
+
 async function load(reset: boolean) {
   if (reset) {
     loading.value = true
@@ -34,9 +57,16 @@ async function load(reset: boolean) {
     loadingMore.value = true
   }
   try {
-    const res = await drawApi.listRecords(page.value, pageSize)
-    records.value = reset ? res.list : [...records.value, ...res.list]
-    total.value = res.total
+    if (mode.value === 'match') {
+      const res = await memoryMatchApi.listMemoryMatchRecords(page.value, pageSize)
+      const list = (res.list ?? []).map(matchRecordToDrawRecord)
+      records.value = reset ? list : [...records.value, ...list]
+      total.value = res.total
+    } else {
+      const res = await drawApi.listRecords(page.value, pageSize)
+      records.value = reset ? res.list : [...records.value, ...res.list]
+      total.value = res.total
+    }
   } catch (err) {
     error.value = (err as Error).message
   } finally {
@@ -45,7 +75,8 @@ async function load(reset: boolean) {
   }
 }
 
-onLoad(() => {
+onLoad((query) => {
+  mode.value = query?.mode === 'match' ? 'match' : 'draw'
   void load(true)
 })
 
@@ -74,6 +105,9 @@ onReachBottom(() => {
           </text>
         </view>
         <view class="record-line">{{ t('records.time') }}：{{ formatUnix(item.createdAt) }}</view>
+        <view v-if="mode === 'match'" class="record-line">
+          {{ t('memoryMatch.recordProgress', { pairs: item.totalPairCount ?? 0, rounds: item.count ?? 0 }) }}
+        </view>
         <view class="record-line">{{ t('box.price') }}：{{ formatMoney(item.price) }}</view>
         <view v-if="item.orderNo" class="record-line">{{ t('records.orderNo') }}：{{ item.orderNo }}</view>
       </view>

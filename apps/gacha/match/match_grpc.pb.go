@@ -19,26 +19,34 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Match_GetPool_FullMethodName             = "/match.Match/GetPool"
-	Match_ListPools_FullMethodName           = "/match.Match/ListPools"
-	Match_StartSession_FullMethodName        = "/match.Match/StartSession"
-	Match_GetSession_FullMethodName          = "/match.Match/GetSession"
-	Match_GetSessionByRequest_FullMethodName = "/match.Match/GetSessionByRequest"
-	Match_SelectDestiny_FullMethodName       = "/match.Match/SelectDestiny"
-	Match_SelectSecondDestiny_FullMethodName = "/match.Match/SelectSecondDestiny"
-	Match_GetRound_FullMethodName            = "/match.Match/GetRound"
-	Match_ApplyPair_FullMethodName           = "/match.Match/ApplyPair"
-	Match_ApplyDestinyDraw_FullMethodName    = "/match.Match/ApplyDestinyDraw"
-	Match_CompleteRound_FullMethodName       = "/match.Match/CompleteRound"
-	Match_SkipMatch_FullMethodName           = "/match.Match/SkipMatch"
-	Match_GetAppearance_FullMethodName       = "/match.Match/GetAppearance"
-	Match_SetAppearance_FullMethodName       = "/match.Match/SetAppearance"
-	Match_CreatePool_FullMethodName          = "/match.Match/CreatePool"
-	Match_UpdatePool_FullMethodName          = "/match.Match/UpdatePool"
-	Match_PublishPool_FullMethodName         = "/match.Match/PublishPool"
-	Match_OfflinePool_FullMethodName         = "/match.Match/OfflinePool"
-	Match_ListAdminPools_FullMethodName      = "/match.Match/ListAdminPools"
-	Match_ListRecords_FullMethodName         = "/match.Match/ListRecords"
+	Match_GetPool_FullMethodName                       = "/match.Match/GetPool"
+	Match_ListPools_FullMethodName                     = "/match.Match/ListPools"
+	Match_StartSession_FullMethodName                  = "/match.Match/StartSession"
+	Match_GetSession_FullMethodName                    = "/match.Match/GetSession"
+	Match_GetSessionByRequest_FullMethodName           = "/match.Match/GetSessionByRequest"
+	Match_SelectDestiny_FullMethodName                 = "/match.Match/SelectDestiny"
+	Match_SelectSecondDestiny_FullMethodName           = "/match.Match/SelectSecondDestiny"
+	Match_GetRound_FullMethodName                      = "/match.Match/GetRound"
+	Match_ApplyPair_FullMethodName                     = "/match.Match/ApplyPair"
+	Match_ApplyDestinyDraw_FullMethodName              = "/match.Match/ApplyDestinyDraw"
+	Match_CompleteRound_FullMethodName                 = "/match.Match/CompleteRound"
+	Match_SkipMatch_FullMethodName                     = "/match.Match/SkipMatch"
+	Match_GetAppearance_FullMethodName                 = "/match.Match/GetAppearance"
+	Match_SetAppearance_FullMethodName                 = "/match.Match/SetAppearance"
+	Match_CreatePool_FullMethodName                    = "/match.Match/CreatePool"
+	Match_UpdatePool_FullMethodName                    = "/match.Match/UpdatePool"
+	Match_PublishPool_FullMethodName                   = "/match.Match/PublishPool"
+	Match_OfflinePool_FullMethodName                   = "/match.Match/OfflinePool"
+	Match_ListAdminPools_FullMethodName                = "/match.Match/ListAdminPools"
+	Match_ListRecords_FullMethodName                   = "/match.Match/ListRecords"
+	Match_GetMemoryMatchGlobalRules_FullMethodName     = "/match.Match/GetMemoryMatchGlobalRules"
+	Match_SaveMemoryMatchGlobalRules_FullMethodName    = "/match.Match/SaveMemoryMatchGlobalRules"
+	Match_ListMemoryMatchDeckTemplates_FullMethodName  = "/match.Match/ListMemoryMatchDeckTemplates"
+	Match_SaveMemoryMatchDeckTemplate_FullMethodName   = "/match.Match/SaveMemoryMatchDeckTemplate"
+	Match_DeleteMemoryMatchDeckTemplate_FullMethodName = "/match.Match/DeleteMemoryMatchDeckTemplate"
+	Match_ListMemoryMatchAppearances_FullMethodName    = "/match.Match/ListMemoryMatchAppearances"
+	Match_SaveMemoryMatchAppearance_FullMethodName     = "/match.Match/SaveMemoryMatchAppearance"
+	Match_DeleteMemoryMatchAppearance_FullMethodName   = "/match.Match/DeleteMemoryMatchAppearance"
 )
 
 // MatchClient is the client API for Match service.
@@ -65,6 +73,15 @@ type MatchClient interface {
 	OfflinePool(ctx context.Context, in *PoolKeyRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	ListAdminPools(ctx context.Context, in *ListAdminPoolsRequest, opts ...grpc.CallOption) (*ListAdminPoolsResponse, error)
 	ListRecords(ctx context.Context, in *ListRecordsRequest, opts ...grpc.CallOption) (*ListRecordsResponse, error)
+	// 管理后台配置
+	GetMemoryMatchGlobalRules(ctx context.Context, in *GetMemoryMatchGlobalRulesRequest, opts ...grpc.CallOption) (*GetMemoryMatchGlobalRulesResponse, error)
+	SaveMemoryMatchGlobalRules(ctx context.Context, in *SaveMemoryMatchGlobalRulesRequest, opts ...grpc.CallOption) (*SaveMemoryMatchGlobalRulesResponse, error)
+	ListMemoryMatchDeckTemplates(ctx context.Context, in *ListMemoryMatchDeckTemplatesRequest, opts ...grpc.CallOption) (*ListMemoryMatchDeckTemplatesResponse, error)
+	SaveMemoryMatchDeckTemplate(ctx context.Context, in *SaveMemoryMatchDeckTemplateRequest, opts ...grpc.CallOption) (*SaveMemoryMatchDeckTemplateResponse, error)
+	DeleteMemoryMatchDeckTemplate(ctx context.Context, in *DeleteMemoryMatchDeckTemplateRequest, opts ...grpc.CallOption) (*DeleteMemoryMatchDeckTemplateResponse, error)
+	ListMemoryMatchAppearances(ctx context.Context, in *ListMemoryMatchAppearancesRequest, opts ...grpc.CallOption) (*ListMemoryMatchAppearancesResponse, error)
+	SaveMemoryMatchAppearance(ctx context.Context, in *SaveMemoryMatchAppearanceRequest, opts ...grpc.CallOption) (*SaveMemoryMatchAppearanceResponse, error)
+	DeleteMemoryMatchAppearance(ctx context.Context, in *DeleteMemoryMatchAppearanceRequest, opts ...grpc.CallOption) (*DeleteMemoryMatchAppearanceResponse, error)
 }
 
 type matchClient struct {
@@ -255,6 +272,78 @@ func (c *matchClient) ListRecords(ctx context.Context, in *ListRecordsRequest, o
 	return out, nil
 }
 
+func (c *matchClient) GetMemoryMatchGlobalRules(ctx context.Context, in *GetMemoryMatchGlobalRulesRequest, opts ...grpc.CallOption) (*GetMemoryMatchGlobalRulesResponse, error) {
+	out := new(GetMemoryMatchGlobalRulesResponse)
+	err := c.cc.Invoke(ctx, Match_GetMemoryMatchGlobalRules_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) SaveMemoryMatchGlobalRules(ctx context.Context, in *SaveMemoryMatchGlobalRulesRequest, opts ...grpc.CallOption) (*SaveMemoryMatchGlobalRulesResponse, error) {
+	out := new(SaveMemoryMatchGlobalRulesResponse)
+	err := c.cc.Invoke(ctx, Match_SaveMemoryMatchGlobalRules_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) ListMemoryMatchDeckTemplates(ctx context.Context, in *ListMemoryMatchDeckTemplatesRequest, opts ...grpc.CallOption) (*ListMemoryMatchDeckTemplatesResponse, error) {
+	out := new(ListMemoryMatchDeckTemplatesResponse)
+	err := c.cc.Invoke(ctx, Match_ListMemoryMatchDeckTemplates_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) SaveMemoryMatchDeckTemplate(ctx context.Context, in *SaveMemoryMatchDeckTemplateRequest, opts ...grpc.CallOption) (*SaveMemoryMatchDeckTemplateResponse, error) {
+	out := new(SaveMemoryMatchDeckTemplateResponse)
+	err := c.cc.Invoke(ctx, Match_SaveMemoryMatchDeckTemplate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) DeleteMemoryMatchDeckTemplate(ctx context.Context, in *DeleteMemoryMatchDeckTemplateRequest, opts ...grpc.CallOption) (*DeleteMemoryMatchDeckTemplateResponse, error) {
+	out := new(DeleteMemoryMatchDeckTemplateResponse)
+	err := c.cc.Invoke(ctx, Match_DeleteMemoryMatchDeckTemplate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) ListMemoryMatchAppearances(ctx context.Context, in *ListMemoryMatchAppearancesRequest, opts ...grpc.CallOption) (*ListMemoryMatchAppearancesResponse, error) {
+	out := new(ListMemoryMatchAppearancesResponse)
+	err := c.cc.Invoke(ctx, Match_ListMemoryMatchAppearances_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) SaveMemoryMatchAppearance(ctx context.Context, in *SaveMemoryMatchAppearanceRequest, opts ...grpc.CallOption) (*SaveMemoryMatchAppearanceResponse, error) {
+	out := new(SaveMemoryMatchAppearanceResponse)
+	err := c.cc.Invoke(ctx, Match_SaveMemoryMatchAppearance_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) DeleteMemoryMatchAppearance(ctx context.Context, in *DeleteMemoryMatchAppearanceRequest, opts ...grpc.CallOption) (*DeleteMemoryMatchAppearanceResponse, error) {
+	out := new(DeleteMemoryMatchAppearanceResponse)
+	err := c.cc.Invoke(ctx, Match_DeleteMemoryMatchAppearance_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MatchServer is the server API for Match service.
 // All implementations must embed UnimplementedMatchServer
 // for forward compatibility
@@ -279,6 +368,15 @@ type MatchServer interface {
 	OfflinePool(context.Context, *PoolKeyRequest) (*PoolResponse, error)
 	ListAdminPools(context.Context, *ListAdminPoolsRequest) (*ListAdminPoolsResponse, error)
 	ListRecords(context.Context, *ListRecordsRequest) (*ListRecordsResponse, error)
+	// 管理后台配置
+	GetMemoryMatchGlobalRules(context.Context, *GetMemoryMatchGlobalRulesRequest) (*GetMemoryMatchGlobalRulesResponse, error)
+	SaveMemoryMatchGlobalRules(context.Context, *SaveMemoryMatchGlobalRulesRequest) (*SaveMemoryMatchGlobalRulesResponse, error)
+	ListMemoryMatchDeckTemplates(context.Context, *ListMemoryMatchDeckTemplatesRequest) (*ListMemoryMatchDeckTemplatesResponse, error)
+	SaveMemoryMatchDeckTemplate(context.Context, *SaveMemoryMatchDeckTemplateRequest) (*SaveMemoryMatchDeckTemplateResponse, error)
+	DeleteMemoryMatchDeckTemplate(context.Context, *DeleteMemoryMatchDeckTemplateRequest) (*DeleteMemoryMatchDeckTemplateResponse, error)
+	ListMemoryMatchAppearances(context.Context, *ListMemoryMatchAppearancesRequest) (*ListMemoryMatchAppearancesResponse, error)
+	SaveMemoryMatchAppearance(context.Context, *SaveMemoryMatchAppearanceRequest) (*SaveMemoryMatchAppearanceResponse, error)
+	DeleteMemoryMatchAppearance(context.Context, *DeleteMemoryMatchAppearanceRequest) (*DeleteMemoryMatchAppearanceResponse, error)
 	mustEmbedUnimplementedMatchServer()
 }
 
@@ -345,6 +443,30 @@ func (UnimplementedMatchServer) ListAdminPools(context.Context, *ListAdminPoolsR
 }
 func (UnimplementedMatchServer) ListRecords(context.Context, *ListRecordsRequest) (*ListRecordsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListRecords not implemented")
+}
+func (UnimplementedMatchServer) GetMemoryMatchGlobalRules(context.Context, *GetMemoryMatchGlobalRulesRequest) (*GetMemoryMatchGlobalRulesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetMemoryMatchGlobalRules not implemented")
+}
+func (UnimplementedMatchServer) SaveMemoryMatchGlobalRules(context.Context, *SaveMemoryMatchGlobalRulesRequest) (*SaveMemoryMatchGlobalRulesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveMemoryMatchGlobalRules not implemented")
+}
+func (UnimplementedMatchServer) ListMemoryMatchDeckTemplates(context.Context, *ListMemoryMatchDeckTemplatesRequest) (*ListMemoryMatchDeckTemplatesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMemoryMatchDeckTemplates not implemented")
+}
+func (UnimplementedMatchServer) SaveMemoryMatchDeckTemplate(context.Context, *SaveMemoryMatchDeckTemplateRequest) (*SaveMemoryMatchDeckTemplateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveMemoryMatchDeckTemplate not implemented")
+}
+func (UnimplementedMatchServer) DeleteMemoryMatchDeckTemplate(context.Context, *DeleteMemoryMatchDeckTemplateRequest) (*DeleteMemoryMatchDeckTemplateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteMemoryMatchDeckTemplate not implemented")
+}
+func (UnimplementedMatchServer) ListMemoryMatchAppearances(context.Context, *ListMemoryMatchAppearancesRequest) (*ListMemoryMatchAppearancesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMemoryMatchAppearances not implemented")
+}
+func (UnimplementedMatchServer) SaveMemoryMatchAppearance(context.Context, *SaveMemoryMatchAppearanceRequest) (*SaveMemoryMatchAppearanceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveMemoryMatchAppearance not implemented")
+}
+func (UnimplementedMatchServer) DeleteMemoryMatchAppearance(context.Context, *DeleteMemoryMatchAppearanceRequest) (*DeleteMemoryMatchAppearanceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteMemoryMatchAppearance not implemented")
 }
 func (UnimplementedMatchServer) mustEmbedUnimplementedMatchServer() {}
 
@@ -719,6 +841,150 @@ func _Match_ListRecords_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Match_GetMemoryMatchGlobalRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMemoryMatchGlobalRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).GetMemoryMatchGlobalRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_GetMemoryMatchGlobalRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).GetMemoryMatchGlobalRules(ctx, req.(*GetMemoryMatchGlobalRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_SaveMemoryMatchGlobalRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveMemoryMatchGlobalRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).SaveMemoryMatchGlobalRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_SaveMemoryMatchGlobalRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).SaveMemoryMatchGlobalRules(ctx, req.(*SaveMemoryMatchGlobalRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_ListMemoryMatchDeckTemplates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMemoryMatchDeckTemplatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).ListMemoryMatchDeckTemplates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_ListMemoryMatchDeckTemplates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).ListMemoryMatchDeckTemplates(ctx, req.(*ListMemoryMatchDeckTemplatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_SaveMemoryMatchDeckTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveMemoryMatchDeckTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).SaveMemoryMatchDeckTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_SaveMemoryMatchDeckTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).SaveMemoryMatchDeckTemplate(ctx, req.(*SaveMemoryMatchDeckTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_DeleteMemoryMatchDeckTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteMemoryMatchDeckTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).DeleteMemoryMatchDeckTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_DeleteMemoryMatchDeckTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).DeleteMemoryMatchDeckTemplate(ctx, req.(*DeleteMemoryMatchDeckTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_ListMemoryMatchAppearances_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMemoryMatchAppearancesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).ListMemoryMatchAppearances(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_ListMemoryMatchAppearances_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).ListMemoryMatchAppearances(ctx, req.(*ListMemoryMatchAppearancesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_SaveMemoryMatchAppearance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveMemoryMatchAppearanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).SaveMemoryMatchAppearance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_SaveMemoryMatchAppearance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).SaveMemoryMatchAppearance(ctx, req.(*SaveMemoryMatchAppearanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_DeleteMemoryMatchAppearance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteMemoryMatchAppearanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).DeleteMemoryMatchAppearance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_DeleteMemoryMatchAppearance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).DeleteMemoryMatchAppearance(ctx, req.(*DeleteMemoryMatchAppearanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Match_ServiceDesc is the grpc.ServiceDesc for Match service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -805,6 +1071,38 @@ var Match_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListRecords",
 			Handler:    _Match_ListRecords_Handler,
+		},
+		{
+			MethodName: "GetMemoryMatchGlobalRules",
+			Handler:    _Match_GetMemoryMatchGlobalRules_Handler,
+		},
+		{
+			MethodName: "SaveMemoryMatchGlobalRules",
+			Handler:    _Match_SaveMemoryMatchGlobalRules_Handler,
+		},
+		{
+			MethodName: "ListMemoryMatchDeckTemplates",
+			Handler:    _Match_ListMemoryMatchDeckTemplates_Handler,
+		},
+		{
+			MethodName: "SaveMemoryMatchDeckTemplate",
+			Handler:    _Match_SaveMemoryMatchDeckTemplate_Handler,
+		},
+		{
+			MethodName: "DeleteMemoryMatchDeckTemplate",
+			Handler:    _Match_DeleteMemoryMatchDeckTemplate_Handler,
+		},
+		{
+			MethodName: "ListMemoryMatchAppearances",
+			Handler:    _Match_ListMemoryMatchAppearances_Handler,
+		},
+		{
+			MethodName: "SaveMemoryMatchAppearance",
+			Handler:    _Match_SaveMemoryMatchAppearance_Handler,
+		},
+		{
+			MethodName: "DeleteMemoryMatchAppearance",
+			Handler:    _Match_DeleteMemoryMatchAppearance_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

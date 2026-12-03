@@ -77,6 +77,7 @@ func toOrder(o *store.Order, g *gacha.Order) *trade.Order {
 	if g != nil {
 		out.TicketStart = g.TicketStart
 		out.TicketEnd = g.TicketEnd
+		out.BucketNo = g.BucketNo
 		out.RemainingTickets = g.RemainingTickets
 		for _, a := range g.Awards {
 			out.Prizes = append(out.Prizes, &trade.PrizeResult{

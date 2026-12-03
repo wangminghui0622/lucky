@@ -5,11 +5,18 @@ import { useI18n } from 'vue-i18n'
 
 import * as gashaponApi from '@/services/gashapon'
 import * as userApi from '@/services/user'
+import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
 import { formatMoney, formatUnix } from '@/utils/format'
 import { randomUUID } from '@/utils/id'
 
-import type { DigPrizeItem, GashaponDetailResponse, GashaponRecordItem, GashaponSpecialPrizeItem } from '@/services/types'
+import type {
+  DigPrizeItem,
+  GashaponDetailResponse,
+  GashaponEntryOutcome,
+  GashaponRecordItem,
+  GashaponSpecialPrizeItem,
+} from '@/services/types'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -29,6 +36,11 @@ const PRIZE_PAGE_SIZE = 60
 const visiblePrizeCount = ref(PRIZE_PAGE_SIZE)
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
+
+// 同一次购买在结果确认前复用同一个幂等键；只有成功/明确失败/参数变化后才换新键。
+let purchaseKey = ''
+let purchaseKeyCount = 0
+let purchaseKeyUsed = false
 
 interface PrizeCardView {
   key: string
@@ -51,8 +63,24 @@ const luckyHero = computed(() =>
   (detail.value?.specialPrizes ?? []).find((p) => p.specialKind === 'LUCKY' && p.imageUrl) ??
   (detail.value?.specialPrizes ?? []).find((p) => p.specialKind === 'LUCKY'),
 )
+const prizeImageMap = computed(() => {
+  const map = new Map<number, string>()
+  for (const prize of detail.value?.specialPrizes ?? []) {
+    if (prize.imageUrl) map.set(prize.prizeIndex, prize.imageUrl)
+  }
+  for (const prize of detail.value?.prizes ?? []) {
+    if (prize.imageUrl) map.set(prize.prizeIndex, prize.imageUrl)
+  }
+  return map
+})
+
+function entryImage(entry: GashaponEntryOutcome): string {
+  return entry.imageUrl || prizeImageMap.value.get(Number(entry.prizeIndex ?? -1)) || ''
+}
+
 const heroImage = computed(
   () =>
+    detail.value?.coverImage ||
     luckyHero.value?.imageUrl ||
     (detail.value?.specialPrizes ?? []).find((p) => p.imageUrl)?.imageUrl ||
     (detail.value?.prizes ?? []).find((p) => p.imageUrl)?.imageUrl ||
@@ -221,25 +249,89 @@ function stopPoll() {
   }
 }
 
+function resetPurchaseKey() {
+  purchaseKey = ''
+  purchaseKeyCount = 0
+  purchaseKeyUsed = false
+}
+
+function finishWithRecord(item: GashaponRecordItem | null) {
+  stopPoll()
+  phase.value = 'revealing'
+  setTimeout(async () => {
+    record.value = item
+    failed.value = false
+    phase.value = 'done'
+    await refreshAll()
+  }, 1600)
+}
+
+async function showRecordByRequest(requestId: string): Promise<boolean> {
+  const existing = await gashaponApi.listGashaponRecords({ requestId })
+  if (existing.items.length === 0) return false
+  finishWithRecord(existing.items[0] ?? null)
+  return true
+}
+
+// 点击购买前先确认同一个幂等键是否已经落单，避免网络超时后重复下单。
+async function resolveExistingPurchase(key: string): Promise<'handled' | 'missing' | 'error'> {
+  try {
+    const order = await gashaponApi.getGashaponOrder(key)
+    if (order.status === 'success') {
+      if (await showRecordByRequest(key)) {
+        resetPurchaseKey()
+      } else {
+        startPoll(key)
+      }
+      return 'handled'
+    }
+    if (order.status === 'pending') {
+      startPoll(key)
+      return 'handled'
+    }
+    // failed / refunded / 已关闭：本次购买已确定失败，换新键后才能重新购买。
+    resetPurchaseKey()
+    record.value = null
+    failed.value = true
+    phase.value = 'done'
+    void refreshAll()
+    return 'handled'
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 404) {
+      return 'missing'
+    }
+    phase.value = 'idle'
+    uni.showModal({ title: t('gashapon.failTitle'), content: (err as Error).message, showCancel: false })
+    return 'error'
+  }
+}
+
 function startPoll(requestId: string) {
+  stopPoll()
   phase.value = 'polling'
   let tries = 0
   pollTimer = setInterval(async () => {
     tries += 1
     try {
-      const res = await gashaponApi.listGashaponRecords({ requestId })
-      if (res.items.length > 0) {
+      const order = await gashaponApi.getGashaponOrder(requestId)
+      if (order.status === 'success') {
+        const existing = await gashaponApi.listGashaponRecords({ requestId })
+        if (existing.items.length > 0) {
+          resetPurchaseKey()
+          finishWithRecord(existing.items[0] ?? null)
+          return
+        }
+      } else if (order.status === 'failed' || order.status === 'refunded') {
         stopPoll()
-        phase.value = 'revealing'
-        setTimeout(async () => {
-          record.value = res.items[0] ?? null
-          failed.value = false
-          phase.value = 'done'
-          await refreshAll()
-        }, 1600)
+        resetPurchaseKey()
+        record.value = null
+        failed.value = true
+        phase.value = 'done'
+        void refreshAll()
+        return
       }
     } catch {
-      // 记录未落库或网络抖动：继续轮询
+      // 订单尚未落库或网络抖动：继续轮询
     }
     if (tries >= 30) {
       stopPoll()
@@ -247,6 +339,7 @@ function startPoll(requestId: string) {
       failed.value = true
       phase.value = 'done'
       void refreshAll()
+      // 保留幂等键：下次点击先查单，确认结果后再决定是否新购。
     }
   }, 1000)
 }
@@ -264,20 +357,45 @@ function onKnobClick() {
 
 async function buy() {
   if (selectedCount.value === null) return
+  const count = selectedCount.value
   sentBefore.value = new Map((detail.value?.specialPrizes ?? []).map((p) => [p.prizeIndex, p.sent]))
   phase.value = 'submitting'
   try {
-    const key = randomUUID()
-    const res = await gashaponApi.gashaponBuy(configId.value, selectedCount.value, key)
-    if (res.status === 'success') {
-      const existing = await gashaponApi.listGashaponRecords({ requestId: res.requestId })
-      if (existing.items.length > 0) {
-        record.value = existing.items[0] ?? null
-        failed.value = false
-        phase.value = 'done'
-        await refreshAll()
-        return
+    if (!purchaseKey) {
+      purchaseKey = randomUUID()
+      purchaseKeyCount = count
+      purchaseKeyUsed = false
+    }
+    if (purchaseKeyUsed) {
+      // 上一次请求结果未知：先按同一个 key 查单，避免重复下单。
+      const resolved = await resolveExistingPurchase(purchaseKey)
+      if (resolved !== 'missing') return
+      if (purchaseKeyCount !== count) {
+        purchaseKey = randomUUID()
+        purchaseKeyCount = count
       }
+    } else if (purchaseKeyCount !== count) {
+      purchaseKey = randomUUID()
+      purchaseKeyCount = count
+    }
+
+    purchaseKeyUsed = true
+    const res = await gashaponApi.gashaponBuy(configId.value, count, purchaseKey)
+    if (res.status === 'success') {
+      if (await showRecordByRequest(res.requestId)) {
+        resetPurchaseKey()
+      } else {
+        startPoll(res.requestId)
+      }
+      return
+    }
+    if (res.status === 'failed' || res.status === 'refunded') {
+      resetPurchaseKey()
+      record.value = null
+      failed.value = true
+      phase.value = 'done'
+      void refreshAll()
+      return
     }
     startPoll(res.requestId)
   } catch (err) {
@@ -489,7 +607,13 @@ onReachBottom(() => {
             <view class="result-title">{{ t('gashapon.resultTitle') }}</view>
             <view class="result-entries">
               <view v-for="(e, i) in record.entries" :key="i" class="result-entry">
-                <text>{{ e.isPrize ? '🎁' : '🥚' }}</text>
+                <image
+                  v-if="entryImage(e)"
+                  class="result-entry-image"
+                  :src="entryImage(e)"
+                  mode="aspectFill"
+                />
+                <text v-else>{{ e.isPrize ? '🎁' : '🥚' }}</text>
                 <text>{{ e.name }}</text>
               </view>
             </view>
@@ -1133,10 +1257,18 @@ $bg: #050906;
 
   .result-entry {
     display: flex;
+    align-items: center;
     justify-content: center;
     gap: 12rpx;
     color: #f1ffe8;
     font-size: 26rpx;
+  }
+
+  .result-entry-image {
+    width: 44rpx;
+    height: 44rpx;
+    border-radius: 8rpx;
+    flex-shrink: 0;
   }
 
   .special-won {

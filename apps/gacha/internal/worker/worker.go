@@ -111,7 +111,21 @@ func fulfill(svcCtx *svc.ServiceContext, tenantID int64, award *store.Award) err
 	case 3:
 		return fmt.Errorf("coupon grant not implemented: template=%s", award.CouponTemplateNo)
 	case 4:
-		return fmt.Errorf("goods grant not implemented: sku=%d", award.SkuID)
+		ctx := tenantctx.WithTenant(context.Background(), tenantID)
+		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{
+			SourceKey:       fmt.Sprintf("gashapon:%s:%d", award.RequestID, award.Unit),
+			UserID:          award.UserID,
+			ItemType:        store.WarehouseItemGoods,
+			SourceType:      "gashapon",
+			SourceRequestID: award.RequestID,
+			PoolID:          award.PoolID,
+			PrizeIndex:      award.PrizeIndex,
+			SkuID:           award.SkuID,
+			Name:            award.Name,
+			ImageURL:        award.ImageURL,
+			Quantity:        1,
+		})
+		return err
 	default:
 		return fmt.Errorf("unknown prize kind %d", award.PrizeKind)
 	}
@@ -144,6 +158,7 @@ type infiniteGrant struct {
 	CashFen          int64
 	PointsAmount     int64
 	CouponTemplateNo string
+	ImageURL         string
 	SkuID            int64
 	BoxTemplateID    int64
 }
@@ -230,6 +245,7 @@ func fulfillInfinite(svcCtx *svc.ServiceContext, tenantID int64, award *infinite
 			PrizeIndex:      award.PrizeIndex,
 			SkuID:           award.SkuID,
 			Name:            award.Name,
+			ImageURL:        award.ImageURL,
 			Quantity:        1,
 		})
 		return err

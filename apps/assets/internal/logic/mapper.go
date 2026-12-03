@@ -50,6 +50,8 @@ func toPayment(p *store.Payment) *assets.PaymentOrder {
 		ProviderOrderId: p.ProviderOrderID,
 		Status:          assets.PaymentStatus(p.Status + 1),
 		PayUrl:          p.PayURL,
+		Metadata:        p.Metadata,
+		PayParams:       p.PayParams,
 		ExpireAt:        p.ExpireAt.Unix(),
 		PaidAt:          paidAt,
 		CreatedAt:       p.CreatedAt.Unix(),

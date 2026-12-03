@@ -74,7 +74,7 @@ func (s *Store) loadPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID in
 			  AND u.prize_index = p.prize_index AND u.status = 0
 		) END AS remaining,
 		p.is_prize, p.prize_kind, p.cash_fen, p.points_amount,
-		p.coupon_template_no, p.sku_id, p.special_kind, p.stage_order, p.target_value
+		p.coupon_template_no, p.sku_id, p.image_url, p.special_kind, p.stage_order, p.target_value
 		FROM gashapon_prizes p WHERE p.tenant_id = ? AND p.pool_id = ? ORDER BY p.prize_index`,
 		tenantID, poolID).Scan(&prizes).Error
 	return prizes, err
@@ -102,7 +102,7 @@ func (s *Store) loadOrder(ctx context.Context, tx *gorm.DB, tenantID int64, requ
 func (s *Store) loadAwards(ctx context.Context, tx *gorm.DB, tenantID int64, requestID string, userID int64) ([]Award, error) {
 	q := `SELECT a.id, a.request_id, a.pool_id, a.user_id, a.prize_index, a.unit,
 		p.name, p.grade, a.special_kind, a.prize_kind, a.cash_fen, a.points_amount,
-		a.coupon_template_no, a.sku_id, a.grant_status, a.created_at
+		a.coupon_template_no, a.sku_id, p.image_url, a.grant_status, a.created_at
 		FROM gashapon_awards a
 		LEFT JOIN gashapon_prizes p
 		  ON p.tenant_id = a.tenant_id AND p.pool_id = a.pool_id AND p.prize_index = a.prize_index

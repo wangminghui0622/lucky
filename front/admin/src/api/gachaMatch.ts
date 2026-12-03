@@ -72,6 +72,7 @@ export interface MatchPoolPrize {
   pointsAmount?: IntLike
   couponTemplateNo?: string
   skuId?: IntLike
+  imageUrl?: string
 }
 
 export interface MatchPool {
@@ -84,6 +85,8 @@ export interface MatchPool {
   configJson?: string
   version?: IntLike
   publishedAt?: IntLike
+  createdAt?: IntLike
+  updatedAt?: IntLike
   prizes?: MatchPoolPrize[]
 }
 

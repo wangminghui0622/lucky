@@ -48,6 +48,7 @@ type Prize struct {
 	PointsAmount     int64  `json:"pointsAmount"`
 	CouponTemplateNo string `json:"couponTemplateNo"`
 	SkuID            int64  `json:"skuId"`
+	ImageURL         string `json:"imageUrl"`
 	SpecialKind      int32  `json:"specialKind"`
 	StageOrder       int32  `json:"stageOrder"`
 	TargetValue      string `json:"targetValue"`
@@ -89,6 +90,7 @@ type Award struct {
 	PointsAmount     int64     `json:"pointsAmount"`
 	CouponTemplateNo string    `json:"couponTemplateNo"`
 	SkuID            int64     `json:"skuId"`
+	ImageURL         string    `json:"imageUrl"`
 	GrantStatus      int32     `json:"grantStatus"`
 	CreatedAt        time.Time `json:"createdAt"`
 }
@@ -120,6 +122,7 @@ type PrizeInput struct {
 	PointsAmount     int64
 	CouponTemplateNo string
 	SkuID            int64
+	ImageURL         string
 	SpecialKind      int32
 	StageOrder       int32
 	TargetValue      string

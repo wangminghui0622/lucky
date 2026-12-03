@@ -35,6 +35,9 @@ func toPool(p *store.Pool) *gacha.Pool {
 		RemainingTickets: int32(p.RemainingTickets),
 		Version:          p.Version,
 		PublishedAt:      unixPtr(p.PublishedAt),
+		CreatedAt:        p.CreatedAt.Unix(),
+		UpdatedAt:        p.UpdatedAt.Unix(),
+		ConfigJson:       p.ConfigJSON,
 	}
 	for _, prize := range p.Prizes {
 		out.Prizes = append(out.Prizes, toPrize(prize))
@@ -56,6 +59,7 @@ func toPrize(p store.Prize) *gacha.Prize {
 		PointsAmount:     p.PointsAmount,
 		CouponTemplateNo: p.CouponTemplateNo,
 		SkuId:            p.SkuID,
+		ImageUrl:         p.ImageURL,
 		SpecialKind:      gacha.SpecialKind(p.SpecialKind),
 		StageOrder:       p.StageOrder,
 		TargetValue:      p.TargetValue,
@@ -191,6 +195,7 @@ func toPrizeInputs(prizes []*gacha.Prize) []store.PrizeInput {
 			PointsAmount:     p.PointsAmount,
 			CouponTemplateNo: p.CouponTemplateNo,
 			SkuID:            p.SkuId,
+			ImageURL:         p.ImageUrl,
 			SpecialKind:      int32(p.SpecialKind),
 			StageOrder:       p.StageOrder,
 			TargetValue:      p.TargetValue,

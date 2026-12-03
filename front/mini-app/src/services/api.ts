@@ -57,6 +57,21 @@ export interface RequestConfig {
   headers?: Record<string, string>
 }
 
+// ApiError 保留 HTTP 状态码/业务码，页面可区分“确定失败”和“结果未知”。
+export class ApiError extends Error {
+  readonly statusCode?: number
+  readonly code?: number
+  readonly network: boolean
+
+  constructor(message: string, options: { statusCode?: number; code?: number; network?: boolean } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.statusCode = options.statusCode
+    this.code = options.code
+    this.network = options.network ?? false
+  }
+}
+
 // 核心请求：GET 参数进 query string，POST/PUT 进 body；信封解包（code===0 → data）
 function request<T>(method: 'GET' | 'POST' | 'PUT', url: string, params?: unknown, config?: RequestConfig): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -80,10 +95,10 @@ function request<T>(method: 'GET' | 'POST' | 'PUT', url: string, params?: unknow
           // 401：令牌缺失/失效 → 清令牌跳登录
           if (body.code === 401) {
             redirectToLogin()
-            reject(new Error('未登录或登录已过期'))
+            reject(new ApiError('未登录或登录已过期', { code: body.code }))
             return
           }
-          reject(new Error(body.msg || '请求失败'))
+          reject(new ApiError(body.msg || '请求失败', { code: body.code }))
           return
         }
         // lucky 网关返回裸 JSON + HTTP 状态码；2xx 直接作为 data。
@@ -93,15 +108,17 @@ function request<T>(method: 'GET' | 'POST' | 'PUT', url: string, params?: unknow
         }
         if (res.statusCode === 401) {
           redirectToLogin()
-          reject(new Error('未登录或登录已过期'))
+          reject(new ApiError('未登录或登录已过期', { statusCode: 401 }))
           return
         }
         const raw = body as { message?: string; error?: string } | string | undefined
         const serverMessage = typeof raw === 'string' ? raw : raw?.message || raw?.error
-        reject(new Error(serverMessage || httpStatusMessages[res.statusCode] || `请求失败（${res.statusCode}）`))
+        reject(new ApiError(serverMessage || httpStatusMessages[res.statusCode] || `请求失败（${res.statusCode}）`, {
+          statusCode: res.statusCode,
+        }))
       },
       fail: () => {
-        reject(new Error('网络异常，请检查网络连接'))
+        reject(new ApiError('网络异常，请检查网络连接', { network: true }))
       },
     }
     if (method !== 'GET') {

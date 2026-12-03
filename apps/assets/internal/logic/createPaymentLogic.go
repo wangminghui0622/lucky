@@ -2,9 +2,11 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"lucky/apps/assets/assets"
+	"lucky/apps/assets/internal/payment"
 	"lucky/apps/assets/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -26,11 +28,33 @@ func (l *CreatePaymentLogic) CreatePayment(in *assets.CreatePaymentRequest) (*as
 	if in.Method < assets.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > assets.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
 		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
 	}
+	provider := l.svcCtx.PaymentProviders[int32(in.Method)]
+	if provider == nil {
+		return nil, status.Error(codes.InvalidArgument, "payment provider not configured")
+	}
 	expireAt := time.Unix(in.ExpireAt, 0)
+	created, err := provider.Create(l.ctx, payment.CreateInput{
+		RequestID: in.RequestId, UserID: in.UserId, AmountFen: in.AmountFen,
+		Subject: in.Subject, ExpireAt: expireAt,
+	})
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, err.Error())
+	}
+	payParamsJSON := "{}"
+	if len(created.PayParams) > 0 {
+		raw, err := json.Marshal(created.PayParams)
+		if err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+		payParamsJSON = string(raw)
+	}
 	p, err := l.svcCtx.Store.CreatePayment(l.ctx, in.RequestId, in.UserId, in.AmountFen,
-		int32(in.Method), in.Subject, expireAt)
+		int32(in.Method), in.Subject, provider.Name(), created.ProviderOrderID, created.PayURL,
+		in.Metadata, payParamsJSON, expireAt)
 	if err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	return &assets.PaymentResponse{Payment: toPayment(p)}, nil
+	out := toPayment(p)
+	out.PayParams = p.PayParams
+	return &assets.PaymentResponse{Payment: out}, nil
 }

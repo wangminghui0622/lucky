@@ -22,6 +22,14 @@ MySQL 8
 Redis 6+
 ```
 
+## 构建
+
+Windows 二进制统一输出到 `bin/`，不要生成到仓库根目录：
+
+```powershell
+powershell -File script/build-windows.ps1
+```
+
 ## 12 个部署单元
 
 ```text

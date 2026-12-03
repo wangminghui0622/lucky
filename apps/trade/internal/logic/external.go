@@ -2,6 +2,8 @@ package logic
 
 import (
 	"context"
+	"strconv"
+	"time"
 
 	"lucky/apps/assets/assets"
 	"lucky/apps/gacha/gacha"
@@ -11,10 +13,37 @@ import (
 	"lucky/apps/trade/trade"
 	"lucky/pkg/utils/tenantctx"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+func (f *paymentFlow) lockSync(requestID string) (func(), error) {
+	tenant, err := tenantID(f.ctx)
+	if err != nil {
+		return nil, err
+	}
+	key := "trade:pay:sync:lock:" + strconv.FormatInt(tenant, 10) + ":" + requestID
+	token := uuid.NewString()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		ok, err := f.svcCtx.Redis.SetNX(f.ctx, key, token, 60*time.Second).Result()
+		if err != nil {
+			return nil, status.Error(codes.Unavailable, "acquire payment sync lock failed")
+		}
+		if ok {
+			return func() {
+				const script = `if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end`
+				_, _ = f.svcCtx.Redis.Eval(context.Background(), script, []string{key}, token).Result()
+			}, nil
+		}
+		if time.Now().After(deadline) {
+			return nil, status.Error(codes.Aborted, "same payment is still syncing, retry")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
 
 type paymentFlow struct {
 	ctx    context.Context
@@ -26,16 +55,10 @@ func newPaymentFlow(ctx context.Context, svcCtx *svc.ServiceContext) *paymentFlo
 	return &paymentFlow{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// sync 主动查单：支付确认后完成抽奖。GetOrder 轮询和支付回调都会走到这里，保证幂等。
+// sync 主动查单：先向 assets 确认支付状态，支付成功后再执行发放。
+// GetOrder 轮询走这里；支付回调已经确认过支付，直接走 grantPaid，避免重复查单。
 func (f *paymentFlow) sync(order *store.Order) (*store.Order, error) {
-	if order == nil {
-		return nil, status.Error(codes.NotFound, "order not found")
-	}
-	if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) || order.OrderStatus >= 5 {
-		return order, nil
-	}
-	if order.PaymentMethod < int32(trade.PaymentMethod_PAYMENT_METHOD_ALIPAY) ||
-		order.PaymentMethod > int32(trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD) {
+	if !needsExternalSync(order) {
 		return order, nil
 	}
 	tenant, err := tenantID(f.ctx)
@@ -43,7 +66,6 @@ func (f *paymentFlow) sync(order *store.Order) (*store.Order, error) {
 		return nil, err
 	}
 	ctx := tenantctx.Outgoing(f.ctx, tenant)
-
 	payment, err := f.svcCtx.Assets.GetPayment(ctx, &assets.GetPaymentRequest{RequestId: order.RequestID})
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
@@ -54,7 +76,51 @@ func (f *paymentFlow) sync(order *store.Order) (*store.Order, error) {
 	if payment.Payment == nil || payment.Payment.Status != assets.PaymentStatus_PAYMENT_STATUS_PAID {
 		return order, nil
 	}
-	if order.Mode == 3 {
+	return f.grantPaid(ctx, order)
+}
+
+// confirmPaid 供支付回调使用：调用方已完成渠道验签与支付单落库，不再回查 assets。
+func (f *paymentFlow) confirmPaid(order *store.Order) (*store.Order, error) {
+	if !needsExternalSync(order) {
+		return order, nil
+	}
+	tenant, err := tenantID(f.ctx)
+	if err != nil {
+		return nil, err
+	}
+	return f.grantPaid(tenantctx.Outgoing(f.ctx, tenant), order)
+}
+
+func needsExternalSync(order *store.Order) bool {
+	if order == nil {
+		return false
+	}
+	if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) || order.OrderStatus >= 5 {
+		return false
+	}
+	return order.PaymentMethod >= int32(trade.PaymentMethod_PAYMENT_METHOD_ALIPAY) &&
+		order.PaymentMethod <= int32(trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD)
+}
+
+// grantPaid 串行执行抽奖与状态落库；重复回调会等锁后读回已发放订单。
+func (f *paymentFlow) grantPaid(ctx context.Context, order *store.Order) (*store.Order, error) {
+	if order == nil {
+		return nil, status.Error(codes.NotFound, "order not found")
+	}
+	unlock, err := f.lockSync(order.RequestID)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+	fresh, err := f.svcCtx.Store.Get(f.ctx, order.RequestID)
+	if err != nil {
+		return nil, mapError(f.ctx, err)
+	}
+	order = fresh
+	if order.OrderStatus >= 5 {
+		return order, nil
+	}
+	if order.Mode == 2 {
 		return f.syncInfinitePaid(ctx, order)
 	}
 
@@ -122,21 +188,25 @@ func (f *paymentFlow) response(order *store.Order) (*trade.OrderResponse, error)
 	if err != nil {
 		return nil, err
 	}
-	if order.Mode == 3 {
-		if synced.OrderStatus == 4 || synced.OrderStatus == 5 {
-			resp, err := NewBuyLogic(f.ctx, f.svcCtx).responseInfinite(synced)
+	return f.buildResponse(synced)
+}
+
+func (f *paymentFlow) buildResponse(order *store.Order) (*trade.OrderResponse, error) {
+	if order.Mode == 2 {
+		if order.OrderStatus == 4 || order.OrderStatus == 5 {
+			resp, err := NewBuyLogic(f.ctx, f.svcCtx).responseInfinite(order)
 			if err != nil {
 				return nil, err
 			}
 			return &trade.OrderResponse{Order: resp.Order}, nil
 		}
-		return &trade.OrderResponse{Order: toTradeOrder(synced)}, nil
+		return &trade.OrderResponse{Order: toTradeOrder(order)}, nil
 	}
 	ctx := tenantctx.Outgoing(f.ctx, mustTenant(f.ctx))
-	g, _ := f.svcCtx.Gacha.GetOrder(ctx, &gacha.GetOrderRequest{RequestId: synced.RequestID, UserId: synced.UserID})
+	g, _ := f.svcCtx.Gacha.GetOrder(ctx, &gacha.GetOrderRequest{RequestId: order.RequestID, UserId: order.UserID})
 	var gOrder *gacha.Order
 	if g != nil {
 		gOrder = g.Order
 	}
-	return &trade.OrderResponse{Order: toOrder(synced, gOrder)}, nil
+	return &trade.OrderResponse{Order: toOrder(order, gOrder)}, nil
 }

@@ -267,8 +267,8 @@ func (s *Store) PublishPool(ctx context.Context, poolID int64) (*Pool, error) {
 		if pool.Status == poolLive {
 			return nil
 		}
-		if pool.Status != poolDraft {
-			return fmt.Errorf("%w: only DRAFT pool can be published", ErrConflict)
+		if pool.Status != poolDraft && pool.Status != poolSettled {
+			return fmt.Errorf("%w: only DRAFT or OFFLINE pool can be published", ErrConflict)
 		}
 		prizes, err := s.loadPrizes(ctx, tx, tenant, poolID)
 		if err != nil {
@@ -290,12 +290,14 @@ func (s *Store) PublishPool(ctx context.Context, poolID int64) (*Pool, error) {
 		if bucketTotal != pool.TotalTickets {
 			return fmt.Errorf("%w: bucket total %d != total_tickets %d", ErrInvalid, bucketTotal, pool.TotalTickets)
 		}
-		var orderCount int64
-		if err := tx.Raw("SELECT COUNT(*) FROM gashapon_orders WHERE tenant_id=? AND pool_id=?", tenant, poolID).Scan(&orderCount).Error; err != nil {
-			return err
-		}
-		if orderCount != 0 {
-			return fmt.Errorf("%w: pool already has orders", ErrConflict)
+		if pool.Status == poolSettled {
+			remaining, err := s.remainingTickets(ctx, tx, tenant, poolID)
+			if err != nil {
+				return err
+			}
+			if remaining <= 0 {
+				return fmt.Errorf("%w: no tickets remaining", ErrConflict)
+			}
 		}
 		return tx.Exec("UPDATE gashapon_pools SET status=?, published_at=NOW(), version=version+1, updated_at=NOW() WHERE tenant_id=? AND id=?",
 			poolLive, tenant, poolID).Error
@@ -323,7 +325,7 @@ func (s *Store) RetirePool(ctx context.Context, poolID int64) (*Pool, error) {
 			return fmt.Errorf("%w: only LIVE pool can be retired", ErrConflict)
 		}
 		return tx.Exec("UPDATE gashapon_pools SET status=?, version=version+1, updated_at=NOW() WHERE tenant_id=? AND id=?",
-			poolSoldOut, tenant, poolID).Error
+			poolSettled, tenant, poolID).Error
 	})
 	if err != nil {
 		return nil, err
@@ -375,11 +377,11 @@ func insertPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, priz
 		}
 		if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_prizes
 			(tenant_id, pool_id, prize_index, name, grade, weight, quantity, remaining, is_prize,
-			 prize_kind, cash_fen, points_amount, coupon_template_no, sku_id,
+			 prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, image_url,
 			 special_kind, stage_order, target_value, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
 			tenantID, poolID, p.PrizeIndex, p.Name, p.Grade, p.Weight, p.Quantity, p.Quantity, isPrize,
-			p.PrizeKind, p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuID,
+			p.PrizeKind, p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuID, p.ImageURL,
 			p.SpecialKind, p.StageOrder, p.TargetValue).Error; err != nil {
 			return err
 		}

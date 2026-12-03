@@ -73,7 +73,7 @@ function goPool(pool: PlayPoolSummary) {
     <view v-else class="pool-grid">
       <view v-for="pool in filtered" :key="pool.poolId" class="pool-card" @click="goPool(pool)">
         <view class="pool-art-wrap">
-          <image class="pool-art" src="/static/art/gashapon.png" mode="aspectFill" />
+          <image class="pool-art" :src="pool.coverImage || '/static/art/gashapon.png'" mode="aspectFill" />
           <view v-if="pool.soldOut" class="sold-out">{{ t('home.soldOut') }}</view>
           <view class="remain-badge">{{ t('gashapon.remaining', { n: pool.remainingTickets }) }}</view>
         </view>

@@ -19,27 +19,34 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Gacha_GetPool_FullMethodName            = "/gacha.Gacha/GetPool"
-	Gacha_ListPools_FullMethodName          = "/gacha.Gacha/ListPools"
-	Gacha_Reserve_FullMethodName            = "/gacha.Gacha/Reserve"
-	Gacha_Release_FullMethodName            = "/gacha.Gacha/Release"
-	Gacha_Draw_FullMethodName               = "/gacha.Gacha/Draw"
-	Gacha_GetOrder_FullMethodName           = "/gacha.Gacha/GetOrder"
-	Gacha_ListRecords_FullMethodName        = "/gacha.Gacha/ListRecords"
-	Gacha_ListWarehouse_FullMethodName      = "/gacha.Gacha/ListWarehouse"
-	Gacha_GetWarehouseItem_FullMethodName   = "/gacha.Gacha/GetWarehouseItem"
-	Gacha_OpenBox_FullMethodName            = "/gacha.Gacha/OpenBox"
-	Gacha_ListBoxOpenRecords_FullMethodName = "/gacha.Gacha/ListBoxOpenRecords"
-	Gacha_ListBoxTemplates_FullMethodName   = "/gacha.Gacha/ListBoxTemplates"
-	Gacha_GetBoxTemplate_FullMethodName     = "/gacha.Gacha/GetBoxTemplate"
-	Gacha_CreateBoxTemplate_FullMethodName  = "/gacha.Gacha/CreateBoxTemplate"
-	Gacha_UpdateBoxTemplate_FullMethodName  = "/gacha.Gacha/UpdateBoxTemplate"
-	Gacha_CreatePool_FullMethodName         = "/gacha.Gacha/CreatePool"
-	Gacha_UpdatePool_FullMethodName         = "/gacha.Gacha/UpdatePool"
-	Gacha_PublishPool_FullMethodName        = "/gacha.Gacha/PublishPool"
-	Gacha_RetirePool_FullMethodName         = "/gacha.Gacha/RetirePool"
-	Gacha_VoidPool_FullMethodName           = "/gacha.Gacha/VoidPool"
-	Gacha_ListAdminPools_FullMethodName     = "/gacha.Gacha/ListAdminPools"
+	Gacha_GetPool_FullMethodName                = "/gacha.Gacha/GetPool"
+	Gacha_ListPools_FullMethodName              = "/gacha.Gacha/ListPools"
+	Gacha_Reserve_FullMethodName                = "/gacha.Gacha/Reserve"
+	Gacha_Release_FullMethodName                = "/gacha.Gacha/Release"
+	Gacha_Draw_FullMethodName                   = "/gacha.Gacha/Draw"
+	Gacha_GetOrder_FullMethodName               = "/gacha.Gacha/GetOrder"
+	Gacha_ListRecords_FullMethodName            = "/gacha.Gacha/ListRecords"
+	Gacha_ListWarehouse_FullMethodName          = "/gacha.Gacha/ListWarehouse"
+	Gacha_GetWarehouseItem_FullMethodName       = "/gacha.Gacha/GetWarehouseItem"
+	Gacha_OpenBox_FullMethodName                = "/gacha.Gacha/OpenBox"
+	Gacha_ListBoxOpenRecords_FullMethodName     = "/gacha.Gacha/ListBoxOpenRecords"
+	Gacha_ListBoxTemplates_FullMethodName       = "/gacha.Gacha/ListBoxTemplates"
+	Gacha_GetBoxTemplate_FullMethodName         = "/gacha.Gacha/GetBoxTemplate"
+	Gacha_CreateBoxTemplate_FullMethodName      = "/gacha.Gacha/CreateBoxTemplate"
+	Gacha_UpdateBoxTemplate_FullMethodName      = "/gacha.Gacha/UpdateBoxTemplate"
+	Gacha_CreatePool_FullMethodName             = "/gacha.Gacha/CreatePool"
+	Gacha_UpdatePool_FullMethodName             = "/gacha.Gacha/UpdatePool"
+	Gacha_PublishPool_FullMethodName            = "/gacha.Gacha/PublishPool"
+	Gacha_RetirePool_FullMethodName             = "/gacha.Gacha/RetirePool"
+	Gacha_VoidPool_FullMethodName               = "/gacha.Gacha/VoidPool"
+	Gacha_ListAdminPools_FullMethodName         = "/gacha.Gacha/ListAdminPools"
+	Gacha_ListCollectionSets_FullMethodName     = "/gacha.Gacha/ListCollectionSets"
+	Gacha_CreateCollectionSet_FullMethodName    = "/gacha.Gacha/CreateCollectionSet"
+	Gacha_UpdateCollectionSet_FullMethodName    = "/gacha.Gacha/UpdateCollectionSet"
+	Gacha_SetCollectionSetStatus_FullMethodName = "/gacha.Gacha/SetCollectionSetStatus"
+	Gacha_GetCollectionSetData_FullMethodName   = "/gacha.Gacha/GetCollectionSetData"
+	Gacha_VoidAdminPools_FullMethodName         = "/gacha.Gacha/VoidAdminPools"
+	Gacha_ListPoolHistory_FullMethodName        = "/gacha.Gacha/ListPoolHistory"
 )
 
 // GachaClient is the client API for Gacha service.
@@ -71,6 +78,15 @@ type GachaClient interface {
 	RetirePool(ctx context.Context, in *RetirePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	VoidPool(ctx context.Context, in *VoidPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	ListAdminPools(ctx context.Context, in *ListAdminPoolsRequest, opts ...grpc.CallOption) (*ListAdminPoolsResponse, error)
+	// 图鉴集合（管理端）
+	ListCollectionSets(ctx context.Context, in *ListCollectionSetsRequest, opts ...grpc.CallOption) (*ListCollectionSetsResponse, error)
+	CreateCollectionSet(ctx context.Context, in *CreateCollectionSetRequest, opts ...grpc.CallOption) (*CollectionSet, error)
+	UpdateCollectionSet(ctx context.Context, in *UpdateCollectionSetRequest, opts ...grpc.CallOption) (*CollectionSet, error)
+	SetCollectionSetStatus(ctx context.Context, in *SetCollectionSetStatusRequest, opts ...grpc.CallOption) (*CollectionSet, error)
+	GetCollectionSetData(ctx context.Context, in *GetCollectionSetDataRequest, opts ...grpc.CallOption) (*GetCollectionSetDataResponse, error)
+	// 赏池管理：作废赏池
+	VoidAdminPools(ctx context.Context, in *VoidAdminPoolsRequest, opts ...grpc.CallOption) (*VoidAdminPoolsResponse, error)
+	ListPoolHistory(ctx context.Context, in *ListPoolHistoryRequest, opts ...grpc.CallOption) (*ListPoolHistoryResponse, error)
 }
 
 type gachaClient struct {
@@ -270,6 +286,69 @@ func (c *gachaClient) ListAdminPools(ctx context.Context, in *ListAdminPoolsRequ
 	return out, nil
 }
 
+func (c *gachaClient) ListCollectionSets(ctx context.Context, in *ListCollectionSetsRequest, opts ...grpc.CallOption) (*ListCollectionSetsResponse, error) {
+	out := new(ListCollectionSetsResponse)
+	err := c.cc.Invoke(ctx, Gacha_ListCollectionSets_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) CreateCollectionSet(ctx context.Context, in *CreateCollectionSetRequest, opts ...grpc.CallOption) (*CollectionSet, error) {
+	out := new(CollectionSet)
+	err := c.cc.Invoke(ctx, Gacha_CreateCollectionSet_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) UpdateCollectionSet(ctx context.Context, in *UpdateCollectionSetRequest, opts ...grpc.CallOption) (*CollectionSet, error) {
+	out := new(CollectionSet)
+	err := c.cc.Invoke(ctx, Gacha_UpdateCollectionSet_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) SetCollectionSetStatus(ctx context.Context, in *SetCollectionSetStatusRequest, opts ...grpc.CallOption) (*CollectionSet, error) {
+	out := new(CollectionSet)
+	err := c.cc.Invoke(ctx, Gacha_SetCollectionSetStatus_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) GetCollectionSetData(ctx context.Context, in *GetCollectionSetDataRequest, opts ...grpc.CallOption) (*GetCollectionSetDataResponse, error) {
+	out := new(GetCollectionSetDataResponse)
+	err := c.cc.Invoke(ctx, Gacha_GetCollectionSetData_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) VoidAdminPools(ctx context.Context, in *VoidAdminPoolsRequest, opts ...grpc.CallOption) (*VoidAdminPoolsResponse, error) {
+	out := new(VoidAdminPoolsResponse)
+	err := c.cc.Invoke(ctx, Gacha_VoidAdminPools_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) ListPoolHistory(ctx context.Context, in *ListPoolHistoryRequest, opts ...grpc.CallOption) (*ListPoolHistoryResponse, error) {
+	out := new(ListPoolHistoryResponse)
+	err := c.cc.Invoke(ctx, Gacha_ListPoolHistory_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GachaServer is the server API for Gacha service.
 // All implementations must embed UnimplementedGachaServer
 // for forward compatibility
@@ -299,6 +378,15 @@ type GachaServer interface {
 	RetirePool(context.Context, *RetirePoolRequest) (*PoolResponse, error)
 	VoidPool(context.Context, *VoidPoolRequest) (*PoolResponse, error)
 	ListAdminPools(context.Context, *ListAdminPoolsRequest) (*ListAdminPoolsResponse, error)
+	// 图鉴集合（管理端）
+	ListCollectionSets(context.Context, *ListCollectionSetsRequest) (*ListCollectionSetsResponse, error)
+	CreateCollectionSet(context.Context, *CreateCollectionSetRequest) (*CollectionSet, error)
+	UpdateCollectionSet(context.Context, *UpdateCollectionSetRequest) (*CollectionSet, error)
+	SetCollectionSetStatus(context.Context, *SetCollectionSetStatusRequest) (*CollectionSet, error)
+	GetCollectionSetData(context.Context, *GetCollectionSetDataRequest) (*GetCollectionSetDataResponse, error)
+	// 赏池管理：作废赏池
+	VoidAdminPools(context.Context, *VoidAdminPoolsRequest) (*VoidAdminPoolsResponse, error)
+	ListPoolHistory(context.Context, *ListPoolHistoryRequest) (*ListPoolHistoryResponse, error)
 	mustEmbedUnimplementedGachaServer()
 }
 
@@ -368,6 +456,27 @@ func (UnimplementedGachaServer) VoidPool(context.Context, *VoidPoolRequest) (*Po
 }
 func (UnimplementedGachaServer) ListAdminPools(context.Context, *ListAdminPoolsRequest) (*ListAdminPoolsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListAdminPools not implemented")
+}
+func (UnimplementedGachaServer) ListCollectionSets(context.Context, *ListCollectionSetsRequest) (*ListCollectionSetsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListCollectionSets not implemented")
+}
+func (UnimplementedGachaServer) CreateCollectionSet(context.Context, *CreateCollectionSetRequest) (*CollectionSet, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateCollectionSet not implemented")
+}
+func (UnimplementedGachaServer) UpdateCollectionSet(context.Context, *UpdateCollectionSetRequest) (*CollectionSet, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateCollectionSet not implemented")
+}
+func (UnimplementedGachaServer) SetCollectionSetStatus(context.Context, *SetCollectionSetStatusRequest) (*CollectionSet, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetCollectionSetStatus not implemented")
+}
+func (UnimplementedGachaServer) GetCollectionSetData(context.Context, *GetCollectionSetDataRequest) (*GetCollectionSetDataResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetCollectionSetData not implemented")
+}
+func (UnimplementedGachaServer) VoidAdminPools(context.Context, *VoidAdminPoolsRequest) (*VoidAdminPoolsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method VoidAdminPools not implemented")
+}
+func (UnimplementedGachaServer) ListPoolHistory(context.Context, *ListPoolHistoryRequest) (*ListPoolHistoryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListPoolHistory not implemented")
 }
 func (UnimplementedGachaServer) mustEmbedUnimplementedGachaServer() {}
 
@@ -760,6 +869,132 @@ func _Gacha_ListAdminPools_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Gacha_ListCollectionSets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCollectionSetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ListCollectionSets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ListCollectionSets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ListCollectionSets(ctx, req.(*ListCollectionSetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_CreateCollectionSet_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateCollectionSetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).CreateCollectionSet(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_CreateCollectionSet_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).CreateCollectionSet(ctx, req.(*CreateCollectionSetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_UpdateCollectionSet_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateCollectionSetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).UpdateCollectionSet(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_UpdateCollectionSet_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).UpdateCollectionSet(ctx, req.(*UpdateCollectionSetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_SetCollectionSetStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetCollectionSetStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).SetCollectionSetStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_SetCollectionSetStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).SetCollectionSetStatus(ctx, req.(*SetCollectionSetStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_GetCollectionSetData_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCollectionSetDataRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).GetCollectionSetData(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_GetCollectionSetData_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).GetCollectionSetData(ctx, req.(*GetCollectionSetDataRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_VoidAdminPools_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VoidAdminPoolsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).VoidAdminPools(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_VoidAdminPools_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).VoidAdminPools(ctx, req.(*VoidAdminPoolsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_ListPoolHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPoolHistoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ListPoolHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ListPoolHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ListPoolHistory(ctx, req.(*ListPoolHistoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Gacha_ServiceDesc is the grpc.ServiceDesc for Gacha service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -850,6 +1085,34 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAdminPools",
 			Handler:    _Gacha_ListAdminPools_Handler,
+		},
+		{
+			MethodName: "ListCollectionSets",
+			Handler:    _Gacha_ListCollectionSets_Handler,
+		},
+		{
+			MethodName: "CreateCollectionSet",
+			Handler:    _Gacha_CreateCollectionSet_Handler,
+		},
+		{
+			MethodName: "UpdateCollectionSet",
+			Handler:    _Gacha_UpdateCollectionSet_Handler,
+		},
+		{
+			MethodName: "SetCollectionSetStatus",
+			Handler:    _Gacha_SetCollectionSetStatus_Handler,
+		},
+		{
+			MethodName: "GetCollectionSetData",
+			Handler:    _Gacha_GetCollectionSetData_Handler,
+		},
+		{
+			MethodName: "VoidAdminPools",
+			Handler:    _Gacha_VoidAdminPools_Handler,
+		},
+		{
+			MethodName: "ListPoolHistory",
+			Handler:    _Gacha_ListPoolHistory_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

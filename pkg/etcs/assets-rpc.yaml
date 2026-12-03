@@ -1,6 +1,6 @@
 Name: assets.rpc
 ListenOn: 0.0.0.0:9312
-Timeout: 15000
+Timeout: 30000
 CpuThreshold: 995
 Mode: dev
 
@@ -21,6 +21,26 @@ BizRedis:
   DB: 0
   PoolSize: 100
   MinIdleConns: 10
+
+# 支付渠道配置（先填假值；Mock=true 时走模拟渠道，代码路径与真实一致）
+Payment:
+  Mock: true
+  Alipay:
+    AppId: "2021000000000000"
+    PrivateKey: "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC-fake-alipay-private-key"
+    PublicKey: "MIIBIjANBgkqhkiG9w0BAQEFAAOC-fake-alipay-public-key"
+    Gateway: "https://openapi.alipay.com/gateway.do"
+    NotifyUrl: "http://127.0.0.1:9310/gacha/api/v1/payment/callback/alipay"
+  Wechat:
+    AppId: "wx0000000000000000"
+    MchId: "1900000000"
+    ApiV3Key: "fake-api-v3-key-0000000000000000"
+    SerialNo: "FAKE-SERIAL-NO"
+    PrivateKey: "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC-fake-wechat-private-key"
+    PlatformPublicKey: "MIIBIjANBgkqhkiG9w0BAQEFAAOC-fake-wechat-platform-public-key"
+    PlatformSerialNo: "FAKE-PLATFORM-SERIAL"
+    ApiBase: "https://api.mch.weixin.qq.com"
+    NotifyUrl: "http://127.0.0.1:9310/gacha/api/v1/payment/callback/wechat"
 
 Log:
   ServiceName: assets-rpc

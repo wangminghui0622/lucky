@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
 
+import * as couponApi from '@/services/coupon'
 import * as memoryMatchApi from '@/services/memoryMatch'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
@@ -10,10 +11,12 @@ import { formatMoney } from '@/utils/format'
 import { randomUUID } from '@/utils/id'
 
 import type {
+  CouponItem,
   DigPrizeItem,
   MemoryMatchBackPreset,
   MemoryMatchConfigResponse,
   MemoryMatchFacePreset,
+  MemoryMatchQuoteResponse,
   MemoryMatchRoundActionResponse,
   MemoryMatchRoundResponse,
   MemoryMatchSessionResponse,
@@ -45,10 +48,36 @@ const round = ref<MemoryMatchRoundResponse | null>(null)
 const buying = ref(false)
 const acting = ref(false)
 const autoPlaying = ref(false)
+
+// 支付报价：余额 + 优惠券/吉祥值抵扣（券与吉祥值互斥）
+const coupons = ref<CouponItem[]>([])
+const couponModalOpen = ref(false)
+const selectedCouponId = ref(0)
+const useLoyaltyOffset = ref(false)
+const quote = ref<MemoryMatchQuoteResponse | null>(null)
+const quoteLoading = ref(false)
+const quoteError = ref('')
+let quoteRequestId = ''
+let quoteSeq = 0
+
+// 支付方式：余额 / 支付宝 / 微信。外部支付创建支付单后由短轮询确认。
+const paymentMethod = ref('WALLET')
+const paymentMethods = [
+  { value: 'WALLET', labelKey: 'memoryMatch.payBalance' },
+  { value: 'ALIPAY', labelKey: 'memoryMatch.payAlipay' },
+  { value: 'WECHAT', labelKey: 'memoryMatch.payWechat' },
+]
+const paymentPending = ref(false)
+const pendingPayUrl = ref('')
+const pendingPayParams = ref('')
+let pendingRequestId = ''
+let paymentPollTimer: ReturnType<typeof setInterval> | null = null
 // 手牌选中（最多 pairSize 张）
 const selectedCards = ref<number[]>([])
 const settlement = ref<MemoryMatchSettlementView | null>(null)
 const settlementOpen = ref(false)
+const buffModalOpen = ref(false)
+const buffPendingPatternId = ref(0)
 
 // 主题页弹层
 const faceModalOpen = ref(false)
@@ -87,6 +116,24 @@ const displayMode = computed<'preview' | 'destiny' | 'board' | 'loading'>(() => 
   }
   return 'preview'
 })
+
+const couponOptions = computed(() => [
+  { id: 0, name: t('buy.noCoupon') },
+  ...coupons.value.map((c) => ({ id: c.id, name: c.name })),
+])
+const selectedCoupon = computed(() => coupons.value.find((c) => c.id === selectedCouponId.value) ?? null)
+const payableText = computed(() => (quote.value ? formatMoney(fenToYuan(quote.value.payableFen)) : '—'))
+const grossText = computed(() =>
+  quote.value ? formatMoney(fenToYuan(quote.value.grossFen)) : formatMoney(config.value?.config.purchasePrice ?? '0.00'),
+)
+const canPay = computed(() => {
+  if (!quote.value) return false
+  return Number(auth.balance || 0) >= Number(fenToYuan(quote.value.cashFen))
+})
+
+function fenToYuan(fen: number): string {
+  return (Number(fen || 0) / 100).toFixed(2)
+}
 
 // 当前生效的牌背预设（会话携带 or 默认 back1）
 const activeBackPreset = computed<MemoryMatchBackPreset | null>(() => {
@@ -191,7 +238,9 @@ function patternOptions() {
 function prizeText(p: DigPrizeItem): string {
   if (p.kind === 1) return t('memoryMatch.prizeCash', { amount: formatMoney(p.amount) })
   if (p.kind === 2) return t('memoryMatch.prizePoints', { n: p.points })
-  return t('memoryMatch.prizeCoupon', { name: p.couponName || p.couponTemplateNo })
+  if (p.kind === 5) return t('memoryMatch.prizeGoods', { name: p.itemName || '赏品' })
+  if (p.kind === 3) return t('memoryMatch.prizeCoupon', { name: p.couponName || p.couponTemplateNo })
+  return t('memoryMatch.noPrize')
 }
 
 function entryPrizeText(p: DigPrizeItem): string {
@@ -322,6 +371,64 @@ async function loadRound(sessionId: number, roundNo: number) {
 
 // ── 购买 ──
 
+async function loadCoupons() {
+  try {
+    const res = await couponApi.listUserCoupons()
+    const priceFen = Math.round(Number(config.value?.config.purchasePrice || 0) * 100)
+    coupons.value = (res.list ?? []).filter(
+      (c) => c.usable && (Number(c.minGross) <= 0 || Number(c.minGross) <= priceFen),
+    )
+  } catch {
+    coupons.value = []
+  }
+}
+
+async function refreshQuote() {
+  if (!config.value) return
+  const seq = ++quoteSeq
+  quoteLoading.value = true
+  quoteError.value = ''
+  quoteRequestId = randomUUID()
+  try {
+    const res = await memoryMatchApi.quoteMemoryMatch(
+      {
+        configId: configId.value,
+        userCouponId: selectedCouponId.value || undefined,
+        useLoyaltyOffset: useLoyaltyOffset.value,
+      },
+      quoteRequestId,
+    )
+    if (seq !== quoteSeq) return
+    quote.value = res
+  } catch (err) {
+    if (seq !== quoteSeq) return
+    quote.value = null
+    quoteError.value = (err as Error).message
+  } finally {
+    if (seq === quoteSeq) quoteLoading.value = false
+  }
+}
+
+function pickCoupon(id: number) {
+  selectedCouponId.value = id
+  if (id > 0) useLoyaltyOffset.value = false
+  couponModalOpen.value = false
+  quote.value = null
+  void refreshQuote()
+}
+
+function onLoyaltyToggle(e: any) {
+  const enabled = !!e.detail.value
+  useLoyaltyOffset.value = enabled
+  if (enabled) selectedCouponId.value = 0
+  quote.value = null
+  void refreshQuote()
+}
+
+function goRecharge() {
+  uni.navigateTo({ url: '/pages/recharge/index' })
+}
+
 function selectFacePreset(id: number) {
   // web:521 锁定项 disabled = 非默认且未拥有；mini 类名仅置灰，行为层镜像
   const owned = config.value?.appearance.ownedFacePresetIds ?? []
@@ -335,15 +442,149 @@ function selectBackPreset(id: number) {
   backPresetId.value = id
 }
 
-function onBuyClick() {
+function stopPaymentPoll() {
+  if (paymentPollTimer) {
+    clearInterval(paymentPollTimer)
+    paymentPollTimer = null
+  }
+}
+
+async function finishPurchase(res: { sessionId: number }) {
+  selectedCouponId.value = 0
+  useLoyaltyOffset.value = false
+  quote.value = null
+  quoteRequestId = ''
+  paymentPending.value = false
+  pendingPayUrl.value = ''
+  pendingPayParams.value = ''
+  await loadSession(res.sessionId)
+  await Promise.allSettled([loadConfig(), refreshProfile(), loadCoupons()])
+  void refreshQuote()
+}
+
+function startPaymentPoll(requestId: string) {
+  stopPaymentPoll()
+  paymentPending.value = true
+  let tries = 0
+  paymentPollTimer = setInterval(async () => {
+    tries += 1
+    try {
+      const res = await memoryMatchApi.getMemoryMatchPayment(requestId)
+      if (res.status === 'success' && res.sessionId > 0) {
+        stopPaymentPoll()
+        await finishPurchase(res)
+        return
+      }
+      if (res.status === 'failed') {
+        stopPaymentPoll()
+        paymentPending.value = false
+        uni.showToast({ title: t('memoryMatch.payFailed'), icon: 'none' })
+        void refreshQuote()
+        return
+      }
+    } catch {
+      // 支付单刚创建时可能 404/网络抖动，继续轮询。
+    }
+    if (tries >= 120) {
+      stopPaymentPoll()
+      paymentPending.value = false
+      uni.showToast({ title: t('memoryMatch.payFailed'), icon: 'none' })
+    }
+  }, 1000)
+}
+
+async function refreshPaymentStatus() {
+  if (!pendingRequestId) return
+  try {
+    const res = await memoryMatchApi.getMemoryMatchPayment(pendingRequestId)
+    if (res.status === 'success' && res.sessionId > 0) {
+      stopPaymentPoll()
+      await finishPurchase(res)
+      return
+    }
+    if (res.status === 'failed') {
+      stopPaymentPoll()
+      paymentPending.value = false
+      uni.showToast({ title: t('memoryMatch.payFailed'), icon: 'none' })
+      void refreshQuote()
+      return
+    }
+    uni.showToast({ title: t('memoryMatch.payPending'), icon: 'none' })
+  } catch (err) {
+    uni.showToast({ title: (err as Error).message, icon: 'none' })
+  }
+}
+
+function openPayUrl() {
+  // 微信小程序：优先使用后端返回的 prepay 参数调 wx.requestPayment。
+  // #ifdef MP-WEIXIN
+  if (paymentMethod.value === 'WECHAT' && pendingPayParams.value) {
+    try {
+      const p = JSON.parse(pendingPayParams.value)
+      uni.requestPayment({
+        provider: 'wxpay',
+        timeStamp: p.timeStamp,
+        nonceStr: p.nonceStr,
+        package: p.package,
+        signType: p.signType,
+        paySign: p.paySign,
+        success: () => void refreshPaymentStatus(),
+        fail: () => uni.showToast({ title: t('memoryMatch.payFailed'), icon: 'none' }),
+      })
+      return
+    } catch {
+      // 参数解析失败时继续走 payUrl/复制链接兜底。
+    }
+  }
+  // #endif
+  if (!pendingPayUrl.value) return
+  // #ifdef H5
+  window.open(pendingPayUrl.value, '_blank')
+  // #endif
+  // #ifndef H5
+  uni.setClipboardData({
+    data: pendingPayUrl.value,
+    success: () => uni.showToast({ title: t('memoryMatch.payCopied'), icon: 'none' }),
+  })
+  // #endif
+}
+
+async function onBuyClick() {
   if (buying.value) return // web:554 :loading="buying" 时点击被吞，mini 行为层镜像
   const c = config.value?.config
   if (!c) return
+  if (quoteLoading.value) {
+    uni.showToast({ title: t('buy.quoteLoading'), icon: 'none' })
+    return
+  }
+  if (!quote.value) {
+    await refreshQuote()
+    if (!quote.value) {
+      if (quoteError.value) uni.showToast({ title: quoteError.value, icon: 'none' })
+      return
+    }
+  }
+  // 余额支付才检查余额；支付宝/微信走外部支付，不要求钱包余额。
+  if (paymentMethod.value === 'WALLET' && !canPay.value) {
+    uni.showModal({
+      title: t('buy.insufficient'),
+      content: t('buy.insufficientText', {
+        balance: formatMoney(Number(auth.balance || 0).toFixed(2)),
+        price: formatMoney(fenToYuan(quote.value.cashFen)),
+      }),
+      confirmText: t('mine.recharge'),
+      cancelText: t('common.cancel'),
+      success: (res) => {
+        if (res.confirm) goRecharge()
+      },
+    })
+    return
+  }
   uni.showModal({
     title: t('memoryMatch.confirmTitle'),
     content: t('memoryMatch.confirmText', {
       rounds: c.roundsPerPurchase,
-      price: formatMoney(c.purchasePrice),
+      price: payableText.value,
     }),
     confirmText: t('common.confirm'),
     cancelText: t('common.cancel'),
@@ -354,20 +595,33 @@ function onBuyClick() {
 }
 
 async function buy() {
-  if (buying.value) return
+  if (buying.value || !quote.value) return
   buying.value = true
   luckyPreviewPatternId.value = 0
   try {
     // 先持久化外观选择，再携带同值购买（后端 Lock 分支校验）
     await memoryMatchApi.setMemoryMatchAppearance(configId.value, facePresetId.value, backPresetId.value)
-    // 每次购买生成新幂等键：同一次购买重试复用、再次购买是新事务
-    const key = randomUUID()
+    // 报价与购买共用同一个幂等键：后端复用已有报价，重试不会重复扣款
+    const key = quoteRequestId || randomUUID()
     const res = await memoryMatchApi.purchaseMemoryMatch(
-      { configId: configId.value, facePresetId: facePresetId.value, backPresetId: backPresetId.value },
+      {
+        configId: configId.value,
+        facePresetId: facePresetId.value,
+        backPresetId: backPresetId.value,
+        userCouponId: selectedCouponId.value || undefined,
+        useLoyaltyOffset: useLoyaltyOffset.value,
+        paymentMethod: paymentMethod.value,
+      },
       key,
     )
-    await loadSession(res.sessionId)
-    await Promise.allSettled([loadConfig(), refreshProfile()])
+    if (res.status === 'pending') {
+      pendingRequestId = key
+      pendingPayUrl.value = res.payUrl ?? ''
+      pendingPayParams.value = res.payParams ?? ''
+      startPaymentPoll(key)
+      return
+    }
+    await finishPurchase(res)
   } catch (err) {
     uni.showToast({ title: (err as Error).message, icon: 'none' })
   } finally {
@@ -379,13 +633,42 @@ async function buy() {
 
 async function pickDestiny(patternId: number, second: boolean) {
   if (acting.value || !session.value) return
+  if (second) {
+    await submitDestiny(patternId, 0, true)
+    return
+  }
+  luckyPreviewPatternId.value = patternId
+  // 池配置 buffChanceBps 决定本局是否出现超吉BUFF互动。
+  if (!session.value.buffOffered) {
+    await submitDestiny(patternId, 0, false)
+    return
+  }
+  buffPendingPatternId.value = patternId
+  // 规则页：选完吉祥卡后进入超吉BUFF互动；用户可以选择一张牌或跳过。
+  buffModalOpen.value = true
+}
+
+async function chooseBuff(patternId: number) {
+  buffModalOpen.value = false
+  await submitDestiny(buffPendingPatternId.value, patternId, false)
+}
+
+async function skipBuff() {
+  buffModalOpen.value = false
+  await submitDestiny(buffPendingPatternId.value, 0, false)
+}
+
+async function submitDestiny(patternId: number, buffChoice: number, second: boolean) {
+  if (acting.value || !session.value) return
   acting.value = true
-  if (!second) luckyPreviewPatternId.value = patternId
   try {
     if (second) {
       await memoryMatchApi.selectMemoryMatchSecondDestiny(session.value.sessionId, patternId)
     } else {
-      await memoryMatchApi.selectMemoryMatchDestiny(session.value.sessionId, patternId)
+      const res = await memoryMatchApi.selectMemoryMatchDestiny(session.value.sessionId, patternId, buffChoice)
+      if (res.buffActive) {
+        uni.showToast({ title: '超吉BUFF已激活', icon: 'none' })
+      }
     }
     await loadSession(session.value.sessionId)
   } catch (err) {
@@ -406,7 +689,7 @@ function openBuff() {
 }
 
 function openRecords() {
-  uni.navigateTo({ url: '/pages/records/index' })
+  uni.navigateTo({ url: '/pages/records/index?mode=match' })
 }
 
 function openFacePicker() {
@@ -606,6 +889,8 @@ onLoad(async (query?: Record<string, string | undefined>) => {
   }
   await loadConfig()
   await refreshProfile()
+  await loadCoupons()
+  void refreshQuote()
   if (!resumeAllowed()) {
     clearSessionId()
     return
@@ -620,6 +905,8 @@ onLoad(async (query?: Record<string, string | undefined>) => {
     // storage 不可用：忽略
   }
 })
+
+onUnload(stopPaymentPoll)
 </script>
 
 <template>
@@ -712,6 +999,10 @@ onLoad(async (query?: Record<string, string | undefined>) => {
         </view>
       </view>
 
+      <view v-if="session?.buffActive && displayMode === 'board'" class="buff-active">
+        ⚡ 超吉BUFF已激活：两张吉祥卡完成 1 碰，吉祥数额外 +1
+      </view>
+
       <!-- 3x3 牌桌 -->
       <view class="card-grid">
         <template v-if="displayMode === 'preview'">
@@ -768,7 +1059,60 @@ onLoad(async (query?: Record<string, string | undefined>) => {
 
       <!-- 底部价格与操作 -->
       <view class="bottom-area">
-        <view class="price-row">
+        <view v-if="displayMode === 'preview'" class="pay-panel">
+          <view class="pay-row">
+            <text>{{ t('memoryMatch.luckyValueBalance') }}</text>
+            <text>{{ quote ? quote.loyaltyPointBalance : 0 }}</text>
+          </view>
+          <view class="pay-row" @click="!buying && !quoteLoading && (couponModalOpen = true)">
+            <text>{{ t('coupon.title') }}</text>
+            <view class="pay-pick">{{ selectedCoupon ? selectedCoupon.name : t('buy.noCoupon') }} ›</view>
+          </view>
+          <view class="pay-row">
+            <text>{{ t('memoryMatch.luckyValueOffset') }}</text>
+            <switch
+              :checked="useLoyaltyOffset"
+              :disabled="buying || quoteLoading || selectedCouponId > 0"
+              color="#f7c948"
+              @change="onLoyaltyToggle"
+            />
+          </view>
+          <view class="pay-row">
+            <text>{{ t('buy.gross') }}</text>
+            <text>{{ grossText }}</text>
+          </view>
+          <view v-if="quote && quote.couponDiscountFen > 0" class="pay-row discount">
+            <text>{{ t('buy.couponDiscount') }}</text>
+            <text>-{{ formatMoney(fenToYuan(quote.couponDiscountFen)) }}</text>
+          </view>
+          <view v-if="quote && quote.loyaltyFen > 0" class="pay-row discount">
+            <text>{{ t('memoryMatch.luckyValueDeduct') }}</text>
+            <text>-{{ formatMoney(fenToYuan(quote.loyaltyFen)) }}</text>
+          </view>
+          <view v-if="quote && quote.loyaltyFen > 0" class="pay-row">
+            <text>{{ t('buy.cash') }}</text>
+            <text>{{ formatMoney(fenToYuan(quote.cashFen)) }}</text>
+          </view>
+          <view class="pay-row total">
+            <text>{{ t('buy.payable') }}</text>
+            <text class="payable-value">{{ quoteLoading ? t('buy.quoteLoading') : payableText }}</text>
+          </view>
+          <view class="pay-method-title">{{ t('memoryMatch.paymentMethod') }}</view>
+          <view class="pay-methods">
+            <view
+              v-for="m in paymentMethods"
+              :key="m.value"
+              class="pay-method"
+              :class="{ active: paymentMethod === m.value }"
+              @click="paymentMethod = m.value"
+            >
+              <text class="pay-method-radio">{{ paymentMethod === m.value ? '●' : '○' }}</text>
+              <text>{{ t(m.labelKey) }}</text>
+            </view>
+          </view>
+          <view v-if="quoteError" class="quote-error">{{ quoteError }}</view>
+        </view>
+        <view v-else class="price-row">
           <text class="price-text">{{ formatMoney(config.config.purchasePrice) }}/次</text>
         </view>
         <view v-if="displayMode === 'preview'" class="start-btn" :class="{ disabled: buying }" @click="onBuyClick">
@@ -884,7 +1228,62 @@ onLoad(async (query?: Record<string, string | undefined>) => {
         </view>
       </view>
 
+      <!-- 超吉BUFF互动 -->
+      <view v-if="buffModalOpen" class="mm-modal-mask" @click="buffModalOpen = false">
+        <view class="mm-modal buff-modal" @click.stop>
+          <view class="mm-modal-head">
+            <text class="mm-modal-title">超吉BUFF</text>
+            <text class="mm-modal-close" @click="buffModalOpen = false">×</text>
+          </view>
+          <text class="buff-modal-hint">从 9 张牌中选 1 张；若与吉祥卡一致，本局激活超吉BUFF。也可以跳过。</text>
+          <view class="buff-grid">
+            <view
+              v-for="p in patternOptions()"
+              :key="`buff-${p.patternId}`"
+              class="buff-card"
+              @click="chooseBuff(p.patternId)"
+            >
+              <image v-if="p.imageUrl" :src="p.imageUrl" class="buff-card-img" mode="aspectFill" />
+              <text v-else class="buff-card-glyph">{{ p.patternId }}</text>
+              <text class="buff-card-name">{{ p.name }}</text>
+            </view>
+          </view>
+          <view class="buff-skip" @click="skipBuff">跳过，直接开始</view>
+        </view>
+      </view>
+
       <!-- 结算弹层 -->
+      <view v-if="paymentPending" class="mm-modal-mask">
+        <view class="mm-modal pay-modal" @click.stop>
+          <view class="mm-modal-head">
+            <text class="mm-modal-title">{{ t('memoryMatch.payPending') }}</text>
+          </view>
+          <view class="pay-pending-amount">{{ payableText }}</view>
+          <view class="pay-pending-hint">{{ t('memoryMatch.payHint') }}</view>
+          <view class="start-btn pay-pending-btn" @click="openPayUrl">{{ t('memoryMatch.payOpen') }}</view>
+          <view class="btn-plain" @click="refreshPaymentStatus">{{ t('memoryMatch.payRefresh') }}</view>
+        </view>
+      </view>
+
+      <view v-if="couponModalOpen" class="mm-modal-mask" @click="couponModalOpen = false">
+        <view class="mm-modal coupon-modal" @click.stop>
+          <view class="mm-modal-head">
+            <text class="mm-modal-title">{{ t('coupon.title') }}</text>
+            <text class="mm-modal-close" @click="couponModalOpen = false">×</text>
+          </view>
+          <view
+            v-for="opt in couponOptions"
+            :key="`coupon-${opt.id}`"
+            class="coupon-option"
+            :class="{ active: opt.id === selectedCouponId }"
+            @click="pickCoupon(opt.id)"
+          >
+            <text>{{ opt.name }}</text>
+            <text v-if="opt.id === selectedCouponId" class="coupon-check">✓</text>
+          </view>
+        </view>
+      </view>
+
       <view v-if="settlementOpen" class="mm-modal-mask" @click="onSettlementMask">
         <view class="mm-modal settle-modal" @click.stop>
           <view class="settle-title">{{ t('memoryMatch.settleTitle') }}</view>
@@ -1255,6 +1654,132 @@ $muted: #8fb39d;
   align-items: center;
 }
 
+.pay-panel {
+  width: 100%;
+  margin-bottom: 16rpx;
+  padding: 18rpx 22rpx;
+  border-radius: 20rpx;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1rpx solid rgba(247, 201, 72, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.pay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.pay-row.discount {
+  color: #7dff9d;
+}
+
+.pay-row.total {
+  padding-top: 10rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 700;
+}
+
+.payable-value {
+  color: $gold;
+  font-size: 32rpx;
+}
+
+.pay-pick {
+  color: $gold;
+  font-size: 26rpx;
+}
+
+.pay-method-title {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.pay-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.pay-method {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 14rpx 16rpx;
+  border-radius: 14rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 26rpx;
+}
+
+.pay-method.active {
+  border-color: rgba(247, 201, 72, 0.7);
+  color: $gold;
+  background: rgba(247, 201, 72, 0.08);
+}
+
+.pay-method-radio {
+  font-size: 22rpx;
+}
+
+.pay-modal {
+  max-width: 560rpx;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.pay-pending-amount {
+  margin: 16rpx 0 10rpx;
+  color: $gold;
+  font-size: 56rpx;
+  font-weight: 800;
+}
+
+.pay-pending-hint {
+  margin-bottom: 24rpx;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 24rpx;
+}
+
+.pay-pending-btn {
+  margin-bottom: 12rpx;
+}
+
+.quote-error {
+  color: #ff8a8a;
+  font-size: 22rpx;
+}
+
+.coupon-modal {
+  max-width: 560rpx;
+  margin: 0 auto;
+}
+
+.coupon-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 8rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 26rpx;
+}
+
+.coupon-option.active {
+  color: $gold;
+  font-weight: 700;
+}
+
+.coupon-check {
+  color: $gold;
+}
+
 .price-row {
   margin-bottom: 10rpx;
 }
@@ -1584,6 +2109,78 @@ $muted: #8fb39d;
   top: 8rpx;
   right: 10rpx;
   font-size: 22rpx;
+}
+
+.buff-active {
+  margin: 0 24rpx 16rpx;
+  padding: 14rpx 20rpx;
+  color: #ffe7a6;
+  font-size: 24rpx;
+  line-height: 1.5;
+  background: linear-gradient(90deg, rgba(243, 210, 122, 0.18), rgba(56, 224, 142, 0.08));
+  border: 1rpx solid rgba(243, 210, 122, 0.45);
+  border-radius: 14rpx;
+}
+
+.buff-modal-hint {
+  display: block;
+  margin-bottom: 18rpx;
+  color: $muted;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+.buff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12rpx;
+}
+
+.buff-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 150rpx;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1rpx solid rgba(243, 210, 122, 0.3);
+  border-radius: 14rpx;
+}
+
+.buff-card-img {
+  width: 100%;
+  height: 100%;
+}
+
+.buff-card-glyph {
+  color: $gold;
+  font-size: 42rpx;
+  font-weight: 800;
+}
+
+.buff-card-name {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 4rpx 6rpx;
+  overflow: hidden;
+  color: #fff;
+  font-size: 18rpx;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.buff-skip {
+  margin-top: 20rpx;
+  padding: 14rpx 0;
+  color: $muted;
+  font-size: 24rpx;
+  text-align: center;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.08);
 }
 
 .champion-panel {

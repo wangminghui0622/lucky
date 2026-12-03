@@ -150,10 +150,22 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: gacha.OpenBoxHandler(serverCtx),
 				},
 				{
+					// 对对碰购买报价（余额 + 券/积分抵扣）
+					Method:  http.MethodPost,
+					Path:    "/memory-match/quote",
+					Handler: match.QuoteHandler(serverCtx),
+				},
+				{
 					// 对对碰购买
 					Method:  http.MethodPost,
 					Path:    "/memory-match/purchase",
 					Handler: match.PurchaseHandler(serverCtx),
+				},
+				{
+					// 对对碰外部支付状态（短轮询）
+					Method:  http.MethodGet,
+					Path:    "/memory-match/payments/:requestId",
+					Handler: match.PaymentStatusHandler(serverCtx),
 				},
 				{
 					// 对对碰记录

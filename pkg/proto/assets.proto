@@ -10,10 +10,12 @@ option go_package = "./assets";
 // 金额统一 int64 分。
 
 enum WalletKind {
-  WALLET_KIND_UNSPECIFIED = 0;
-  WALLET_KIND_CASH        = 1;
-  WALLET_KIND_BONUS       = 2;
-  WALLET_KIND_POINTS      = 3;
+  WALLET_KIND_UNSPECIFIED        = 0;
+  WALLET_KIND_CASH               = 1; // 余额
+  WALLET_KIND_BONUS              = 2; // 吉豆
+  WALLET_KIND_POINTS             = 3; // 积分
+  WALLET_KIND_FORTUNE            = 4; // 吉祥值
+  WALLET_KIND_PLATFORM_CURRENCY  = 5; // 吉祥币
 }
 
 enum HoldStatus {
@@ -129,6 +131,7 @@ message CreatePaymentRequest {
   PaymentMethod method     = 4;
   string        subject    = 5;
   int64         expire_at  = 6;
+  string        metadata   = 7; // 业务扩展 JSON（对碰等玩法用于支付成功后恢复购买上下文）
 }
 
 message PaymentOrder {
@@ -143,6 +146,8 @@ message PaymentOrder {
   int64         expire_at         = 9;
   int64         paid_at           = 10;
   int64         created_at        = 11;
+  string        metadata          = 12;
+  string        pay_params        = 13; // 渠道支付参数 JSON（微信 JSAPI 等）
 }
 
 message PaymentResponse {
@@ -159,6 +164,8 @@ message PaymentCallbackRequest {
   string request_id        = 3;
   string provider_event_id = 4;
   string payload           = 5;
+  // 渠道回调原始请求头（微信支付验签需要）。
+  map<string, string> headers = 6;
 }
 
 message PaymentCallbackResponse {

@@ -70,6 +70,7 @@ message Prize {
   SpecialKind special_kind        = 13;
   int32       stage_order         = 14;
   string      target_value        = 15;
+  string      image_url           = 16;
 }
 
 message Pool {
@@ -83,6 +84,9 @@ message Pool {
   int32       version           = 8;
   int64       published_at      = 9;
   repeated Prize prizes         = 10;
+  int64       created_at        = 11;
+  int64       updated_at        = 12;
+  string      config_json       = 13;
 }
 
 message Award {
@@ -382,6 +386,116 @@ message BoxTemplateResponse {
   BoxTemplate template = 1;
 }
 
+// ── 图鉴集合（管理端） ──
+message CollectionSet {
+  int64  id              = 1;
+  string code            = 2;
+  string name            = 3;
+  int64  version         = 4;
+  int64  status          = 5;
+  int64  accumulate_type = 6;
+  int64  cycle_type      = 7;
+  int64  sort            = 8;
+  string config_json     = 9;
+  string start_at        = 10;
+  string end_at          = 11;
+  string created_at      = 12;
+  string updated_at      = 13;
+}
+
+message CollectionRewardStat {
+  string name    = 1;
+  int64  claimed = 2;
+  int64  stock   = 3;
+}
+
+message ListCollectionSetsRequest {
+  string keyword   = 1;
+  int64  status    = 2;
+  int64  page      = 3;
+  int64  page_size = 4;
+}
+
+message ListCollectionSetsResponse {
+  repeated CollectionSet items     = 1;
+  int64                  total     = 2;
+  int64                  page      = 3;
+  int64                  page_size = 4;
+}
+
+message CreateCollectionSetRequest {
+  string code            = 1;
+  string name            = 2;
+  int64  accumulate_type = 3;
+  int64  cycle_type      = 4;
+  int64  sort            = 5;
+  int64  status          = 6;
+  string config_json     = 7;
+  string start_at        = 8;
+  string end_at          = 9;
+}
+
+message UpdateCollectionSetRequest {
+  int64  id              = 1;
+  string name            = 2;
+  int64  accumulate_type = 3;
+  int64  cycle_type      = 4;
+  int64  sort            = 5;
+  int64  status          = 6;
+  string config_json     = 7;
+  string start_at        = 8;
+  string end_at          = 9;
+}
+
+message SetCollectionSetStatusRequest {
+  int64 id     = 1;
+  int64 status = 2;
+}
+
+message GetCollectionSetDataRequest {
+  int64 id = 1;
+}
+
+message GetCollectionSetDataResponse {
+  int64                        participants   = 1;
+  int64                        completed      = 2;
+  int64                        claims         = 3;
+  int64                        pending_claims = 4;
+  repeated CollectionRewardStat rewards        = 5;
+}
+
+message VoidAdminPoolItem {
+  int64  pool_id = 1;
+  string mode    = 2;
+}
+
+message VoidAdminPoolsRequest {
+  repeated VoidAdminPoolItem pools = 1;
+}
+
+message VoidAdminPoolsResponse {
+  int64 voided = 1;
+}
+
+message PoolHistoryItem {
+  int64  id          = 1;
+  string mode        = 2;
+  string action      = 3;
+  string before_json = 4;
+  string after_json  = 5;
+  string reason      = 6;
+  int64  operator_id = 7;
+  int64  created_at  = 8;
+}
+
+message ListPoolHistoryRequest {
+  int64 pool_id = 1;
+}
+
+message ListPoolHistoryResponse {
+  repeated PoolHistoryItem items = 1;
+}
+
 service Gacha {
   // 玩家
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
@@ -411,4 +525,15 @@ service Gacha {
   rpc RetirePool(RetirePoolRequest) returns (PoolResponse);
   rpc VoidPool(VoidPoolRequest) returns (PoolResponse);
   rpc ListAdminPools(ListAdminPoolsRequest) returns (ListAdminPoolsResponse);
+
+  // 图鉴集合（管理端）
+  rpc ListCollectionSets(ListCollectionSetsRequest) returns (ListCollectionSetsResponse);
+  rpc CreateCollectionSet(CreateCollectionSetRequest) returns (CollectionSet);
+  rpc UpdateCollectionSet(UpdateCollectionSetRequest) returns (CollectionSet);
+  rpc SetCollectionSetStatus(SetCollectionSetStatusRequest) returns (CollectionSet);
+  rpc GetCollectionSetData(GetCollectionSetDataRequest) returns (GetCollectionSetDataResponse);
+
+  // 赏池管理：作废赏池
+  rpc VoidAdminPools(VoidAdminPoolsRequest) returns (VoidAdminPoolsResponse);
+  rpc ListPoolHistory(ListPoolHistoryRequest) returns (ListPoolHistoryResponse);
 }

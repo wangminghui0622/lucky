@@ -1,0 +1,85 @@
+package logic
+
+import (
+	"context"
+
+	"lucky/apps/base/internal/svc"
+
+	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+)
+
+// loadEligibilityFacts 从现有业务库补齐资格策略需要的事实。
+// 查询失败时只缺对应事实，由策略评估按“缺事实跳过策略”处理，不影响交易。
+func loadEligibilityFacts(ctx context.Context, svcCtx *svc.ServiceContext, tenant, userID, boxID int64, scene string, needed map[string]bool) map[string]any {
+	facts := map[string]any{
+		"user_id": userID,
+		"box_id":  boxID,
+		"scene":   scene,
+	}
+	db := svcCtx.DB.WithContext(ctx)
+	need := func(key string) bool { return needed[key] }
+
+	if need("user_level") || need("user_tags") {
+		var member struct {
+			Level uint32 `gorm:"column:level"`
+		}
+		res := db.Raw(`SELECT level FROM gacha_task.task_member WHERE tenant_id=? AND user_id=?`, tenant, userID).Scan(&member)
+		if res.Error != nil {
+			logx.WithContext(ctx).Errorf("load eligibility fact task_member: %v", res.Error)
+		} else if res.RowsAffected > 0 {
+			facts["user_level"] = int64(member.Level)
+			if need("user_tags") {
+				tags := make([]string, 0, 2)
+				if member.Level >= 1 {
+					tags = append(tags, "member")
+				}
+				if member.Level >= 3 {
+					tags = append(tags, "vip")
+				}
+				facts["user_tags"] = tags
+			}
+		}
+	}
+
+	if need("register_days") {
+		var register struct {
+			Days int64 `gorm:"column:days"`
+		}
+		res := db.Raw(`SELECT GREATEST(DATEDIFF(NOW(), created_at), 0) AS days
+			FROM gacha_identity.user_users WHERE tenant_id=? AND id=?`, tenant, userID).Scan(&register)
+		if res.Error != nil {
+			logx.WithContext(ctx).Errorf("load eligibility fact register_days: %v", res.Error)
+		} else if res.RowsAffected > 0 {
+			facts["register_days"] = register.Days
+		}
+	}
+
+	if need("risk_score") {
+		var risk struct {
+			RiskScore int32 `gorm:"column:risk_score"`
+		}
+		res := db.Raw(`SELECT COALESCE(MAX(risk_score), 0) AS risk_score
+			FROM gacha_base.risk_cases WHERE tenant_id=? AND user_id=? AND status IN (1,2)`, tenant, userID).Scan(&risk)
+		if res.Error != nil {
+			logx.WithContext(ctx).Errorf("load eligibility fact risk_score: %v", res.Error)
+		} else {
+			facts["risk_score"] = int64(risk.RiskScore)
+		}
+	}
+
+	if need("wallet_balance_fen") {
+		var wallet struct {
+			Available int64 `gorm:"column:available"`
+		}
+		res := db.Raw(`SELECT available FROM gacha_assets.wallet_accounts
+			WHERE tenant_id=? AND user_id=? AND wallet_kind=1`, tenant, userID).Scan(&wallet)
+		if res.Error != nil && res.Error != gorm.ErrRecordNotFound {
+			logx.WithContext(ctx).Errorf("load eligibility fact wallet_balance_fen: %v", res.Error)
+		} else if res.RowsAffected > 0 {
+			facts["wallet_balance_fen"] = wallet.Available
+		}
+	}
+
+	return facts
+}

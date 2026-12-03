@@ -1,5 +1,6 @@
 Name: marketing.rpc
 ListenOn: 0.0.0.0:9315
+Timeout: 30000
 Mode: dev
 
 Etcd:

@@ -1,6 +1,6 @@
 import type { PlayModeConfigContext, PlayModeFormModule, PlayModeIssue } from './types'
 
-const DEFAULT_CONFIG = '{"followGlobal":true,"roundsPerPurchase":3,"maxPairCount":3,"patternWeights":[1,1,1,1,1,1,1,1,1],"facePresets":[{"presetId":1,"name":"默认","faces":[]}],"backPresets":[{"presetId":1,"name":"默认","backImageUrl":"","faceBackgroundImageUrl":""}]}'
+const DEFAULT_CONFIG = '{"followGlobal":true,"roundsPerPurchase":3,"maxPairCount":3,"buffChanceBps":10000,"patternWeights":[1,1,1,1,1,1,1,1,1],"facePresets":[{"presetId":1,"name":"默认","faces":[]}],"backPresets":[{"presetId":1,"name":"默认","backImageUrl":"","faceBackgroundImageUrl":""}]}'
 
 function validate(ctx: PlayModeConfigContext): PlayModeIssue | null {
   if (!ctx.prizes.some((prize) => prize.isPrize !== false)) {

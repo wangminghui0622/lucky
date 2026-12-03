@@ -29,6 +29,30 @@
         <a-button :loading="loading" :disabled="mutating" @click="load">{{ $t('common.refresh') }}</a-button>
       </a-space>
     </a-card>
+    <a-card v-if="can('list')" :title="$t('risk.ruleList')" style="margin-top: 16px">
+      <a-alert :message="$t('risk.ruleAlert')" type="info" show-icon style="margin-bottom: 16px" />
+      <a-space wrap style="margin-bottom: 16px">
+        <a-input v-model:value="ruleSceneFilter" :placeholder="$t('risk.scene')" allow-clear style="width: 160px" :disabled="rulesLoading || ruleSaving" />
+        <a-button :loading="rulesLoading" :disabled="ruleSaving" @click="loadRules">{{ $t('risk.search') }}</a-button>
+        <a-button v-if="can('resolve')" type="primary" :disabled="rulesLoading || ruleSaving" @click="openRule()">{{ $t('risk.createRule') }}</a-button>
+      </a-space>
+      <a-alert v-if="rulesError" type="error" :message="$t('risk.rulesFailed')" show-icon />
+      <a-table :data-source="rules" :loading="rulesLoading" :pagination="false" row-key="id" :scroll="{ x: 1100 }" size="small">
+        <a-table-column :title="$t('risk.ruleNo')" data-index="ruleNo" />
+        <a-table-column :title="$t('risk.scene')" data-index="scene" />
+        <a-table-column :title="$t('risk.factKey')" data-index="factKey" />
+        <a-table-column :title="$t('risk.op')" data-index="op" />
+        <a-table-column :title="$t('risk.expectedValue')" data-index="expectedValue" />
+        <a-table-column :title="$t('risk.severity')"><template #default="{ record }">{{ severityLabel(record.severity) }}</template></a-table-column>
+        <a-table-column :title="$t('risk.enabled')"><template #default="{ record }"><a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? $t('risk.enabled') : $t('common.none') }}</a-tag></template></a-table-column>
+        <a-table-column :title="$t('common.action')"><template #default="{ record }">
+          <a-space v-if="can('resolve')">
+            <a-button type="link" :disabled="ruleSaving" @click="openRule(record)">{{ $t('risk.edit') }}</a-button>
+            <a-popconfirm :title="$t('risk.deleteRuleConfirm')" @confirm="deleteRule(record)"><a-button type="link" danger :disabled="ruleSaving">{{ $t('common.delete') }}</a-button></a-popconfirm>
+          </a-space>
+        </template></a-table-column>
+      </a-table>
+    </a-card>
     <a-card v-if="can('claim') || can('resolve')" :title="$t('risk.byId')" style="margin-top: 16px">
       <a-space wrap>
         <a-input v-model:value="caseIdInput" :placeholder="$t('risk.caseId')" :aria-label="$t('risk.caseId')" :disabled="mutating" />
@@ -47,6 +71,17 @@
         <a-form-item :label="$t('risk.resolutionCode')"><a-input v-model:value="resolution.code" :disabled="mutating" :placeholder="$t('risk.resolutionCodePlaceholder')" /></a-form-item>
       </a-form>
     </a-modal>
+    <a-modal v-model:open="ruleOpen" :title="ruleForm.id ? $t('risk.editRule') : $t('risk.createRule')" :confirm-loading="ruleSaving" :mask-closable="false" :closable="!ruleSaving" :cancel-button-props="{ disabled: ruleSaving }" @ok="saveRule">
+      <a-form layout="vertical">
+        <a-form-item :label="$t('risk.ruleNo')"><a-input v-model:value="ruleForm.ruleNo" :disabled="ruleSaving" :placeholder="$t('risk.ruleNoPlaceholder')" /></a-form-item>
+        <a-form-item :label="$t('risk.scene')"><a-select v-model:value="ruleForm.scene" :options="ruleSceneOptions" :disabled="ruleSaving" /></a-form-item>
+        <a-form-item :label="$t('risk.factKey')"><a-select v-model:value="ruleForm.factKey" :options="ruleFactOptions" :disabled="ruleSaving" /></a-form-item>
+        <a-form-item :label="$t('risk.op')"><a-select v-model:value="ruleForm.op" :options="ruleOpOptions" :disabled="ruleSaving" /></a-form-item>
+        <a-form-item :label="$t('risk.expectedValue')"><a-input v-model:value="ruleForm.expectedValue" :disabled="ruleSaving" :placeholder="$t('risk.expectedValuePlaceholder')" /></a-form-item>
+        <a-form-item :label="$t('risk.severity')"><a-select v-model:value="ruleForm.severity" :options="ruleSeverityOptions" :disabled="ruleSaving" /></a-form-item>
+        <a-form-item :label="$t('risk.enabled')"><a-switch v-model:checked="ruleForm.enabled" :disabled="ruleSaving" /></a-form-item>
+      </a-form>
+    </a-modal>
   </section>
 </template>
 
@@ -55,7 +90,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/PageHeader.vue'
-import { riskClient, riskStatusNumbers, type RiskCaseSummary, type RiskCaseTransition, type RiskStatusName } from '@/api/risk'
+import { riskClient, riskStatusNumbers, type RiskCaseSummary, type RiskCaseTransition, type RiskRule, type RiskStatusName, type SaveRiskRulePayload } from '@/api/risk'
 import { allows } from '@/access/grants'
 import { useSessionStore } from '@/stores/session'
 import { newRequestId } from '@/utils/requestId'
@@ -72,6 +107,14 @@ function actionLabel(value?: string) {
   const key = actionKeys[value ?? '']
   return key ? t(`risk.actions.${key}`) : '—'
 }
+function severityLabel(value?: string) {
+  const key = String(value ?? '').toUpperCase()
+  return key === 'LOW' || key === 'MEDIUM' || key === 'HIGH' ? t(`risk.severities.${key}`) : '—'
+}
+const ruleSceneOptions = [{ value: 'DRAW', label: 'DRAW' }, { value: 'RECHARGE', label: 'RECHARGE' }]
+const ruleFactOptions = [{ value: 'amount_fen', label: 'amount_fen' }, { value: 'user_id', label: 'user_id' }, { value: 'box_id', label: 'box_id' }]
+const ruleOpOptions = [{ value: 'gte', label: 'gte' }, { value: 'lte', label: 'lte' }, { value: 'eq', label: 'eq' }, { value: 'neq', label: 'neq' }, { value: 'in', label: 'in' }]
+const ruleSeverityOptions = computed(() => ['LOW', 'MEDIUM', 'HIGH'].map((value) => ({ value, label: severityLabel(value) })))
 const filterOptions = computed(() => Object.entries(statusKeys).filter(([value]) => value !== 'RISK_CASE_STATUS_UNSPECIFIED').map(([value]) => ({ value, label: t(`risk.statuses.${statusKeys[value]}`) })))
 const resolutionOptions = computed(() => [{ value: 'RISK_CASE_STATUS_RESOLVED', label: t('risk.resolved') }, { value: 'RISK_CASE_STATUS_DISMISSED', label: t('risk.dismissed') }])
 const session = useSessionStore(), can = (action: string) => allows(session.permissionNodes, 'risk.case', action)
@@ -80,6 +123,9 @@ const filterStatus = ref<string>('RISK_CASE_STATUS_OPEN'), appliedStatus = ref<s
 const cursors = ref([{ time: '', id: '' }]), nextCursor = ref({ time: '', id: '' })
 const caseIdInput = ref(''), transition = ref<RiskCaseTransition | null>(null), resolutionOpen = ref(false)
 const resolution = reactive({ caseId: '', status: 'RISK_CASE_STATUS_RESOLVED' as RiskStatusName, code: '' })
+const rules = ref<RiskRule[]>([]), rulesLoading = ref(false), rulesError = ref(false), ruleSaving = ref(false), ruleOpen = ref(false)
+const ruleSceneFilter = ref('')
+const ruleForm = reactive<SaveRiskRulePayload>({ ruleNo: '', scene: 'DRAW', factKey: 'amount_fen', op: 'gte', expectedValue: '', severity: 'HIGH', enabled: true })
 const commands = new Map<string, { body: string; id: string }>()
 function operationId(operation: string, payload: unknown) {
   const body = JSON.stringify(payload), previous = commands.get(operation)
@@ -130,5 +176,59 @@ async function resolve() {
   } catch { /* 相同内容重试复用幂等键。 */ }
   finally { mutating.value = false }
 }
-onMounted(() => { void load() })
+async function loadRules() {
+  if (!can('list')) return
+  rulesLoading.value = true; rulesError.value = false
+  try {
+    const reply = await riskClient().ListRules({ scene: ruleSceneFilter.value.trim() || undefined })
+    rules.value = reply.rules ?? []
+  } catch { rulesError.value = true; rules.value = [] }
+  finally { rulesLoading.value = false }
+}
+function openRule(record?: RiskRule) {
+  ruleOpen.value = true
+  Object.assign(ruleForm, record ? {
+    id: record.id, ruleNo: record.ruleNo, scene: record.scene, factKey: record.factKey,
+    op: record.op, expectedValue: record.expectedValue, severity: record.severity, enabled: record.enabled,
+  } : {
+    id: undefined, ruleNo: '', scene: 'DRAW', factKey: 'amount_fen', op: 'gte', expectedValue: '', severity: 'HIGH', enabled: true,
+  })
+}
+function validRuleForm() {
+  if (!ruleForm.ruleNo.trim() || !ruleForm.scene.trim() || !ruleForm.factKey.trim() || !ruleForm.op.trim() || !ruleForm.expectedValue.trim()) {
+    message.warning(t('risk.validation.ruleRequired')); return false
+  }
+  if (new TextEncoder().encode(ruleForm.ruleNo).length > 64) {
+    message.warning(t('risk.validation.ruleNoTooLong')); return false
+  }
+  const expected = ruleForm.expectedValue.trim()
+  if (ruleForm.op === 'in') {
+    if (!expected.split(',').every((item) => item.trim() !== '')) { message.warning(t('risk.validation.ruleExpectedInvalid')); return false }
+  } else if (!Number.isFinite(Number(expected))) {
+    message.warning(t('risk.validation.ruleExpectedInvalid')); return false
+  }
+  return true
+}
+async function saveRule() {
+  if (ruleSaving.value || !validRuleForm()) return
+  ruleSaving.value = true
+  try {
+    const payload: SaveRiskRulePayload = {
+      ruleNo: ruleForm.ruleNo.trim(), scene: ruleForm.scene.trim().toUpperCase(), factKey: ruleForm.factKey,
+      op: ruleForm.op, expectedValue: ruleForm.expectedValue.trim(), severity: ruleForm.severity, enabled: ruleForm.enabled,
+    }
+    if (ruleForm.id) payload.id = ruleForm.id
+    await riskClient().SaveRule(payload)
+    ruleOpen.value = false; message.success(t('risk.ruleSaved')); await loadRules()
+  } catch { /* 请求层展示错误。 */ }
+  finally { ruleSaving.value = false }
+}
+async function deleteRule(record: RiskRule) {
+  if (ruleSaving.value) return
+  ruleSaving.value = true
+  try { await riskClient().DeleteRule({ id: record.id }); message.success(t('risk.ruleDeleted')); await loadRules() }
+  catch { /* 请求层展示错误。 */ }
+  finally { ruleSaving.value = false }
+}
+onMounted(() => { void load(); void loadRules() })
 </script>

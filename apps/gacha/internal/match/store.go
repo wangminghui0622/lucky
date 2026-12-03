@@ -45,6 +45,8 @@ type poolRow struct {
 	ConfigJSON        string     `gorm:"column:config_json"`
 	Version           int32      `gorm:"column:version"`
 	PublishedAt       *time.Time `gorm:"column:published_at"`
+	CreatedAt         time.Time  `gorm:"column:created_at"`
+	UpdatedAt         time.Time  `gorm:"column:updated_at"`
 }
 
 type prizeRow struct {
@@ -59,6 +61,7 @@ type prizeRow struct {
 	PointsAmount     int64  `gorm:"column:points_amount"`
 	CouponTemplateNo string `gorm:"column:coupon_template_no"`
 	SkuID            int64  `gorm:"column:sku_id"`
+	ImageURL         string `gorm:"column:image_url"`
 }
 
 type sessionRow struct {
@@ -72,6 +75,9 @@ type sessionRow struct {
 	TotalPairCount       int32      `gorm:"column:total_pair_count"`
 	DestinyPattern       int32      `gorm:"column:destiny_pattern"`
 	SecondDestinyPattern int32      `gorm:"column:second_destiny_pattern"`
+	BuffOffered          int32      `gorm:"column:buff_offered"`
+	BuffActive           int32      `gorm:"column:buff_active"`
+	BuffChoice           int32      `gorm:"column:buff_choice"`
 	EngineSeed           []byte     `gorm:"column:engine_seed"`
 	PurchasedRounds      int32      `gorm:"column:purchased_rounds"`
 	MaxPairCount         int32      `gorm:"column:max_pair_count"`
@@ -182,7 +188,7 @@ func (s *Server) StartSession(ctx context.Context, in *matchpb.StartSessionReque
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var p poolRow
 		res := tx.Raw(`SELECT id, name, status, price_fen, rounds_per_purchase, max_pair_count,
-			config_json, version, published_at
+			config_json, version, published_at, created_at, updated_at
 			FROM match_pools WHERE tenant_id = ? AND id = ?`, tenant, in.PoolId).Scan(&p)
 		if res.Error != nil {
 			return res.Error
@@ -194,12 +200,13 @@ func (s *Server) StartSession(ctx context.Context, in *matchpb.StartSessionReque
 			return errConflict
 		}
 		appearance := fmt.Sprintf(`{"facePresetId":%d,"backPresetId":%d}`, in.FacePresetId, in.BackPresetId)
+		buffOffered := rollBuffOffered(p.ConfigJSON)
 		if err := tx.Exec(`INSERT INTO match_sessions
 			(tenant_id, request_id, pool_id, pool_version, user_id, state, current_round_no,
-			 total_pair_count, destiny_pattern, second_destiny_pattern, engine_seed,
+			 total_pair_count, destiny_pattern, second_destiny_pattern, buff_offered, engine_seed,
 			 purchased_rounds, max_pair_count, price_fen, rules_json, appearance_json, payment_id, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, 0, 1, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-			tenant, in.RequestId, in.PoolId, p.Version, in.UserId, seed,
+			VALUES (?, ?, ?, ?, ?, 0, 1, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+			tenant, in.RequestId, in.PoolId, p.Version, in.UserId, buffOffered, seed,
 			p.RoundsPerPurchase, p.MaxPairCount, p.PriceFen, p.ConfigJSON, appearance, nullString(in.PaymentId)).Error; err != nil {
 			return err
 		}
@@ -207,7 +214,7 @@ func (s *Server) StartSession(ctx context.Context, in *matchpb.StartSessionReque
 			return err
 		}
 		if in.FacePresetId > 0 || in.BackPresetId > 0 {
-			if err := tx.Exec(`INSERT INTO match_appearances
+			if err := tx.Exec(`INSERT INTO match_user_appearances
 				(tenant_id, user_id, pool_id, pool_version, face_preset_id, back_preset_id, version, updated_at)
 				VALUES (?, ?, ?, ?, ?, ?, 1, NOW())
 				ON DUPLICATE KEY UPDATE face_preset_id=VALUES(face_preset_id),
@@ -222,6 +229,13 @@ func (s *Server) StartSession(ctx context.Context, in *matchpb.StartSessionReque
 			tenant, in.RequestId, in.PoolId, in.UserId, p.RoundsPerPurchase).Error
 	})
 	if err != nil {
+		// 并发同 request_id：另一个请求可能已经插入成功，撞唯一键后读回已有会话。
+		if existing, e := s.loadSessionByRequest(ctx, s.db, tenant, in.RequestId); e == nil {
+			if existing.UserID != in.UserId || existing.PoolID != in.PoolId {
+				return nil, errConflict
+			}
+			return &matchpb.SessionResponse{Session: toSession(existing, existing.Awards)}, nil
+		}
 		return nil, err
 	}
 	session, err := s.loadSession(ctx, s.db, tenant, sessionID)
@@ -245,6 +259,9 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 		return nil, err
 	}
 	if in.PatternId < 1 || in.PatternId > 9 {
+		return nil, errInvalid
+	}
+	if in.BuffChoice < 0 || in.BuffChoice > 9 {
 		return nil, errInvalid
 	}
 	var session *sessionRow
@@ -272,17 +289,26 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 			if sess.State != 0 {
 				return errConflict
 			}
+			if in.BuffChoice > 0 && sess.BuffOffered != 1 {
+				return errConflict
+			}
 			sess.DestinyPattern = in.PatternId
+			sess.BuffChoice = in.BuffChoice
+			if in.BuffChoice == in.PatternId {
+				sess.BuffActive = 1
+			} else {
+				sess.BuffActive = 0
+			}
 			if r.SecondDestinyEnabled {
 				sess.State = 5
-				if err := tx.Exec(`UPDATE match_sessions SET destiny_pattern=?, state=?, updated_at=NOW()
-					WHERE tenant_id=? AND id=?`, in.PatternId, sess.State, tenant, sess.ID).Error; err != nil {
+				if err := tx.Exec(`UPDATE match_sessions SET destiny_pattern=?, buff_active=?, buff_choice=?, state=?, updated_at=NOW()
+					WHERE tenant_id=? AND id=?`, in.PatternId, sess.BuffActive, sess.BuffChoice, sess.State, tenant, sess.ID).Error; err != nil {
 					return err
 				}
 			} else {
 				sess.State = 1
-				if err := tx.Exec(`UPDATE match_sessions SET destiny_pattern=?, state=?, updated_at=NOW()
-					WHERE tenant_id=? AND id=?`, in.PatternId, sess.State, tenant, sess.ID).Error; err != nil {
+				if err := tx.Exec(`UPDATE match_sessions SET destiny_pattern=?, buff_active=?, buff_choice=?, state=?, updated_at=NOW()
+					WHERE tenant_id=? AND id=?`, in.PatternId, sess.BuffActive, sess.BuffChoice, sess.State, tenant, sess.ID).Error; err != nil {
 					return err
 				}
 				if err := s.createRound(ctx, tx, tenant, sess, 1); err != nil {
@@ -303,17 +329,50 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 	return &matchpb.SessionResponse{Session: toSession(session, session.Awards)}, nil
 }
 
+// rollBuffOffered 按池配置 bufChanceBps 决定本局是否出现超吉BUFF互动。
+// 未配置时默认 10000（必出），保持当前体验；0 表示不出。
+func rollBuffOffered(configJSON string) int32 {
+	var cfg struct {
+		BuffChanceBps *int32 `json:"buffChanceBps"`
+	}
+	chance := int32(10000)
+	if json.Unmarshal([]byte(configJSON), &cfg) == nil && cfg.BuffChanceBps != nil {
+		chance = *cfg.BuffChanceBps
+	}
+	if chance <= 0 {
+		return 0
+	}
+	if chance >= 10000 {
+		return 1
+	}
+	var b [2]byte
+	if _, err := cryptorand.Read(b[:]); err != nil {
+		return 0
+	}
+	if int32(binary.BigEndian.Uint16(b[:]))%10000 < chance {
+		return 1
+	}
+	return 0
+}
+
 func (s *Server) createRound(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, roundNo int32) error {
 	deck := deckForRound(session.EngineSeed, session.ID, roundNo)
 	state := roundState{Deck: deck, DrawPos: 9}
 	state.Hand = append(state.Hand, deck[:9]...)
 	state.AvailableDestiny = countDestinyInHand(state.Hand, session.DestinyPattern, session.SecondDestinyPattern)
 	stateJSON, _ := json.Marshal(state)
+	roundStateValue := int32(1)
+	resultJSON := ""
+	// 起手9张且无对子时，按规则不能再补牌，直接进入可完成状态。
+	if terminal(session, &state) {
+		roundStateValue = 2
+		resultJSON = string(stateJSON)
+	}
 	return tx.Exec(`INSERT INTO match_rounds
-		(tenant_id, session_id, round_no, state, state_json, pair_count, version, created_at, updated_at)
-		VALUES (?, ?, ?, 1, ?, 0, 1, NOW(), NOW())
+		(tenant_id, session_id, round_no, state, state_json, result_json, pair_count, version, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, 0, 1, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE updated_at=NOW()`,
-		tenant, session.ID, roundNo, string(stateJSON)).Error
+		tenant, session.ID, roundNo, roundStateValue, string(stateJSON), resultJSON).Error
 }
 
 func (s *Server) GetRound(ctx context.Context, in *matchpb.GetRoundRequest) (*matchpb.RoundResponse, error) {
@@ -368,11 +427,18 @@ func (s *Server) ApplyPair(ctx context.Context, in *matchpb.ApplyPairRequest) (*
 		state.Hand = append(state.Hand[:max(ia, ib)], state.Hand[max(ia, ib)+1:]...)
 		state.Hand = append(state.Hand[:min(ia, ib)], state.Hand[min(ia, ib)+1:]...)
 		state.PairCount++
-		if pattern == session.DestinyPattern || (session.SecondDestinyPattern > 0 && pattern == session.SecondDestinyPattern) {
+		if pattern == session.DestinyPattern {
+			state.AvailableDestiny++
+			if session.BuffActive == 1 {
+				// 超吉BUFF：两张吉祥卡完成1碰，吉祥数额外+1。
+				state.AvailableDestiny++
+			}
+		} else if session.SecondDestinyPattern > 0 && pattern == session.SecondDestinyPattern {
 			state.AvailableDestiny++
 		}
 		state.Actions = append(state.Actions, fmt.Sprintf("pair:%d:%d", in.CardA, in.CardB))
-		replenish(&state, session, 9)
+		// 规则页：消除两张后从牌堆再拿1张（不是补满到9张）。
+		drawOneCard(&state, session)
 		round.PairCount = int32(state.PairCount)
 		if terminal(session, &state) {
 			round.State = 2
@@ -419,23 +485,13 @@ func (s *Server) ApplyDestinyDraw(ctx context.Context, in *matchpb.ApplyDestinyD
 		if err := json.Unmarshal([]byte(round.StateJSON), &state); err != nil {
 			return err
 		}
-		if hasPair(state.Hand) || state.AvailableDestiny <= 0 || state.DrawPos >= 54 {
+		// 规则页：卡桌9个位置占满且无牌可碰时，不能再用吉祥数补牌。
+		if hasPair(state.Hand) || state.AvailableDestiny <= 0 || len(state.Hand) >= 9 || state.DrawPos >= len(state.Deck) {
 			return errConflict
 		}
 		state.AvailableDestiny--
-		card := state.Deck[state.DrawPos]
-		state.DrawPos++
-		// 手牌已满 9 张时，命定抽牌替换最后一张，避免出现
-		// “起手无对子 + 手牌已满 + 命定抽牌被拒绝”的死局。
-		if len(state.Hand) >= 9 {
-			state.Hand[len(state.Hand)-1] = card
-		} else {
-			state.Hand = append(state.Hand, card)
-		}
-		if patternOf(card) == session.DestinyPattern || (session.SecondDestinyPattern > 0 && patternOf(card) == session.SecondDestinyPattern) {
-			state.AvailableDestiny++
-		}
-		state.Actions = append(state.Actions, fmt.Sprintf("destiny_draw:%d", card))
+		drawOneCard(&state, session)
+		state.Actions = append(state.Actions, fmt.Sprintf("destiny_draw:%d", state.Hand[len(state.Hand)-1]))
 		if terminal(session, &state) {
 			round.State = 2
 			result, _ := json.Marshal(state)
@@ -530,7 +586,7 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow) error {
 	var p prizeRow
 	res := tx.Raw(`SELECT id, pool_id, prize_index, total_pair_count, name, grade, prize_kind,
-		cash_fen, points_amount, coupon_template_no, sku_id
+		cash_fen, points_amount, coupon_template_no, sku_id, image_url
 		FROM match_prizes WHERE tenant_id=? AND pool_id=? AND total_pair_count=? LIMIT 1`,
 		tenant, session.PoolID, session.TotalPairCount).Scan(&p)
 	if res.Error != nil {
@@ -619,7 +675,7 @@ func (s *Server) GetAppearance(ctx context.Context, in *matchpb.GetAppearanceReq
 	}
 	var a appearanceRow
 	res := s.db.WithContext(ctx).Raw(`SELECT face_preset_id, back_preset_id, version
-		FROM match_appearances WHERE tenant_id=? AND user_id=? AND pool_id=?
+		FROM match_user_appearances WHERE tenant_id=? AND user_id=? AND pool_id=?
 		ORDER BY pool_version DESC LIMIT 1`, tenant, in.UserId, in.PoolId).Scan(&a)
 	if res.Error != nil {
 		return nil, res.Error
@@ -637,7 +693,7 @@ func (s *Server) SetAppearance(ctx context.Context, in *matchpb.SetAppearanceReq
 	if err != nil {
 		return nil, err
 	}
-	err = s.db.WithContext(ctx).Exec(`INSERT INTO match_appearances
+	err = s.db.WithContext(ctx).Exec(`INSERT INTO match_user_appearances
 		(tenant_id, user_id, pool_id, pool_version, face_preset_id, back_preset_id, version, updated_at)
 		VALUES (?, ?, ?, 1, ?, ?, 1, NOW())
 		ON DUPLICATE KEY UPDATE face_preset_id=VALUES(face_preset_id),
@@ -686,7 +742,7 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 	}
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var p poolRow
-		res := tx.Raw(`SELECT id, name, status, price_fen, rounds_per_purchase, max_pair_count, config_json, version, published_at
+		res := tx.Raw(`SELECT id, name, status, price_fen, rounds_per_purchase, max_pair_count, config_json, version, published_at, created_at, updated_at
 			FROM match_pools WHERE tenant_id=? AND id=? FOR UPDATE`, tenant, in.PoolId).Scan(&p)
 		if res.Error != nil {
 			return res.Error
@@ -753,8 +809,8 @@ func (s *Server) setPoolStatus(ctx context.Context, poolID int64, from, to int32
 	if err != nil {
 		return nil, err
 	}
-	res := s.db.WithContext(ctx).Exec(`UPDATE match_pools SET status=?, version=version+1, updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND status=?`, to, tenant, poolID, from)
+	res := s.db.WithContext(ctx).Exec(`UPDATE match_pools SET status=?, published_at=IF(?=1, NOW(), published_at), version=version+1, updated_at=NOW()
+		WHERE tenant_id=? AND id=? AND status=?`, to, to, tenant, poolID, from)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -836,7 +892,7 @@ func (s *Server) GetPool(ctx context.Context, in *matchpb.GetPoolRequest) (*matc
 	}
 	var p poolRow
 	res := s.db.WithContext(ctx).Raw(`SELECT id, name, status, price_fen, rounds_per_purchase, max_pair_count,
-		config_json, version, published_at FROM match_pools WHERE tenant_id=? AND id=?`, tenant, in.PoolId).Scan(&p)
+		config_json, version, published_at, created_at, updated_at FROM match_pools WHERE tenant_id=? AND id=?`, tenant, in.PoolId).Scan(&p)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -862,7 +918,7 @@ func (s *Server) ListPools(ctx context.Context, in *matchpb.ListPoolsRequest) (*
 	offset := parseOffset(in.PageToken)
 	var rows []poolRow
 	if err := s.db.WithContext(ctx).Raw(`SELECT id, name, status, price_fen, rounds_per_purchase, max_pair_count,
-		config_json, version, published_at FROM match_pools WHERE tenant_id=? AND status=1
+		config_json, version, published_at, created_at, updated_at FROM match_pools WHERE tenant_id=? AND status=1
 		ORDER BY id DESC LIMIT ? OFFSET ?`, tenant, limit, offset).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -891,7 +947,7 @@ func (s *Server) ListAdminPools(ctx context.Context, in *matchpb.ListAdminPoolsR
 	}
 	offset := parseOffset(in.PageToken)
 	q := `SELECT id, name, status, price_fen, rounds_per_purchase, max_pair_count,
-		config_json, version, published_at FROM match_pools WHERE tenant_id=?`
+		config_json, version, published_at, created_at, updated_at FROM match_pools WHERE tenant_id=?`
 	args := []any{tenant}
 	if in.Status != matchpb.PoolStatus_POOL_STATUS_UNSPECIFIED {
 		q += " AND status=?"
@@ -922,7 +978,7 @@ func (s *Server) ListAdminPools(ctx context.Context, in *matchpb.ListAdminPoolsR
 func (s *Server) loadSession(ctx context.Context, tx *gorm.DB, tenant, id int64) (*sessionRow, error) {
 	var sess sessionRow
 	res := tx.WithContext(ctx).Raw(`SELECT id, request_id, pool_id, pool_version, user_id, state,
-		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, engine_seed,
+		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, buff_offered, buff_active, buff_choice, engine_seed,
 		purchased_rounds, max_pair_count, price_fen, rules_json, appearance_json, payment_id, created_at, updated_at
 		FROM match_sessions WHERE tenant_id=? AND id=?`, tenant, id).Scan(&sess)
 	if res.Error != nil {
@@ -938,7 +994,7 @@ func (s *Server) loadSession(ctx context.Context, tx *gorm.DB, tenant, id int64)
 func (s *Server) loadSessionForUpdate(ctx context.Context, tx *gorm.DB, tenant, id int64) (*sessionRow, error) {
 	var sess sessionRow
 	res := tx.WithContext(ctx).Raw(`SELECT id, request_id, pool_id, pool_version, user_id, state,
-		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, engine_seed,
+		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, buff_offered, buff_active, buff_choice, engine_seed,
 		purchased_rounds, max_pair_count, price_fen, rules_json, appearance_json, payment_id, created_at, updated_at
 		FROM match_sessions WHERE tenant_id=? AND id=? FOR UPDATE`, tenant, id).Scan(&sess)
 	if res.Error != nil {
@@ -953,7 +1009,7 @@ func (s *Server) loadSessionForUpdate(ctx context.Context, tx *gorm.DB, tenant, 
 func (s *Server) loadSessionByRequest(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*sessionRow, error) {
 	var sess sessionRow
 	res := tx.WithContext(ctx).Raw(`SELECT id, request_id, pool_id, pool_version, user_id, state,
-		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, engine_seed,
+		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, buff_offered, buff_active, buff_choice, engine_seed,
 		purchased_rounds, max_pair_count, price_fen, rules_json, appearance_json, payment_id, created_at, updated_at
 		FROM match_sessions WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&sess)
 	if res.Error != nil {
@@ -1005,7 +1061,7 @@ func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string,
 func (s *Server) loadPrizes(ctx context.Context, tenant, poolID int64) ([]prizeRow, error) {
 	var rows []prizeRow
 	err := s.db.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, total_pair_count, name, grade,
-		prize_kind, cash_fen, points_amount, coupon_template_no, sku_id
+		prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, image_url
 		FROM match_prizes WHERE tenant_id=? AND pool_id=? ORDER BY total_pair_count`, tenant, poolID).Scan(&rows).Error
 	return rows, err
 }
@@ -1038,10 +1094,10 @@ func insertMatchPrizes(ctx context.Context, tx *gorm.DB, tenant, poolID int64, p
 		seenIndex[p.PrizeIndex] = struct{}{}
 		if err := tx.Exec(`INSERT INTO match_prizes
 			(tenant_id, pool_id, prize_index, total_pair_count, name, grade, prize_kind,
-			 cash_fen, points_amount, coupon_template_no, sku_id, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+			 cash_fen, points_amount, coupon_template_no, sku_id, image_url, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
 			tenant, poolID, p.PrizeIndex, p.TotalPairCount, p.Name, p.Grade, int32(p.PrizeKind),
-			p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuId).Error; err != nil {
+			p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuId, p.ImageUrl).Error; err != nil {
 			return err
 		}
 	}
@@ -1106,14 +1162,15 @@ func countDestinyInHand(hand []int32, destiny, second int32) int {
 	return n
 }
 
-func replenish(state *roundState, session *sessionRow, handSize int) {
-	for len(state.Hand) < handSize && state.DrawPos < len(state.Deck) {
-		card := state.Deck[state.DrawPos]
-		state.DrawPos++
-		state.Hand = append(state.Hand, card)
-		if patternOf(card) == session.DestinyPattern || (session.SecondDestinyPattern > 0 && patternOf(card) == session.SecondDestinyPattern) {
-			state.AvailableDestiny++
-		}
+func drawOneCard(state *roundState, session *sessionRow) {
+	if state.DrawPos >= len(state.Deck) {
+		return
+	}
+	card := state.Deck[state.DrawPos]
+	state.DrawPos++
+	state.Hand = append(state.Hand, card)
+	if patternOf(card) == session.DestinyPattern || (session.SecondDestinyPattern > 0 && patternOf(card) == session.SecondDestinyPattern) {
+		state.AvailableDestiny++
 	}
 }
 
@@ -1121,11 +1178,14 @@ func terminal(session *sessionRow, state *roundState) bool {
 	if int32(state.PairCount) >= session.MaxPairCount {
 		return true
 	}
-	if !hasPair(state.Hand) && state.AvailableDestiny == 0 {
-		return true
-	}
-	if state.DrawPos >= len(state.Deck) && !hasPair(state.Hand) {
-		return true
+	if !hasPair(state.Hand) {
+		// 无牌可碰，且没有吉祥数或卡桌已满，无法继续补牌。
+		if state.AvailableDestiny <= 0 || len(state.Hand) >= 9 {
+			return true
+		}
+		if state.DrawPos >= len(state.Deck) {
+			return true
+		}
 	}
 	return false
 }
@@ -1154,6 +1214,7 @@ func toSession(s *sessionRow, awards []awardRow) *matchpb.Session {
 		Id: s.ID, RequestId: s.RequestID, PoolId: s.PoolID, UserId: s.UserID,
 		State: matchpb.SessionState(matchSessionState(s.State)), PurchasedRounds: s.PurchasedRounds,
 		TotalPairCount: s.TotalPairCount, CurrentRoundNo: s.CurrentRoundNo,
+		BuffOffered: s.BuffOffered == 1, BuffActive: s.BuffActive == 1, BuffChoice: s.BuffChoice,
 		CreatedAt: s.CreatedAt.Unix(), UpdatedAt: s.UpdatedAt.Unix(),
 	}
 	for _, a := range awards {
@@ -1187,14 +1248,14 @@ func toPool(p poolRow, prizes []prizeRow) *matchpb.Pool {
 		Id: p.ID, Name: p.Name, Status: matchpb.PoolStatus(p.Status + 1),
 		PriceFen: p.PriceFen, RoundsPerPurchase: p.RoundsPerPurchase,
 		MaxPairCount: p.MaxPairCount, ConfigJson: p.ConfigJSON, Version: p.Version,
-		PublishedAt: unixPtr(p.PublishedAt),
+		PublishedAt: unixPtr(p.PublishedAt), CreatedAt: p.CreatedAt.Unix(), UpdatedAt: p.UpdatedAt.Unix(),
 	}
 	for _, prize := range prizes {
 		out.Prizes = append(out.Prizes, &matchpb.Prize{
 			PrizeIndex: prize.PrizeIndex, TotalPairCount: prize.TotalPairCount,
 			Name: prize.Name, Grade: prize.Grade, PrizeKind: matchpb.PrizeKind(prize.PrizeKind),
 			CashFen: prize.CashFen, PointsAmount: prize.PointsAmount,
-			CouponTemplateNo: prize.CouponTemplateNo, SkuId: prize.SkuID,
+			CouponTemplateNo: prize.CouponTemplateNo, SkuId: prize.SkuID, ImageUrl: prize.ImageURL,
 		})
 	}
 	return out

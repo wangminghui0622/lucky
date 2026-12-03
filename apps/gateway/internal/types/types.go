@@ -71,11 +71,12 @@ type PageReq struct {
 }
 
 type PaymentCallbackReq struct {
-	Provider        string `path:"provider" validate:"required,oneof=alipay wechat bank"`
-	RequestId       string `json:"requestId" validate:"required,min=1,max=64"`
-	PaymentId       string `json:"paymentId,optional" validate:"omitempty,max=64"`
-	ProviderEventId string `json:"providerEventId,optional" validate:"omitempty,max=128"`
-	Payload         string `json:"payload,optional"`
+	Provider        string            `path:"provider" validate:"required,oneof=alipay wechat bank"`
+	RequestId       string            `json:"requestId,optional" validate:"omitempty,min=1,max=64"`
+	PaymentId       string            `json:"paymentId,optional" validate:"omitempty,max=64"`
+	ProviderEventId string            `json:"providerEventId,optional" validate:"omitempty,max=128"`
+	Payload         string            `json:"payload,optional"`
+	Headers         map[string]string `json:"headers,optional"`
 }
 
 type PaymentCallbackResp struct {
@@ -104,6 +105,7 @@ type PoolDetailResp struct {
 	Version          int32       `json:"version"`
 	PublishedAt      int64       `json:"publishedAt"`
 	Prizes           []PrizeItem `json:"prizes"`
+	CoverImage       string      `json:"coverImage,omitempty"`
 }
 
 type PoolItem struct {
@@ -117,6 +119,7 @@ type PoolItem struct {
 	SoldOut          bool   `json:"soldOut"`
 	Version          int32  `json:"version"`
 	PublishedAt      int64  `json:"publishedAt"`
+	CoverImage       string `json:"coverImage,omitempty"`
 }
 
 type PoolListResp struct {
@@ -136,6 +139,7 @@ type PrizeItem struct {
 	PointsAmount     int64  `json:"pointsAmount"`
 	CouponTemplateNo string `json:"couponTemplateNo"`
 	SkuId            int64  `json:"skuId"`
+	ImageUrl         string `json:"imageUrl,omitempty"`
 	SpecialKind      string `json:"specialKind"`
 	StageOrder       int32  `json:"stageOrder"`
 	TargetValue      string `json:"targetValue"`
@@ -294,6 +298,7 @@ type InfinitePrize struct {
 	CashFen          int64  `json:"cashFen"`
 	PointsAmount     int64  `json:"pointsAmount"`
 	CouponTemplateNo string `json:"couponTemplateNo"`
+	ImageUrl         string `json:"imageUrl"`
 	SkuId            int64  `json:"skuId"`
 	BoxTemplateId    int64  `json:"boxTemplateId"`
 	GroupCode        string `json:"groupCode"`

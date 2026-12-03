@@ -10,6 +10,7 @@ type AdminMatchPrize struct {
 	PointsAmount     int64  `json:"pointsAmount"`
 	CouponTemplateNo string `json:"couponTemplateNo"`
 	SkuId            int64  `json:"skuId"`
+	ImageUrl         string `json:"imageUrl"`
 }
 
 type AdminMatchPool struct {
@@ -22,6 +23,8 @@ type AdminMatchPool struct {
 	ConfigJson        string            `json:"configJson"`
 	Version           int32             `json:"version"`
 	PublishedAt       int64             `json:"publishedAt"`
+	CreatedAt         int64             `json:"createdAt"`
+	UpdatedAt         int64             `json:"updatedAt"`
 	Prizes            []AdminMatchPrize `json:"prizes"`
 }
 

@@ -31,7 +31,10 @@
 		{
 			"path": "pages/box-detail/index",
 			"style": {
-				"navigationBarTitleText": "宝箱详情"
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "无限赏",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#020704"
 			}
 		},
 		{

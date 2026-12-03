@@ -311,6 +311,46 @@ type RiskCaseTransition struct {
 	OccurredAtUnixMillis string `json:"occurredAtUnixMillis"`
 }
 
+type ListRiskRulesReq struct {
+	Scene string `form:"scene,optional"`
+}
+
+type RiskRule struct {
+	Id                  int64  `json:"id"`
+	RuleNo              string `json:"ruleNo"`
+	Scene               string `json:"scene"`
+	FactKey             string `json:"factKey"`
+	Op                  string `json:"op"`
+	ExpectedValue       string `json:"expectedValue"`
+	Severity            string `json:"severity"`
+	Enabled             bool   `json:"enabled"`
+	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
+	UpdatedAtUnixMillis int64  `json:"updatedAtUnixMillis"`
+}
+
+type ListRiskRulesResp struct {
+	Rules []RiskRule `json:"rules"`
+}
+
+type SaveRiskRuleReq struct {
+	Id            int64  `json:"id,optional"`
+	RuleNo        string `json:"ruleNo"`
+	Scene         string `json:"scene"`
+	FactKey       string `json:"factKey"`
+	Op            string `json:"op"`
+	ExpectedValue string `json:"expectedValue"`
+	Severity      string `json:"severity"`
+	Enabled       bool   `json:"enabled,optional"`
+}
+
+type DeleteRiskRuleReq struct {
+	Id int64 `path:"id"`
+}
+
+type DeleteRiskRuleResp struct {
+	Deleted bool `json:"deleted"`
+}
+
 type ListRoleMembersReq struct {
 	TenantId         uint64 `form:"tenantId,optional"`
 	RoleId           uint64 `path:"roleId"`
@@ -395,6 +435,7 @@ type PoolDetail struct {
 	Version          int32       `json:"version"`
 	PublishedAt      int64       `json:"publishedAt"`
 	CreatedAt        int64       `json:"createdAt"`
+	UpdatedAt        int64       `json:"updatedAt"`
 	ConfigJson       string      `json:"configJson"`
 	Prizes           []PoolPrize `json:"prizes"`
 }
@@ -421,6 +462,7 @@ type PoolPrize struct {
 	PointsAmount     int64  `json:"pointsAmount"`
 	CouponTemplateNo string `json:"couponTemplateNo"`
 	SkuId            int64  `json:"skuId"`
+	ImageUrl         string `json:"imageUrl"`
 	SpecialKind      string `json:"specialKind"`
 	StageOrder       int32  `json:"stageOrder"`
 	TargetValue      string `json:"targetValue"`
@@ -438,6 +480,7 @@ type PoolPrizeDraft struct {
 	PointsAmount     int64  `json:"pointsAmount,optional" validate:"gte=0"`
 	CouponTemplateNo string `json:"couponTemplateNo,optional" validate:"omitempty,max=64"`
 	SkuId            int64  `json:"skuId,optional" validate:"gte=0"`
+	ImageUrl         string `json:"imageUrl,optional" validate:"omitempty,max=512"`
 	SpecialKind      string `json:"specialKind,optional" validate:"omitempty,oneof=NONE LAST LUCKY MVP"`
 	StageOrder       int32  `json:"stageOrder,optional" validate:"gte=0"`
 	TargetValue      string `json:"targetValue,optional" validate:"omitempty,max=64"`
@@ -616,6 +659,7 @@ type InfinitePrize struct {
 	CashFen          int64  `json:"cashFen,optional"`
 	PointsAmount     int64  `json:"pointsAmount,optional"`
 	CouponTemplateNo string `json:"couponTemplateNo,optional,max=64"`
+	ImageUrl         string `json:"imageUrl,optional,max=512"`
 	SkuId            int64  `json:"skuId,optional"`
 	BoxTemplateId    int64  `json:"boxTemplateId,optional"`
 	GroupCode        string `json:"groupCode,optional,max=64"`
@@ -629,6 +673,8 @@ type InfinitePoolItem struct {
 	ConfigJson  string               `json:"configJson"`
 	Version     int32                `json:"version"`
 	PublishedAt int64                `json:"publishedAt"`
+	CreatedAt   int64                `json:"createdAt"`
+	UpdatedAt   int64                `json:"updatedAt"`
 	Groups      []InfinitePrizeGroup `json:"groups"`
 	Prizes      []InfinitePrize      `json:"prizes"`
 }
@@ -1692,4 +1738,85 @@ type SmsRecordResp struct {
 type ListSmsRecordsResp struct {
 	Items []SmsRecordResp `json:"items"`
 	Total string          `json:"total"`
+}
+
+// ── 物品流水 ──
+type ListItemFlowsReq struct {
+	StartAtUnixMillis int64  `form:"startAtUnixMillis,optional"`
+	EndAtUnixMillis   int64  `form:"endAtUnixMillis,optional"`
+	UserId            string `form:"userId,optional"`
+	Nickname          string `form:"nickname,optional"`
+	Phone             string `form:"phone,optional"`
+	UserType          string `form:"userType,optional"`
+	Channel           string `form:"channel,optional"`
+	Projects          string `form:"projects,optional"`
+	ProjectName       string `form:"projectName,optional"`
+	MinBalanceFen     int64  `form:"minBalanceFen,optional"`
+	MaxBalanceFen     int64  `form:"maxBalanceFen,optional"`
+	MinCostFen        int64  `form:"minCostFen,optional"`
+	MaxCostFen        int64  `form:"maxCostFen,optional"`
+	Page              int64  `form:"page,optional"`
+	PageSize          int64  `form:"pageSize,optional"`
+}
+
+type ItemFlowResp struct {
+	Id                  string `json:"id"`
+	UserId              string `json:"userId"`
+	Nickname            string `json:"nickname"`
+	Project             string `json:"project"`
+	ProjectName         string `json:"projectName"`
+	ItemName            string `json:"itemName"`
+	Quantity            int64  `json:"quantity"`
+	PrizeType           string `json:"prizeType"`
+	BalanceDeltaFen     int64  `json:"balanceDeltaFen"`
+	CostFen             int64  `json:"costFen"`
+	Channel             string `json:"channel"`
+	CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+}
+
+type ListItemFlowsResp struct {
+	Items []ItemFlowResp `json:"items"`
+	Total string         `json:"total"`
+}
+
+// ── 用户背包 ──
+type ListUserBagItemsReq struct {
+	UserId     string `form:"userId,optional"`
+	Nickname   string `form:"nickname,optional"`
+	Phone      string `form:"phone,optional"`
+	UserType   string `form:"userType,optional"`
+	Channel    string `form:"channel,optional"`
+	ItemName   string `form:"itemName,optional"`
+	Status     int32  `form:"status,optional"`
+	MinCostFen int64  `form:"minCostFen,optional"`
+	MaxCostFen int64  `form:"maxCostFen,optional"`
+	Sort       string `form:"sort,optional"`
+	Page       int64  `form:"page,optional"`
+	PageSize   int64  `form:"pageSize,optional"`
+}
+
+type UserBagItemResp struct {
+	Id                  string `json:"id"`
+	UserId              string `json:"userId"`
+	Nickname            string `json:"nickname"`
+	ItemName            string `json:"itemName"`
+	Level               string `json:"level"`
+	Status              int32  `json:"status"`
+	CoverUrl            string `json:"coverUrl"`
+	CostFen             int64  `json:"costFen"`
+	Channel             string `json:"channel"`
+	CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+}
+
+type ListUserBagItemsResp struct {
+	Items []UserBagItemResp `json:"items"`
+	Total string            `json:"total"`
+}
+
+type RecycleUserBagItemsReq struct {
+	Ids []string `json:"ids"`
+}
+
+type RecycleUserBagItemsResp struct {
+	Recycled uint32 `json:"recycled"`
 }

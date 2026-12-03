@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_prizes` (
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分数量',
   `coupon_template_no` varchar(64) NOT NULL DEFAULT '' COMMENT '券模板号',
   `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU ID',
+  `image_url` varchar(512) NOT NULL DEFAULT '' COMMENT '商品图片',
   `special_kind` tinyint NOT NULL DEFAULT '0' COMMENT '特别奖：0 NONE 1 LAST 2 LUCKY 3 MVP',
   `stage_order` int NOT NULL DEFAULT '0' COMMENT '阶段顺序',
   `target_value` varchar(64) NOT NULL DEFAULT '' COMMENT '特别奖目标值（LUCKY 票号）',
@@ -293,6 +294,7 @@ CREATE TABLE IF NOT EXISTS `infinite_prizes` (
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金（分）',
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分',
   `coupon_template_no` varchar(64) NOT NULL DEFAULT '' COMMENT '券模板号',
+  `image_url` varchar(512) NOT NULL DEFAULT '' COMMENT '奖品图片 URL',
   `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU',
   `box_template_id` bigint NOT NULL DEFAULT '0' COMMENT '宝箱模板ID / box template ID',
   `group_code` varchar(64) NOT NULL DEFAULT '' COMMENT '档位编码 / prize group code',
@@ -515,6 +517,7 @@ CREATE TABLE IF NOT EXISTS `match_prizes` (
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分',
   `coupon_template_no` varchar(64) NOT NULL DEFAULT '' COMMENT '券模板号',
   `sku_id` bigint NOT NULL DEFAULT '0' COMMENT '商品SKU',
+  `image_url` varchar(512) NOT NULL DEFAULT '' COMMENT '商品图片',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
@@ -523,29 +526,6 @@ CREATE TABLE IF NOT EXISTS `match_prizes` (
   KEY `idx_tenant_pool` (`tenant_id`,`pool_id`),
   CONSTRAINT `chk_match_pair_count` CHECK (`total_pair_count` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰奖品档位';
-
-
-CREATE TABLE IF NOT EXISTS `match_purchase_intents` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `tenant_id` bigint NOT NULL COMMENT '租户ID',
-  `request_id` varchar(64) NOT NULL COMMENT '业务请求ID（幂等键）',
-  `request_hash` varchar(64) NOT NULL DEFAULT '' COMMENT '请求参数摘要',
-  `user_id` bigint NOT NULL COMMENT '用户ID',
-  `pool_id` bigint NOT NULL COMMENT '赏池ID',
-  `pool_version` int NOT NULL COMMENT '赏池版本',
-  `payment_method` tinyint NOT NULL COMMENT '1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD',
-  `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 PENDING 1 COMPLETED 2 EXPIRED 3 FAILED',
-  `payment_id` varchar(64) DEFAULT NULL COMMENT '支付单号',
-  `hold_expires_at` datetime NOT NULL COMMENT '预占过期时间',
-  `rules_json` text NOT NULL COMMENT '规则快照',
-  `appearance_json` text NOT NULL COMMENT '外观快照',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
-  UNIQUE KEY `uk_tenant_payment` (`tenant_id`,`payment_id`),
-  KEY `idx_tenant_status_updated` (`tenant_id`,`status`,`updated_at`,`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰购买意图';
 
 
 CREATE TABLE IF NOT EXISTS `match_sessions` (
@@ -560,6 +540,9 @@ CREATE TABLE IF NOT EXISTS `match_sessions` (
   `total_pair_count` int NOT NULL DEFAULT '0' COMMENT '累计配对数',
   `destiny_pattern` int NOT NULL DEFAULT '0' COMMENT '命定图案 1..9',
   `second_destiny_pattern` int NOT NULL DEFAULT '0' COMMENT '第二命定图案 0=未启用',
+  `buff_offered` tinyint NOT NULL DEFAULT '0' COMMENT '是否出现超吉BUFF互动：1=是',
+  `buff_active` tinyint NOT NULL DEFAULT '0' COMMENT '超吉BUFF是否激活：1=是',
+  `buff_choice` tinyint NOT NULL DEFAULT '0' COMMENT '超吉BUFF选择的图案 0=未选择',
   `engine_seed` binary(32) NOT NULL COMMENT '发牌种子',
   `purchased_rounds` int NOT NULL COMMENT '购买回合数',
   `max_pair_count` int NOT NULL DEFAULT '2' COMMENT '每回合配对上限',
@@ -650,7 +633,7 @@ CREATE TABLE IF NOT EXISTS `match_awards` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰中奖明细';
 
 
-CREATE TABLE IF NOT EXISTS `match_appearances` (
+CREATE TABLE IF NOT EXISTS `match_user_appearances` (
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `pool_id` bigint NOT NULL COMMENT '赏池ID',
@@ -661,41 +644,6 @@ CREATE TABLE IF NOT EXISTS `match_appearances` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`tenant_id`,`user_id`,`pool_id`,`pool_version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰外观选择';
-
-
-CREATE TABLE IF NOT EXISTS `match_champions` (
-  `tenant_id` bigint NOT NULL COMMENT '租户ID',
-  `pool_id` bigint NOT NULL COMMENT '赏池ID',
-  `user_id` bigint NOT NULL COMMENT '擂主用户ID',
-  `session_id` bigint NOT NULL COMMENT '登顶会话ID',
-  `total_pair_count` int NOT NULL COMMENT '擂主总配对数',
-  `pending_income_fen` bigint NOT NULL DEFAULT '0' COMMENT '待结算收益（分）',
-  `version` bigint NOT NULL DEFAULT '1' COMMENT '乐观锁版本',
-  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`tenant_id`,`pool_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰擂主';
-
-
-CREATE TABLE IF NOT EXISTS `match_champion_events` (
-  `tenant_id` bigint NOT NULL COMMENT '租户ID',
-  `session_id` bigint NOT NULL COMMENT '会话ID',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  PRIMARY KEY (`tenant_id`,`session_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰登顶事件幂等';
-
-
-CREATE TABLE IF NOT EXISTS `match_champion_payouts` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
-  `tenant_id` bigint NOT NULL COMMENT '租户ID',
-  `pool_id` bigint NOT NULL COMMENT '赏池ID',
-  `user_id` bigint NOT NULL COMMENT '收款用户ID',
-  `displaced_session_id` bigint NOT NULL COMMENT '被替换擂主会话ID',
-  `amount_fen` bigint NOT NULL COMMENT '收益金额（分）',
-  `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 PENDING 1 PAID 2 FAILED',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_tenant_displaced_session` (`tenant_id`,`displaced_session_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰擂主收益';
 
 
 CREATE TABLE IF NOT EXISTS `match_outbox_events` (

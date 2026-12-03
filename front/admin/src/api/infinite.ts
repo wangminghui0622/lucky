@@ -21,6 +21,7 @@ export interface InfinitePrize {
   cashFen: number
   pointsAmount: number
   couponTemplateNo: string
+  imageUrl?: string
   skuId: number
   boxTemplateId: number
   groupCode?: string
@@ -36,6 +37,8 @@ export interface InfinitePool {
   configJson: string
   version: number
   publishedAt: number
+  createdAt?: number
+  updatedAt?: number
   groups?: InfinitePrizeGroup[]
   prizes?: InfinitePrize[]
 }
@@ -58,6 +61,7 @@ export interface InfinitePrizeInput {
   cashFen: number
   pointsAmount: number
   couponTemplateNo: string
+  imageUrl: string
   skuId: number
   boxTemplateId: number
   groupCode: string

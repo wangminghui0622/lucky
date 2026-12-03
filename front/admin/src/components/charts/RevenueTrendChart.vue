@@ -97,8 +97,8 @@ const defs: SeriesDef[] = [
   { name: 'WalletBalance', axis: 0, kind: 'money', value: (r) => r.walletBalanceFen / 100 },
   { name: '余额余额', axis: 0, kind: 'money', value: (r) => r.walletBalanceFen / 100 },
   { name: '吉豆余额', axis: 0, kind: 'count', value: (r) => r.bonusBalanceFen },
-  { name: '积分余额', axis: 0, kind: 'count', value: (r) => r.loyaltyPointBalance },
-  { name: '吉祥值余额', axis: 0, kind: 'count', value: (r) => r.redeemPointBalance },
+  { name: '吉祥值余额', axis: 0, kind: 'count', value: (r) => r.loyaltyPointBalance },
+  { name: '积分余额', axis: 0, kind: 'count', value: (r) => r.redeemPointBalance },
   { name: '总吉祥币付费', axis: 0, kind: 'money', value: (r) => r.platformCurrencyPayFen / 100 },
 ]
 

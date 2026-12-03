@@ -19,6 +19,8 @@ type Payment struct {
 	ProviderOrderID string     `gorm:"column:provider_order_id"`
 	Status          int32      `gorm:"column:status"`
 	PayURL          string     `gorm:"column:pay_url"`
+	Metadata        string     `gorm:"column:metadata_json"`
+	PayParams       string     `gorm:"column:pay_params_json"`
 	ExpireAt        time.Time  `gorm:"column:expire_at"`
 	PaidAt          *time.Time `gorm:"column:paid_at"`
 	CreatedAt       time.Time  `gorm:"column:created_at"`
@@ -37,7 +39,7 @@ func paymentProvider(method int32) string {
 	}
 }
 
-func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amountFen int64, method int32, subject string, expireAt time.Time) (*Payment, error) {
+func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amountFen int64, method int32, subject, provider, providerOrderID, payURL, metadata, payParams string, expireAt time.Time) (*Payment, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
@@ -50,7 +52,8 @@ func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amo
 		expireAt = time.Now().Add(15 * time.Minute)
 	}
 	if existing, err := s.getPayment(ctx, tenant, requestID, false); err == nil {
-		if existing.UserID != userID || existing.AmountFen != amountFen || existing.Method != method {
+		if existing.UserID != userID || existing.AmountFen != amountFen || existing.Method != method ||
+			existing.Metadata != metadata {
 			return nil, ErrConflict
 		}
 		return existing, nil
@@ -58,15 +61,12 @@ func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amo
 		return nil, err
 	}
 
-	provider := paymentProvider(method)
-	providerOrderID := "mock-" + requestID
-	payURL := fmt.Sprintf("https://pay.lucky.local/%s/%s", provider, requestID)
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO payment_orders
 			(tenant_id, request_id, user_id, amount_fen, method, provider, provider_order_id,
-			 status, pay_url, expire_at, paid_at, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, NOW(), NOW())`,
-			tenant, requestID, userID, amountFen, method, provider, providerOrderID, payURL, expireAt).Error; err != nil {
+			 status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, NULL, NOW(), NOW())`,
+			tenant, requestID, userID, amountFen, method, provider, providerOrderID, payURL, metadata, payParams, expireAt).Error; err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "payment:"+requestID+":created", requestID, "payment.created", map[string]any{
@@ -93,7 +93,7 @@ func (s *Store) GetPayment(ctx context.Context, requestID string) (*Payment, err
 
 func (s *Store) getPayment(ctx context.Context, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
 	q := `SELECT request_id, user_id, amount_fen, method, provider, provider_order_id,
-		status, pay_url, expire_at, paid_at, created_at
+		status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at
 		FROM payment_orders WHERE tenant_id=? AND request_id=?`
 	if forUpdate {
 		q += " FOR UPDATE"
@@ -173,7 +173,7 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 
 func (s *Store) getPaymentTx(ctx context.Context, tx *gorm.DB, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
 	q := `SELECT request_id, user_id, amount_fen, method, provider, provider_order_id,
-		status, pay_url, expire_at, paid_at, created_at
+		status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at
 		FROM payment_orders WHERE tenant_id=? AND request_id=?`
 	if forUpdate {
 		q += " FOR UPDATE"
@@ -199,7 +199,7 @@ type Refund struct {
 	CreatedAt        time.Time `gorm:"column:created_at"`
 }
 
-func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountFen int64, reason string) (*Refund, error) {
+func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountFen int64, reason, providerRefundID string) (*Refund, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
@@ -229,7 +229,10 @@ func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountF
 		if amountFen > p.AmountFen {
 			return fmt.Errorf("%w: refund amount exceeds payment", ErrInvalid)
 		}
-		providerRefundID := "mock-refund-" + requestID
+		providerRefundID := strings.TrimSpace(providerRefundID)
+		if providerRefundID == "" {
+			providerRefundID = "mock-refund-" + requestID
+		}
 		if err := tx.Exec(`INSERT INTO refunds
 			(tenant_id, request_id, payment_id, amount_fen, status, reason, provider_refund_id, created_at, updated_at)
 			VALUES (?, ?, ?, ?, 2, ?, ?, NOW(), NOW())`,
@@ -248,6 +251,14 @@ func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountF
 		if existing, e := s.getRefund(ctx, tenant, requestID); e == nil {
 			return existing, nil
 		}
+		return nil, err
+	}
+	return s.getRefund(ctx, tenant, requestID)
+}
+
+func (s *Store) GetRefund(ctx context.Context, requestID string) (*Refund, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
 		return nil, err
 	}
 	return s.getRefund(ctx, tenant, requestID)

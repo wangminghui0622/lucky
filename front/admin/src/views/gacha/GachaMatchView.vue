@@ -8,6 +8,12 @@
         <div class="rules-panel">
           <a-alert type="info" show-icon :message="$t('gachaMatch.rulesNotice')" class="rules-alert" />
           <a-form :label-col="{ span: 9 }" :wrapper-col="{ span: 9 }" class="rules-form">
+            <a-form-item :label="$t('gachaMatch.deckName')">
+              <a-input v-model:value="rulesForm.name" :placeholder="$t('gachaMatch.nameRequired')" />
+            </a-form-item>
+            <a-form-item :label="$t('common.status')">
+              <a-select v-model:value="rulesForm.status" :options="statusOptions" />
+            </a-form-item>
             <a-form-item :label="$t('gachaMatch.pairProbabilityMode')">
               <a-select v-model:value="rulesForm.pairProbabilityMode" :options="probabilityOptions" />
             </a-form-item>
@@ -64,7 +70,16 @@
 
       <a-tab-pane key="deck" :tab="$t('gachaMatch.tabs.deck')">
         <div class="toolbar">
-          <a-button type="primary" @click="openDeckModal()">{{ $t('gachaMatch.addDeck') }}</a-button>
+          <a-input
+            v-model:value="deckQuery.keyword"
+            :placeholder="$t('gachaMatch.deckName')"
+            allow-clear
+            class="filter-input"
+            @press-enter="searchDecks"
+          />
+          <a-select v-model:value="deckQuery.status" :options="deckStatusFilterOptions" class="filter-select" />
+          <a-button type="primary" @click="searchDecks">{{ $t('common.query') }}</a-button>
+          <a-button @click="openDeckModal()">{{ $t('gachaMatch.addDeck') }}</a-button>
           <a-button @click="loadDecks">{{ $t('common.refresh') }}</a-button>
         </div>
         <a-table
@@ -421,6 +436,7 @@ const deckLoading = ref(false)
 const deckPage = ref(1)
 const deckPageSize = ref(20)
 const deckTotal = ref(0)
+const deckQuery = reactive({ keyword: '', status: -1 })
 const deckModalOpen = ref(false)
 const deckSaving = ref(false)
 const deckForm = reactive({
@@ -431,6 +447,12 @@ const deckForm = reactive({
   weight: 0,
   configJson: '{}',
 })
+
+const deckStatusFilterOptions = computed(() => [
+  { value: -1, label: t('gachaMatch.appearanceAllStatuses') },
+  { value: 1, label: t('gachaMatch.enabled') },
+  { value: 0, label: t('gachaMatch.disabled') },
+])
 
 const deckPagination = computed(() => ({
   current: deckPage.value,
@@ -445,11 +467,17 @@ const deckPagination = computed(() => ({
   },
 }))
 
+function searchDecks() {
+  deckPage.value = 1
+  void loadDecks()
+}
+
 async function loadDecks() {
   deckLoading.value = true
   try {
     const reply = await gachaMatchClient.ListDeckTemplates({
-      status: -1,
+      keyword: deckQuery.keyword.trim(),
+      status: deckQuery.status,
       page: deckPage.value,
       pageSize: deckPageSize.value,
     })

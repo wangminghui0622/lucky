@@ -71,6 +71,7 @@ message Order {
   int64         ticket_end        = 14;
   int32         remaining_tickets = 15;
   repeated PrizeResult prizes     = 16;
+  int32         bucket_no         = 17;
 }
 
 message PaymentInfo {

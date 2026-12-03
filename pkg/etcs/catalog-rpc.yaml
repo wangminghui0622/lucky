@@ -13,6 +13,13 @@ MySQL:
   MaxIdleConns: 20
   ConnMaxLifetimeSeconds: 300
 
+BizRedis:
+  Addr: ${REDIS_HOST}:${REDIS_PORT}
+  Password: ${REDIS_PASSWORD}
+  DB: 0
+  PoolSize: 100
+  MinIdleConns: 10
+
 Log:
   ServiceName: catalog-rpc
   Mode: console

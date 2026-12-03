@@ -10,6 +10,7 @@ import (
 	authorization "lucky/apps/admin-gateway/internal/handler/authorization"
 	campaign "lucky/apps/admin-gateway/internal/handler/campaign"
 	catalog "lucky/apps/admin-gateway/internal/handler/catalog"
+	codex "lucky/apps/admin-gateway/internal/handler/codex"
 	content "lucky/apps/admin-gateway/internal/handler/content"
 	customer "lucky/apps/admin-gateway/internal/handler/customer"
 	download "lucky/apps/admin-gateway/internal/handler/download"
@@ -369,6 +370,18 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: gacha.ListPoolsHandler(serverCtx),
 				},
 				{
+					// 作废赏池（gacha.pool:void）
+					Method:  http.MethodPost,
+					Path:    "/gacha/admin/pools/void",
+					Handler: gacha.VoidAdminPoolsHandler(serverCtx),
+				},
+				{
+					// 赏池操作记录（gacha.pool:read）
+					Method:  http.MethodGet,
+					Path:    "/gacha/pools/:poolId/history",
+					Handler: gacha.ListPoolHistoryHandler(serverCtx),
+				},
+				{
 					// 赏池详情（gacha.pool:read）
 					Method:  http.MethodGet,
 					Path:    "/gacha/pools/:poolId",
@@ -476,6 +489,24 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/risk/cases/:caseId/resolve",
 					Handler: risk.ResolveRiskCaseHandler(serverCtx),
 				},
+				{
+					// 风控规则列表
+					Method:  http.MethodGet,
+					Path:    "/risk/rules",
+					Handler: risk.ListRiskRulesHandler(serverCtx),
+				},
+				{
+					// 新增/编辑风控规则
+					Method:  http.MethodPost,
+					Path:    "/risk/rules",
+					Handler: risk.SaveRiskRuleHandler(serverCtx),
+				},
+				{
+					// 删除风控规则
+					Method:  http.MethodDelete,
+					Path:    "/risk/rules/:id",
+					Handler: risk.DeleteRiskRuleHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),
@@ -582,6 +613,9 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodPost, Path: "/users/:userId/bindings/reset-sms", Handler: customer.ResetSmsHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/users/:userId/bindings/reset-realname", Handler: customer.ResetRealnameHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/stored-refunds", Handler: customer.ListStoredValueRefundsHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/item-flows", Handler: customer.ListItemFlowsHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/user-bag-items", Handler: customer.ListUserBagItemsHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/user-bag-items/recycle", Handler: customer.RecycleUserBagItemsHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/infinite/pools", Handler: infinite.ListPoolsHandler(serverCtx)},
 				{Method: http.MethodGet, Path: "/infinite/pools/:poolId", Handler: infinite.GetPoolHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/infinite/pools", Handler: infinite.CreatePoolHandler(serverCtx)},
@@ -598,6 +632,19 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				{Method: http.MethodPut, Path: "/gacha/match/pools/:poolId", Handler: match.UpdatePoolHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/gacha/match/pools/:poolId/publish", Handler: match.PublishPoolHandler(serverCtx)},
 				{Method: http.MethodPost, Path: "/gacha/match/pools/:poolId/offline", Handler: match.OfflinePoolHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/gacha/match/rules", Handler: match.GetMemoryMatchGlobalRulesHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/gacha/match/rules", Handler: match.SaveMemoryMatchGlobalRulesHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/gacha/match/deck-templates", Handler: match.ListMemoryMatchDeckTemplatesHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/gacha/match/deck-templates", Handler: match.SaveMemoryMatchDeckTemplateHandler(serverCtx)},
+				{Method: http.MethodDelete, Path: "/gacha/match/deck-templates/:id", Handler: match.DeleteMemoryMatchDeckTemplateHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/gacha/match/appearances", Handler: match.ListMemoryMatchAppearancesHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/gacha/match/appearances", Handler: match.SaveMemoryMatchAppearanceHandler(serverCtx)},
+				{Method: http.MethodDelete, Path: "/gacha/match/appearances/:id", Handler: match.DeleteMemoryMatchAppearanceHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/gacha/collection-sets", Handler: codex.ListCollectionSetsHandler(serverCtx)},
+				{Method: http.MethodPost, Path: "/gacha/collection-sets", Handler: codex.CreateCollectionSetHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/gacha/collection-sets/:id", Handler: codex.UpdateCollectionSetHandler(serverCtx)},
+				{Method: http.MethodPut, Path: "/gacha/collection-sets/:id/status", Handler: codex.SetCollectionSetStatusHandler(serverCtx)},
+				{Method: http.MethodGet, Path: "/gacha/collection-sets/:id/data", Handler: codex.GetCollectionSetDataHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

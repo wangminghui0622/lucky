@@ -1,6 +1,6 @@
 Name: trade.rpc
 ListenOn: 0.0.0.0:9313
-Timeout: 30000
+Timeout: 60000
 CpuThreshold: 995
 Mode: dev
 
@@ -23,21 +23,21 @@ BizRedis:
   MinIdleConns: 10
 
 GachaRpc:
-  Timeout: 15000
+  Timeout: 30000
   Etcd:
     Hosts:
       - ${ETCD_ENDPOINTS}
     Key: gacha.rpc
 
 AssetsRpc:
-  Timeout: 15000
+  Timeout: 30000
   Etcd:
     Hosts:
       - ${ETCD_ENDPOINTS}
     Key: assets.rpc
 
 BaseRpc:
-  Timeout: 5000
+  Timeout: 15000
   Etcd:
     Hosts:
       - ${ETCD_ENDPOINTS}

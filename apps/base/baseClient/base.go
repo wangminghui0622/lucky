@@ -27,6 +27,12 @@ type (
 	ListPoliciesRequest         = base.ListPoliciesRequest
 	ListRiskCasesReply          = base.ListRiskCasesReply
 	ListRiskCasesRequest        = base.ListRiskCasesRequest
+	ListRiskRulesReply          = base.ListRiskRulesReply
+	ListRiskRulesRequest        = base.ListRiskRulesRequest
+	RiskRule                    = base.RiskRule
+	SaveRiskRuleRequest         = base.SaveRiskRuleRequest
+	DeleteRiskRuleRequest       = base.DeleteRiskRuleRequest
+	DeleteRiskRuleReply         = base.DeleteRiskRuleReply
 	PolicyVersion               = base.PolicyVersion
 	PublishPolicyRequest        = base.PublishPolicyRequest
 	ResolveRiskCaseRequest      = base.ResolveRiskCaseRequest
@@ -50,6 +56,9 @@ type (
 		ClaimRiskCase(ctx context.Context, in *ClaimRiskCaseRequest, opts ...grpc.CallOption) (*RiskCaseTransition, error)
 		ResolveRiskCase(ctx context.Context, in *ResolveRiskCaseRequest, opts ...grpc.CallOption) (*RiskCaseTransition, error)
 		ListRiskCases(ctx context.Context, in *ListRiskCasesRequest, opts ...grpc.CallOption) (*ListRiskCasesReply, error)
+		ListRiskRules(ctx context.Context, in *ListRiskRulesRequest, opts ...grpc.CallOption) (*ListRiskRulesReply, error)
+		SaveRiskRule(ctx context.Context, in *SaveRiskRuleRequest, opts ...grpc.CallOption) (*RiskRule, error)
+		DeleteRiskRule(ctx context.Context, in *DeleteRiskRuleRequest, opts ...grpc.CallOption) (*DeleteRiskRuleReply, error)
 	}
 
 	defaultBase struct {
@@ -123,4 +132,19 @@ func (m *defaultBase) ResolveRiskCase(ctx context.Context, in *ResolveRiskCaseRe
 func (m *defaultBase) ListRiskCases(ctx context.Context, in *ListRiskCasesRequest, opts ...grpc.CallOption) (*ListRiskCasesReply, error) {
 	client := base.NewBaseClient(m.cli.Conn())
 	return client.ListRiskCases(ctx, in, opts...)
+}
+
+func (m *defaultBase) ListRiskRules(ctx context.Context, in *ListRiskRulesRequest, opts ...grpc.CallOption) (*ListRiskRulesReply, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.ListRiskRules(ctx, in, opts...)
+}
+
+func (m *defaultBase) SaveRiskRule(ctx context.Context, in *SaveRiskRuleRequest, opts ...grpc.CallOption) (*RiskRule, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.SaveRiskRule(ctx, in, opts...)
+}
+
+func (m *defaultBase) DeleteRiskRule(ctx context.Context, in *DeleteRiskRuleRequest, opts ...grpc.CallOption) (*DeleteRiskRuleReply, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.DeleteRiskRule(ctx, in, opts...)
 }

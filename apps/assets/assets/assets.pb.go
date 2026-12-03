@@ -24,10 +24,12 @@ const (
 type WalletKind int32
 
 const (
-	WalletKind_WALLET_KIND_UNSPECIFIED WalletKind = 0
-	WalletKind_WALLET_KIND_CASH        WalletKind = 1
-	WalletKind_WALLET_KIND_BONUS       WalletKind = 2
-	WalletKind_WALLET_KIND_POINTS      WalletKind = 3
+	WalletKind_WALLET_KIND_UNSPECIFIED       WalletKind = 0
+	WalletKind_WALLET_KIND_CASH              WalletKind = 1 // 余额
+	WalletKind_WALLET_KIND_BONUS             WalletKind = 2 // 吉豆
+	WalletKind_WALLET_KIND_POINTS            WalletKind = 3 // 积分
+	WalletKind_WALLET_KIND_FORTUNE           WalletKind = 4 // 吉祥值
+	WalletKind_WALLET_KIND_PLATFORM_CURRENCY WalletKind = 5 // 吉祥币
 )
 
 // Enum value maps for WalletKind.
@@ -37,12 +39,16 @@ var (
 		1: "WALLET_KIND_CASH",
 		2: "WALLET_KIND_BONUS",
 		3: "WALLET_KIND_POINTS",
+		4: "WALLET_KIND_FORTUNE",
+		5: "WALLET_KIND_PLATFORM_CURRENCY",
 	}
 	WalletKind_value = map[string]int32{
-		"WALLET_KIND_UNSPECIFIED": 0,
-		"WALLET_KIND_CASH":        1,
-		"WALLET_KIND_BONUS":       2,
-		"WALLET_KIND_POINTS":      3,
+		"WALLET_KIND_UNSPECIFIED":       0,
+		"WALLET_KIND_CASH":              1,
+		"WALLET_KIND_BONUS":             2,
+		"WALLET_KIND_POINTS":            3,
+		"WALLET_KIND_FORTUNE":           4,
+		"WALLET_KIND_PLATFORM_CURRENCY": 5,
 	}
 )
 
@@ -1010,6 +1016,7 @@ type CreatePaymentRequest struct {
 	Method        PaymentMethod          `protobuf:"varint,4,opt,name=method,proto3,enum=assets.PaymentMethod" json:"method,omitempty"`
 	Subject       string                 `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
 	ExpireAt      int64                  `protobuf:"varint,6,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
+	Metadata      string                 `protobuf:"bytes,7,opt,name=metadata,proto3" json:"metadata,omitempty"` // 业务扩展 JSON（对碰等玩法用于支付成功后恢复购买上下文）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1086,6 +1093,13 @@ func (x *CreatePaymentRequest) GetExpireAt() int64 {
 	return 0
 }
 
+func (x *CreatePaymentRequest) GetMetadata() string {
+	if x != nil {
+		return x.Metadata
+	}
+	return ""
+}
+
 type PaymentOrder struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	RequestId       string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
@@ -1099,6 +1113,8 @@ type PaymentOrder struct {
 	ExpireAt        int64                  `protobuf:"varint,9,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
 	PaidAt          int64                  `protobuf:"varint,10,opt,name=paid_at,json=paidAt,proto3" json:"paid_at,omitempty"`
 	CreatedAt       int64                  `protobuf:"varint,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Metadata        string                 `protobuf:"bytes,12,opt,name=metadata,proto3" json:"metadata,omitempty"`
+	PayParams       string                 `protobuf:"bytes,13,opt,name=pay_params,json=payParams,proto3" json:"pay_params,omitempty"` // 渠道支付参数 JSON（微信 JSAPI 等）
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1210,6 +1226,20 @@ func (x *PaymentOrder) GetCreatedAt() int64 {
 	return 0
 }
 
+func (x *PaymentOrder) GetMetadata() string {
+	if x != nil {
+		return x.Metadata
+	}
+	return ""
+}
+
+func (x *PaymentOrder) GetPayParams() string {
+	if x != nil {
+		return x.PayParams
+	}
+	return ""
+}
+
 type PaymentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Payment       *PaymentOrder          `protobuf:"bytes,1,opt,name=payment,proto3" json:"payment,omitempty"`
@@ -1305,8 +1335,10 @@ type PaymentCallbackRequest struct {
 	RequestId       string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	ProviderEventId string                 `protobuf:"bytes,4,opt,name=provider_event_id,json=providerEventId,proto3" json:"provider_event_id,omitempty"`
 	Payload         string                 `protobuf:"bytes,5,opt,name=payload,proto3" json:"payload,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// 渠道回调原始请求头（微信支付验签需要）。
+	Headers       map[string]string `protobuf:"bytes,6,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PaymentCallbackRequest) Reset() {
@@ -1372,6 +1404,13 @@ func (x *PaymentCallbackRequest) GetPayload() string {
 		return x.Payload
 	}
 	return ""
+}
+
+func (x *PaymentCallbackRequest) GetHeaders() map[string]string {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
 }
 
 type PaymentCallbackResponse struct {
@@ -1924,7 +1963,7 @@ const file_assets_proto_rawDesc = "" +
 	"\x06remark\x18\a \x01(\tR\x06remark\"R\n" +
 	"\x0eCreditResponse\x12\x1b\n" +
 	"\tledger_no\x18\x01 \x01(\tR\bledgerNo\x12#\n" +
-	"\ravailable_fen\x18\x02 \x01(\x03R\favailableFen\"\xd3\x01\n" +
+	"\ravailable_fen\x18\x02 \x01(\x03R\favailableFen\"\xef\x01\n" +
 	"\x14CreatePaymentRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -1933,7 +1972,8 @@ const file_assets_proto_rawDesc = "" +
 	"amount_fen\x18\x03 \x01(\x03R\tamountFen\x12-\n" +
 	"\x06method\x18\x04 \x01(\x0e2\x15.assets.PaymentMethodR\x06method\x12\x18\n" +
 	"\asubject\x18\x05 \x01(\tR\asubject\x12\x1b\n" +
-	"\texpire_at\x18\x06 \x01(\x03R\bexpireAt\"\xf9\x02\n" +
+	"\texpire_at\x18\x06 \x01(\x03R\bexpireAt\x12\x1a\n" +
+	"\bmetadata\x18\a \x01(\tR\bmetadata\"\xb4\x03\n" +
 	"\fPaymentOrder\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -1949,12 +1989,15 @@ const file_assets_proto_rawDesc = "" +
 	"\apaid_at\x18\n" +
 	" \x01(\x03R\x06paidAt\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\v \x01(\x03R\tcreatedAt\"A\n" +
+	"created_at\x18\v \x01(\x03R\tcreatedAt\x12\x1a\n" +
+	"\bmetadata\x18\f \x01(\tR\bmetadata\x12\x1d\n" +
+	"\n" +
+	"pay_params\x18\r \x01(\tR\tpayParams\"A\n" +
 	"\x0fPaymentResponse\x12.\n" +
 	"\apayment\x18\x01 \x01(\v2\x14.assets.PaymentOrderR\apayment\"2\n" +
 	"\x11GetPaymentRequest\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x01 \x01(\tR\trequestId\"\xb8\x01\n" +
+	"request_id\x18\x01 \x01(\tR\trequestId\"\xbb\x02\n" +
 	"\x16PaymentCallbackRequest\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x1d\n" +
 	"\n" +
@@ -1962,7 +2005,11 @@ const file_assets_proto_rawDesc = "" +
 	"\n" +
 	"request_id\x18\x03 \x01(\tR\trequestId\x12*\n" +
 	"\x11provider_event_id\x18\x04 \x01(\tR\x0fproviderEventId\x12\x18\n" +
-	"\apayload\x18\x05 \x01(\tR\apayload\"d\n" +
+	"\apayload\x18\x05 \x01(\tR\apayload\x12E\n" +
+	"\aheaders\x18\x06 \x03(\v2+.assets.PaymentCallbackRequest.HeadersEntryR\aheaders\x1a:\n" +
+	"\fHeadersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"d\n" +
 	"\x17PaymentCallbackResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12-\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x15.assets.PaymentStatusR\x06status\"\x84\x01\n" +
@@ -2011,13 +2058,15 @@ const file_assets_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\"g\n" +
 	"\x13ListLedgersResponse\x12(\n" +
 	"\aledgers\x18\x01 \x03(\v2\x0e.assets.LedgerR\aledgers\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*n\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*\xaa\x01\n" +
 	"\n" +
 	"WalletKind\x12\x1b\n" +
 	"\x17WALLET_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10WALLET_KIND_CASH\x10\x01\x12\x15\n" +
 	"\x11WALLET_KIND_BONUS\x10\x02\x12\x16\n" +
-	"\x12WALLET_KIND_POINTS\x10\x03*\x8c\x01\n" +
+	"\x12WALLET_KIND_POINTS\x10\x03\x12\x17\n" +
+	"\x13WALLET_KIND_FORTUNE\x10\x04\x12!\n" +
+	"\x1dWALLET_KIND_PLATFORM_CURRENCY\x10\x05*\x8c\x01\n" +
 	"\n" +
 	"HoldStatus\x12\x1b\n" +
 	"\x17HOLD_STATUS_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -2073,7 +2122,7 @@ func file_assets_proto_rawDescGZIP() []byte {
 }
 
 var file_assets_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_assets_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_assets_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_assets_proto_goTypes = []any{
 	(WalletKind)(0),                 // 0: assets.WalletKind
 	(HoldStatus)(0),                 // 1: assets.HoldStatus
@@ -2103,6 +2152,7 @@ var file_assets_proto_goTypes = []any{
 	(*Ledger)(nil),                  // 25: assets.Ledger
 	(*ListLedgersRequest)(nil),      // 26: assets.ListLedgersRequest
 	(*ListLedgersResponse)(nil),     // 27: assets.ListLedgersResponse
+	nil,                             // 28: assets.PaymentCallbackRequest.HeadersEntry
 }
 var file_assets_proto_depIdxs = []int32{
 	0,  // 0: assets.Wallet.wallet_kind:type_name -> assets.WalletKind
@@ -2115,36 +2165,37 @@ var file_assets_proto_depIdxs = []int32{
 	2,  // 7: assets.PaymentOrder.method:type_name -> assets.PaymentMethod
 	3,  // 8: assets.PaymentOrder.status:type_name -> assets.PaymentStatus
 	17, // 9: assets.PaymentResponse.payment:type_name -> assets.PaymentOrder
-	3,  // 10: assets.PaymentCallbackResponse.status:type_name -> assets.PaymentStatus
-	4,  // 11: assets.RefundOrder.status:type_name -> assets.RefundStatus
-	23, // 12: assets.RefundResponse.refund:type_name -> assets.RefundOrder
-	0,  // 13: assets.Ledger.wallet_kind:type_name -> assets.WalletKind
-	25, // 14: assets.ListLedgersResponse.ledgers:type_name -> assets.Ledger
-	6,  // 15: assets.Assets.GetWallet:input_type -> assets.GetWalletRequest
-	8,  // 16: assets.Assets.Hold:input_type -> assets.HoldRequest
-	10, // 17: assets.Assets.ReleaseHold:input_type -> assets.ReleaseHoldRequest
-	12, // 18: assets.Assets.CaptureHold:input_type -> assets.CaptureHoldRequest
-	14, // 19: assets.Assets.Credit:input_type -> assets.CreditRequest
-	16, // 20: assets.Assets.CreatePayment:input_type -> assets.CreatePaymentRequest
-	19, // 21: assets.Assets.GetPayment:input_type -> assets.GetPaymentRequest
-	20, // 22: assets.Assets.HandlePaymentCallback:input_type -> assets.PaymentCallbackRequest
-	22, // 23: assets.Assets.Refund:input_type -> assets.RefundRequest
-	26, // 24: assets.Assets.ListLedgers:input_type -> assets.ListLedgersRequest
-	7,  // 25: assets.Assets.GetWallet:output_type -> assets.WalletResponse
-	9,  // 26: assets.Assets.Hold:output_type -> assets.HoldResponse
-	11, // 27: assets.Assets.ReleaseHold:output_type -> assets.ReleaseHoldResponse
-	13, // 28: assets.Assets.CaptureHold:output_type -> assets.CaptureHoldResponse
-	15, // 29: assets.Assets.Credit:output_type -> assets.CreditResponse
-	18, // 30: assets.Assets.CreatePayment:output_type -> assets.PaymentResponse
-	18, // 31: assets.Assets.GetPayment:output_type -> assets.PaymentResponse
-	21, // 32: assets.Assets.HandlePaymentCallback:output_type -> assets.PaymentCallbackResponse
-	24, // 33: assets.Assets.Refund:output_type -> assets.RefundResponse
-	27, // 34: assets.Assets.ListLedgers:output_type -> assets.ListLedgersResponse
-	25, // [25:35] is the sub-list for method output_type
-	15, // [15:25] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	28, // 10: assets.PaymentCallbackRequest.headers:type_name -> assets.PaymentCallbackRequest.HeadersEntry
+	3,  // 11: assets.PaymentCallbackResponse.status:type_name -> assets.PaymentStatus
+	4,  // 12: assets.RefundOrder.status:type_name -> assets.RefundStatus
+	23, // 13: assets.RefundResponse.refund:type_name -> assets.RefundOrder
+	0,  // 14: assets.Ledger.wallet_kind:type_name -> assets.WalletKind
+	25, // 15: assets.ListLedgersResponse.ledgers:type_name -> assets.Ledger
+	6,  // 16: assets.Assets.GetWallet:input_type -> assets.GetWalletRequest
+	8,  // 17: assets.Assets.Hold:input_type -> assets.HoldRequest
+	10, // 18: assets.Assets.ReleaseHold:input_type -> assets.ReleaseHoldRequest
+	12, // 19: assets.Assets.CaptureHold:input_type -> assets.CaptureHoldRequest
+	14, // 20: assets.Assets.Credit:input_type -> assets.CreditRequest
+	16, // 21: assets.Assets.CreatePayment:input_type -> assets.CreatePaymentRequest
+	19, // 22: assets.Assets.GetPayment:input_type -> assets.GetPaymentRequest
+	20, // 23: assets.Assets.HandlePaymentCallback:input_type -> assets.PaymentCallbackRequest
+	22, // 24: assets.Assets.Refund:input_type -> assets.RefundRequest
+	26, // 25: assets.Assets.ListLedgers:input_type -> assets.ListLedgersRequest
+	7,  // 26: assets.Assets.GetWallet:output_type -> assets.WalletResponse
+	9,  // 27: assets.Assets.Hold:output_type -> assets.HoldResponse
+	11, // 28: assets.Assets.ReleaseHold:output_type -> assets.ReleaseHoldResponse
+	13, // 29: assets.Assets.CaptureHold:output_type -> assets.CaptureHoldResponse
+	15, // 30: assets.Assets.Credit:output_type -> assets.CreditResponse
+	18, // 31: assets.Assets.CreatePayment:output_type -> assets.PaymentResponse
+	18, // 32: assets.Assets.GetPayment:output_type -> assets.PaymentResponse
+	21, // 33: assets.Assets.HandlePaymentCallback:output_type -> assets.PaymentCallbackResponse
+	24, // 34: assets.Assets.Refund:output_type -> assets.RefundResponse
+	27, // 35: assets.Assets.ListLedgers:output_type -> assets.ListLedgersResponse
+	26, // [26:36] is the sub-list for method output_type
+	16, // [16:26] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_assets_proto_init() }
@@ -2158,7 +2209,7 @@ func file_assets_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_assets_proto_rawDesc), len(file_assets_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   23,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

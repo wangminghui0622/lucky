@@ -147,9 +147,12 @@ export interface BoxDetailResponse {
   coverThumb?: string
   periods?: number
   discount?: number
+  totalDraws?: number
+  sinceLastBox?: number
+  sinceLastSuper?: number
 }
 
-// 与后端 BuyBoxReq / BuyBoxResp 对齐（M10 起可选券/积分抵扣选择项）
+// 与后端 BuyBoxReq / BuyBoxResp 对齐（M10 起可选券/吉祥值抵扣选择项）
 export interface BuyBoxRequest {
   boxId: number
   userCouponId?: number
@@ -175,10 +178,11 @@ export interface DrawRecordItem {
   createdAt: number
   orderId?: string
   orderNo?: string
-  mode?: 'gashapon' | 'infinite'
+  mode?: 'gashapon' | 'infinite' | 'memorymatch'
   status?: string
   paymentMethod?: string
   count?: number
+  totalPairCount?: number
   rewards?: Array<{ name: string; isPrize: boolean }>
 }
 
@@ -532,8 +536,10 @@ export interface GashaponPrizeItem {
 
 // regular 奖结果（谢谢参与无资产，仅名字+是否中奖）
 export interface GashaponEntryOutcome {
+  prizeIndex?: number
   name: string
   isPrize: boolean
+  imageUrl?: string
 }
 
 // 与后端 GashaponDetailResp 对齐（status 1 OPEN 2 SETTLED）
@@ -547,6 +553,7 @@ export interface GashaponDetailResponse {
   status: number
   specialPrizes: GashaponSpecialPrizeItem[]
   prizes: GashaponPrizeItem[]
+  coverImage?: string
 }
 
 // 与后端 GashaponBuyResp 对齐（pending=已受理，轮询记录；success=同 Key 重放命中）
@@ -582,6 +589,7 @@ export interface PlayPoolSummary {
   totalTickets: number
   remainingTickets: number
   soldOut: boolean
+  coverImage?: string
 }
 
 export interface ListPlayPoolsResponse {
@@ -792,14 +800,43 @@ export interface MemoryMatchConfigListResponse {
   configs: MemoryMatchConfigSummary[]
 }
 
+// 购买报价（余额 + 券/吉祥值抵扣；金额单位分）
+export interface MemoryMatchQuoteResponse {
+  requestId: string
+  quoteToken: string
+  grossFen: number
+  couponDiscountFen: number
+  couponNo: string
+  loyaltyPointsDebit: number
+  loyaltyFen: number
+  payableFen: number
+  cashFen: number
+  loyaltyPointBalance: number
+  loyaltyOffsetRate: number
+  loyaltyMaxFen: number
+}
+
 // 购买响应（网关轮询 SAGA 至会话建立后返回；state 2=待选命运 3=待选第二命运 4=游玩中 6=已完成）
 export interface MemoryMatchPurchaseResponse {
   sessionId: number
   purchasedRounds: number
   paidMinor: number
+  grossFen: number
+  couponDiscountFen: number
+  couponNo: string
+  loyaltyPointsDebit: number
+  loyaltyFen: number
+  payableFen: number
+  cashFen: number
   state: number
   facePresetId: number
   backPresetId: number
+  status?: string
+  paymentId?: string
+  paymentMethod?: string
+  payUrl?: string
+  payParams?: string
+  expireAt?: number
 }
 
 // 回合简报
@@ -832,6 +869,9 @@ export interface MemoryMatchSessionResponse {
   settlement?: MemoryMatchSettlementView
   facePresetId: number
   backPresetId: number
+  buffOffered: boolean
+  buffActive: boolean
+  buffChoice: number
 }
 
 // 回合视图
@@ -857,6 +897,7 @@ export interface MemoryMatchRoundResponse {
 export interface MemoryMatchActionResponse {
   patternId: number
   status: string
+  buffActive?: boolean
 }
 
 // 配对/命运抽牌响应
@@ -876,6 +917,37 @@ export interface MemoryMatchSkipResponse {
   sessionId: number
   sessionState: number
   settlement?: MemoryMatchSettlementView
+}
+
+// 抽赏记录
+export interface MemoryMatchRecordAward {
+  prizeIndex: number
+  unit: number
+  name: string
+  grade: string
+  prizeKind: number
+  cashFen: number
+  pointsAmount: number
+  couponTemplateNo: string
+  skuId: number
+}
+
+export interface MemoryMatchRecordItem {
+  recordId: number
+  requestId: string
+  poolId: number
+  poolName: string
+  count: number
+  totalPairCount: number
+  status: string
+  amountFen: number
+  createdAt: number
+  awards: MemoryMatchRecordAward[]
+}
+
+export interface MemoryMatchRecordListResponse {
+  list: MemoryMatchRecordItem[]
+  total: number
 }
 
 // ===== M15c 任务玩家体系：任务/签到/通行证/会员 =====

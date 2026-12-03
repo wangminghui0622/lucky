@@ -7,6 +7,8 @@ import type {
   MemoryMatchConfigListResponse,
   MemoryMatchConfigResponse,
   MemoryMatchPurchaseResponse,
+  MemoryMatchQuoteResponse,
+  MemoryMatchRecordListResponse,
   MemoryMatchRoundActionResponse,
   MemoryMatchRoundResponse,
   MemoryMatchSessionResponse,
@@ -23,6 +25,18 @@ export function getMemoryMatchConfig(configId: number): Promise<MemoryMatchConfi
   return get(`/memory-match/configs/${configId}`)
 }
 
+// 报价：与购买共用同一个 Idempotency-Key，购买时后端复用该报价
+export function quoteMemoryMatch(
+  body: {
+    configId: number
+    userCouponId?: number
+    useLoyaltyOffset?: boolean
+  },
+  idempotencyKey: string,
+): Promise<MemoryMatchQuoteResponse> {
+  return post('/memory-match/quote', body, { headers: { 'Idempotency-Key': idempotencyKey } })
+}
+
 // 购买：强制 Idempotency-Key（网关轮询 SAGA 至会话建立后返回同步形态响应）
 export function purchaseMemoryMatch(
   body: {
@@ -30,6 +44,7 @@ export function purchaseMemoryMatch(
     facePresetId?: number
     backPresetId?: number
     userCouponId?: number
+    useLoyaltyOffset?: boolean
     paymentMethod?: string
   },
   idempotencyKey: string,
@@ -53,11 +68,17 @@ export function getMemoryMatchSession(sessionId: number): Promise<MemoryMatchSes
   return get(`/memory-match/sessions/${sessionId}`)
 }
 
+// 外部支付结果查询：前端短轮询，支付成功后返回 sessionId
+export function getMemoryMatchPayment(requestId: string): Promise<MemoryMatchPurchaseResponse> {
+  return get(`/memory-match/payments/${encodeURIComponent(requestId)}`)
+}
+
 export function selectMemoryMatchDestiny(
   sessionId: number,
   patternId: number,
+  buffChoice = 0,
 ): Promise<MemoryMatchActionResponse> {
-  return post(`/memory-match/sessions/${sessionId}/destiny`, { patternId })
+  return post(`/memory-match/sessions/${sessionId}/destiny`, { patternId, buffChoice })
 }
 
 export function selectMemoryMatchSecondDestiny(
@@ -102,4 +123,8 @@ export function completeMemoryMatchRound(
 
 export function skipMemoryMatch(sessionId: number): Promise<MemoryMatchSkipResponse> {
   return post(`/memory-match/sessions/${sessionId}/skip`)
+}
+
+export function listMemoryMatchRecords(page = 1, pageSize = 10): Promise<MemoryMatchRecordListResponse> {
+  return get('/memory-match/records', { page, pageSize })
 }

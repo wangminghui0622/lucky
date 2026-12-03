@@ -9,46 +9,87 @@
       <a-select v-model:value="filters.sortOrder" class="filter-sort" :options="sortOptions" />
       <a-button class="btn-query" type="primary" :loading="loading" @click="search">{{ $t('poolAdmin.query') }}</a-button>
       <a-button class="btn-plain" @click="openReference">{{ $t('poolAdmin.referenceQuery') }}</a-button>
-      <a-button v-if="canCreate" class="btn-plain" @click="openCreate">{{ $t('poolAdmin.create') }}</a-button>
-      <a-button v-if="canWrite" class="btn-plain" @click="saveWeights">{{ $t('poolAdmin.saveSort') }}</a-button>
-      <a-button v-if="canWrite" class="btn-plain" @click="deleteSelected">{{ $t('poolAdmin.deletePools') }}</a-button>
-      <a-button v-if="canWrite" class="btn-plain" :loading="publishingSelected" @click="publishSelected">{{ $t('poolAdmin.publishSelected') }}</a-button>
-      <a-button v-if="canWrite" class="btn-plain" :loading="retiringSelected" @click="retireSelected">{{ $t('poolAdmin.retireSelected') }}</a-button>
-      <a-button v-if="canWrite" class="btn-plain" danger :loading="voidingSelected" @click="openVoid">{{ $t('poolAdmin.voidSelected') }}</a-button>
+      <a-button v-if="!isVoidView && canCreate" class="btn-plain" @click="openCreate">{{ $t('poolAdmin.create') }}</a-button>
+      <a-button v-if="!isVoidView && canWrite" class="btn-plain" @click="saveWeights">{{ $t('poolAdmin.saveSort') }}</a-button>
+      <a-button v-if="!isVoidView && canWrite" class="btn-plain" @click="deleteSelected">{{ $t('poolAdmin.deletePools') }}</a-button>
+      <a-button v-if="!isVoidView && canWrite" class="btn-plain" :loading="publishingSelected" @click="publishSelected">{{ $t('poolAdmin.publishSelected') }}</a-button>
+      <a-button v-if="!isVoidView && canWrite" class="btn-plain" :loading="retiringSelected" @click="retireSelected">{{ $t('poolAdmin.retireSelected') }}</a-button>
+      <a-button v-if="!isVoidView && canWrite" class="btn-plain" danger :loading="voidingSelected" @click="openVoid">{{ $t('poolAdmin.voidSelected') }}</a-button>
+      <a-button v-if="canWrite" class="btn-plain void-list-btn" @click="toggleVoidList">
+        {{ filters.status === 'void' ? $t('poolAdmin.normalList') : $t('poolAdmin.voidList') }}
+      </a-button>
     </div>
 
     <a-table
       :data-source="items"
       :loading="loading"
       :pagination="false"
-      :row-key="(record: AdminPlayPool) => record.poolId ?? ''"
+      :row-key="(record: AdminPlayPool) => `${record.mode ?? ''}-${record.poolId ?? ''}`"
       :row-selection="rowSelection"
       size="middle"
-      :scroll="{ x: 1700 }"
+      table-layout="fixed"
+      class="pool-list-table"
+      :class="{ 'is-void-view': isVoidView }"
+      :scroll="{ x: 1260 }"
     >
-      <a-table-column :title="$t('poolAdmin.id')" data-index="poolId" width="190" align="center" />
-      <a-table-column :title="$t('poolAdmin.name')" data-index="name" min-width="300" align="center" />
-      <a-table-column :title="$t('poolAdmin.price')" width="110" align="center">
+      <a-table-column :title="$t('poolAdmin.id')" width="90" align="center">
+        <template #default="{ record }">
+          <span :class="{ 'void-strike': isVoidView }">{{ record.poolId }}</span>
+        </template>
+      </a-table-column>
+      <a-table-column :title="$t('poolAdmin.name')" width="180" align="left" :ellipsis="true">
+        <template #default="{ record }">
+          <span :class="{ 'void-strike': isVoidView }">{{ record.name }}</span>
+        </template>
+      </a-table-column>
+      <a-table-column :title="$t('poolAdmin.price')" width="60" align="left">
         <template #default="{ record }">{{ formatPrice(record.priceFen) }}</template>
       </a-table-column>
-      <a-table-column :title="$t('poolAdmin.startAt')" width="180" align="center">
-        <template #default="{ record }">{{ formatTime(record.startAt) }}</template>
+      <a-table-column :title="$t('poolAdmin.time')" width="160" align="center">
+        <template #default="{ record }">
+          <div class="pool-time-lines">
+            <span>{{ $t('poolAdmin.createdAt') }}：{{ formatTime(record.createdAt) || '-' }}</span>
+            <span :class="{ 'time-line-live': isPoolLive(record) }">{{ $t('poolAdmin.publishedAt') }}：{{ formatTime(record.publishedAt) || '-' }}</span>
+            <span :class="{ 'time-line-offline': isPoolOffline(record) }">{{ poolDownLabel(record) }}：{{ poolDownTime(record) }}</span>
+          </div>
+        </template>
       </a-table-column>
-      <a-table-column :title="$t('poolAdmin.status')" width="100" align="center">
-        <template #default="{ record }">{{ statusText(record.status) }}</template>
+      <a-table-column :title="$t('poolAdmin.status')" width="80" align="center">
+        <template #default="{ record }">
+          <a-tag :color="statusColor(record.status)">{{ statusText(record.status) }}</a-tag>
+        </template>
       </a-table-column>
-      <a-table-column :title="$t('poolAdmin.gameType')" width="130" align="center">
-        <template #default="{ record }">{{ modeText(record.mode) }}</template>
+      <a-table-column v-if="!isVoidView" :title="$t('poolAdmin.shelfSwitch')" width="90" align="center">
+        <template #default="{ record }">
+          <a-switch
+            :checked="isPoolLive(record)"
+            :checked-children="$t('poolAdmin.onShelf')"
+            :un-checked-children="$t('poolAdmin.offShelf')"
+            :loading="statusUpdatingId === record.poolId"
+            :disabled="Number(record.status) === 5"
+            @change="(checked: boolean) => togglePoolStatus(record, checked)"
+          />
+        </template>
       </a-table-column>
-      <a-table-column :title="$t('poolAdmin.tags')" width="320" align="center">
+      <a-table-column :title="$t('poolAdmin.gameType')" width="90" align="center">
+        <template #default="{ record }">
+          <a
+            v-if="record.mode === 'memorymatch'"
+            class="match-type-link"
+            @click="openMatch(record)"
+          >{{ modeText(record.mode) }}</a>
+          <span v-else>{{ modeText(record.mode) }}</span>
+        </template>
+      </a-table-column>
+      <a-table-column :title="$t('poolAdmin.tags')" width="130" align="center">
         <template #default="{ record }">
           <a-space :size="4" wrap>
             <a-tag v-for="tag in record.tags ?? []" :key="tag" class="pool-tag">{{ tag }}</a-tag>
           </a-space>
         </template>
       </a-table-column>
-      <a-table-column :title="$t('poolAdmin.periods')" data-index="periods" width="90" align="center" />
-      <a-table-column :title="$t('poolAdmin.weight')" width="120" align="center">
+      <a-table-column :title="$t('poolAdmin.periods')" data-index="periods" width="60" align="center" />
+      <a-table-column :title="$t('poolAdmin.weight')" width="80" align="center">
         <template #default="{ record }">
           <a-input-number
             :value="weightOf(record)"
@@ -60,29 +101,42 @@
           />
         </template>
       </a-table-column>
-      <a-table-column :title="$t('poolAdmin.action')" width="240" align="center" fixed="right">
+      <a-table-column :title="$t('poolAdmin.action')" width="190" align="center">
         <template #default="{ record }">
           <a-space :size="4">
-            <template v-if="record.mode === 'box'">
-              <a-button
-                v-if="canCreate"
-                class="btn-copy"
-                size="small"
-                :loading="infiniteActionId === record.poolId"
-                @click="copyInfiniteRow(record)"
-              >{{ $t('poolAdmin.copy') }}</a-button>
-              <a-button
-                v-if="canWrite"
-                class="btn-edit"
-                size="small"
-                :loading="infiniteActionId === record.poolId"
-                @click="editInfiniteRow(record)"
-              >{{ $t('poolAdmin.edit') }}</a-button>
+            <template v-if="isVoidView">
+              <a-button v-if="canCreate" type="primary" size="small" @click="rebuildPool(record)">
+                {{ $t('poolAdmin.rebuild') }}
+              </a-button>
             </template>
-            <a-button v-if="canCreate && record.mode !== 'box'" class="btn-copy" size="small" :loading="copyingId === record.poolId" @click="copyPool(record)">{{ $t('poolAdmin.copy') }}</a-button>
-            <a-button v-if="canWrite && record.mode !== 'box'" class="btn-edit" size="small" @click="openEdit(record)">{{ $t('poolAdmin.edit') }}</a-button>
-            <a-button v-if="record.mode === 'memorymatch'" class="btn-match" size="small" @click="openMatch(record)">{{ $t('poolAdmin.pairMatch') }}</a-button>
+            <template v-else>
+              <template v-if="record.mode === 'box'">
+                <a-button
+                  v-if="canCreate"
+                  class="btn-copy"
+                  size="small"
+                  :loading="infiniteActionId === record.poolId"
+                  @click="copyInfiniteRow(record)"
+                >{{ $t('poolAdmin.copy') }}</a-button>
+                <a-button
+                  v-if="canWrite"
+                  class="btn-edit"
+                  size="small"
+                  :loading="infiniteActionId === record.poolId"
+                  @click="editInfiniteRow(record)"
+                >{{ $t('poolAdmin.edit') }}</a-button>
+              </template>
+              <a-button v-if="canCreate && record.mode !== 'box'" class="btn-copy" size="small" :loading="copyingId === record.poolId" @click="copyPool(record)">{{ $t('poolAdmin.copy') }}</a-button>
+              <a-button v-if="canWrite && record.mode !== 'box'" class="btn-edit" size="small" @click="openEdit(record)">{{ $t('poolAdmin.edit') }}</a-button>
+            </template>
             <a-button type="link" size="small" @click="openHistory(record)">{{ $t('poolAdmin.history') }}</a-button>
+            <a-button
+              v-if="!isVoidView && Number(record.status) !== 4"
+              type="link"
+              danger
+              size="small"
+              @click="voidPool(record)"
+            >{{ $t('poolAdmin.voidAction') }}</a-button>
           </a-space>
         </template>
       </a-table-column>
@@ -100,6 +154,7 @@
         @change="onPageChange"
         @show-size-change="onPageSizeChange"
       />
+      <span class="pool-total">{{ $t('common.totalItems', { total }) }}</span>
     </div>
 
     <a-modal
@@ -111,17 +166,23 @@
       :footer="null"
       :destroy-on-close="true"
       :body-style="{ maxHeight: 'calc(100vh - 150px)', overflowY: 'auto' }"
+      @cancel="onCreateCancel"
     >
       <template #title>
         <div class="create-pool-title">
-          {{ createInitial?.poolId ? $t('poolAdmin.editTitle') : $t('poolAdmin.createTitle') }}
+          <span class="create-pool-title-text">
+            {{ rebuildFromVoid ? $t('poolAdmin.rebuildTitle') : (createInitial?.poolId ? $t('poolAdmin.editTitle') : $t('poolAdmin.createTitle')) }}
+          </span>
+          <span v-if="rebuildFromVoid" class="create-pool-title-hint">
+            {{ $t('poolAdmin.rebuildKeepSource') }}
+          </span>
         </div>
       </template>
       <PlayPoolCreateForm
         :key="createFormKey"
         :initial="createInitial"
         @success="onCreateSuccess"
-        @cancel="createModalOpen = false"
+        @cancel="onCreateCancel"
       />
     </a-modal>
 
@@ -185,24 +246,26 @@
         <a-form-item :label="$t('poolAdmin.priceLabel')">
           <a-input-number v-model:value="editForm.priceYuan" :min="0" :precision="2" style="width: 100%" />
         </a-form-item>
-        <a-form-item :label="$t('poolAdmin.ipLabel')">
-          <a-select v-model:value="editForm.ipId" :options="ipOptions" allow-clear show-search option-filter-prop="label" />
-        </a-form-item>
-        <a-form-item :label="$t('poolAdmin.tagsLabel')">
-          <a-select v-model:value="editForm.tags" mode="tags" :token-separators="[',']" />
-        </a-form-item>
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item :label="$t('poolAdmin.periodsLabel')" :label-col="{ span: 10 }" :wrapper-col="{ span: 13 }">
-              <a-input-number v-model:value="editForm.periods" :min="0" :precision="0" style="width: 100%" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item :label="$t('poolAdmin.weightLabel')" :label-col="{ span: 10 }" :wrapper-col="{ span: 13 }">
-              <a-input-number v-model:value="editForm.weight" :min="0" :precision="0" style="width: 100%" />
-            </a-form-item>
-          </a-col>
-        </a-row>
+        <template v-if="!liveMetaOnly">
+          <a-form-item :label="$t('poolAdmin.ipLabel')">
+            <a-select v-model:value="editForm.ipId" :options="ipOptions" allow-clear show-search option-filter-prop="label" />
+          </a-form-item>
+          <a-form-item :label="$t('poolAdmin.tagsLabel')">
+            <a-select v-model:value="editForm.tags" mode="tags" :token-separators="[',']" />
+          </a-form-item>
+          <a-row :gutter="16">
+            <a-col :span="12">
+              <a-form-item :label="$t('poolAdmin.periodsLabel')" :label-col="{ span: 10 }" :wrapper-col="{ span: 13 }">
+                <a-input-number v-model:value="editForm.periods" :min="0" :precision="0" style="width: 100%" />
+              </a-form-item>
+            </a-col>
+            <a-col :span="12">
+              <a-form-item :label="$t('poolAdmin.weightLabel')" :label-col="{ span: 10 }" :wrapper-col="{ span: 13 }">
+                <a-input-number v-model:value="editForm.weight" :min="0" :precision="0" style="width: 100%" />
+              </a-form-item>
+            </a-col>
+          </a-row>
+        </template>
       </a-form>
     </a-modal>
 
@@ -298,7 +361,9 @@
         <a-table-column :title="$t('poolAdmin.historyTime')" width="150">
           <template #default="{ record }">{{ historyTime(record.createdAt) }}</template>
         </a-table-column>
-        <a-table-column :title="$t('poolAdmin.historyAction')" data-index="action" width="100" />
+        <a-table-column :title="$t('poolAdmin.historyAction')" width="110">
+          <template #default="{ record }">{{ historyActionText(record.action) }}</template>
+        </a-table-column>
         <a-table-column :title="$t('poolAdmin.historyReason')" data-index="reason" />
         <a-table-column :title="$t('poolAdmin.historyOperator')" width="100">
           <template #default="{ record }">
@@ -368,6 +433,7 @@ const copyingId = ref<string | undefined>(undefined)
 const infiniteActionId = ref<string | undefined>(undefined)
 const pageSizeOptions = ['15', '30', '50']
 const paginationLocale = computed(() => ({ items_per_page: t('poolAdmin.itemsPerPage') }))
+const isVoidView = computed(() => filters.status === 'void')
 const weights = reactive<Record<string, number>>({})
 
 const modeOptions = computed(() => [
@@ -378,6 +444,7 @@ const modeOptions = computed(() => [
 const statusOptions = computed(() => [
   { label: t('poolAdmin.statusDraft'), value: 'draft' },
   { label: t('poolAdmin.statusPublished'), value: 'published' },
+  { label: t('poolAdmin.statusSoldOut'), value: 'soldout' },
   { label: t('poolAdmin.statusRetired'), value: 'retired' },
   { label: t('poolAdmin.statusVoid'), value: 'void' },
 ])
@@ -388,6 +455,7 @@ const sortOptions = computed(() => [
 const ipOptions = computed(() => ips.value.filter((item) => item.ipId && item.name).map((item) => ({ label: item.name as string, value: item.ipId as string })))
 
 const selectedRowKeys = ref<string[]>([])
+const statusUpdatingId = ref<string | undefined>(undefined)
 const publishingSelected = ref(false)
 const retiringSelected = ref(false)
 const voidingSelected = ref(false)
@@ -411,6 +479,7 @@ const rowSelection = computed(() => ({
 }))
 
 const createModalOpen = ref(false)
+const rebuildFromVoid = ref(false)
 const createInitial = ref<PlayPoolCreateInitial | null>(null)
 const createFormKey = ref(0)
 const createModalWidth = ref('96vw')
@@ -434,6 +503,7 @@ const createForm = reactive({
 const editOpen = ref(false)
 const editingSaving = ref(false)
 const editing = ref<AdminPlayPool | null>(null)
+const liveMetaOnly = ref(false)
 const editForm = reactive({
   name: '',
   priceYuan: 0,
@@ -605,6 +675,7 @@ function onWindowResize() {
 }
 
 function openCreate() {
+  rebuildFromVoid.value = false
   createInitial.value = null
   createFormKey.value += 1
   syncCreateModalLayout()
@@ -620,11 +691,20 @@ function openCreate() {
 
 function onCreateSuccess() {
   createModalOpen.value = false
+  if (rebuildFromVoid.value) {
+    filters.status = undefined
+    rebuildFromVoid.value = false
+  }
   page.value = 1
   void load()
 }
 
-type PoolFormKind = 'copy' | 'edit'
+function onCreateCancel() {
+  createModalOpen.value = false
+  rebuildFromVoid.value = false
+}
+
+type PoolFormKind = 'copy' | 'edit' | 'rebuild'
 
 function infinitePrizeToPlayPoolPrize(prize: InfinitePrize): PlayPoolPrize {
   const prizeKind = Number(prize.prizeKind ?? 0)
@@ -668,7 +748,7 @@ async function openInfinitePoolForm(record: AdminPlayPool, kind: PoolFormKind) {
       : []
     const suffix = kind === 'copy' ? t('poolAdmin.copySuffix') : ''
     createInitial.value = {
-      poolId: kind === 'copy' ? undefined : record.poolId,
+      poolId: kind === 'copy' || kind === 'rebuild' ? undefined : record.poolId,
       mode: 'box',
       name: `${pool.name ?? record.name ?? ''}${suffix}`,
       priceYuan: Number(pool.priceFen ?? 0) / 100,
@@ -681,7 +761,7 @@ async function openInfinitePoolForm(record: AdminPlayPool, kind: PoolFormKind) {
       groups: (pool.groups ?? []).map((group) => ({ ...group })),
       coverImage: asString(config.coverImage),
       coverThumb: asString(config.coverThumb),
-      startAt: asString(config.startAt),
+      startAt: asString(config.startAt) || unixToDateTime(record.startAt),
       endAt: asString(config.endAt),
       discount: asNumber(config.discount, 0),
       isOnSale: asBool(config.isOnSale),
@@ -728,7 +808,7 @@ async function openMatchPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
     }
     const suffix = kind === 'copy' ? t('poolAdmin.copySuffix') : ''
     createInitial.value = {
-      poolId: kind === 'copy' ? undefined : record.poolId,
+      poolId: kind === 'copy' || kind === 'rebuild' ? undefined : record.poolId,
       mode: 'memorymatch',
       name: `${pool.name ?? record.name ?? ''}${suffix}`,
       priceYuan: Number(pool.priceFen ?? 0) / 100,
@@ -753,6 +833,7 @@ async function openMatchPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
         cashFen: Number(prize.cashFen ?? 0),
         pointsAmount: Number(prize.pointsAmount ?? 0),
         couponTemplateNo: prize.couponTemplateNo ?? '',
+        imageUrl: prize.imageUrl ?? '',
       })),
     }
     createFormKey.value += 1
@@ -804,7 +885,7 @@ async function openPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
       adminExtras = {}
     }
     createInitial.value = {
-      poolId: kind === 'copy' ? undefined : record.poolId,
+      poolId: kind === 'copy' || kind === 'rebuild' ? undefined : record.poolId,
       mode,
       name: `${record.name ?? ''}${suffix}`,
       priceYuan: Number(detail?.priceFen ?? record.priceFen ?? 0) / 100,
@@ -836,6 +917,11 @@ async function openPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
 
 function copyPool(record: AdminPlayPool) {
   void openPoolForm(record, 'copy')
+}
+
+function rebuildPool(record: AdminPlayPool) {
+  rebuildFromVoid.value = true
+  void openPoolForm(record, 'rebuild')
 }
 
 async function submitCreate() {
@@ -878,6 +964,20 @@ async function submitCreate() {
 }
 
 function openEdit(record: AdminPlayPool) {
+  // 进行中的吉祥赏只允许改名称/价格，避免改动票数、桶和奖品影响已售库存。
+  if (record.mode === 'gashapon' && Number(record.status) === 2) {
+    liveMetaOnly.value = true
+    editing.value = record
+    editForm.name = record.name ?? ''
+    editForm.priceYuan = Number(record.priceFen ?? 0) / 100
+    editForm.ipId = record.ipId || undefined
+    editForm.tags = [...(record.tags ?? [])]
+    editForm.periods = Number(record.periods ?? 0)
+    editForm.weight = Number(record.weight ?? 0)
+    editOpen.value = true
+    return
+  }
+  liveMetaOnly.value = false
   void openPoolForm(record, 'edit')
 }
 
@@ -941,7 +1041,9 @@ function deleteSelected() {
     cancelText: t('poolAdmin.cancel'),
     okType: 'danger',
     onOk: async () => {
-      await playPoolClient.DeleteAdminPools(deletable.map((pool) => pool.poolId as string))
+      await playPoolClient.VoidAdminPools(
+        deletable.map((pool) => ({ poolId: pool.poolId as string, mode: pool.mode ?? '' })),
+      )
       message.success(t('poolAdmin.deleted'))
       selectedRowKeys.value = []
       await load()
@@ -951,7 +1053,10 @@ function deleteSelected() {
 
 function selectedPools(): AdminPlayPool[] {
   const keys = new Set(selectedRowKeys.value)
-  return items.value.filter((item) => item.poolId && keys.has(item.poolId))
+  return items.value.filter((item) => {
+    if (!item.poolId) return false
+    return keys.has(`${item.mode ?? ''}-${item.poolId}`)
+  })
 }
 
 async function runPoolBatch(pools: AdminPlayPool[], action: (pool: AdminPlayPool) => Promise<unknown>): Promise<number> {
@@ -1042,13 +1147,74 @@ function retireSelected() {
   })
 }
 
+function toggleVoidList() {
+  filters.status = filters.status === 'void' ? undefined : 'void'
+  page.value = 1
+  void load()
+}
+
+function isPoolLive(record: AdminPlayPool): boolean {
+  return Number(record.status) === 2
+}
+
+function isPoolOffline(record: AdminPlayPool): boolean {
+  return Number(record.status) === 3
+}
+
+async function togglePoolStatus(record: AdminPlayPool, checked: boolean) {
+  if (!record.poolId || statusUpdatingId.value) return
+  statusUpdatingId.value = record.poolId
+  try {
+    if (checked) {
+      if (record.mode === 'box') {
+        await infiniteClient.PublishPool(record.poolId)
+      } else if (record.mode === 'memorymatch') {
+        await gachaMatchClient.PublishPool(record.poolId)
+      } else {
+        await playPoolClient.Publish({ poolId: record.poolId })
+      }
+      message.success(t('poolAdmin.poolOnShelf'))
+    } else {
+      if (record.mode === 'box') {
+        await infiniteClient.OfflinePool(record.poolId)
+      } else if (record.mode === 'memorymatch') {
+        await gachaMatchClient.OfflinePool(record.poolId)
+      } else {
+        await playPoolClient.Retire({ poolId: record.poolId })
+      }
+      message.success(t('poolAdmin.poolOffShelf'))
+    }
+    await load()
+  } catch {
+    message.error(t('poolAdmin.statusUpdateFailed'))
+  } finally {
+    statusUpdatingId.value = undefined
+  }
+}
+
+function voidPool(record: AdminPlayPool) {
+  if (!record.poolId) return
+  Modal.confirm({
+    title: t('poolAdmin.voidAction'),
+    content: t('poolAdmin.voidOneConfirm', { name: record.name ?? record.poolId }),
+    okText: t('poolAdmin.voidAction'),
+    cancelText: t('poolAdmin.cancel'),
+    okType: 'danger',
+    onOk: async () => {
+      await playPoolClient.VoidAdminPools([{ poolId: record.poolId as string, mode: record.mode ?? '' }])
+      message.success(t('poolAdmin.voidedCount', { n: 1 }))
+      await load()
+    },
+  })
+}
+
 function openVoid() {
   const pools = selectedPools()
   if (pools.length === 0) {
     message.warning(t('poolAdmin.selectToVoid'))
     return
   }
-  const voidable = pools.filter((pool) => pool.mode !== 'box' && pool.mode !== 'memorymatch' && pool.poolId && Number(pool.status) !== 4)
+  const voidable = pools.filter((pool) => pool.poolId && Number(pool.status) !== 4)
   if (voidable.length === 0) {
     message.warning(t('poolAdmin.noVoidable'))
     return
@@ -1061,12 +1227,11 @@ function openVoid() {
 async function confirmVoid() {
   voidingSelected.value = true
   try {
-    const failed = await runPoolBatch(voidTargets.value, (pool) =>
-      playPoolClient.Void({ poolId: pool.poolId as string, reason: voidReason.value.trim() }),
+    const reply = await playPoolClient.VoidAdminPools(
+      voidTargets.value.map((pool) => ({ poolId: pool.poolId as string, mode: pool.mode ?? '' })),
     )
-    const succeeded = voidTargets.value.length - failed
+    const succeeded = Number(reply.voided ?? 0)
     if (succeeded > 0) message.success(t('poolAdmin.voidedCount', { n: succeeded }))
-    if (failed > 0) message.error(t('poolAdmin.voidFailedCount', { n: failed }))
     voidOpen.value = false
     selectedRowKeys.value = []
     await load()
@@ -1095,6 +1260,19 @@ function historyTime(value?: string | number): string {
   const seconds = Number(value ?? 0)
   if (!seconds) return '-'
   return new Date(seconds * 1000).toLocaleString()
+}
+
+function historyActionText(action?: string): string {
+  switch (action) {
+    case 'CREATE': return t('poolAdmin.historyActionCreate')
+    case 'UPDATE': return t('poolAdmin.historyActionUpdate')
+    case 'PUBLISH': return t('poolAdmin.historyActionPublish')
+    case 'OFFLINE': return t('poolAdmin.historyActionOffline')
+    case 'VOID': return t('poolAdmin.historyActionVoid')
+    case 'SOLD_OUT': return t('poolAdmin.historyActionSoldOut')
+    case 'STATUS': return t('poolAdmin.historyActionStatus')
+    default: return action || '-'
+  }
 }
 
 function prettyJson(raw?: string): string {
@@ -1203,7 +1381,18 @@ function statusText(status?: string | number): string {
     case '2': return t('poolAdmin.statusPublished')
     case '3': return t('poolAdmin.statusRetired')
     case '4': return t('poolAdmin.statusVoid')
+    case '5': return t('poolAdmin.statusSoldOut')
     default: return t('poolAdmin.statusDraft')
+  }
+}
+
+function statusColor(status?: string | number): string {
+  switch (String(status ?? '')) {
+    case '2': return 'green'
+    case '3': return 'red'
+    case '5': return 'gold'
+    case '4': return 'default'
+    default: return 'blue'
   }
 }
 
@@ -1211,10 +1400,29 @@ function formatPrice(value?: string): string {
   return String(Number(value ?? 0) / 100)
 }
 
+function unixToDateTime(value?: string | number): string {
+  const seconds = Number(value ?? 0)
+  if (!seconds) return ''
+  const date = new Date(seconds * 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
 function formatTime(value?: string): string {
   const seconds = Number(value ?? 0)
   if (!seconds) return ''
   return new Date(seconds * 1000).toLocaleString()
+}
+
+function poolDownLabel(record: AdminPlayPool): string {
+  const status = Number(record.status)
+  return status === 5 ? t('poolAdmin.offlineExpired') : t('poolAdmin.offlineAt')
+}
+
+function poolDownTime(record: AdminPlayPool): string {
+  const status = Number(record.status)
+  if (![3, 4, 5].includes(status)) return '-'
+  return formatTime(record.updatedAt) || '-'
 }
 
 onMounted(async () => {
@@ -1231,7 +1439,29 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .create-pool-title {
-  text-align: center;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+}
+
+.create-pool-title-text {
+  position: relative;
+  z-index: 1;
+}
+
+.create-pool-title-hint {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 58px);
+  max-width: calc(50% - 72px);
+  color: #8c8c8c;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  transform: translateY(-50%);
 }
 
 .pool-page {
@@ -1250,6 +1480,10 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
+}
+
+.void-list-btn {
+  margin-left: auto;
 }
 
 .filter-keyword { width: 180px; }
@@ -1306,18 +1540,76 @@ onBeforeUnmount(() => {
   border-color: #f2940f !important;
 }
 
-.btn-match {
-  min-width: 64px;
-  background: #2d8cf0 !important;
-  border-color: #2d8cf0 !important;
-  color: #fff !important;
+.pool-list-table :deep(colgroup col:nth-child(1)) { width: 32px; }
+.pool-list-table :deep(colgroup col:nth-child(2)) { width: 90px; }
+.pool-list-table :deep(colgroup col:nth-child(3)) { width: 140px; }
+.pool-list-table :deep(colgroup col:nth-child(4)) { width: 60px; }
+.pool-list-table :deep(colgroup col:nth-child(5)) { width: 140px; }
+.pool-list-table :deep(colgroup col:nth-child(6)) { width: 75px; }
+.pool-list-table :deep(colgroup col:nth-child(7)) { width: 85px; }
+.pool-list-table :deep(colgroup col:nth-child(8)) { width: 90px; }
+.pool-list-table :deep(colgroup col:nth-child(9)) { width: 100px; }
+.pool-list-table :deep(colgroup col:nth-child(10)) { width: 55px; }
+.pool-list-table :deep(colgroup col:nth-child(11)) { width: 75px; }
+.pool-list-table :deep(colgroup col:nth-child(12)) { width: 170px; }
+
+.pool-list-table.is-void-view :deep(colgroup col:nth-child(7)) { width: 90px; }
+.pool-list-table.is-void-view :deep(colgroup col:nth-child(8)) { width: 100px; }
+.pool-list-table.is-void-view :deep(colgroup col:nth-child(9)) { width: 55px; }
+.pool-list-table.is-void-view :deep(colgroup col:nth-child(10)) { width: 75px; }
+.pool-list-table.is-void-view :deep(colgroup col:nth-child(11)) { width: 170px; }
+
+.pool-time-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  width: fit-content;
+  margin: 0 auto;
+  color: #595959;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.time-line-live {
+  color: #52c41a;
+  font-weight: 600;
+}
+
+.time-line-offline {
+  color: #cf1322;
+  font-weight: 600;
+}
+
+.void-strike {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.match-type-link {
+  color: #1677ff;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.match-type-link:hover {
+  color: #4096ff;
 }
 
 .pool-footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 16px;
   margin-top: auto;
   padding-top: 16px;
+}
+
+.pool-total {
+  color: #606266;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 .reference-toolbar {

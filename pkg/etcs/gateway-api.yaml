@@ -1,7 +1,7 @@
 Name: gateway-api
 Host: 0.0.0.0
 Port: 9310
-Timeout: 30000
+Timeout: 60000
 CpuThreshold: 995
 JwtSecret: ${JWT_SECRET}
 
@@ -13,28 +13,28 @@ IdentityRpc:
     Key: identity.rpc
 
 TradeRpc:
-  Timeout: 25000
+  Timeout: 60000
   Etcd:
     Hosts:
       - ${ETCD_ENDPOINTS}
     Key: trade.rpc
 
 GachaRpc:
-  Timeout: 10000
+  Timeout: 30000
   Etcd:
     Hosts:
       - ${ETCD_ENDPOINTS}
     Key: gacha.rpc
 
 AssetsRpc:
-  Timeout: 10000
+  Timeout: 30000
   Etcd:
     Hosts:
       - ${ETCD_ENDPOINTS}
     Key: assets.rpc
 
 MarketingRpc:
-  Timeout: 10000
+  Timeout: 30000
   Etcd:
     Hosts:
       - ${ETCD_ENDPOINTS}

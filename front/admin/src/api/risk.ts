@@ -41,6 +41,30 @@ export interface ListRiskCasesReply {
   nextBeforeCaseId?: string
 }
 
+export interface RiskRule {
+  id: number
+  ruleNo: string
+  scene: string
+  factKey: string
+  op: string
+  expectedValue: string
+  severity: string
+  enabled: boolean
+  createdAtUnixMillis: number
+  updatedAtUnixMillis: number
+}
+
+export interface SaveRiskRulePayload {
+  id?: number
+  ruleNo: string
+  scene: string
+  factKey: string
+  op: string
+  expectedValue: string
+  severity: string
+  enabled: boolean
+}
+
 export function riskClient(idempotencyKey?: string) {
   const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined
   return {
@@ -65,6 +89,15 @@ export function riskClient(idempotencyKey?: string) {
     Resolve(payload: { caseId: string; status: RiskStatusName | 'RISK_CASE_STATUS_RESOLVED' | 'RISK_CASE_STATUS_DISMISSED'; resolutionCode: string }): Promise<RiskCaseTransition> {
       const { caseId, ...body } = payload
       return http.post(`/console/v2/api/risk/cases/${encodeURIComponent(caseId)}/resolve`, body, { headers })
+    },
+    ListRules(params: { scene?: string } = {}): Promise<{ rules?: RiskRule[] }> {
+      return http.get('/console/v2/api/risk/rules', { params: params.scene ? { scene: params.scene } : {} })
+    },
+    SaveRule(payload: SaveRiskRulePayload): Promise<RiskRule> {
+      return http.post('/console/v2/api/risk/rules', payload)
+    },
+    DeleteRule({ id }: { id: number }): Promise<{ deleted: boolean }> {
+      return http.delete(`/console/v2/api/risk/rules/${encodeURIComponent(String(id))}`)
     },
   }
 }

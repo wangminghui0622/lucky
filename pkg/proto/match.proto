@@ -52,6 +52,7 @@ message Prize {
   int64     points_amount      = 7;
   string    coupon_template_no = 8;
   int64     sku_id             = 9;
+  string    image_url          = 10;
 }
 
 message Pool {
@@ -65,6 +66,8 @@ message Pool {
   int32      version             = 8;
   int64      published_at        = 9;
   repeated Prize prizes          = 10;
+  int64      created_at          = 11;
+  int64      updated_at          = 12;
 }
 
 message Card {
@@ -111,6 +114,9 @@ message Session {
   int64         created_at           = 9;
   int64         updated_at           = 10;
   repeated Award awards              = 11;
+  bool          buff_active          = 12;
+  int32         buff_choice          = 13;
+  bool          buff_offered         = 14;
 }
 
 message Appearance {
@@ -164,6 +170,7 @@ message SelectDestinyRequest {
   int64 session_id = 1;
   int32 round_no   = 2;
   int32 pattern_id = 3;
+  int32 buff_choice = 4;
 }
 
 message GetRoundRequest {
@@ -250,6 +257,92 @@ message ListAdminPoolsResponse {
   string        next_page_token = 2;
 }
 
+// ── 对对碰管理后台：全局规则 ──
+message MemoryMatchGlobalRules {
+  int64  id                    = 1;
+  string name                  = 2;
+  int64  pair_probability_mode = 3;
+  int64  initial_hand_count    = 4;
+  int64  pair_size             = 5;
+  int64  replenish_count       = 6;
+  int64  second_destiny_enabled = 7;
+  int64  destiny_double_enabled = 8;
+  int64  destiny_income         = 9;
+  int64  double_destiny_buff    = 10;
+  int64  destiny_replenish_cost = 11;
+  int64  resume_enabled         = 12;
+  int64  host_mode_enabled      = 13;
+  int64  host_min_pairs         = 14;
+  int64  host_share_bps         = 15;
+  int64  revenue_base           = 16;
+  int64  ledger_type            = 17;
+  int64  status                 = 18;
+  string created_at             = 19;
+  string updated_at             = 20;
+}
+message GetMemoryMatchGlobalRulesRequest {}
+message GetMemoryMatchGlobalRulesResponse { MemoryMatchGlobalRules rules = 1; }
+message SaveMemoryMatchGlobalRulesRequest { MemoryMatchGlobalRules rules = 1; }
+message SaveMemoryMatchGlobalRulesResponse { MemoryMatchGlobalRules rules = 1; }
+
+// ── 对对碰管理后台：牌堆模板 ──
+message MemoryMatchDeckTemplate {
+  int64  id          = 1;
+  string name        = 2;
+  int64  status      = 3;
+  int64  total_cards = 4;
+  int64  weight      = 5;
+  string config_json = 6;
+  string created_at  = 7;
+  string updated_at  = 8;
+}
+message ListMemoryMatchDeckTemplatesRequest {
+  string keyword   = 1;
+  int64  status    = 2;
+  int64  page      = 3;
+  int64  page_size = 4;
+}
+message ListMemoryMatchDeckTemplatesResponse {
+  repeated MemoryMatchDeckTemplate items = 1;
+  int64 total = 2;
+}
+message SaveMemoryMatchDeckTemplateRequest { MemoryMatchDeckTemplate template = 1; }
+message SaveMemoryMatchDeckTemplateResponse { MemoryMatchDeckTemplate template = 1; }
+message DeleteMemoryMatchDeckTemplateRequest { int64 id = 1; }
+message DeleteMemoryMatchDeckTemplateResponse { bool deleted = 1; }
+
+// ── 对对碰管理后台：外观池 ──
+message MemoryMatchAppearanceItem {
+  int64  id               = 1;
+  int64  type             = 2;
+  string name             = 3;
+  string image_url        = 4;
+  string back_image_url   = 5;
+  int64  status           = 6;
+  int64  free             = 7;
+  string exchange_points  = 8;
+  string function_type    = 9;
+  string function_config  = 10;
+  int64  weight           = 11;
+  string created_at       = 12;
+  string updated_at       = 13;
+}
+message ListMemoryMatchAppearancesRequest {
+  int64  type      = 1;
+  int64  status    = 2;
+  string keyword   = 3;
+  int64  page      = 4;
+  int64  page_size = 5;
+}
+message ListMemoryMatchAppearancesResponse {
+  repeated MemoryMatchAppearanceItem items = 1;
+  int64 total = 2;
+}
+message SaveMemoryMatchAppearanceRequest { MemoryMatchAppearanceItem item = 1; }
+message SaveMemoryMatchAppearanceResponse { MemoryMatchAppearanceItem item = 1; }
+message DeleteMemoryMatchAppearanceRequest { int64 id = 1; }
+message DeleteMemoryMatchAppearanceResponse { bool deleted = 1; }
+
 message Record {
   int64         id                = 1;
   string        request_id        = 2;
@@ -297,4 +390,14 @@ service Match {
   rpc OfflinePool(PoolKeyRequest) returns (PoolResponse);
   rpc ListAdminPools(ListAdminPoolsRequest) returns (ListAdminPoolsResponse);
   rpc ListRecords(ListRecordsRequest) returns (ListRecordsResponse);
+
+  // 管理后台配置
+  rpc GetMemoryMatchGlobalRules(GetMemoryMatchGlobalRulesRequest) returns (GetMemoryMatchGlobalRulesResponse);
+  rpc SaveMemoryMatchGlobalRules(SaveMemoryMatchGlobalRulesRequest) returns (SaveMemoryMatchGlobalRulesResponse);
+  rpc ListMemoryMatchDeckTemplates(ListMemoryMatchDeckTemplatesRequest) returns (ListMemoryMatchDeckTemplatesResponse);
+  rpc SaveMemoryMatchDeckTemplate(SaveMemoryMatchDeckTemplateRequest) returns (SaveMemoryMatchDeckTemplateResponse);
+  rpc DeleteMemoryMatchDeckTemplate(DeleteMemoryMatchDeckTemplateRequest) returns (DeleteMemoryMatchDeckTemplateResponse);
+  rpc ListMemoryMatchAppearances(ListMemoryMatchAppearancesRequest) returns (ListMemoryMatchAppearancesResponse);
+  rpc SaveMemoryMatchAppearance(SaveMemoryMatchAppearanceRequest) returns (SaveMemoryMatchAppearanceResponse);
+  rpc DeleteMemoryMatchAppearance(DeleteMemoryMatchAppearanceRequest) returns (DeleteMemoryMatchAppearanceResponse);
 }

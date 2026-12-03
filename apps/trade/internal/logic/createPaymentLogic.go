@@ -30,8 +30,7 @@ func NewCreatePaymentLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cre
 }
 
 func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
-	tenant, err := tenantID(l.ctx)
-	if err != nil {
+	if _, err := tenantID(l.ctx); err != nil {
 		return nil, err
 	}
 	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
@@ -40,160 +39,214 @@ func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*tra
 	if in.Method < trade.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
 		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
 	}
-	if isInfinitePool(in.PoolId) {
-		return l.createInfinitePayment(tenantctx.Outgoing(l.ctx, tenant), tenant, in)
-	}
+	// 统一幂等校验：吉祥赏/无限赏、所有外部支付方式共用，必须在分支前完成。
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
-		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
-			existing.PaymentMethod != int32(in.Method) {
-			return nil, status.Error(codes.FailedPrecondition, "request_id already used with different parameters")
+		if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
+			return nil, verr
 		}
-		return l.response(existing)
+		return l.resume(existing)
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, mapError(l.ctx, err)
 	}
+	return l.createPayment(in)
+}
 
+// createPayment 创建新的外部支付单；调用方必须已完成 request_id 参数校验。
+func (l *CreatePaymentLogic) createPayment(in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
+	tenant, err := tenantID(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	ctx := tenantctx.Outgoing(l.ctx, tenant)
+	if isInfinitePool(in.PoolId) {
+		return l.createInfinitePayment(ctx, in)
+	}
+	return l.createGashaponPayment(ctx, in)
+}
+
+func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
+	expireAt := time.Now().Add(15 * time.Minute)
+	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
+		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
+		in.UserId, in.PoolId, 1, in.Count, 0, int32(in.Method), expireAt)
+	if err != nil {
+		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
+			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
+				return nil, verr
+			}
+			return l.resume(existing)
+		}
+		return nil, mapError(l.ctx, err)
+	}
+	updated, err := l.prepareGashaponPayment(ctx, order)
+	if err != nil {
+		return nil, err
+	}
+	return l.buildResponse(updated)
+}
+
+// prepareGashaponPayment 可重入地推进“资格 -> 预占 -> 风控 -> 支付单”。
+// 已存在订单（例如进程在创建支付单前崩溃）会从当前状态继续，而不是重新建单。
+func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *store.Order) (*store.Order, error) {
+	if order.OrderStatus >= 2 {
+		return order, nil
+	}
+	if order.OrderStatus == 0 {
+		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
+			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
+		}); err != nil {
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "eligibility check failed")
+			}
+			return nil, err
+		}
+	}
+	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
+		RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID,
+		Count: order.Count, PaymentMethod: gacha.PaymentMethod(order.PaymentMethod),
+		ExpireAt: order.ExpireAt.Unix(),
+	})
+	if err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "reserve failed")
+		}
+		return nil, err
+	}
+	if reserve.Order == nil {
+		_ = l.fail(ctx, order, "reserve returned empty order")
+		return nil, status.Error(codes.Internal, "reserve returned empty order")
+	}
+	amount := reserve.Order.AmountFen
+	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
+		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
+		Scene: "DRAW", AmountFen: amount,
+	}); err != nil {
+		if isDefinite(err) {
+			_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "risk check failed"})
+			_ = l.fail(ctx, order, "risk check failed")
+		}
+		return nil, err
+	}
+
+	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
+		RequestId: order.RequestID,
+		UserId:    order.UserID,
+		AmountFen: amount,
+		Method:    assets.PaymentMethod(order.PaymentMethod),
+		Subject:   "gacha purchase",
+		ExpireAt:  order.ExpireAt.Unix(),
+	})
+	if err != nil {
+		if isDefinite(err) {
+			_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "create payment failed"})
+			_ = l.fail(ctx, order, "create payment failed")
+		}
+		return nil, err
+	}
+	if payment.Payment == nil {
+		return nil, status.Error(codes.Internal, "create payment returned empty payment")
+	}
+	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, amount, order.RequestID)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	if affected {
+		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, 1, 2, "external payment created")
+	}
+	updated, err := l.svcCtx.Store.Get(l.ctx, order.RequestID)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return updated, nil
+}
+
+func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
 	expireAt := time.Now().Add(15 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
 		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
 		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.Method), expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
-			return l.response(existing)
+			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
+				return nil, verr
+			}
+			return l.resume(existing)
 		}
 		return nil, mapError(l.ctx, err)
 	}
-	ctx := tenantctx.Outgoing(l.ctx, tenant)
-
-	if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
-	}); err != nil {
-		_ = l.fail(ctx, order, "eligibility check failed")
-		return nil, err
-	}
-	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
-	}); err != nil {
-		_ = l.fail(ctx, order, "risk check failed")
-		return nil, err
-	}
-
-	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
-		RequestId: in.RequestId, PoolId: in.PoolId, UserId: in.UserId,
-		Count: in.Count, PaymentMethod: gacha.PaymentMethod(in.Method),
-		ExpireAt: expireAt.Unix(),
-	})
+	updated, err := l.prepareInfinitePayment(ctx, order)
 	if err != nil {
-		_ = l.fail(ctx, order, "reserve failed")
 		return nil, err
 	}
-	amount := reserve.Order.AmountFen
-
-	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
-		RequestId: in.RequestId,
-		UserId:    in.UserId,
-		AmountFen: amount,
-		Method:    assets.PaymentMethod(in.Method),
-		Subject:   "gacha purchase",
-		ExpireAt:  expireAt.Unix(),
-	})
-	if err != nil {
-		_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: in.RequestId, Reason: "create payment failed"})
-		_ = l.fail(ctx, order, "create payment failed")
-		return nil, err
-	}
-	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, amount, 1, 2, in.RequestId); err != nil {
-		return nil, mapError(l.ctx, err)
-	}
-	_ = l.svcCtx.Store.AddLog(l.ctx, in.RequestId, 1, 2, "external payment created")
-
-	updated, err := l.svcCtx.Store.Get(l.ctx, in.RequestId)
-	if err != nil {
-		return nil, mapError(l.ctx, err)
-	}
-	g, _ := l.svcCtx.Gacha.GetOrder(ctx, &gacha.GetOrderRequest{RequestId: in.RequestId, UserId: in.UserId})
-	var gOrder *gacha.Order
-	if g != nil {
-		gOrder = g.Order
-	}
-	return &trade.CreatePaymentResponse{
-		Order:   toOrder(updated, gOrder),
-		Payment: toPaymentInfo(payment.Payment),
-	}, nil
+	return l.infiniteResponse(ctx, updated)
 }
 
-func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, tenant int64, in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
-	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
-		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
-			existing.PaymentMethod != int32(in.Method) {
-			return nil, status.Error(codes.FailedPrecondition, "request_id already used with different parameters")
-		}
-		synced, syncErr := newPaymentFlow(l.ctx, l.svcCtx).sync(existing)
-		if syncErr != nil {
-			return nil, syncErr
-		}
-		return l.infiniteResponse(ctx, synced)
-	} else if !errors.Is(err, store.ErrNotFound) {
-		return nil, mapError(l.ctx, err)
+// prepareInfinitePayment 可重入地推进“资格 -> 风控 -> 支付单”。
+func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *store.Order) (*store.Order, error) {
+	if order.OrderStatus >= 2 {
+		return order, nil
 	}
-
-	expireAt := time.Now().Add(15 * time.Minute)
-	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
-		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
-		in.UserId, in.PoolId, 3, in.Count, 0, int32(in.Method), expireAt)
+	if order.OrderStatus == 0 {
+		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
+			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
+		}); err != nil {
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "eligibility check failed")
+			}
+			return nil, err
+		}
+	}
+	poolResp, err := l.svcCtx.Gacha.Infinite().GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: order.PoolID})
 	if err != nil {
-		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
-			return l.infiniteResponse(ctx, existing)
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "get infinite pool failed")
 		}
-		return nil, mapError(l.ctx, err)
-	}
-	if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
-	}); err != nil {
-		_ = l.fail(ctx, order, "eligibility check failed")
-		return nil, err
-	}
-	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-		RequestId: in.RequestId, UserId: in.UserId, BoxId: in.PoolId, Scene: "DRAW",
-	}); err != nil {
-		_ = l.fail(ctx, order, "risk check failed")
-		return nil, err
-	}
-	poolResp, err := l.svcCtx.Gacha.Infinite().GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: in.PoolId})
-	if err != nil {
-		_ = l.fail(ctx, order, "get infinite pool failed")
 		return nil, err
 	}
 	if poolResp.Pool == nil {
 		_ = l.fail(ctx, order, "infinite pool not found")
 		return nil, status.Error(codes.NotFound, "pool not found")
 	}
-	amount := poolResp.Pool.PriceFen * int64(in.Count)
-
-	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
-		RequestId: in.RequestId,
-		UserId:    in.UserId,
-		AmountFen: amount,
-		Method:    assets.PaymentMethod(in.Method),
-		Subject:   "infinite gacha purchase",
-		ExpireAt:  expireAt.Unix(),
-	})
-	if err != nil {
-		_ = l.fail(ctx, order, "create payment failed")
+	amount := poolResp.Pool.PriceFen * int64(order.Count)
+	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
+		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
+		Scene: "DRAW", AmountFen: amount,
+	}); err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "risk check failed")
+		}
 		return nil, err
 	}
-	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, amount, 1, 2, in.RequestId); err != nil {
-		return nil, mapError(l.ctx, err)
+
+	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
+		RequestId: order.RequestID,
+		UserId:    order.UserID,
+		AmountFen: amount,
+		Method:    assets.PaymentMethod(order.PaymentMethod),
+		Subject:   "infinite gacha purchase",
+		ExpireAt:  order.ExpireAt.Unix(),
+	})
+	if err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "create payment failed")
+		}
+		return nil, err
 	}
-	_ = l.svcCtx.Store.AddLog(l.ctx, in.RequestId, 1, 2, "infinite external payment created")
-	updated, err := l.svcCtx.Store.Get(l.ctx, in.RequestId)
+	if payment.Payment == nil {
+		return nil, status.Error(codes.Internal, "create payment returned empty payment")
+	}
+	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, amount, order.RequestID)
 	if err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	return &trade.CreatePaymentResponse{
-		Order:   toTradeOrder(updated),
-		Payment: toPaymentInfo(payment.Payment),
-	}, nil
+	if affected {
+		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, 1, 2, "infinite external payment created")
+	}
+	updated, err := l.svcCtx.Store.Get(l.ctx, order.RequestID)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	return updated, nil
 }
 
 func (l *CreatePaymentLogic) infiniteResponse(ctx context.Context, order *store.Order) (*trade.CreatePaymentResponse, error) {
@@ -214,11 +267,36 @@ func (l *CreatePaymentLogic) infiniteResponse(ctx context.Context, order *store.
 	return resp, nil
 }
 
-func (l *CreatePaymentLogic) response(order *store.Order) (*trade.CreatePaymentResponse, error) {
-	synced, err := newPaymentFlow(l.ctx, l.svcCtx).sync(order)
+func (l *CreatePaymentLogic) resume(order *store.Order) (*trade.CreatePaymentResponse, error) {
+	tenant, err := tenantID(l.ctx)
 	if err != nil {
 		return nil, err
 	}
+	ctx := tenantctx.Outgoing(l.ctx, tenant)
+	prepared := order
+	// 外部支付创建中断（只有订单、没有支付单）时，从当前状态继续补建。
+	// 0 CREATED / 1 RESERVED 都还没走到支付单，重跑资格/预占/风控/建支付单是幂等的。
+	if order.OrderStatus <= 1 {
+		if order.Mode == 2 {
+			prepared, err = l.prepareInfinitePayment(ctx, order)
+		} else {
+			prepared, err = l.prepareGashaponPayment(ctx, order)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	synced, err := newPaymentFlow(l.ctx, l.svcCtx).sync(prepared)
+	if err != nil {
+		return nil, err
+	}
+	if synced.Mode == 2 {
+		return l.infiniteResponse(ctx, synced)
+	}
+	return l.buildResponse(synced)
+}
+
+func (l *CreatePaymentLogic) buildResponse(synced *store.Order) (*trade.CreatePaymentResponse, error) {
 	tenant, err := tenantID(l.ctx)
 	if err != nil {
 		return nil, err

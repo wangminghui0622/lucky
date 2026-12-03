@@ -27,6 +27,9 @@ service Base {
     rpc ClaimRiskCase(ClaimRiskCaseRequest) returns (RiskCaseTransition);
     rpc ResolveRiskCase(ResolveRiskCaseRequest) returns (RiskCaseTransition);
     rpc ListRiskCases(ListRiskCasesRequest) returns (ListRiskCasesReply);
+    rpc ListRiskRules(ListRiskRulesRequest) returns (ListRiskRulesReply);
+    rpc SaveRiskRule(SaveRiskRuleRequest) returns (RiskRule);
+    rpc DeleteRiskRule(DeleteRiskRuleRequest) returns (DeleteRiskRuleReply);
 }
 
 message EvaluatePolicyReq {
@@ -134,6 +137,46 @@ message ListRiskCasesReply {
     repeated RiskCaseSummary cases = 1;
     int64 nextBeforeCreatedAtUnixMillis = 2;
     string nextBeforeCaseId = 3;
+}
+
+message RiskRule {
+    int64  id = 1;
+    string ruleNo = 2;
+    string scene = 3;
+    string factKey = 4;
+    string op = 5;
+    string expectedValue = 6;
+    string severity = 7;
+    bool   enabled = 8;
+    int64  createdAtUnixMillis = 9;
+    int64  updatedAtUnixMillis = 10;
+}
+
+message ListRiskRulesRequest {
+    string scene = 1;
+}
+
+message ListRiskRulesReply {
+    repeated RiskRule rules = 1;
+}
+
+message SaveRiskRuleRequest {
+    int64  id = 1;
+    string ruleNo = 2;
+    string scene = 3;
+    string factKey = 4;
+    string op = 5;
+    string expectedValue = 6;
+    string severity = 7;
+    bool   enabled = 8;
+}
+
+message DeleteRiskRuleRequest {
+    int64 id = 1;
+}
+
+message DeleteRiskRuleReply {
+    bool deleted = 1;
 }
 
 // ── 控制台：条件政策（eligibility 形状，版本化 + CEL）──

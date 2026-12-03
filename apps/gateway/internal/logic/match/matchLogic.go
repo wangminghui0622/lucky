@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -16,6 +17,7 @@ import (
 	matchpb "lucky/apps/gacha/match"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/marketing/marketing"
 	"lucky/pkg/utils/tenantctx"
 	"lucky/pkg/utils/userctx"
 )
@@ -66,7 +68,7 @@ func matchSessionState(state matchpb.SessionState) int32 {
 	}
 }
 
-func matchPrize(kind int32, cashFen, points int64, couponTemplateNo, name string, skuID int64) types.MatchPrize {
+func matchPrize(kind int32, cashFen, points int64, couponTemplateNo, name string, skuID int64, imageURL string) types.MatchPrize {
 	mappedKind := kind
 	if kind == int32(matchpb.PrizeKind_PRIZE_KIND_GOODS) {
 		mappedKind = 5
@@ -79,6 +81,7 @@ func matchPrize(kind int32, cashFen, points int64, couponTemplateNo, name string
 		CouponName:       "",
 		SkuId:            skuID,
 		ItemName:         name,
+		ImageUrl:         imageURL,
 	}
 }
 
@@ -86,23 +89,38 @@ func matchPrizeFromProto(p *matchpb.Prize) types.MatchPrize {
 	if p == nil {
 		return types.MatchPrize{Amount: "0.00"}
 	}
-	return matchPrize(int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.Name, p.SkuId)
+	return matchPrize(int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.Name, p.SkuId, p.ImageUrl)
 }
 
 func matchPrizeFromAward(a *matchpb.Award) types.MatchPrize {
 	if a == nil {
 		return types.MatchPrize{Amount: "0.00"}
 	}
-	return matchPrize(int32(a.PrizeKind), a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.Name, a.SkuId)
+	return matchPrize(int32(a.PrizeKind), a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.Name, a.SkuId, "")
 }
 
 type matchRules struct {
-	SecondDestinyEnabled bool  `json:"secondDestinyEnabled"`
-	DeckStrategy         int32 `json:"deckStrategy"`
+	FollowGlobal          *bool   `json:"followGlobal"`
+	SecondDestinyEnabled  *bool   `json:"secondDestinyEnabled"`
+	DeckStrategy          *int32  `json:"deckStrategy"`
+	PatternWeights        []int32 `json:"patternWeights"`
+	InitialHandSize       *int32  `json:"initialHandSize"`
+	PairSize              *int32  `json:"pairSize"`
+	ReplenishCount        *int32  `json:"replenishCount"`
+	DestinyDoubleEnabled  *bool   `json:"destinyDoubleEnabled"`
+	DestinyIncome         *int64  `json:"destinyIncome"`
+	DoubleDestinyBuff     *int32  `json:"doubleDestinyBuff"`
+	DestinyReplenishCost  *int32  `json:"destinyReplenishCost"`
+	ResumeEnabled         *bool   `json:"resumeEnabled"`
+	HostModeEnabled       *bool   `json:"hostModeEnabled"`
+	HostMinPairs          *int32  `json:"hostMinPairs"`
+	HostShareBps          *int32  `json:"hostShareBps"`
+	ChampionMinTotalPairs *int32  `json:"championMinTotalPairs"`
+	ChampionShareBps      *int32  `json:"championShareBps"`
 }
 
-func buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
-	config := types.MatchConfig{
+func defaultMatchConfig(pool *matchpb.Pool) types.MatchConfig {
+	return types.MatchConfig{
 		ConfigId:              pool.Id,
 		Name:                  pool.Name,
 		RoundsPerPurchase:     pool.RoundsPerPurchase,
@@ -121,11 +139,109 @@ func buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 		ChampionMinTotalPairs: 0,
 		ChampionShareBps:      0,
 	}
+}
+
+func (l *MatchLogic) buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
+	config := defaultMatchConfig(pool)
 	var rules matchRules
-	if err := json.Unmarshal([]byte(pool.ConfigJson), &rules); err == nil {
-		config.SecondDestinyEnabled = rules.SecondDestinyEnabled
-		config.DeckStrategy = rules.DeckStrategy
+	_ = json.Unmarshal([]byte(pool.ConfigJson), &rules)
+	if rules.FollowGlobal == nil || *rules.FollowGlobal {
+		if global, err := l.svcCtx.MatchRpc.GetMemoryMatchGlobalRules(l.ctx, &matchpb.GetMemoryMatchGlobalRulesRequest{}); err == nil && global.GetRules() != nil {
+			r := global.Rules
+			config.SecondDestinyEnabled = r.SecondDestinyEnabled != 0
+			config.InitialHandSize = int32(r.InitialHandCount)
+			config.PairSize = int32(r.PairSize)
+			config.ReplenishCount = int32(r.ReplenishCount)
+			config.DestinyDoubleEnabled = r.DestinyDoubleEnabled != 0
+			config.DestinyIncome = r.DestinyIncome
+			config.DoubleDestinyBuff = int32(r.DoubleDestinyBuff)
+			config.DestinyReplenishCost = int32(r.DestinyReplenishCost)
+			config.ResumeEnabled = r.ResumeEnabled != 0
+			config.HostModeEnabled = r.HostModeEnabled != 0
+			config.ChampionMinTotalPairs = int32(r.HostMinPairs)
+			config.ChampionShareBps = int32(r.HostShareBps)
+		}
 	}
+	if rules.SecondDestinyEnabled != nil {
+		config.SecondDestinyEnabled = *rules.SecondDestinyEnabled
+	}
+	if rules.DeckStrategy != nil {
+		config.DeckStrategy = *rules.DeckStrategy
+	}
+	if len(rules.PatternWeights) > 0 {
+		config.PatternWeights = rules.PatternWeights
+	}
+	if rules.InitialHandSize != nil {
+		config.InitialHandSize = *rules.InitialHandSize
+	}
+	if rules.PairSize != nil {
+		config.PairSize = *rules.PairSize
+	}
+	if rules.ReplenishCount != nil {
+		config.ReplenishCount = *rules.ReplenishCount
+	}
+	if rules.DestinyDoubleEnabled != nil {
+		config.DestinyDoubleEnabled = *rules.DestinyDoubleEnabled
+	}
+	if rules.DestinyIncome != nil {
+		config.DestinyIncome = *rules.DestinyIncome
+	}
+	if rules.DoubleDestinyBuff != nil {
+		config.DoubleDestinyBuff = *rules.DoubleDestinyBuff
+	}
+	if rules.DestinyReplenishCost != nil {
+		config.DestinyReplenishCost = *rules.DestinyReplenishCost
+	}
+	if rules.ResumeEnabled != nil {
+		config.ResumeEnabled = *rules.ResumeEnabled
+	}
+	if rules.HostModeEnabled != nil {
+		config.HostModeEnabled = *rules.HostModeEnabled
+	}
+	if rules.HostMinPairs != nil {
+		config.ChampionMinTotalPairs = *rules.HostMinPairs
+	}
+	if rules.HostShareBps != nil {
+		config.ChampionShareBps = *rules.HostShareBps
+	}
+	if rules.ChampionMinTotalPairs != nil {
+		config.ChampionMinTotalPairs = *rules.ChampionMinTotalPairs
+	}
+	if rules.ChampionShareBps != nil {
+		config.ChampionShareBps = *rules.ChampionShareBps
+	}
+
+	// 外观池：取 9 张启用的卡面组成默认卡面预设，第一张启用的卡背组成默认卡背预设。
+	if faces, err := l.svcCtx.MatchRpc.ListMemoryMatchAppearances(l.ctx, &matchpb.ListMemoryMatchAppearancesRequest{
+		Type: 1, Status: 1, Page: 1, PageSize: 200,
+	}); err == nil && len(faces.GetItems()) > 0 {
+		preset := types.MatchFacePreset{PresetId: 1, Name: "默认", Faces: []types.MatchFace{}}
+		for _, item := range faces.GetItems() {
+			if item.Free != 1 {
+				continue
+			}
+			if len(preset.Faces) >= 9 {
+				break
+			}
+			preset.Faces = append(preset.Faces, types.MatchFace{
+				PatternId: int32(len(preset.Faces) + 1), Name: item.Name, ImageUrl: item.ImageUrl,
+			})
+		}
+		config.FacePresets = []types.MatchFacePreset{preset}
+		config.DefaultFacePresetId = 1
+	}
+	if backs, err := l.svcCtx.MatchRpc.ListMemoryMatchAppearances(l.ctx, &matchpb.ListMemoryMatchAppearancesRequest{
+		Type: 2, Status: 1, Page: 1, PageSize: 20,
+	}); err == nil && len(backs.GetItems()) > 0 {
+		for _, item := range backs.GetItems() {
+			config.BackPresets = append(config.BackPresets, types.MatchBackPreset{
+				PresetId: int64(len(config.BackPresets) + 1), Name: item.Name,
+				BackImageUrl: item.ImageUrl, FaceBackgroundImageUrl: item.BackImageUrl,
+			})
+		}
+		config.DefaultBackPresetId = 1
+	}
+
 	for _, prize := range pool.Prizes {
 		config.Entries = append(config.Entries, types.MatchEntry{
 			EntryId:        int64(prize.PrizeIndex),
@@ -133,7 +249,7 @@ func buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 			TotalPairCount: prize.TotalPairCount,
 			Prize:          matchPrizeFromProto(prize),
 			Remaining:      -1,
-			ImageUrl:       "",
+			ImageUrl:       prize.ImageUrl,
 			Weight:         1,
 		})
 	}
@@ -148,7 +264,7 @@ func (l *MatchLogic) configForPool(poolID int64) (*matchpb.Pool, types.MatchConf
 	if poolResp.GetPool() == nil {
 		return nil, types.MatchConfig{}, status.Error(codes.NotFound, "pool not found")
 	}
-	return poolResp.Pool, buildMatchConfig(poolResp.Pool), nil
+	return poolResp.Pool, l.buildMatchConfig(poolResp.Pool), nil
 }
 
 func (l *MatchLogic) appearance(userID, poolID int64) types.MatchAppearance {
@@ -172,6 +288,9 @@ func (l *MatchLogic) sessionResponse(session *matchpb.Session) types.MatchSessio
 		CurrentRound:           session.CurrentRoundNo,
 		Rounds:                 []types.MatchRoundBrief{},
 		SecondDestinyPatternId: 0,
+		BuffOffered:            session.BuffOffered,
+		BuffActive:             session.BuffActive,
+		BuffChoice:             session.BuffChoice,
 	}
 	if session.CurrentRoundNo > 0 {
 		resp.CompletedRounds = session.CurrentRoundNo - 1
@@ -236,6 +355,10 @@ func (l *MatchLogic) ListConfigs() (*types.MatchConfigListResp, error) {
 	}
 	out := &types.MatchConfigListResp{Configs: []types.MatchConfigSummary{}}
 	for _, pool := range resp.Pools {
+		var summary struct {
+			CoverImage string `json:"coverImage"`
+		}
+		_ = json.Unmarshal([]byte(pool.ConfigJson), &summary)
 		out.Configs = append(out.Configs, types.MatchConfigSummary{
 			ConfigId:          pool.Id,
 			Name:              pool.Name,
@@ -243,7 +366,7 @@ func (l *MatchLogic) ListConfigs() (*types.MatchConfigListResp, error) {
 			RoundsPerPurchase: pool.RoundsPerPurchase,
 			MaxPairCount:      pool.MaxPairCount,
 			Status:            int32(pool.Status),
-			CoverImage:        "",
+			CoverImage:        summary.CoverImage,
 		})
 	}
 	return out, nil
@@ -265,17 +388,10 @@ func (l *MatchLogic) GetConfig(poolID int64) (*types.MatchConfigResp, error) {
 	}, nil
 }
 
-func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchaseResp, error) {
+func (l *MatchLogic) Quote(req *types.MatchQuoteReq) (*types.MatchQuoteResp, error) {
 	userID, err := matchUser(l.ctx)
 	if err != nil {
 		return nil, err
-	}
-	method := strings.ToUpper(strings.TrimSpace(req.PaymentMethod))
-	if method == "" {
-		method = "WALLET"
-	}
-	if method != "WALLET" {
-		return nil, status.Error(codes.Unimplemented, "only wallet payment is supported")
 	}
 	pool, _, err := l.configForPool(req.ConfigId)
 	if err != nil {
@@ -288,16 +404,144 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 	if requestID == "" {
 		requestID = uuid.NewString()
 	}
-	if _, err := l.svcCtx.AssetsRpc.Hold(l.ctx, &assets.HoldRequest{
-		RequestId:  requestID,
-		UserId:     userID,
-		WalletKind: assets.WalletKind_WALLET_KIND_CASH,
-		AmountFen:  pool.PriceFen,
-		BizType:    "match",
-		BizId:      strconv.FormatInt(pool.Id, 10),
-	}); err != nil {
+	quote, err := l.svcCtx.MarketingRpc.QuoteCheckout(l.ctx, &marketing.QuoteCheckoutReq{
+		RequestId:        requestID,
+		UserId:           userID,
+		BoxId:            pool.Id,
+		UserCouponId:     req.UserCouponId,
+		UseLoyaltyOffset: req.UseLoyaltyOffset,
+		GrossFen:         pool.PriceFen,
+	})
+	if err != nil {
 		return nil, err
 	}
+	return &types.MatchQuoteResp{
+		RequestId:           requestID,
+		QuoteToken:          quote.QuoteToken,
+		GrossFen:            quote.GrossFen,
+		CouponDiscountFen:   quote.CouponDiscountFen,
+		CouponNo:            quote.CouponNo,
+		LoyaltyPointsDebit:  quote.LoyaltyPointsDebit,
+		LoyaltyFen:          quote.LoyaltyFen,
+		PayableFen:          quote.PayableFen,
+		CashFen:             quote.CashFen,
+		LoyaltyPointBalance: quote.LoyaltyPointBalance,
+		LoyaltyOffsetRate:   quote.LoyaltyOffsetRate,
+		LoyaltyMaxFen:       quote.LoyaltyMaxFen,
+	}, nil
+}
+
+func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchaseResp, error) {
+	userID, err := matchUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	method := strings.ToUpper(strings.TrimSpace(req.PaymentMethod))
+	if method == "" {
+		method = "WALLET"
+	}
+	if method != "WALLET" && method != "ALIPAY" && method != "WECHAT" && method != "BANK_CARD" {
+		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
+	}
+	pool, _, err := l.configForPool(req.ConfigId)
+	if err != nil {
+		return nil, err
+	}
+	if pool.Status != matchpb.PoolStatus_POOL_STATUS_LIVE {
+		return nil, status.Error(codes.FailedPrecondition, "pool is not live")
+	}
+	requestID := strings.TrimSpace(req.RequestId)
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
+
+	quote, err := l.svcCtx.MarketingRpc.QuoteCheckout(l.ctx, &marketing.QuoteCheckoutReq{
+		RequestId:        requestID,
+		UserId:           userID,
+		BoxId:            pool.Id,
+		UserCouponId:     req.UserCouponId,
+		UseLoyaltyOffset: req.UseLoyaltyOffset,
+		GrossFen:         pool.PriceFen,
+	})
+	if err != nil {
+		return nil, err
+	}
+	lock, err := l.svcCtx.MarketingRpc.LockQuote(l.ctx, &marketing.LockQuoteReq{
+		RequestId: requestID, QuoteToken: quote.QuoteToken,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if lock.UserId != userID || lock.BoxId != pool.Id || lock.GrossFen != pool.PriceFen {
+		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+			RequestId: requestID, QuoteToken: quote.QuoteToken,
+		})
+		return nil, status.Error(codes.FailedPrecondition, "quote does not match current user or pool")
+	}
+
+	// 已完成过的购买重试：直接读回已有会话，不重复扣款。
+	if lock.Status == "USED" {
+		sessionResp, err := l.svcCtx.MatchRpc.StartSession(l.ctx, &matchpb.StartSessionRequest{
+			RequestId: requestID, UserId: userID, PoolId: pool.Id, PaymentId: requestID,
+			FacePresetId: req.FacePresetId, BackPresetId: req.BackPresetId,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if sessionResp.Session == nil {
+			return nil, status.Error(codes.Internal, "match session is empty")
+		}
+		return matchPurchaseResponse(sessionResp.Session, quote, req), nil
+	}
+
+	// 外部支付：先冻结吉祥值，再创建支付宝/微信/银行卡支付单。
+	// 支付成功后由 paymentStatus 轮询或支付回调创建会话并核销报价。
+	// 如果券/吉祥值把现金腿抵到 0，则无需外部支付，直接走下面的同步流程。
+	if method != "WALLET" && quote.CashFen > 0 {
+		return l.createMatchPayment(requestID, userID, pool, quote, req, method)
+	}
+
+	cashHoldID, err := matchHoldID(requestID, "c")
+	if err != nil {
+		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+			RequestId: requestID, QuoteToken: quote.QuoteToken,
+		})
+		return nil, err
+	}
+	pointsHoldID, err := matchHoldID(requestID, "p")
+	if err != nil {
+		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+			RequestId: requestID, QuoteToken: quote.QuoteToken,
+		})
+		return nil, err
+	}
+
+	if quote.CashFen > 0 {
+		if _, err := l.svcCtx.AssetsRpc.Hold(l.ctx, &assets.HoldRequest{
+			RequestId: cashHoldID, UserId: userID,
+			WalletKind: assets.WalletKind_WALLET_KIND_CASH, AmountFen: quote.CashFen,
+			BizType: "match", BizId: strconv.FormatInt(pool.Id, 10),
+		}); err != nil {
+			_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+				RequestId: requestID, QuoteToken: quote.QuoteToken,
+			})
+			return nil, err
+		}
+	}
+	if quote.LoyaltyPointsDebit > 0 {
+		if _, err := l.svcCtx.AssetsRpc.Hold(l.ctx, &assets.HoldRequest{
+			RequestId: pointsHoldID, UserId: userID,
+			WalletKind: assets.WalletKind_WALLET_KIND_FORTUNE, AmountFen: quote.LoyaltyPointsDebit,
+			BizType: "match_loyalty", BizId: strconv.FormatInt(pool.Id, 10),
+		}); err != nil {
+			l.releaseMatchHold(cashHoldID, "match loyalty hold failed")
+			_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+				RequestId: requestID, QuoteToken: quote.QuoteToken,
+			})
+			return nil, err
+		}
+	}
+
 	sessionResp, err := l.svcCtx.MatchRpc.StartSession(l.ctx, &matchpb.StartSessionRequest{
 		RequestId:    requestID,
 		UserId:       userID,
@@ -307,21 +551,320 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 		BackPresetId: req.BackPresetId,
 	})
 	if err != nil {
-		_, _ = l.svcCtx.AssetsRpc.ReleaseHold(l.ctx, &assets.ReleaseHoldRequest{RequestId: requestID, Reason: "match start failed"})
+		l.releaseMatchHold(cashHoldID, "match start failed")
+		l.releaseMatchHold(pointsHoldID, "match start failed")
+		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+			RequestId: requestID, QuoteToken: quote.QuoteToken,
+		})
 		return nil, err
 	}
-	if _, err := l.svcCtx.AssetsRpc.CaptureHold(l.ctx, &assets.CaptureHoldRequest{RequestId: requestID}); err != nil {
+
+	// 会话已建立，必须完成扣款；这里失败不释放，靠同一个 request_id 重试补扣。
+	if quote.CashFen > 0 {
+		if _, err := l.svcCtx.AssetsRpc.CaptureHold(l.ctx, &assets.CaptureHoldRequest{RequestId: cashHoldID}); err != nil {
+			return nil, err
+		}
+	}
+	if quote.LoyaltyPointsDebit > 0 {
+		if _, err := l.svcCtx.AssetsRpc.CaptureHold(l.ctx, &assets.CaptureHoldRequest{RequestId: pointsHoldID}); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := l.svcCtx.MarketingRpc.CommitQuote(l.ctx, &marketing.CommitQuoteReq{QuoteToken: quote.QuoteToken}); err != nil {
 		return nil, err
 	}
-	session := sessionResp.Session
+	if sessionResp.Session == nil {
+		return nil, status.Error(codes.Internal, "match session is empty")
+	}
+	return matchPurchaseResponse(sessionResp.Session, quote, req), nil
+}
+
+func matchPurchaseResponse(session *matchpb.Session, quote *marketing.QuoteCheckoutResp, req *types.MatchPurchaseReq) *types.MatchPurchaseResp {
+	if session == nil {
+		return nil
+	}
 	return &types.MatchPurchaseResp{
-		SessionId:       session.Id,
-		PurchasedRounds: session.PurchasedRounds,
-		PaidMinor:       pool.PriceFen,
-		State:           matchSessionState(session.State),
-		FacePresetId:    req.FacePresetId,
-		BackPresetId:    req.BackPresetId,
-	}, nil
+		SessionId:          session.Id,
+		PurchasedRounds:    session.PurchasedRounds,
+		Status:             "success",
+		PaidMinor:          quote.PayableFen,
+		GrossFen:           quote.GrossFen,
+		CouponDiscountFen:  quote.CouponDiscountFen,
+		CouponNo:           quote.CouponNo,
+		LoyaltyPointsDebit: quote.LoyaltyPointsDebit,
+		LoyaltyFen:         quote.LoyaltyFen,
+		PayableFen:         quote.PayableFen,
+		CashFen:            quote.CashFen,
+		State:              matchSessionState(session.State),
+		FacePresetId:       req.FacePresetId,
+		BackPresetId:       req.BackPresetId,
+	}
+}
+
+func matchHoldID(requestID, leg string) (string, error) {
+	id := requestID + ":" + leg
+	if len(id) > 64 {
+		return "", status.Error(codes.InvalidArgument, "request_id is too long")
+	}
+	return id, nil
+}
+
+func (l *MatchLogic) releaseMatchHold(holdID, reason string) {
+	if holdID == "" {
+		return
+	}
+	_, _ = l.svcCtx.AssetsRpc.ReleaseHold(l.ctx, &assets.ReleaseHoldRequest{RequestId: holdID, Reason: reason})
+}
+
+// matchPaymentMeta 是写入 assets.payment_orders.metadata_json 的购买上下文。
+// 外部支付确认时，gateway 只拿得到 request_id，需要靠这份 JSON 恢复：
+// 买了哪个池、用了哪张券、冻结了多少吉祥值、卡面/卡背是什么。
+type matchPaymentMeta struct {
+	Biz                string `json:"biz"`
+	RequestId          string `json:"requestId"`
+	UserId             int64  `json:"userId"`
+	PoolId             int64  `json:"poolId"`
+	QuoteToken         string `json:"quoteToken"`
+	FacePresetId       int64  `json:"facePresetId"`
+	BackPresetId       int64  `json:"backPresetId"`
+	LoyaltyPointsDebit int64  `json:"loyaltyPointsDebit"`
+	GrossFen           int64  `json:"grossFen"`
+	CouponDiscountFen  int64  `json:"couponDiscountFen"`
+	LoyaltyFen         int64  `json:"loyaltyFen"`
+	CashFen            int64  `json:"cashFen"`
+	PayableFen         int64  `json:"payableFen"`
+	CouponNo           string `json:"couponNo"`
+}
+
+func matchPaymentMethodValue(method string) assets.PaymentMethod {
+	switch method {
+	case "ALIPAY":
+		return assets.PaymentMethod_PAYMENT_METHOD_ALIPAY
+	case "WECHAT":
+		return assets.PaymentMethod_PAYMENT_METHOD_WECHAT
+	case "BANK_CARD":
+		return assets.PaymentMethod_PAYMENT_METHOD_BANK_CARD
+	default:
+		return assets.PaymentMethod_PAYMENT_METHOD_WALLET
+	}
+}
+
+func (l *MatchLogic) createMatchPayment(requestID string, userID int64, pool *matchpb.Pool, quote *marketing.QuoteCheckoutResp, req *types.MatchPurchaseReq, method string) (*types.MatchPurchaseResp, error) {
+	pointsHoldID, err := matchHoldID(requestID, "p")
+	if err != nil {
+		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+			RequestId: requestID, QuoteToken: quote.QuoteToken,
+		})
+		return nil, err
+	}
+	// 外部支付只收现金腿；吉祥值仍然走钱包冻结，支付成功后 Capture，失败/过期释放。
+	if quote.LoyaltyPointsDebit > 0 {
+		if _, err := l.svcCtx.AssetsRpc.Hold(l.ctx, &assets.HoldRequest{
+			RequestId: pointsHoldID, UserId: userID,
+			WalletKind: assets.WalletKind_WALLET_KIND_FORTUNE, AmountFen: quote.LoyaltyPointsDebit,
+			BizType: "match_loyalty", BizId: strconv.FormatInt(pool.Id, 10),
+		}); err != nil {
+			_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+				RequestId: requestID, QuoteToken: quote.QuoteToken,
+			})
+			return nil, err
+		}
+	}
+	meta := matchPaymentMeta{
+		Biz: "match", RequestId: requestID, UserId: userID, PoolId: pool.Id,
+		QuoteToken: quote.QuoteToken, FacePresetId: req.FacePresetId, BackPresetId: req.BackPresetId,
+		LoyaltyPointsDebit: quote.LoyaltyPointsDebit, GrossFen: quote.GrossFen,
+		CouponDiscountFen: quote.CouponDiscountFen, LoyaltyFen: quote.LoyaltyFen,
+		CashFen: quote.CashFen, PayableFen: quote.PayableFen, CouponNo: quote.CouponNo,
+	}
+	raw, _ := json.Marshal(meta)
+	payment, err := l.svcCtx.AssetsRpc.CreatePayment(l.ctx, &assets.CreatePaymentRequest{
+		RequestId: requestID,
+		UserId:    userID,
+		AmountFen: quote.CashFen,
+		Method:    matchPaymentMethodValue(method),
+		Subject:   "memory match purchase",
+		ExpireAt:  time.Now().Add(15 * time.Minute).Unix(),
+		Metadata:  string(raw),
+	})
+	if err != nil {
+		l.releaseMatchHold(pointsHoldID, "create match payment failed")
+		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+			RequestId: requestID, QuoteToken: quote.QuoteToken,
+		})
+		return nil, err
+	}
+	return matchPendingResponse(quote, req, method, payment.Payment), nil
+}
+
+func matchPendingResponse(quote *marketing.QuoteCheckoutResp, req *types.MatchPurchaseReq, method string, payment *assets.PaymentOrder) *types.MatchPurchaseResp {
+	resp := &types.MatchPurchaseResp{
+		Status:             "pending",
+		PaymentMethod:      method,
+		GrossFen:           quote.GrossFen,
+		CouponDiscountFen:  quote.CouponDiscountFen,
+		CouponNo:           quote.CouponNo,
+		LoyaltyPointsDebit: quote.LoyaltyPointsDebit,
+		LoyaltyFen:         quote.LoyaltyFen,
+		PayableFen:         quote.PayableFen,
+		CashFen:            quote.CashFen,
+		FacePresetId:       req.FacePresetId,
+		BackPresetId:       req.BackPresetId,
+	}
+	if payment != nil {
+		resp.PaymentId = payment.RequestId
+		resp.PayUrl = payment.PayUrl
+		resp.PayParams = payment.PayParams
+		resp.ExpireAt = payment.ExpireAt
+	}
+	return resp
+}
+
+// PaymentStatus 供前端短轮询外部支付结果。支付成功后在这里幂等地创建对碰会话。
+func (l *MatchLogic) PaymentStatus(requestID string) (*types.MatchPurchaseResp, error) {
+	userID, err := matchUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	paymentResp, err := l.svcCtx.AssetsRpc.GetPayment(l.ctx, &assets.GetPaymentRequest{RequestId: requestID})
+	if err != nil {
+		return nil, err
+	}
+	payment := paymentResp.Payment
+	if payment == nil {
+		return nil, status.Error(codes.NotFound, "payment not found")
+	}
+	if payment.UserId != userID {
+		return nil, status.Error(codes.PermissionDenied, "payment does not belong to current user")
+	}
+	meta, err := parseMatchPaymentMeta(payment.Metadata)
+	if err != nil || meta.Biz != "match" {
+		return nil, status.Error(codes.NotFound, "match payment not found")
+	}
+	quote := quoteFromMatchMeta(meta)
+	req := &types.MatchPurchaseReq{
+		ConfigId: meta.PoolId, FacePresetId: meta.FacePresetId, BackPresetId: meta.BackPresetId,
+	}
+	if payment.Status != assets.PaymentStatus_PAYMENT_STATUS_PAID &&
+		payment.ExpireAt > 0 && payment.ExpireAt <= time.Now().Unix() {
+		l.abortMatchPayment(l.ctx, meta)
+		resp := matchPendingResponse(quote, req, paymentMethodName(payment.Method), payment)
+		resp.Status = "failed"
+		return resp, nil
+	}
+	switch payment.Status {
+	case assets.PaymentStatus_PAYMENT_STATUS_PAID:
+		return confirmMatchPayment(l.ctx, l.svcCtx, payment, meta, quote, req)
+	case assets.PaymentStatus_PAYMENT_STATUS_FAILED,
+		assets.PaymentStatus_PAYMENT_STATUS_CLOSED,
+		assets.PaymentStatus_PAYMENT_STATUS_REFUNDED:
+		l.abortMatchPayment(l.ctx, meta)
+		resp := matchPendingResponse(quote, req, paymentMethodName(payment.Method), payment)
+		resp.Status = "failed"
+		return resp, nil
+	default:
+		return matchPendingResponse(quote, req, paymentMethodName(payment.Method), payment), nil
+	}
+}
+
+func parseMatchPaymentMeta(raw string) (*matchPaymentMeta, error) {
+	var meta matchPaymentMeta
+	if err := json.Unmarshal([]byte(raw), &meta); err != nil {
+		return nil, err
+	}
+	return &meta, nil
+}
+
+func quoteFromMatchMeta(meta *matchPaymentMeta) *marketing.QuoteCheckoutResp {
+	return &marketing.QuoteCheckoutResp{
+		QuoteToken:         meta.QuoteToken,
+		GrossFen:           meta.GrossFen,
+		CouponDiscountFen:  meta.CouponDiscountFen,
+		CouponNo:           meta.CouponNo,
+		LoyaltyPointsDebit: meta.LoyaltyPointsDebit,
+		PayableFen:         meta.PayableFen,
+		CashFen:            meta.CashFen,
+		LoyaltyFen:         meta.LoyaltyFen,
+	}
+}
+
+func paymentMethodName(method assets.PaymentMethod) string {
+	switch method {
+	case assets.PaymentMethod_PAYMENT_METHOD_ALIPAY:
+		return "ALIPAY"
+	case assets.PaymentMethod_PAYMENT_METHOD_WECHAT:
+		return "WECHAT"
+	case assets.PaymentMethod_PAYMENT_METHOD_BANK_CARD:
+		return "BANK_CARD"
+	default:
+		return "WALLET"
+	}
+}
+
+func confirmMatchPayment(ctx context.Context, svcCtx *svc.ServiceContext, payment *assets.PaymentOrder, meta *matchPaymentMeta, quote *marketing.QuoteCheckoutResp, req *types.MatchPurchaseReq) (*types.MatchPurchaseResp, error) {
+	sessionResp, err := svcCtx.MatchRpc.StartSession(ctx, &matchpb.StartSessionRequest{
+		RequestId: meta.RequestId, UserId: meta.UserId, PoolId: meta.PoolId, PaymentId: payment.RequestId,
+		FacePresetId: meta.FacePresetId, BackPresetId: meta.BackPresetId,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if meta.LoyaltyPointsDebit > 0 {
+		holdID, err := matchHoldID(meta.RequestId, "p")
+		if err != nil {
+			return nil, err
+		}
+		if _, err := svcCtx.AssetsRpc.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: holdID}); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := svcCtx.MarketingRpc.CommitQuote(ctx, &marketing.CommitQuoteReq{QuoteToken: meta.QuoteToken}); err != nil {
+		return nil, err
+	}
+	if sessionResp.Session == nil {
+		return nil, status.Error(codes.Internal, "match session is empty")
+	}
+	return matchPurchaseResponse(sessionResp.Session, quote, req), nil
+}
+
+func (l *MatchLogic) abortMatchPayment(ctx context.Context, meta *matchPaymentMeta) {
+	if meta.LoyaltyPointsDebit > 0 {
+		if holdID, err := matchHoldID(meta.RequestId, "p"); err == nil {
+			_, _ = l.svcCtx.AssetsRpc.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: holdID, Reason: "match payment failed"})
+		}
+	}
+	_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(ctx, &marketing.ReleaseQuoteReq{
+		RequestId: meta.RequestId, QuoteToken: meta.QuoteToken,
+	})
+}
+
+// ConfirmMatchPayment 供支付回调调用：如果 request_id 属于外部支付的对碰单，则推进会话。
+// 返回 handled=false 表示不是对碰支付，调用方继续走 trade.ConfirmPayment。
+func ConfirmMatchPayment(ctx context.Context, svcCtx *svc.ServiceContext, requestID string) (bool, error) {
+	paymentResp, err := svcCtx.AssetsRpc.GetPayment(ctx, &assets.GetPaymentRequest{RequestId: requestID})
+	if err != nil {
+		if status.Code(err) == codes.NotFound {
+			return false, nil
+		}
+		return false, err
+	}
+	payment := paymentResp.Payment
+	if payment == nil {
+		return false, nil
+	}
+	meta, err := parseMatchPaymentMeta(payment.Metadata)
+	if err != nil || meta.Biz != "match" {
+		return false, nil
+	}
+	if payment.Status != assets.PaymentStatus_PAYMENT_STATUS_PAID {
+		return true, nil
+	}
+	quote := quoteFromMatchMeta(meta)
+	req := &types.MatchPurchaseReq{ConfigId: meta.PoolId, FacePresetId: meta.FacePresetId, BackPresetId: meta.BackPresetId}
+	if _, err := confirmMatchPayment(ctx, svcCtx, payment, meta, quote, req); err != nil {
+		return true, err
+	}
+	return true, nil
 }
 
 func (l *MatchLogic) GetSession(sessionID int64) (*types.MatchSessionResp, error) {
@@ -337,7 +880,7 @@ func (l *MatchLogic) GetSession(sessionID int64) (*types.MatchSessionResp, error
 	return &session, nil
 }
 
-func (l *MatchLogic) SelectDestiny(sessionID int64, patternID int32, second bool) (*types.MatchActionResp, error) {
+func (l *MatchLogic) SelectDestiny(sessionID int64, patternID, buffChoice int32, second bool) (*types.MatchActionResp, error) {
 	userID, err := matchUser(l.ctx)
 	if err != nil {
 		return nil, err
@@ -345,16 +888,21 @@ func (l *MatchLogic) SelectDestiny(sessionID int64, patternID int32, second bool
 	if _, err := l.svcCtx.MatchRpc.GetSession(l.ctx, &matchpb.GetSessionRequest{SessionId: sessionID, UserId: userID}); err != nil {
 		return nil, err
 	}
-	req := &matchpb.SelectDestinyRequest{SessionId: sessionID, RoundNo: 1, PatternId: patternID}
+	req := &matchpb.SelectDestinyRequest{SessionId: sessionID, RoundNo: 1, PatternId: patternID, BuffChoice: buffChoice}
+	var sessionResp *matchpb.SessionResponse
 	if second {
-		_, err = l.svcCtx.MatchRpc.SelectSecondDestiny(l.ctx, req)
+		sessionResp, err = l.svcCtx.MatchRpc.SelectSecondDestiny(l.ctx, req)
 	} else {
-		_, err = l.svcCtx.MatchRpc.SelectDestiny(l.ctx, req)
+		sessionResp, err = l.svcCtx.MatchRpc.SelectDestiny(l.ctx, req)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &types.MatchActionResp{PatternId: patternID, Status: "ok"}, nil
+	buffActive := false
+	if sessionResp != nil && sessionResp.Session != nil {
+		buffActive = sessionResp.Session.BuffActive
+	}
+	return &types.MatchActionResp{PatternId: patternID, Status: "ok", BuffActive: buffActive}, nil
 }
 
 func (l *MatchLogic) GetRound(sessionID int64, roundNo int32) (*types.MatchRoundResp, error) {

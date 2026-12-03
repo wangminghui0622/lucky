@@ -31,6 +31,9 @@ const (
 	Base_ClaimRiskCase_FullMethodName        = "/base.Base/ClaimRiskCase"
 	Base_ResolveRiskCase_FullMethodName      = "/base.Base/ResolveRiskCase"
 	Base_ListRiskCases_FullMethodName        = "/base.Base/ListRiskCases"
+	Base_ListRiskRules_FullMethodName        = "/base.Base/ListRiskRules"
+	Base_SaveRiskRule_FullMethodName         = "/base.Base/SaveRiskRule"
+	Base_DeleteRiskRule_FullMethodName       = "/base.Base/DeleteRiskRule"
 )
 
 // BaseClient is the client API for Base service.
@@ -41,16 +44,19 @@ type BaseClient interface {
 	EvaluatePolicyRevert(ctx context.Context, in *EvaluatePolicyReq, opts ...grpc.CallOption) (*EvaluatePolicyResp, error)
 	RiskEvaluate(ctx context.Context, in *RiskEvaluateReq, opts ...grpc.CallOption) (*RiskEvaluateResp, error)
 	RiskEvaluateRevert(ctx context.Context, in *RiskEvaluateReq, opts ...grpc.CallOption) (*RiskEvaluateResp, error)
-	// ── 控制台：条件政策（版本化+CEL，消息形状 eligibility）──
+	// ── 控制台：条件政策（版本化 + CEL）──
 	CreatePolicyDraft(ctx context.Context, in *CreatePolicyDraftRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error)
 	CreatePolicyRevision(ctx context.Context, in *CreatePolicyRevisionRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error)
 	GetPolicy(ctx context.Context, in *GetPolicyRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error)
 	ListPolicies(ctx context.Context, in *ListPoliciesRequest, opts ...grpc.CallOption) (*ListPoliciesReply, error)
 	PublishPolicy(ctx context.Context, in *PublishPolicyRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error)
-	// ── 控制台：风控案件状态机（消息形状 risk）──
+	// ── 控制台：风控案件状态机 ──
 	ClaimRiskCase(ctx context.Context, in *ClaimRiskCaseRequest, opts ...grpc.CallOption) (*RiskCaseTransition, error)
 	ResolveRiskCase(ctx context.Context, in *ResolveRiskCaseRequest, opts ...grpc.CallOption) (*RiskCaseTransition, error)
 	ListRiskCases(ctx context.Context, in *ListRiskCasesRequest, opts ...grpc.CallOption) (*ListRiskCasesReply, error)
+	ListRiskRules(ctx context.Context, in *ListRiskRulesRequest, opts ...grpc.CallOption) (*ListRiskRulesReply, error)
+	SaveRiskRule(ctx context.Context, in *SaveRiskRuleRequest, opts ...grpc.CallOption) (*RiskRule, error)
+	DeleteRiskRule(ctx context.Context, in *DeleteRiskRuleRequest, opts ...grpc.CallOption) (*DeleteRiskRuleReply, error)
 }
 
 type baseClient struct {
@@ -169,6 +175,33 @@ func (c *baseClient) ListRiskCases(ctx context.Context, in *ListRiskCasesRequest
 	return out, nil
 }
 
+func (c *baseClient) ListRiskRules(ctx context.Context, in *ListRiskRulesRequest, opts ...grpc.CallOption) (*ListRiskRulesReply, error) {
+	out := new(ListRiskRulesReply)
+	err := c.cc.Invoke(ctx, Base_ListRiskRules_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *baseClient) SaveRiskRule(ctx context.Context, in *SaveRiskRuleRequest, opts ...grpc.CallOption) (*RiskRule, error) {
+	out := new(RiskRule)
+	err := c.cc.Invoke(ctx, Base_SaveRiskRule_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *baseClient) DeleteRiskRule(ctx context.Context, in *DeleteRiskRuleRequest, opts ...grpc.CallOption) (*DeleteRiskRuleReply, error) {
+	out := new(DeleteRiskRuleReply)
+	err := c.cc.Invoke(ctx, Base_DeleteRiskRule_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BaseServer is the server API for Base service.
 // All implementations must embed UnimplementedBaseServer
 // for forward compatibility
@@ -177,16 +210,19 @@ type BaseServer interface {
 	EvaluatePolicyRevert(context.Context, *EvaluatePolicyReq) (*EvaluatePolicyResp, error)
 	RiskEvaluate(context.Context, *RiskEvaluateReq) (*RiskEvaluateResp, error)
 	RiskEvaluateRevert(context.Context, *RiskEvaluateReq) (*RiskEvaluateResp, error)
-	// ── 控制台：条件政策（版本化+CEL，消息形状 eligibility）──
+	// ── 控制台：条件政策（版本化 + CEL）──
 	CreatePolicyDraft(context.Context, *CreatePolicyDraftRequest) (*EligibilityPolicyRecord, error)
 	CreatePolicyRevision(context.Context, *CreatePolicyRevisionRequest) (*EligibilityPolicyRecord, error)
 	GetPolicy(context.Context, *GetPolicyRequest) (*EligibilityPolicyRecord, error)
 	ListPolicies(context.Context, *ListPoliciesRequest) (*ListPoliciesReply, error)
 	PublishPolicy(context.Context, *PublishPolicyRequest) (*EligibilityPolicyRecord, error)
-	// ── 控制台：风控案件状态机（消息形状 risk）──
+	// ── 控制台：风控案件状态机 ──
 	ClaimRiskCase(context.Context, *ClaimRiskCaseRequest) (*RiskCaseTransition, error)
 	ResolveRiskCase(context.Context, *ResolveRiskCaseRequest) (*RiskCaseTransition, error)
 	ListRiskCases(context.Context, *ListRiskCasesRequest) (*ListRiskCasesReply, error)
+	ListRiskRules(context.Context, *ListRiskRulesRequest) (*ListRiskRulesReply, error)
+	SaveRiskRule(context.Context, *SaveRiskRuleRequest) (*RiskRule, error)
+	DeleteRiskRule(context.Context, *DeleteRiskRuleRequest) (*DeleteRiskRuleReply, error)
 	mustEmbedUnimplementedBaseServer()
 }
 
@@ -229,6 +265,15 @@ func (UnimplementedBaseServer) ResolveRiskCase(context.Context, *ResolveRiskCase
 }
 func (UnimplementedBaseServer) ListRiskCases(context.Context, *ListRiskCasesRequest) (*ListRiskCasesReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListRiskCases not implemented")
+}
+func (UnimplementedBaseServer) ListRiskRules(context.Context, *ListRiskRulesRequest) (*ListRiskRulesReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRiskRules not implemented")
+}
+func (UnimplementedBaseServer) SaveRiskRule(context.Context, *SaveRiskRuleRequest) (*RiskRule, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveRiskRule not implemented")
+}
+func (UnimplementedBaseServer) DeleteRiskRule(context.Context, *DeleteRiskRuleRequest) (*DeleteRiskRuleReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteRiskRule not implemented")
 }
 func (UnimplementedBaseServer) mustEmbedUnimplementedBaseServer() {}
 
@@ -459,6 +504,60 @@ func _Base_ListRiskCases_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Base_ListRiskRules_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRiskRulesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).ListRiskRules(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_ListRiskRules_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).ListRiskRules(ctx, req.(*ListRiskRulesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Base_SaveRiskRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveRiskRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).SaveRiskRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_SaveRiskRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).SaveRiskRule(ctx, req.(*SaveRiskRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Base_DeleteRiskRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteRiskRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).DeleteRiskRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_DeleteRiskRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).DeleteRiskRule(ctx, req.(*DeleteRiskRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Base_ServiceDesc is the grpc.ServiceDesc for Base service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -513,6 +612,18 @@ var Base_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListRiskCases",
 			Handler:    _Base_ListRiskCases_Handler,
+		},
+		{
+			MethodName: "ListRiskRules",
+			Handler:    _Base_ListRiskRules_Handler,
+		},
+		{
+			MethodName: "SaveRiskRule",
+			Handler:    _Base_SaveRiskRule_Handler,
+		},
+		{
+			MethodName: "DeleteRiskRule",
+			Handler:    _Base_DeleteRiskRule_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

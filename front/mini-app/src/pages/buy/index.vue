@@ -5,13 +5,14 @@ import { useI18n } from 'vue-i18n'
 
 import * as drawApi from '@/services/draw'
 import * as userApi from '@/services/user'
+import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
 import { formatMoney } from '@/utils/format'
 import { randomUUID } from '@/utils/id'
 
 import type { BoxDetailResponse, DrawRecordItem } from '@/services/types'
 
-// 购买页：确认（报价/券/积分）→ 提交 SAGA → 轮询记录 → 开奖动画 → 揭晓
+// 购买页：确认（报价/券/吉祥值）→ 提交 SAGA → 轮询记录 → 开奖动画 → 揭晓
 // 与 web Buy 页同流程；弹窗改 uni.showModal，券选择改 picker，开关改原生 switch
 
 const { t } = useI18n()
@@ -27,13 +28,15 @@ const record = ref<DrawRecordItem | null>(null)
 const failed = ref(false)
 const orderNo = ref('')
 
-// 幂等键：同一笔购买重试复用；开奖成功后再次购买换新键
+// 幂等键：同一笔购买重试复用；结果确认后再次购买换新键
 let idempotencyKey = randomUUID()
+let purchaseKeyCount = 0
+let purchaseKeyUsed = false
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const resultIsPrize = computed(() => record.value?.isPrize ?? false)
 const count = ref(1)
-const countOptions = [1, 3, 5, 10]
+const countOptions = [1, 3, 10, 50]
 const payable = computed(() => {
   const price = Number(detail.value?.price ?? 0)
   return (price * count.value).toFixed(2)
@@ -92,28 +95,86 @@ function stopPoll() {
   }
 }
 
-// 轮询抽赏记录：后端未产生记录时返回 2004，继续轮询直到超时
+// 轮询订单状态：成功后再取记录，失败立即结束，避免同一个失败单号卡住重试
+function resetPurchaseKey() {
+  idempotencyKey = randomUUID()
+  purchaseKeyCount = 0
+  purchaseKeyUsed = false
+}
+
+function finishWithRecord(item: DrawRecordItem | null) {
+  stopPoll()
+  phase.value = 'drawing'
+  // 开奖动画 2.5s 后揭晓（体验节奏）
+  setTimeout(() => {
+    record.value = item
+    if (record.value?.orderNo) orderNo.value = record.value.orderNo
+    failed.value = false
+    phase.value = 'done'
+    void refreshProfile()
+  }, 2500)
+}
+
+// 同 Key 重试前先查单：已经落单就展示/轮询，确认无单才允许再次提交
+async function resolveExistingPurchase(key: string): Promise<'handled' | 'missing' | 'error'> {
+  try {
+    const order = await drawApi.getDrawOrderStatus(key)
+    if (order.status === 'success') {
+      const existing = await drawApi.getRecordByRequestId(key)
+      if (existing.list.length > 0) {
+        finishWithRecord(existing.list[0] ?? null)
+        resetPurchaseKey()
+      } else {
+        startPoll(key)
+      }
+      return 'handled'
+    }
+    if (order.status === 'pending') {
+      startPoll(key)
+      return 'handled'
+    }
+    resetPurchaseKey()
+    record.value = null
+    failed.value = true
+    phase.value = 'done'
+    void refreshProfile()
+    return 'handled'
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 404) {
+      return 'missing'
+    }
+    phase.value = 'idle'
+    uni.showModal({ title: t('buy.failTitle'), content: (err as Error).message, showCancel: false })
+    return 'error'
+  }
+}
+
 function startPoll(requestId: string) {
+  stopPoll()
   phase.value = 'polling'
   let tries = 0
   pollTimer = setInterval(async () => {
     tries += 1
     try {
-      const res = await drawApi.getRecordByRequestId(requestId)
-      if (res.list.length > 0) {
+      const order = await drawApi.getDrawOrderStatus(requestId)
+      if (order.status === 'success') {
+        const res = await drawApi.getRecordByRequestId(requestId)
+        if (res.list.length > 0) {
+          resetPurchaseKey()
+          finishWithRecord(res.list[0] ?? null)
+          return
+        }
+      } else if (order.status === 'failed' || order.status === 'refunded') {
         stopPoll()
-        phase.value = 'drawing'
-        // 开奖动画 2.5s 后揭晓（体验节奏）
-        setTimeout(() => {
-          record.value = res.list[0] ?? null
-          if (record.value?.orderNo) orderNo.value = record.value.orderNo
-          failed.value = false
-          phase.value = 'done'
-          void refreshProfile()
-        }, 2500)
+        resetPurchaseKey()
+        record.value = null
+        failed.value = true
+        phase.value = 'done'
+        void refreshProfile()
+        return
       }
     } catch {
-      // 2004（暂无记录）或网络抖动：继续轮询
+      // 订单尚未落库或网络抖动：继续轮询
     }
     if (tries >= 30) {
       stopPoll()
@@ -121,27 +182,44 @@ function startPoll(requestId: string) {
       failed.value = true
       phase.value = 'done'
       void refreshProfile()
+      // 保留幂等键：下次点击先查单，确认结果后再决定是否新购。
     }
   }, 1000)
 }
 
 async function buy() {
   if (!detail.value) return
+  const countNow = count.value
   phase.value = 'submitting'
   try {
-    const res = await drawApi.buyBox(boxId.value, idempotencyKey, count.value)
+    if (purchaseKeyUsed) {
+      // 上一次请求结果未知：先按同一个 key 查单，避免重复下单。
+      const resolved = await resolveExistingPurchase(idempotencyKey)
+      if (resolved !== 'missing') return
+      if (purchaseKeyCount !== countNow) resetPurchaseKey()
+    } else if (purchaseKeyCount !== countNow) {
+      resetPurchaseKey()
+    }
+    purchaseKeyCount = countNow
+    purchaseKeyUsed = true
+    const res = await drawApi.buyBox(boxId.value, idempotencyKey, countNow)
     // status=pending：SAGA 已提交异步开奖；success：同 Key 重试命中已有单号
     if (res.orderNo) orderNo.value = res.orderNo
     if (res.status === 'success') {
       const existing = await drawApi.getRecordByRequestId(res.requestId)
       if (existing.list.length > 0) {
-        record.value = existing.list[0] ?? null
-        if (record.value?.orderNo) orderNo.value = record.value.orderNo
-        failed.value = false
-        phase.value = 'done'
-        void refreshProfile()
+        finishWithRecord(existing.list[0] ?? null)
+        resetPurchaseKey()
         return
       }
+    }
+    if (res.status === 'failed' || res.status === 'refunded') {
+      resetPurchaseKey()
+      record.value = null
+      failed.value = true
+      phase.value = 'done'
+      void refreshProfile()
+      return
     }
     startPoll(res.requestId)
   } catch (err) {
@@ -187,6 +265,8 @@ function drawAgain() {
 
 onLoad((query) => {
   boxId.value = Number(query?.boxId ?? 0)
+  const initialCount = Number(query?.count ?? 1)
+  if (countOptions.includes(initialCount)) count.value = initialCount
   void loadDetail()
   void refreshProfile()
 })

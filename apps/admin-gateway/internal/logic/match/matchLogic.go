@@ -35,6 +35,7 @@ func toAdminPrize(prize *matchpb.Prize) types.AdminMatchPrize {
 		PointsAmount:     prize.PointsAmount,
 		CouponTemplateNo: prize.CouponTemplateNo,
 		SkuId:            prize.SkuId,
+		ImageUrl:         prize.ImageUrl,
 	}
 }
 
@@ -49,6 +50,8 @@ func toAdminPool(pool *matchpb.Pool) types.AdminMatchPool {
 		ConfigJson:        pool.ConfigJson,
 		Version:           pool.Version,
 		PublishedAt:       pool.PublishedAt,
+		CreatedAt:         pool.CreatedAt,
+		UpdatedAt:         pool.UpdatedAt,
 		Prizes:            []types.AdminMatchPrize{},
 	}
 	for _, prize := range pool.Prizes {
@@ -70,6 +73,7 @@ func toPrizes(prizes []types.AdminMatchPrize) []*matchpb.Prize {
 			PointsAmount:     prize.PointsAmount,
 			CouponTemplateNo: prize.CouponTemplateNo,
 			SkuId:            prize.SkuId,
+			ImageUrl:         prize.ImageUrl,
 		})
 	}
 	return out
