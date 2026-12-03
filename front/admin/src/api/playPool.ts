@@ -295,6 +295,14 @@ function toPlayPoolSummary(pool: ApiPoolDetail): PlayPoolSummary {
   }
 }
 
+function normalizedSpecialKind(value?: string): string {
+  const kind = String(value ?? '').trim().toUpperCase()
+  if (kind === 'LUCKY' || kind === 'LAST' || kind === 'MVP' || kind === 'SETTLEMENT') {
+    return kind
+  }
+  return ''
+}
+
 function toPlayPoolDetail(pool: ApiPoolDetail): PlayPoolDetail {
   return {
     poolId: String(pool.poolId),
@@ -307,7 +315,7 @@ function toPlayPoolDetail(pool: ApiPoolDetail): PlayPoolDetail {
     prizes: (pool.prizes ?? []).map((prize) => ({
       prizeIndex: prize.prizeIndex,
       prizeGrade: prize.grade,
-      specialKind: prize.specialKind,
+      specialKind: normalizedSpecialKind(prize.specialKind),
       prizeType: prize.prizeKind === 'GOODS' ? 2 : 0,
       name: prize.name,
       skuId: prize.skuId,
