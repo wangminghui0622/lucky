@@ -137,18 +137,21 @@
                 :probability="probability"
                 :custom-row="prizeCustomRow"
                 :show-target="form.mode === 'memorymatch'"
-                :show-special="form.mode === 'gashapon' || form.mode === 'fullcar'"
+                :show-special="form.mode === 'fullcar'"
                 :show-reward="form.mode === 'fullcar'"
                 :show-record="isBoxMode"
                 :show-quantity-input="isBoxMode || form.mode === 'gashapon'"
                 :show-lucky-stage="form.mode === 'gashapon'"
-                :special-editable="form.mode === 'gashapon'"
+                :special-editable="false"
+                :grade-editable="form.mode === 'gashapon'"
+                :grade-options="gradeOptions"
                 @toggle="togglePrizeExpand"
                 @remove="confirmRemove"
                 @target-change="setPrizeTarget"
                 @record-change="setPrizeRecord"
                 @quantity-change="setPrizeQuantity"
                 @special-change="setPrizeSpecialKind"
+                @grade-change="setPrizeGrade"
               />
             </div>
 
@@ -1133,7 +1136,7 @@ function addManualPrize() {
     weight: 1,
     quantity: 1,
     remaining: 1,
-    isPrize: prizeDraft.isPrize,
+    isPrize: specialKind ? true : prizeDraft.isPrize,
     targetValue: specialKind === 'LUCKY' ? nextGashaponLuckyStage() : 0,
     costFen: 0,
     extraJson: '{}',
@@ -1246,8 +1249,25 @@ const gradeOptions = computed(() => {
   if (form.mode === 'memorymatch') {
     return [{ label: 'PairCard', value: 'PairCard' }]
   }
-  const source = grades.value.length > 0 ? grades.value.map((item) => item.code) : ['SP', 'SSR', 'SS', 'S', 'A', 'B', 'Last']
-  return Array.from(new Set(source)).map((code) => ({ label: code, value: code }))
+  const defaultGrades = ['SP', 'SSR', 'SS', 'S', 'A', 'B', 'C', 'D', 'E', 'N']
+  const remoteGrades = grades.value.map((item) => item.code)
+  const source = form.mode === 'gashapon'
+    ? [...defaultGrades, ...remoteGrades]
+    : remoteGrades.length > 0
+      ? remoteGrades
+      : defaultGrades
+  const unique = Array.from(new Set(source.map((code) => String(code).trim()).filter(Boolean)))
+  const specialCodes = new Set(['LUCKY', 'LAST', 'MVP'])
+  const normal = unique
+    .filter((code) => !specialCodes.has(code.toUpperCase()))
+    .map((code) => ({ label: code, value: code }))
+  if (form.mode !== 'gashapon') return normal
+  return [
+    ...normal,
+    { label: 'LUCKY赏', value: 'LUCKY' },
+    { label: 'LAST赏', value: 'LAST' },
+    { label: 'MVP赏', value: 'MVP' },
+  ]
 })
 const skuBrandOptions = computed(() =>
   skuBrands.value.filter((item) => item.brandId && item.name).map((item) => ({ label: item.name as string, value: item.brandId as string })),
@@ -1780,6 +1800,27 @@ function setPrizeSpecialKind(record: DisplayPrize, value: string) {
   if (previous === 'LUCKY' && value !== 'LUCKY') prize.targetValue = 0
 }
 
+// 吉祥赏只保留“赏别”一个入口：LUCKY/LAST/MVP 也放在赏别里，不再单独显示特别赏列。
+function setPrizeGrade(record: DisplayPrize, value: string) {
+  const prize = prizes.value.find((item) => item.prizeIndex === record.prizeIndex)
+  if (!prize) return
+  const previous = prize.specialKind ?? ''
+  prize.prizeGrade = value
+  if (form.mode !== 'gashapon') return
+  const kind = specialKindFromGrade(value)
+  prize.specialKind = kind
+  if (kind) prize.isPrize = true
+  if (kind === 'LUCKY') {
+    if (Number(prize.targetValue ?? 0) <= 0) {
+      prize.targetValue = nextGashaponLuckyStage()
+    }
+  } else {
+    prize.targetValue = 0
+  }
+  if (kind && prize.prizeType === 3) prize.prizeType = 2
+  if (previous === 'LUCKY' && kind !== 'LUCKY') prize.targetValue = 0
+}
+
 function prizeCustomRow(record: PlayPoolPrize) {
   const clickable = record.prizeType === 2 && !record.hasParent
   return {
@@ -1908,10 +1949,11 @@ function confirmSkuSelection() {
     const id = Number(item.productId ?? 0)
     if (!id || existing.has(id)) continue
     const quantity = Math.max(1, Math.trunc(Number(skuQuantities.value[item.productId ?? ''] ?? 1)))
+    const specialKind = form.mode === 'gashapon' ? gashaponSpecialKind() : ''
     prizes.value.push({
       prizeIndex: prizes.value.length,
       prizeGrade: form.mode === 'memorymatch' ? 'PairCard' : prizeDraft.prizeGrade,
-      specialKind: form.mode === 'gashapon' ? gashaponSpecialKind() : '',
+      specialKind,
       prizeType: 2,
       name: item.title?.trim() || `SKU ${id}`,
       skuId: id,
@@ -1920,9 +1962,9 @@ function confirmSkuSelection() {
       weight: 1,
       quantity,
       remaining: quantity,
-      isPrize: prizeDraft.isPrize,
+      isPrize: specialKind ? true : prizeDraft.isPrize,
       costFen: Number(item.costAmountMinor ?? 0),
-      targetValue: newPrizeTargetValue(),
+      targetValue: specialKind === 'LUCKY' ? nextGashaponLuckyStage() : newPrizeTargetValue(),
     })
   }
 

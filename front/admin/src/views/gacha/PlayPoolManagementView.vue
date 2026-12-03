@@ -884,6 +884,13 @@ async function openPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
     } catch {
       adminExtras = {}
     }
+    const initialPrizes = (
+      detail?.prizes ?? (prizeSkeleton[mode] as PlayPoolPrize[] | undefined) ?? []
+    ).map((prize) => ({
+      ...prize,
+      // 旧数据里 LUCKY/LAST/MVP 的赏别可能是空的，进入编辑时统一回填到赏别下拉。
+      prizeGrade: prize.specialKind ? prize.specialKind : prize.prizeGrade,
+    }))
     createInitial.value = {
       poolId: kind === 'copy' || kind === 'rebuild' ? undefined : record.poolId,
       mode,
@@ -894,7 +901,7 @@ async function openPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
       periods: Number(record.periods ?? 0),
       weight: Number(record.weight ?? 0),
       configJson: detail?.configJson ?? configSkeleton[mode] ?? '{}',
-      prizes: detail?.prizes ?? (prizeSkeleton[mode] as PlayPoolPrize[] | undefined) ?? [],
+      prizes: initialPrizes,
       coverImage: typeof adminExtras.coverImage === 'string' ? adminExtras.coverImage : '',
       coverThumb: typeof adminExtras.coverThumb === 'string' ? adminExtras.coverThumb : '',
     }

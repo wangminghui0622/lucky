@@ -10,12 +10,15 @@
     :show-quantity-input="showQuantityInput"
     :show-lucky-stage="showLuckyStage"
     :special-editable="specialEditable"
+    :grade-editable="gradeEditable"
+    :grade-options="gradeOptions"
     :actions-width="100"
     @toggle="emit('toggle', $event)"
     @target-change="(record, value) => emit('targetChange', record, value)"
     @record-change="(record, value) => emit('recordChange', record, value)"
     @quantity-change="(record, value) => emit('quantityChange', record, value)"
     @special-change="(record, value) => emit('specialChange', record, value)"
+    @grade-change="(record, value) => emit('gradeChange', record, value)"
   >
     <template #actions="{ record }">
       <a-button class="prize-action-link" type="link" danger size="small" @click.stop="emit('remove', record)">删除</a-button>
@@ -38,6 +41,8 @@ defineProps<{
   showQuantityInput?: boolean
   showLuckyStage?: boolean
   specialEditable?: boolean
+  gradeEditable?: boolean
+  gradeOptions?: Array<{ label: string; value: string }>
 }>()
 
 const emit = defineEmits<{
@@ -47,6 +52,7 @@ const emit = defineEmits<{
   recordChange: [record: DisplayPrize, value: boolean]
   quantityChange: [record: DisplayPrize, value: number | null]
   specialChange: [record: DisplayPrize, value: string]
+  gradeChange: [record: DisplayPrize, value: string]
 }>()
 </script>
 

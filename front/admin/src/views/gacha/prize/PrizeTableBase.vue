@@ -11,7 +11,21 @@
     <a-table-column title="序号" width="50" align="center">
       <template #default="{ record }">{{ record.__displayIndex }}</template>
     </a-table-column>
-    <a-table-column title="赏别" data-index="prizeGrade" width="80" align="center" />
+    <a-table-column title="赏别" width="110" align="center">
+      <template #default="{ record }">
+        <a-select
+          v-if="gradeEditable"
+          :value="record.specialKind || record.prizeGrade || ''"
+          :options="gradeOptions"
+          size="small"
+          style="width: 96px"
+          @click.stop
+          @mousedown.stop
+          @change="(value: string) => emit('gradeChange', record, value)"
+        />
+        <template v-else>{{ record.prizeGrade }}</template>
+      </template>
+    </a-table-column>
     <a-table-column title="类型" width="70" align="center">
       <template #default="{ record }">{{ record.boxTemplateId ? '宝箱' : record.prizeType === 2 ? '商品' : record.prizeType === 3 ? '箱子' : '虚拟' }}</template>
     </a-table-column>
@@ -45,7 +59,7 @@
         </div>
       </template>
     </a-table-column>
-    <a-table-column title="商品" align="center">
+    <a-table-column title="商品名" align="center">
       <template #default="{ record }">
         <slot name="name" :record="record">{{ record.name }}</slot>
       </template>
@@ -131,6 +145,8 @@ withDefaults(
     showQuantityInput?: boolean
     showLuckyStage?: boolean
     specialEditable?: boolean
+    gradeEditable?: boolean
+    gradeOptions?: Array<{ label: string; value: string }>
   }>(),
   {
     actionsWidth: 100,
@@ -141,6 +157,8 @@ withDefaults(
     showQuantityInput: false,
     showLuckyStage: false,
     specialEditable: false,
+    gradeEditable: false,
+    gradeOptions: () => [],
   },
 )
 
@@ -150,6 +168,7 @@ const emit = defineEmits<{
   recordChange: [record: DisplayPrize, value: boolean]
   quantityChange: [record: DisplayPrize, value: number | null]
   specialChange: [record: DisplayPrize, value: string]
+  gradeChange: [record: DisplayPrize, value: string]
 }>()
 
 const specialOptions = [
