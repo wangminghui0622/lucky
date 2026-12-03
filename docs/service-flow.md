@@ -173,3 +173,5 @@ gateway -> trade -> gacha / assets
 抽奖是 gacha 的本地事务
 支付失败只释放 bucket 容量，不分配票号
 ```
+
+outbox 清理：gacha worker 启动时及每 6 小时清理 30 天前的信息类事件（`draw.completed` / `infinite.draw.completed` / `match.final_settled`）和 DONE/FAILED 的履约事件；未完成的履约事件保留。

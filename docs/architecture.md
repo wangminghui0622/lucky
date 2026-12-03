@@ -329,7 +329,9 @@ FOR UPDATE SKIP LOCKED
 
 ```text
 order.paid
-draw.completed
+draw.completed            -- 信息类，无消费者
+infinite.draw.completed   -- 信息类，无消费者
+match.final_settled       -- 信息类，无消费者
 prize.grant
 payment.refund
 notification.push
@@ -337,11 +339,12 @@ notification.push
 
 消费端必须幂等。
 
+清理：gacha worker 启动时及每 6 小时删除 30 天前的信息类事件，以及 DONE/FAILED 的履约事件；PENDING/PROCESSING 的履约事件保留。三张 outbox 表都有 `idx_created (created_at)`。
+
 ## 9. Redis
 
 ```text
 幂等键
-票号序列
 奖池详情缓存
 限流
 ```

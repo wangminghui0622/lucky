@@ -19,6 +19,8 @@ const (
 	eventInfinitePrizeGrant = "infinite.prize.grant"
 	batchSize               = 20
 	maxAttempts             = 5
+	outboxRetention         = 30 * 24 * time.Hour
+	outboxCleanupInterval   = 6 * time.Hour
 )
 
 // Start 启动奖品履约 worker：消费 prize.grant 事件，
@@ -32,6 +34,7 @@ func Start(svcCtx *svc.ServiceContext) {
 		}
 	}()
 	go expireLoop(svcCtx)
+	go cleanupLoop(svcCtx)
 }
 
 func expireLoop(svcCtx *svc.ServiceContext) {
@@ -44,6 +47,30 @@ func expireLoop(svcCtx *svc.ServiceContext) {
 			logx.Infof("expired %d warehouse boxes", n)
 		}
 		<-ticker.C
+	}
+}
+
+// cleanupLoop 定期删除超过保留期的 outbox 事件。启动后先跑一次，
+// 之后每 6 小时清理一次；只删信息类和已终态的履约事件。
+func cleanupLoop(svcCtx *svc.ServiceContext) {
+	run := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+		cutoff := time.Now().Add(-outboxRetention)
+		n, err := svcCtx.Store.CleanupOutbox(ctx, cutoff, 1000, 50)
+		if err != nil {
+			logx.Errorf("cleanup outbox: %v", err)
+			return
+		}
+		if n > 0 {
+			logx.Infof("cleaned %d expired outbox events", n)
+		}
+	}
+	run()
+	ticker := time.NewTicker(outboxCleanupInterval)
+	defer ticker.Stop()
+	for range ticker.C {
+		run()
 	}
 }
 

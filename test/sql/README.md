@@ -13,6 +13,7 @@ migrate_match_table_names.sql 对对碰旧表名统一迁移（幂等，仅旧�
 migrate_gashapon_prize_image.sql 吉祥赏奖品图片字段迁移（幂等，仅旧库需要执行）
 migrate_gashapon_ticket_next.sql 吉祥赏赏池全局票号 ticket_next（旧库需要执行）
 migrate_engine_seed.sql        trade/gashapon/infinite 订单 engine_seed 字段（旧库需要执行）
+migrate_outbox_cleanup_index.sql outbox 表增加 created_at 清理索引（旧库需要执行）
 migrate_match_buff.sql       对对碰超吉BUFF字段迁移（幂等，仅旧库需要执行）
 migrate_match_prize_image.sql 对对碰奖品图片字段迁移（幂等，仅旧库需要执行）
 migrate_quote_use_loyalty.sql 报价锁增加“是否使用积分抵扣”标记（仅旧库需要执行）

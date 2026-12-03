@@ -239,6 +239,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_outbox_events` (
   UNIQUE KEY `uk_tenant_event_key` (`tenant_id`,`event_key`),
   KEY `idx_tenant_status_next` (`tenant_id`,`status`,`next_at`),
   KEY `idx_tenant_aggregate` (`tenant_id`,`aggregate_id`),
+  KEY `idx_created` (`created_at`),
   CONSTRAINT `chk_gashapon_outbox_attempts` CHECK (`attempts` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏事务发件箱';
 
@@ -398,6 +399,7 @@ CREATE TABLE IF NOT EXISTS `infinite_outbox_events` (
   UNIQUE KEY `uk_tenant_event_key` (`tenant_id`,`event_key`),
   KEY `idx_tenant_status_next` (`tenant_id`,`status`,`next_at`),
   KEY `idx_tenant_aggregate` (`tenant_id`,`aggregate_id`),
+  KEY `idx_created` (`created_at`),
   CONSTRAINT `chk_infinite_outbox_attempts` CHECK (`attempts` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='无限赏事务发件箱';
 
@@ -666,6 +668,7 @@ CREATE TABLE IF NOT EXISTS `match_outbox_events` (
   UNIQUE KEY `uk_tenant_event_key` (`tenant_id`,`event_key`),
   KEY `idx_tenant_status_next` (`tenant_id`,`status`,`next_at`),
   KEY `idx_tenant_aggregate` (`tenant_id`,`aggregate_id`),
+  KEY `idx_created` (`created_at`),
   CONSTRAINT `chk_match_outbox_attempts` CHECK (`attempts` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰事务发件箱';
 

@@ -144,6 +144,18 @@ gacha-rpc 内部 worker
 - 回退：未传 seed 时 gacha 才用 `request_id` 派生，保证旧客户端和旧数据可继续开奖。
 - 外部支付：`createPayment` 把 seed 写入 trade 订单，支付回调/查单确认后 Draw 使用同一 seed，不需要前端再次提交。
 
+### 1.7 outbox 清理
+
+gacha worker 内置清理定时器：
+
+- 启动后立即执行一次，之后每 6 小时执行一次。
+- 保留期 30 天，按 `created_at` 分批删除（每批 1000 行），避免长事务锁表。
+- 删除范围：
+  - 信息类事件：`draw.completed`、`infinite.draw.completed`、`match.final_settled`，无论状态，超过 30 天直接删除；
+  - 履约类事件：仅删除 `status IN (2,3)`（DONE / FAILED）且超过 30 天的记录；
+  - `PENDING` / `PROCESSING` 的 `prize.grant` / `infinite.prize.grant` / `match.prize.grant` 永不删除，避免丢失未完成发奖。
+- 三张 outbox 表都增加 `idx_created (created_at)`，迁移脚本：`test/sql/migrate_outbox_cleanup_index.sql`。
+
 ---
 
 ## 2. 商品创建（所有玩法共用）
@@ -866,6 +878,8 @@ WHERE tenant_id=? AND request_id=? AND unit=?;
 ```
 
 并更新 outbox 为 DONE。
+
+worker 同时每 6 小时清理一次 30 天前的 outbox 事件：信息类 `draw.completed` 直接删除；`prize.grant` 只删除 DONE/FAILED，未完成的发奖事件保留。规则见 1.7。
 
 ### 4.6 记录查询
 
@@ -2500,6 +2514,7 @@ test/sql/reset_pools.sql
 | `test/sql/migrate_gashapon_prize_image.sql` | 吉祥赏奖品表增加 `image_url` |
 | `test/sql/migrate_gashapon_ticket_next.sql` | 吉祥赏赏池增加全局连续票号 `ticket_next` |
 | `test/sql/migrate_engine_seed.sql` | trade/gashapon/infinite 订单增加 `engine_seed` |
+| `test/sql/migrate_outbox_cleanup_index.sql` | 三张 outbox 表增加 `created_at` 清理索引 |
 | `test/sql/migrate_match_buff.sql` | 对对碰会话增加 `buff_offered` / `buff_active` / `buff_choice` |
 | `test/sql/migrate_match_prize_image.sql` | 对对碰奖品增加 `image_url` |
 | `test/sql/drop_match_unused_tables.sql` | 删除对对碰未使用的购买意图/擂主分成历史表 |
