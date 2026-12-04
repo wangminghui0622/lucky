@@ -50,13 +50,10 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	if _, err := tenantID(l.ctx); err != nil {
 		return nil, err
 	}
-	// 基本参数校验：request_id 必填，购买数量限制 1..100，支付方式必须是已知枚举。
+	// 基本参数校验：request_id 必填，购买数量限制 1..100。
+	// payment_method 已由 gateway 的 oneof 校验，trade 内部不再重复判断。
 	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > store.MaxPurchaseCount {
 		return nil, status.Error(codes.InvalidArgument, "invalid buy request")
-	}
-	if in.PaymentMethod < trade.PaymentMethod_PAYMENT_METHOD_WALLET ||
-		in.PaymentMethod > trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
-		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
 	}
 	if err := validateEngineSeed(in.EngineSeed); err != nil {
 		return nil, err
