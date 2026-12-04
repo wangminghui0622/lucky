@@ -7,6 +7,7 @@ import (
 	"lucky/apps/trade/internal/config"
 	"lucky/apps/trade/internal/server"
 	"lucky/apps/trade/internal/svc"
+	"lucky/apps/trade/internal/worker"
 	"lucky/apps/trade/trade"
 	"lucky/pkg/utils/tenantctx"
 
@@ -25,6 +26,11 @@ func main() {
 	var c config.Config
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
 	ctx := svc.NewServiceContext(c)
+	stopWorker, err := worker.Start(ctx)
+	if err != nil {
+		panic(err)
+	}
+	defer stopWorker()
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		trade.RegisterTradeServer(grpcServer, server.NewTradeServer(ctx))

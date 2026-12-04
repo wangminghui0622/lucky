@@ -40,16 +40,13 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command: |
       set -e
-      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 \
-        --create --if-not-exists \
-        --topic gacha.outbox \
-        --partitions 6 \
-        --replication-factor 1
-      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 \
-        --create --if-not-exists \
-        --topic gacha.outbox.dlq \
-        --partitions 6 \
-        --replication-factor 1
+      for topic in gacha.outbox gacha.outbox.dlq assets.outbox assets.outbox.dlq trade.outbox trade.outbox.dlq; do
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 \
+          --create --if-not-exists \
+          --topic "$topic" \
+          --partitions 6 \
+          --replication-factor 1
+      done
       echo "topics:"
       /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
     restart: "no"

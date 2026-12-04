@@ -42,6 +42,14 @@ Payment:
     ApiBase: "https://api.mch.weixin.qq.com"
     NotifyUrl: "http://127.0.0.1:9310/gacha/api/v1/payment/callback/wechat"
 
+Kafka:
+  Brokers: "${KAFKA_BROKERS}"
+  Topic: assets.outbox
+  DLQTopic: assets.outbox.dlq
+  ClientID: assets-rpc
+  Partitions: 6
+  ReplicationFactor: 1
+
 Log:
   ServiceName: assets-rpc
   Mode: console

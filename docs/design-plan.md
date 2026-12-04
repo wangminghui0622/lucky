@@ -403,25 +403,15 @@ outbox_events
 
 ### 7.2 outbox
 
-每个本地事务写 `outbox_events`。
-
-默认 worker 扫描：
-
-```sql
-SELECT ...
-FROM outbox_events
-WHERE status = 0 AND next_at <= NOW()
-ORDER BY id
-LIMIT 100
-FOR UPDATE SKIP LOCKED
-```
-
-gacha 发奖 outbox 可切换 Kafka：
+每个本地事务写 `outbox_events`，由 Outbox Dispatcher 投递 Kafka：
 
 ```text
-KAFKA_ENABLED=true  -> Dispatcher -> gacha.outbox -> Consumer Group
-KAFKA_ENABLED=false -> DB 轮询 worker
+gacha  -> gacha.outbox  -> gacha-outbox-worker -> 发奖
+assets -> assets.outbox -> 下游消费者
+trade  -> trade.outbox  -> 下游消费者
 ```
+
+MySQL 是事实源，Kafka 只做传输；详细见 `docs/kafka-outbox.md`。
 
 事件：
 

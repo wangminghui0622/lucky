@@ -165,7 +165,7 @@ sequenceDiagram
 | `gacha_assets.wallet_holds` | `request_id, amount_fen, status, expires_at` | 冻结单，支付失败释放 |
 | `gacha_assets.payment_orders` | `request_id, method, status, provider_order_id, expire_at` | 外部支付单与回调幂等 |
 | `gacha_trade.orders` | `request_id, payment_method, payment_status, order_status, payment_id, engine_seed` | 订单状态机与支付编排 |
-| `gacha_*.outbox_events` | `event_key, event_type, payload, status, attempts, publish_attempts, next_at` | 本地事务发件箱，异步补偿；gacha 发奖可选 Kafka |
+| `gacha_*.outbox_events` | `event_key, event_type, payload, status, attempts, publish_attempts, next_at` | 本地事务发件箱，异步补偿；gacha/assets/trade outbox 统一投递 Kafka |
 
 核心链路：
 

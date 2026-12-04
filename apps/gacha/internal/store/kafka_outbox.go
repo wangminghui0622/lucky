@@ -32,8 +32,7 @@ var kafkaOutboxTables = map[string]struct{}{
 
 // ClaimKafkaOutboxBatch 跨租户认领一批待投递 Kafka 的 outbox 事件。
 //
-// 与 DB worker 的 ClaimOutbox 不同，这里只增加 publish_attempts，
-// 不碰 attempts；业务消费失败由消费者侧单独累计。
+// 只增加 publish_attempts，不碰 attempts；业务消费失败由消费者侧单独累计。
 //
 // 不按 tenant 分组，避免每秒扫描 tenant_id 并逐租户 claim；tenant_id 已包含在事件里。
 func (s *Store) ClaimKafkaOutboxBatch(ctx context.Context, table, eventType string, limit int) ([]KafkaOutboxEvent, error) {

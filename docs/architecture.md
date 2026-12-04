@@ -312,29 +312,17 @@ CREATED -> RESERVED -> PAYING -> PAID -> DRAWN -> GRANTED -> CLOSED
 
 ## 8. Outbox
 
-每个库本地事务写 `outbox_events`。
-
-默认模式：worker 轮询：
-
-```sql
-SELECT ...
-FROM outbox_events
-WHERE status = 0 AND next_at <= NOW()
-ORDER BY id
-LIMIT 100
-FOR UPDATE SKIP LOCKED
-```
-
-gacha 发奖 outbox 可选 Kafka：
+每个库本地事务写 `outbox_events`，由 Outbox Dispatcher 投递 Kafka：
 
 ```text
-KAFKA_ENABLED=true
-  -> Outbox Dispatcher
-  -> Kafka gacha.outbox
-  -> Consumer Group gacha-outbox-worker
+gacha:
+  outbox -> gacha.outbox -> gacha-outbox-worker -> 发奖
 
-KAFKA_ENABLED=false
-  -> DB 轮询 worker
+assets:
+  outbox -> assets.outbox -> 下游消费者
+
+trade:
+  outbox -> trade.outbox -> 下游消费者
 ```
 
 Kafka 只做传输，MySQL 仍是事实源；详细见 `docs/kafka-outbox.md`。

@@ -124,8 +124,7 @@
        └─ catalog-rpc 9318
 
 gacha-rpc 内部 worker
-  ├─ Kafka 模式：Outbox Dispatcher -> gacha.outbox -> Consumer Group
-  └─ DB 模式：直接消费三张 outbox 表
+  └─ Outbox Dispatcher -> gacha.outbox -> Consumer Group
        ├─ 现金/积分 -> assets-rpc Credit
        └─ 实物 -> gacha_play.user_warehouse_items
 ```
@@ -133,7 +132,7 @@ gacha-rpc 内部 worker
 设计约束：
 
 - `gateway` / `admin-gateway` 不直连 MySQL/Redis。
-- 不使用 DTM、XA/2PC；发奖 outbox 可选 Kafka（`KAFKA_ENABLED=true`）。
+- 不使用 DTM、XA/2PC；gacha / assets / trade outbox 统一走 Kafka。
 - 本地事务 + outbox 保证最终一致。
 - 外部支付靠回调/主动查单 + HTTP 短轮询。
 - 赏池库存通过数据库条件更新/行锁防超卖。
@@ -161,9 +160,9 @@ gacha worker 内置清理定时器：
   - `PENDING` / `PROCESSING` 的 `prize.grant` / `infinite.prize.grant` / `match.prize.grant` 永不删除，避免丢失未完成发奖。
 - 三张 outbox 表都增加 `idx_created (created_at)`，迁移脚本：`test/sql/migrate_outbox_cleanup_index.sql`。
 
-### 1.8 Kafka outbox（可选）
+### 1.8 Kafka outbox
 
-`KAFKA_ENABLED=true` 时，gacha 发奖 outbox 走 Kafka：
+gacha 发奖 outbox 走 Kafka：
 
 ```text
 三张 outbox 表
@@ -178,9 +177,16 @@ gacha worker 内置清理定时器：
 - 消息 key：`tenant_id:aggregate_id`
 - 投递失败只增加 `publish_attempts`，不影响业务重试次数 `attempts`
 - 业务消费失败最多 5 次，之后 `status=3` + DLQ
-- `KAFKA_ENABLED=false` 时自动回退到原来的 DB 轮询 worker
+- 不再保留 DB worker，Kafka 为发奖必填链路
 
-详细配置、部署和排障见 [docs/kafka-outbox.md](docs/kafka-outbox.md)。
+assets / trade 也通过各自的 `assets.outbox` / `trade.outbox` 发布事件：
+
+```text
+assets.outbox
+trade.outbox
+```
+
+详细配置、部署和排障见 [kafka-outbox.md](kafka-outbox.md)。
 
 ---
 
@@ -898,7 +904,7 @@ Draw 事务只写：
 - `gashapon_awards`（grant_status=0）
 - `gashapon_outbox_events`（event_type=`prize.grant`）
 
-gacha worker 消费 outbox（Kafka 模式走 `gacha.outbox`，否则每秒扫描 DB）：
+gacha worker 消费 outbox（Kafka `gacha.outbox`）：
 
 | prize_kind | 动作 |
 |---|---|

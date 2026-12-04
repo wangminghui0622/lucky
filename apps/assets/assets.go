@@ -8,6 +8,7 @@ import (
 	"lucky/apps/assets/internal/config"
 	"lucky/apps/assets/internal/server"
 	"lucky/apps/assets/internal/svc"
+	"lucky/apps/assets/internal/worker"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -25,6 +26,11 @@ func main() {
 	var c config.Config
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
 	ctx := svc.NewServiceContext(c)
+	stopWorker, err := worker.Start(ctx)
+	if err != nil {
+		panic(err)
+	}
+	defer stopWorker()
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		assets.RegisterAssetsServer(grpcServer, server.NewAssetsServer(ctx))

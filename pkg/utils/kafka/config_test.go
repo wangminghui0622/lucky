@@ -26,29 +26,8 @@ func TestBrokersUnmarshalTextEmpty(t *testing.T) {
 	}
 }
 
-func TestBoolUnmarshalText(t *testing.T) {
-	tests := []struct {
-		input string
-		want  bool
-	}{
-		{"true", true},
-		{"false", false},
-		{"", false},
-		{" 1 ", true},
-	}
-	for _, test := range tests {
-		var value Bool
-		if err := value.UnmarshalText([]byte(test.input)); err != nil {
-			t.Fatalf("%q: %v", test.input, err)
-		}
-		if bool(value) != test.want {
-			t.Fatalf("%q: got %v, want %v", test.input, value, test.want)
-		}
-	}
-}
-
 func TestConfigNormalize(t *testing.T) {
-	cfg := Config{Enabled: true, Brokers: Brokers{"127.0.0.1:9092"}}.Normalize()
+	cfg := Config{Brokers: Brokers{"127.0.0.1:9092"}}.Normalize()
 	if cfg.Topic != "gacha.outbox" {
 		t.Fatalf("topic = %q", cfg.Topic)
 	}
@@ -61,13 +40,16 @@ func TestConfigNormalize(t *testing.T) {
 	if cfg.ClientID != "lucky-gacha" {
 		t.Fatalf("client id = %q", cfg.ClientID)
 	}
+	if cfg.Partitions != 6 || cfg.ReplicationFactor != 1 {
+		t.Fatalf("partitions=%d replication=%d", cfg.Partitions, cfg.ReplicationFactor)
+	}
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func TestConfigValidateDisabled(t *testing.T) {
-	if err := (Config{}).Validate(); err != nil {
-		t.Fatal(err)
+func TestConfigValidateRequiresBrokers(t *testing.T) {
+	if err := (Config{}).Normalize().Validate(); err == nil {
+		t.Fatal("expected brokers required")
 	}
 }

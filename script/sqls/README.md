@@ -17,7 +17,8 @@
 09_integration.sql
 10_ops.sql
 11_report.sql
-21_kafka_outbox.sql   -- 已有库升级 Kafka outbox（全新库可跳过）
+21_kafka_outbox.sql   -- 已有库升级 gacha Kafka outbox（全新库可跳过）
+22_assets_trade_kafka_outbox.sql -- 已有库升级 assets/trade Kafka outbox（全新库可跳过）
 ```
 
 核心库：

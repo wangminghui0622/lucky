@@ -15,8 +15,12 @@ docker compose up -d
 `kafka-init` 会自动创建：
 
 ```text
-gacha.outbox       6 分区
-gacha.outbox.dlq   6 分区
+gacha.outbox        6 分区
+gacha.outbox.dlq    6 分区
+assets.outbox       6 分区
+assets.outbox.dlq   6 分区
+trade.outbox        6 分区
+trade.outbox.dlq    6 分区
 ```
 
 检查：
@@ -27,17 +31,18 @@ docker exec lucky-kafka /opt/kafka/bin/kafka-topics.sh \
   --bootstrap-server localhost:9092 --describe --topic gacha.outbox
 ```
 
-## gacha-rpc 配置
+## 服务配置
 
-宿主机启动 gacha-rpc：
+宿主机启动 gacha / assets / trade：
 
 ```powershell
-$env:KAFKA_ENABLED="true"
 $env:KAFKA_BROKERS="127.0.0.1:29092"
 go run ./apps/gacha -f pkg/etcs/gacha-rpc.yaml
+go run ./apps/assets -f pkg/etcs/assets-rpc.yaml
+go run ./apps/trade -f pkg/etcs/trade-rpc.yaml
 ```
 
-如果 gacha-rpc 也跑在 Docker 网络里，把地址改成：
+如果服务跑在 Docker 网络里，把地址改成：
 
 ```text
 KAFKA_BROKERS=kafka:9092
@@ -46,9 +51,22 @@ KAFKA_BROKERS=kafka:9092
 ## 查看消息
 
 ```bash
+# gacha 发奖
 docker exec -it lucky-kafka /opt/kafka/bin/kafka-console-consumer.sh \
   --bootstrap-server localhost:9092 \
   --topic gacha.outbox \
+  --from-beginning
+
+# assets 事件
+docker exec -it lucky-kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 \
+  --topic assets.outbox \
+  --from-beginning
+
+# trade 事件
+docker exec -it lucky-kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server localhost:9092 \
+  --topic trade.outbox \
   --from-beginning
 ```
 

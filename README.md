@@ -74,7 +74,7 @@ powershell -File script/build-windows.ps1
 
 5. 本地事务 + 幂等 + outbox + 对账
    MySQL 是事实源，关键事件落 outbox
-   gacha 发奖 outbox 可走 Kafka（gacha.outbox），DB worker 作为回退
+   gacha 发奖、assets 钱包/支付事件、trade 订单事件统一投递 Kafka
 
 6. 热路径独立部署
    gacha-rpc 独立实例组，避免被其他玩法拖慢
@@ -143,20 +143,20 @@ $env:REDIS_HOST="127.0.0.1"
 $env:REDIS_PORT="6379"
 $env:REDIS_PASSWORD=""
 $env:ETCD_ENDPOINTS="127.0.0.1:2379"
-# 不启用 Kafka 时保持 false；启用时先启动 deploy/kafka
-$env:KAFKA_ENABLED="false"
+# Kafka 为必填；先启动 deploy/kafka
 $env:KAFKA_BROKERS="127.0.0.1:29092"
 ```
 
 ```bash
 go run ./apps/gacha -f pkg/etcs/gacha-rpc.yaml
+go run ./apps/assets -f pkg/etcs/assets-rpc.yaml
 go run ./apps/trade -f pkg/etcs/trade-rpc.yaml
 go run ./apps/gateway -f pkg/etcs/gateway-api.yaml
 ```
 
 端口与数据库映射见 `pkg/etcs/README.md`。
 
-## Kafka 发奖链路
+## Kafka 事件链路
 
 ```text
 docs/kafka-outbox.md
@@ -170,7 +170,7 @@ cd deploy/kafka
 docker compose up -d
 ```
 
-然后把 `KAFKA_ENABLED` 设为 `true` 并重启 gacha-rpc。
+gacha / assets / trade 启动时会自动创建各自 topic；`KAFKA_BROKERS` 必填。
 
 ## 阶段
 

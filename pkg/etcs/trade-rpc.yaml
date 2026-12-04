@@ -43,6 +43,14 @@ BaseRpc:
       - ${ETCD_ENDPOINTS}
     Key: base.rpc
 
+Kafka:
+  Brokers: "${KAFKA_BROKERS}"
+  Topic: trade.outbox
+  DLQTopic: trade.outbox.dlq
+  ClientID: trade-rpc
+  Partitions: 6
+  ReplicationFactor: 1
+
 Log:
   ServiceName: trade-rpc
   Mode: console

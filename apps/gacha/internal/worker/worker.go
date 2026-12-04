@@ -25,29 +25,12 @@ const (
 
 // Start 启动奖品履约 worker。
 //
-// Kafka.Enabled=true 时使用 Kafka 作为 outbox 传输层；否则保留原来的 DB 轮询模式。
-// 两种模式共用同一套履约、幂等和重试逻辑。
+// 发奖 outbox 统一走 Kafka：Outbox Dispatcher -> gacha.outbox -> Consumer Group。
 func Start(svcCtx *svc.ServiceContext) {
-	if svcCtx.Config.Kafka.IsEnabled() {
-		if err := startKafka(svcCtx); err != nil {
-			logx.Errorf("start kafka outbox worker: %v", err)
-			panic(err)
-		}
-		go expireLoop(svcCtx)
-		go cleanupLoop(svcCtx)
-		return
+	if err := startKafka(svcCtx); err != nil {
+		logx.Errorf("start kafka outbox worker: %v", err)
+		panic(err)
 	}
-	startDBWorker(svcCtx)
-}
-
-func startDBWorker(svcCtx *svc.ServiceContext) {
-	go func() {
-		ticker := time.NewTicker(time.Second)
-		defer ticker.Stop()
-		for range ticker.C {
-			tick(svcCtx)
-		}
-	}()
 	go expireLoop(svcCtx)
 	go cleanupLoop(svcCtx)
 }
@@ -86,33 +69,6 @@ func cleanupLoop(svcCtx *svc.ServiceContext) {
 	defer ticker.Stop()
 	for range ticker.C {
 		run()
-	}
-}
-
-func tick(svcCtx *svc.ServiceContext) {
-	tickGashapon(svcCtx)
-	tickInfinite(svcCtx)
-	tickMatch(svcCtx)
-}
-
-func tickGashapon(svcCtx *svc.ServiceContext) {
-	ctx := context.Background()
-	tenants, err := svcCtx.Store.OutboxTenants(ctx)
-	if err != nil {
-		logx.Errorf("outbox tenants: %v", err)
-		return
-	}
-	for _, tenantID := range tenants {
-		events, err := svcCtx.Store.ClaimOutbox(ctx, tenantID, eventPrizeGrant, batchSize)
-		if err != nil {
-			logx.Errorf("claim outbox tenant=%d: %v", tenantID, err)
-			continue
-		}
-		for i := range events {
-			if err := process(svcCtx, tenantID, &events[i], dbGashaponOps(svcCtx.Store)); err != nil {
-				logx.Errorf("process outbox id=%d: %v", events[i].ID, err)
-			}
-		}
 	}
 }
 
@@ -203,27 +159,6 @@ type infiniteGrant struct {
 	ImageURL         string
 	SkuID            int64
 	BoxTemplateID    int64
-}
-
-func tickInfinite(svcCtx *svc.ServiceContext) {
-	ctx := context.Background()
-	tenants, err := svcCtx.Store.InfiniteOutboxTenants(ctx)
-	if err != nil {
-		logx.Errorf("infinite outbox tenants: %v", err)
-		return
-	}
-	for _, tenantID := range tenants {
-		events, err := svcCtx.Store.ClaimInfiniteOutbox(ctx, tenantID, eventInfinitePrizeGrant, batchSize)
-		if err != nil {
-			logx.Errorf("claim infinite outbox tenant=%d: %v", tenantID, err)
-			continue
-		}
-		for i := range events {
-			if err := processInfinite(svcCtx, tenantID, &events[i], dbInfiniteOps(svcCtx.Store)); err != nil {
-				logx.Errorf("process infinite outbox id=%d: %v", events[i].ID, err)
-			}
-		}
-	}
 }
 
 func processInfinite(svcCtx *svc.ServiceContext, tenantID int64, event *store.InfiniteOutboxEvent, ops outboxOps) error {

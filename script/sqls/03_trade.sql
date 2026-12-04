@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS `outbox_events` (
   `payload` text NOT NULL COMMENT '事件内容 JSON',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0 PENDING 1 PROCESSING 2 DONE 3 FAILED',
   `attempts` int NOT NULL DEFAULT '0' COMMENT '已重试次数',
+  `publish_attempts` int NOT NULL DEFAULT '0' COMMENT 'Kafka 投递重试次数',
   `next_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '下次执行时间',
   `last_error` varchar(512) NOT NULL DEFAULT '' COMMENT '最后一次错误',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -68,8 +69,10 @@ CREATE TABLE IF NOT EXISTS `outbox_events` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenant_event_key` (`tenant_id`,`event_key`),
   KEY `idx_tenant_status_next` (`tenant_id`,`status`,`next_at`),
+  KEY `idx_status_next` (`status`,`next_at`),
   KEY `idx_tenant_aggregate` (`tenant_id`,`aggregate_id`),
-  CONSTRAINT `chk_outbox_attempts` CHECK (`attempts` >= 0)
+  CONSTRAINT `chk_outbox_attempts` CHECK (`attempts` >= 0),
+  CONSTRAINT `chk_trade_outbox_publish_attempts` CHECK (`publish_attempts` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='事务发件箱';
 
 SET FOREIGN_KEY_CHECKS = 1;

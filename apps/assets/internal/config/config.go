@@ -1,10 +1,14 @@
 package config
 
-import "lucky/pkg/config"
+import (
+	"lucky/pkg/config"
+	"lucky/pkg/utils/kafka"
+)
 
 type Config struct {
 	config.RPCConfig
 	Payment PaymentConfig `json:"Payment,optional"`
+	Kafka   kafka.Config  `json:"Kafka,optional"`
 }
 
 // PaymentConfig 支付渠道配置。

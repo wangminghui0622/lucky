@@ -30,9 +30,7 @@ AssetsRpc:
     Key: assets.rpc
 
 Kafka:
-  # KAFKA_ENABLED=true 时走 Kafka outbox；false/未设置时走原来的 DB 轮询。
-  Enabled: "${KAFKA_ENABLED}"
-  # 逗号分隔，例如 127.0.0.1:29092,127.0.0.1:29093
+  # 必填：gacha 发奖 outbox 走 Kafka。
   Brokers: "${KAFKA_BROKERS}"
   Topic: gacha.outbox
   DLQTopic: gacha.outbox.dlq
