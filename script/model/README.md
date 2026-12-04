@@ -43,7 +43,7 @@ DB=gacha_play DIR=../../pkg/model_nocache/match CACHE=false \
 ```text
 1. 新表先加到 schema，再跑生成
 2. 生成文件不手改
-3. gashapon_buckets / gashapon_participants 无主键，热路径用原生 SQL
+3. gashapon_buckets / gashapon_participants / gashapon_prize_counters / gashapon_order_buckets 热路径用原生 SQL，不生成模型
 4. outbox 表按玩法各自生成
 5. 目录变更时同步 pkg/model 或 pkg/model_nocache
 ```

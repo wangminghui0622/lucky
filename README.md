@@ -57,8 +57,9 @@ powershell -File script/build-windows.ps1
 1. 抽奖是 gacha 的本地事务
    全局票号分配 + 订单 + 参与记录 + 抽奖记录 + 奖品 + outbox 最终一致
 
-2. 库存分桶
+2. 库存分桶与分片
    单池固定 10 个 gashapon_buckets，只做库存预占；尾部碎片时按订单跨桶拆单
+   每个普通奖固定 10 个 gashapon_prize_counters 分片，按分片 remaining 开奖
    票号由 gashapon_pools.ticket_next 全局连续分配
 
 3. 支付状态机

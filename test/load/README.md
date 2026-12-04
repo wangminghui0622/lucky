@@ -94,9 +94,9 @@ mysql -e "SET GLOBAL max_connections=1000;"
 
 100 并发实测需要 `max_connections >= 500`，否则会出现 `Too many connections`，客户端触发 circuit breaker。
 
-吉祥赏高并发仍建议给足桶数量：`gacha_buckets` 只做库存预占，Reserve 每次只锁一个桶，桶满立即回滚换桶，不再持有多行桶锁；生产高并发赏池建议 `bucket_count >= 64`。
+吉祥赏固定使用 10 个库存桶：`gashapon_buckets` 只做库存预占，正常购买走单桶快路径，桶剩余不足本次连抽时按桶号升序跨桶拆单。当前创建赏池固定 `bucket_count = 10`，不再按并发规模调整桶数。
 
-1000 并发实测：
+1000 并发实测（历史压测数据；当前已固定 10 桶，容量依据建议按 10 桶重新压测）：
 
 ```text
 吉祥赏 1000 并发（1000 个不同用户，全局票号 + 客户端 engineSeed）：1000/1000 成功
@@ -114,7 +114,7 @@ mysql -e "SET GLOBAL max_connections=1000;"
 - MySQL `max_connections = 1000`
 - gateway/trade `Timeout = 60000`
 - gacha/assets/marketing `Timeout = 30000`
-- 高并发赏池 `bucket_count = 100`
+- 高并发赏池 `bucket_count = 10`（固定）
 - 资格决策日志使用 base 内置批量异步写入，避免每笔购买等待独立提交
 
 单用户高并发钱包优化：

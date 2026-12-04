@@ -4,7 +4,7 @@
 >
 > 技术栈：go-zero + gorm + go-redis + MySQL 8 + Redis 6+。
 >
-> **当前实现说明（2026-12-03）**：吉祥赏票号使用 `gashapon_pools.ticket_next` 全局连续分配，`gashapon_buckets` 只保留库存预占；无限赏使用 KUJI 单层权重；engine_seed 由客户端强制透传。准确字段以 [play-details.md](../play-details.md) 和 `docs/architecture.md` 为准。
+> **当前实现说明（2026-12-04）**：吉祥赏票号使用 `gashapon_pools.ticket_next` 全局连续分配；`gashapon_buckets` 固定 10 个桶，只保留库存预占，尾部跨桶拆单；普通奖使用 `gashapon_prize_counters` 固定 10 个库存分片；无限赏使用 KUJI 单层权重；engine_seed 由客户端强制透传。准确字段以 [play-details.md](../play-details.md) 和 `docs/architecture.md` 为准。
 
 ---
 
@@ -164,7 +164,7 @@ Last:
   中奖票在主键索引 (pool_id, ticket_start, ticket_end) 上查询
 
 MVP:
-  gacha_participants 按 user_id 汇总 count
+  gashapon_participants 按 user_id 汇总 count
 ```
 
 支付失败/超时：
@@ -274,44 +274,53 @@ CREATED -> RESERVED -> PAYING -> PAID -> DRAWN -> GRANTED -> CLOSED
 ### 6.1 gacha 库（gacha_play）
 
 ```sql
-gacha_pools
-  id, name, status, total_tickets, price_fen, bucket_count,
+gashapon_pools
+  id, name, status, total_tickets, price_fen, bucket_count（固定 10）,
   ticket_next, config_json, created_at, updated_at
 
-gacha_prizes
+gashapon_prizes
   id, pool_id, prize_index, name, grade,
   weight, quantity, remaining, is_prize,
   cash_fen, points_amount, coupon_template_no, sku_id,
-  special_kind, target_value, created_at, updated_at
+  special_kind, stage_order, target_value, created_at, updated_at
+
+gashapon_prize_counters
+  tenant_id, pool_id, prize_index, shard_no（0..9）,
+  remaining, total,
+  PRIMARY KEY (tenant_id, pool_id, prize_index, shard_no)
 
 gashapon_buckets
-  pool_id, bucket_no, remaining, total,
+  tenant_id, pool_id, bucket_no（0..9）, remaining, total,
   UNIQUE KEY (pool_id, bucket_no)
 
-gacha_orders
+gashapon_order_buckets
+  tenant_id, order_id, pool_id, bucket_no, count,
+  PRIMARY KEY (tenant_id, order_id, bucket_no)
+
+gashapon_orders
   id, request_id UNIQUE, pool_id, user_id, count,
   amount_fen, status, ticket_start, ticket_end, bucket_no,
   payment_id, engine_seed, created_at, updated_at
 
-gacha_participations
+gashapon_participations
   id, request_id UNIQUE, pool_id, user_id, count,
   ticket_start, ticket_end, bucket_no, created_at
 
-gacha_participants
+gashapon_participants
   pool_id, user_id, count,
   UNIQUE KEY (pool_id, user_id)
 
-gacha_records
+gashapon_records
   id, request_id UNIQUE, pool_id, user_id, count,
   entries_json, status, created_at
 
-gacha_awards
+gashapon_awards
   id, request_id, pool_id, prize_index, unit,
   user_id, special_kind, prize_kind, cash_fen,
   points_amount, coupon_template_no, sku_id,
   created_at
 
-outbox_events
+gashapon_outbox_events
   id, aggregate_id, event_type, payload,
   status, attempts, next_at, created_at
 ```
@@ -369,12 +378,12 @@ outbox_events
 
 ```text
 gashapon_pools.ticket_next
-gacha_participations
-gacha_participants
-gacha_records
-gacha_awards
-gacha_orders
-outbox_events
+gashapon_participations
+gashapon_participants
+gashapon_records
+gashapon_awards
+gashapon_orders
+gashapon_outbox_events
 ```
 
 同一 MySQL 事务（票号分配由合并分配器单独短事务完成后，抽奖事务再写记录）。
@@ -596,10 +605,10 @@ count <= 100
 数据库约束：
 
 ```text
-gacha_orders.request_id UNIQUE
-gacha_participations.request_id UNIQUE
+gashapon_orders.request_id UNIQUE
+gashapon_participations.request_id UNIQUE
 payment_orders.request_id UNIQUE
-gacha_participants (pool_id,user_id) UNIQUE KEY
+gashapon_participants (pool_id,user_id) UNIQUE KEY
 bucket remaining >= 0
 pool ticket_next >= 1
 ```
@@ -623,7 +632,7 @@ provider_order_id 必须匹配
 池名称：1~64 字符
 price_fen：> 0
 total_tickets：> 0
-bucket_count：1~256
+bucket_count：固定 10
 prize weight：> 0
 prize quantity：> 0
 special_kind：LAST / MVP / LUCKY

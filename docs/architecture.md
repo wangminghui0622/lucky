@@ -211,7 +211,7 @@ Last:
   按阶段阈值和确定性随机选出票主
 
 MVP:
-  gacha_participants 按 user_id 汇总 count
+  gashapon_participants 按 user_id 汇总 count
 ```
 
 支付失败/超时：

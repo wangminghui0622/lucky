@@ -36,7 +36,7 @@ go run ./test/tools/sqlcli -list
 go run ./test/tools/sqlcli -tables gacha_play
 
 # 执行查询
-go run ./test/tools/sqlcli -q "SELECT * FROM gacha_play.gacha_pools"
+go run ./test/tools/sqlcli -q "SELECT * FROM gacha_play.gashapon_pools"
 ```
 
 连接串从 `LUCKY_DB_DSN` 读取，也可用 `-dsn` 覆盖。

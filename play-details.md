@@ -18,13 +18,13 @@
 
 | 玩法 | 赏池表 | 奖品/库存表 | 核心抽奖模型 | 结果落点 |
 |---|---|---|---|---|
-| 吉祥赏 | `gashapon_pools` | `gashapon_prizes`、`gashapon_prize_counters`、`gashapon_buckets` | 全局连续票号 + 奖品权重 + 奖品库存分片 | 现金/积分进钱包；商品进吉仓 |
+| 吉祥赏 | `gashapon_pools` | `gashapon_prizes`、`gashapon_prize_counters`、`gashapon_buckets`、`gashapon_order_buckets` | 全局连续票号 + 奖品权重 + 奖品库存分片 | 现金/积分进钱包；商品进吉仓 |
 | 无限赏 | `infinite_pools` | `infinite_prizes`、`infinite_prize_groups`、`box_templates`、`box_drop_items` | 单层奖品权重（KUJI）+ 有限/无限库存；档位仅展示 | 现金/积分进钱包；商品/宝箱进吉仓 |
 | 对对碰 | `match_pools` | `match_prizes`、`match_global_rules`、`match_deck_templates`、`match_appearance_presets` | 回合制配对，按最终总碰数命中奖品档位 | 现金/积分进钱包；商品进吉仓 |
 
 一句话理解：
 
-- 吉祥赏是“固定票池 + 分桶库存预占 + 全局连续票号 + 按剩余库存/权重开奖”。
+- 吉祥赏是“固定票池 + 10 个分桶库存预占 + 全局连续票号 + 按剩余库存分片/权重开奖”。
 - 无限赏是“可无限补货的 KUJI 单层权重奖池 + 宝箱二次开奖”，档位只用于运营展示。
 - 对对碰是“先买回合，再玩配对，最后按总碰数结算”。
 
@@ -34,7 +34,7 @@
 
 - 公共概率引擎：`apps/gacha/internal/drawengine` 是 server_v2 Rust 引擎的 Go 对齐实现，使用相同的 `sha256(seed || pool || version || request_id || counter)` 取随机数、权重/库存选择和 audit hash 结构。
 - 引擎种子：`engine_seed` 为 32 字节、64 位十六进制字符串，由客户端生成并随购买请求透传；trade 写入 `gacha_trade.orders.engine_seed`，gacha/infinite 写入各自订单表，开奖时使用客户端种子。缺失或非法直接拒绝，不再回退。
-- 吉祥赏：普通奖使用 `REMAINING_TICKETS` 策略；票号使用 `gashapon_pools.ticket_next` 全局连续分配，`gashapon_buckets` 只负责库存预占；特殊奖按 server_v2 的 `LAST / MVP / LUCKY`、`stage_order`、阶段阈值和确定性随机用户加权实现。
+- 吉祥赏：普通奖使用 `REMAINING_TICKETS` 策略；票号使用 `gashapon_pools.ticket_next` 全局连续分配；`gashapon_buckets` 固定 10 个桶，只负责库存预占，尾部按订单跨桶拆单；特殊奖按 server_v2 的 `LAST / MVP / LUCKY`、`stage_order`、阶段阈值和确定性随机用户加权实现。
 - 无限赏：对应 server_v2 `KUJI`（宝箱赏/无限）标准引擎直出，使用 `FIXED_WEIGHT` 单层权重；`infinite_prize_groups` 仅保留为展示/运营分组，不参与开奖。
 - 对对碰：使用 server_v2 的 `memory-match/v1/round` 种子派生、SHA256 RNG、UNIFORM/DYNAMIC/EXACT 发牌策略和相同的命定/补牌规则。
 - 保留差异：lucky 使用独立的 `gashapon_* / infinite_* / match_*` 表；吉祥赏用分桶做库存预占，server_v2 使用账本 CAS；`infinite_prize_groups` 是 lucky 的运营展示层。
