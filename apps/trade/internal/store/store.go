@@ -25,7 +25,8 @@ func New(db *gorm.DB) *Store {
 }
 
 type Order struct {
-	ID            int64     `gorm:"column:id"`
+	ID            int64     `gorm:"column:id;primaryKey"`
+	TenantID      int64     `gorm:"column:tenant_id"`
 	RequestID     string    `gorm:"column:request_id"`
 	RequestHash   string    `gorm:"column:request_hash"`
 	UserID        int64     `gorm:"column:user_id"`
@@ -39,8 +40,27 @@ type Order struct {
 	PaymentID     string    `gorm:"column:payment_id"`
 	EngineSeed    string    `gorm:"column:engine_seed"`
 	ExpireAt      time.Time `gorm:"column:expire_at"`
-	CreatedAt     time.Time `gorm:"column:created_at"`
-	UpdatedAt     time.Time `gorm:"column:updated_at"`
+	CreatedAt     time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt     time.Time `gorm:"column:updated_at;autoUpdateTime"`
+}
+
+func (Order) TableName() string {
+	return "orders"
+}
+
+type OrderStateLog struct {
+	ID         int64     `gorm:"column:id;primaryKey"`
+	TenantID   int64     `gorm:"column:tenant_id"`
+	RequestID  string    `gorm:"column:request_id"`
+	FromStatus int32     `gorm:"column:from_status"`
+	ToStatus   int32     `gorm:"column:to_status"`
+	Reason     string    `gorm:"column:reason"`
+	Operator   string    `gorm:"column:operator"`
+	CreatedAt  time.Time `gorm:"column:created_at;autoCreateTime"`
+}
+
+func (OrderStateLog) TableName() string {
+	return "order_state_logs"
 }
 
 func tenantID(ctx context.Context) (int64, error) {
@@ -56,17 +76,16 @@ func (s *Store) Get(ctx context.Context, requestID string) (*Order, error) {
 	if err != nil {
 		return nil, err
 	}
-	var o Order
-	res := s.db.WithContext(ctx).Raw(`SELECT id, request_id, request_hash, user_id, pool_id, mode, count,
-		amount_fen, payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at
-		FROM orders WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&o)
-	if res.Error != nil {
-		return nil, res.Error
+	var order Order
+	if err := s.db.WithContext(ctx).
+		Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+		First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFound
+		}
+		return nil, err
 	}
-	if res.RowsAffected == 0 {
-		return nil, ErrNotFound
-	}
-	return &o, nil
+	return &order, nil
 }
 
 func (s *Store) Create(ctx context.Context, requestID, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, engineSeed string, expireAt time.Time) (*Order, error) {
@@ -74,14 +93,23 @@ func (s *Store) Create(ctx context.Context, requestID, hash string, userID, pool
 	if err != nil {
 		return nil, err
 	}
-	if err := s.db.WithContext(ctx).Exec(`INSERT INTO orders
-		(tenant_id, request_id, request_hash, user_id, pool_id, mode, count, amount_fen,
-		 payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, '', ?, ?, NOW(), NOW())`,
-		tenant, requestID, hash, userID, poolID, mode, count, amount, method, engineSeed, expireAt).Error; err != nil {
+	order := &Order{
+		TenantID:      tenant,
+		RequestID:     requestID,
+		RequestHash:   hash,
+		UserID:        userID,
+		PoolID:        poolID,
+		Mode:          mode,
+		Count:         count,
+		AmountFen:     amount,
+		PaymentMethod: method,
+		EngineSeed:    engineSeed,
+		ExpireAt:      expireAt,
+	}
+	if err := s.db.WithContext(ctx).Create(order).Error; err != nil {
 		return nil, err
 	}
-	return s.Get(ctx, requestID)
+	return order, nil
 }
 
 func (s *Store) Update(ctx context.Context, requestID string, amount int64, paymentStatus, orderStatus int32, paymentID string) error {
@@ -89,9 +117,15 @@ func (s *Store) Update(ctx context.Context, requestID string, amount int64, paym
 	if err != nil {
 		return err
 	}
-	return s.db.WithContext(ctx).Exec(`UPDATE orders SET amount_fen=?, payment_status=?, order_status=?,
-		payment_id=?, updated_at=NOW() WHERE tenant_id=? AND request_id=?`,
-		amount, paymentStatus, orderStatus, paymentID, tenant, requestID).Error
+	return s.db.WithContext(ctx).Model(&Order{}).
+		Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+		Updates(map[string]any{
+			"amount_fen":     amount,
+			"payment_status": paymentStatus,
+			"order_status":   orderStatus,
+			"payment_id":     paymentID,
+			"updated_at":     time.Now(),
+		}).Error
 }
 
 // MarkPaying 只在订单还没进入 PAYING 时更新，避免支付回调已经把订单推进到 GRANTED 后被降级。
@@ -100,10 +134,15 @@ func (s *Store) MarkPaying(ctx context.Context, requestID string, amount int64, 
 	if err != nil {
 		return false, err
 	}
-	res := s.db.WithContext(ctx).Exec(`UPDATE orders SET amount_fen=?, payment_status=1, order_status=2,
-		payment_id=?, updated_at=NOW()
-		WHERE tenant_id=? AND request_id=? AND order_status < 2`,
-		amount, paymentID, tenant, requestID)
+	res := s.db.WithContext(ctx).Model(&Order{}).
+		Where("tenant_id = ? AND request_id = ? AND order_status < ?", tenant, requestID, 2).
+		Updates(map[string]any{
+			"amount_fen":     amount,
+			"payment_status": 1,
+			"order_status":   2,
+			"payment_id":     paymentID,
+			"updated_at":     time.Now(),
+		})
 	if res.Error != nil {
 		return false, res.Error
 	}
@@ -116,14 +155,24 @@ func (s *Store) Grant(ctx context.Context, requestID string, amount int64, from 
 		return err
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`UPDATE orders SET amount_fen=?, payment_status=2, order_status=5, updated_at=NOW()
-			WHERE tenant_id=? AND request_id=?`, amount, tenant, requestID).Error; err != nil {
+		if err := tx.Model(&Order{}).
+			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+			Updates(map[string]any{
+				"amount_fen":     amount,
+				"payment_status": 2,
+				"order_status":   5,
+				"updated_at":     time.Now(),
+			}).Error; err != nil {
 			return err
 		}
-		return tx.Exec(`INSERT INTO order_state_logs
-			(tenant_id, request_id, from_status, to_status, reason, operator, created_at)
-			VALUES (?, ?, ?, 5, 'wallet purchase granted', 'trade-rpc', NOW())`,
-			tenant, requestID, from).Error
+		return tx.Create(&OrderStateLog{
+			TenantID:   tenant,
+			RequestID:  requestID,
+			FromStatus: from,
+			ToStatus:   5,
+			Reason:     "wallet purchase granted",
+			Operator:   "trade-rpc",
+		}).Error
 	})
 }
 
@@ -133,14 +182,24 @@ func (s *Store) Fail(ctx context.Context, requestID string, amount int64, from i
 		return err
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`UPDATE orders SET amount_fen=?, payment_status=0, order_status=9, updated_at=NOW()
-			WHERE tenant_id=? AND request_id=?`, amount, tenant, requestID).Error; err != nil {
+		if err := tx.Model(&Order{}).
+			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+			Updates(map[string]any{
+				"amount_fen":     amount,
+				"payment_status": 0,
+				"order_status":   9,
+				"updated_at":     time.Now(),
+			}).Error; err != nil {
 			return err
 		}
-		return tx.Exec(`INSERT INTO order_state_logs
-			(tenant_id, request_id, from_status, to_status, reason, operator, created_at)
-			VALUES (?, ?, ?, 9, ?, 'trade-rpc', NOW())`,
-			tenant, requestID, from, reason).Error
+		return tx.Create(&OrderStateLog{
+			TenantID:   tenant,
+			RequestID:  requestID,
+			FromStatus: from,
+			ToStatus:   9,
+			Reason:     reason,
+			Operator:   "trade-rpc",
+		}).Error
 	})
 }
 
@@ -149,8 +208,12 @@ func (s *Store) AddLog(ctx context.Context, requestID string, from, to int32, re
 	if err != nil {
 		return err
 	}
-	return s.db.WithContext(ctx).Exec(`INSERT INTO order_state_logs
-		(tenant_id, request_id, from_status, to_status, reason, operator, created_at)
-		VALUES (?, ?, ?, ?, ?, 'trade-rpc', NOW())`,
-		tenant, requestID, from, to, reason).Error
+	return s.db.WithContext(ctx).Create(&OrderStateLog{
+		TenantID:   tenant,
+		RequestID:  requestID,
+		FromStatus: from,
+		ToStatus:   to,
+		Reason:     reason,
+		Operator:   "trade-rpc",
+	}).Error
 }
