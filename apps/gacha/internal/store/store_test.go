@@ -456,6 +456,58 @@ func TestStoreUpdateLivePoolWithoutOrders(t *testing.T) {
 	}
 }
 
+func TestStoreUpdateRetiredPoolWithoutOrders(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	pool := newTestPool(t, s, 10, 10, false)
+
+	retired, err := s.RetirePool(ctx, pool.ID)
+	if err != nil {
+		t.Fatalf("retire pool: %v", err)
+	}
+	if retired.Status != poolSettled {
+		t.Fatalf("expected settled status, got %d", retired.Status)
+	}
+
+	updated, err := s.UpdatePool(ctx, UpdatePoolInput{
+		ID:           pool.ID,
+		Name:         fmt.Sprintf("offline-update-%d", time.Now().UnixNano()),
+		TotalTickets: 20,
+		PriceFen:     200,
+		BucketCount:  10,
+		ConfigJSON:   "{}",
+		Prizes:       testPrizes(20, false),
+	})
+	if err != nil {
+		t.Fatalf("update retired pool without orders: %v", err)
+	}
+	if updated.TotalTickets != 20 || updated.PriceFen != 200 {
+		t.Fatalf("unexpected updated retired pool: %+v", updated)
+	}
+
+	req := fmt.Sprintf("offline-update-%d", time.Now().UnixNano())
+	poolWithOrder := newTestPool(t, s, 10, 10, false)
+	if _, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req, PoolID: poolWithOrder.ID, UserID: 7002, Count: 1, PaymentMethod: 1, EngineSeed: testEngineSeed,
+	}); err != nil {
+		t.Fatalf("reserve: %v", err)
+	}
+	if _, err := s.RetirePool(ctx, poolWithOrder.ID); err != nil {
+		t.Fatalf("retire pool with order: %v", err)
+	}
+	if _, err := s.UpdatePool(ctx, UpdatePoolInput{
+		ID:           poolWithOrder.ID,
+		Name:         "should fail offline",
+		TotalTickets: 30,
+		PriceFen:     200,
+		BucketCount:  10,
+		ConfigJSON:   "{}",
+		Prizes:       testPrizes(30, false),
+	}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected conflict for retired pool with orders, got %v", err)
+	}
+}
+
 func TestStoreOpenBox(t *testing.T) {
 	s := testStore(t)
 	ctx := tenantctx.WithTenant(context.Background(), 1)

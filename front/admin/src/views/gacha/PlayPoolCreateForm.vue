@@ -2273,8 +2273,8 @@ async function submit() {
     message.warning('请至少添加一个商品')
     return
   }
-  const liveEditing = Boolean(initialPoolId.value) && Number(initialStatus.value) === 2
-  if (liveEditing) {
+  const protectedEditing = Boolean(initialPoolId.value) && [2, 3, 5].includes(Number(initialStatus.value))
+  if (protectedEditing && Number(initialStatus.value) === 2) {
     const confirmed = await confirmLiveUpdate()
     if (!confirmed) return
   }
@@ -2335,7 +2335,7 @@ async function submit() {
   modeModule?.applyConfig?.(configObject, modeContext)
   const configJson = JSON.stringify(configObject)
   const editingPoolId = initialPoolId.value
-  if (liveEditing && editingPoolId) {
+  if (protectedEditing && editingPoolId) {
     const prizesChanged = prizeInventorySignature(prizes.value) !== initialPrizeSignature.value
     const configChanged = initialConfigJson.value !== null && configJson !== initialConfigJson.value
     if (!prizesChanged && !configChanged) {

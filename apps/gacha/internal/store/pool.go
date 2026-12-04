@@ -147,14 +147,14 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 		if err != nil {
 			return err
 		}
-		// 已上架赏池默认只允许改名称/价格，避免重建库存影响已售票；
+		// 已上架/已下架赏池默认只允许改名称/价格，避免重建库存影响已售票；
 		// 如果该池还没有任何订单，允许完整重建一次（前端会先弹警告确认）。
 		if pool.Status != poolDraft {
-			if pool.Status != poolLive && pool.Status != poolSoldOut {
+			if pool.Status != poolLive && pool.Status != poolSettled && pool.Status != poolSoldOut {
 				return fmt.Errorf("%w: pool status does not allow update", ErrConflict)
 			}
 			fullAllowed := false
-			if pool.Status == poolLive {
+			if pool.Status == poolLive || pool.Status == poolSettled {
 				var orderCount int64
 				if err := tx.WithContext(ctx).Raw(`SELECT COUNT(*) FROM gashapon_orders
 					WHERE tenant_id = ? AND pool_id = ?`, tenant, pool.ID).Scan(&orderCount).Error; err != nil {
