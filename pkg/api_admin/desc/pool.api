@@ -16,7 +16,7 @@ type (
 		// 抽取权重
 		Weight int32 `json:"weight" validate:"gte=0"`
 		// 总数量
-		Quantity int32 `json:"quantity" validate:"required,gte=0"`
+		Quantity int32 `json:"quantity" validate:"gte=0"`
 		// 是否中奖
 		IsPrize bool `json:"isPrize"`
 		// 奖品类型：NONE/CASH/POINTS/COUPON/GOODS
