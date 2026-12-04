@@ -2379,7 +2379,7 @@ async function submit() {
     message.success(initialPoolId.value ? '赏池已更新' : '赏池已创建')
     emit('success', form.mode)
   } catch {
-    message.error('创建失败，请检查商品配置')
+    message.error(initialPoolId.value ? '更新失败，请检查商品配置' : '创建失败，请检查商品配置')
   } finally {
     saving.value = false
   }
