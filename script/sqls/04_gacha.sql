@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_pools` (
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0 DRAFT 1 LIVE 2 SOLD_OUT 3 SETTLED 4 VOID',
   `total_tickets` int NOT NULL COMMENT '总票数',
   `price_fen` bigint NOT NULL COMMENT '单票价格（分）',
-  `bucket_count` int NOT NULL DEFAULT '64' COMMENT '库存桶数量',
+  `bucket_count` int NOT NULL DEFAULT '10' COMMENT '库存桶数量（固定 10）',
   `ticket_next` bigint NOT NULL DEFAULT '1' COMMENT '下一个全局票号',
   `config_json` text NOT NULL COMMENT '阶段/特别奖/展示配置 JSON',
   `version` int NOT NULL DEFAULT '1' COMMENT '配置版本',
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_prizes` (
   `grade` varchar(32) NOT NULL DEFAULT '' COMMENT '奖品等级',
   `weight` int NOT NULL DEFAULT '1' COMMENT '抽取权重',
   `quantity` int NOT NULL DEFAULT '0' COMMENT '总数量',
-  `remaining` int NOT NULL DEFAULT '0' COMMENT '剩余数量',
+  `remaining` int NOT NULL DEFAULT '0' COMMENT '剩余数量（特别奖使用；普通奖以 gashapon_prize_counters 汇总为准）',
   `is_prize` tinyint NOT NULL DEFAULT '1' COMMENT '是否中奖：1 是 0 谢谢参与',
   `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX',
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金金额（分）',
@@ -71,27 +71,25 @@ CREATE TABLE IF NOT EXISTS `gashapon_prizes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏奖品';
 
 
-CREATE TABLE IF NOT EXISTS `gashapon_prize_units` (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键 / primary key',
+CREATE TABLE IF NOT EXISTS `gashapon_prize_counters` (
   `tenant_id` bigint NOT NULL COMMENT '租户ID / tenant ID',
   `pool_id` bigint NOT NULL COMMENT '赏池ID / gacha pool ID',
   `prize_index` int NOT NULL COMMENT '奖品序号 / prize index in pool',
-  `unit_no` int NOT NULL COMMENT '库存单元序号 / stock unit number',
-  `request_id` varchar(64) NOT NULL DEFAULT '' COMMENT '抽中该库存单元的请求ID / draw request ID',
-  `status` tinyint NOT NULL DEFAULT '0' COMMENT '状态：0 可用，1 已发放 / status: 0 available, 1 granted',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间 / created at',
+  `shard_no` tinyint NOT NULL COMMENT '分片号 / shard number (0..9)',
+  `remaining` int NOT NULL COMMENT '分片剩余数量 / remaining in shard',
+  `total` int NOT NULL COMMENT '分片总数量 / total in shard',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间 / updated at',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_pool_prize_unit` (`pool_id`,`prize_index`,`unit_no`),
-  KEY `idx_available` (`tenant_id`,`pool_id`,`prize_index`,`status`,`unit_no`),
-  CONSTRAINT `chk_prize_unit_no` CHECK (`unit_no` > 0),
-  CONSTRAINT `chk_prize_unit_status` CHECK (`status` IN (0,1))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='抽赏奖品库存单元 / gacha prize stock units';
+  PRIMARY KEY (`tenant_id`,`pool_id`,`prize_index`,`shard_no`),
+  KEY `idx_tenant_pool` (`tenant_id`,`pool_id`),
+  CONSTRAINT `chk_gashapon_prize_counter_remaining` CHECK (`remaining` >= 0 AND `remaining` <= `total`),
+  CONSTRAINT `chk_gashapon_prize_counter_total` CHECK (`total` >= 0),
+  CONSTRAINT `chk_gashapon_prize_counter_shard` CHECK (`shard_no` >= 0 AND `shard_no` < 10)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏普通奖库存分片计数器 / prize counter shards';
 
 CREATE TABLE IF NOT EXISTS `gashapon_buckets` (
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `pool_id` bigint NOT NULL COMMENT '赏池ID',
-  `bucket_no` int NOT NULL COMMENT '桶号（0..bucket_count-1）',
+  `bucket_no` int NOT NULL COMMENT '桶号（0..9）',
   `remaining` int NOT NULL COMMENT '桶内剩余票数',
   `total` int NOT NULL COMMENT '桶内总票数',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -100,6 +98,19 @@ CREATE TABLE IF NOT EXISTS `gashapon_buckets` (
   CONSTRAINT `chk_gashapon_bucket_remaining` CHECK (`remaining` >= 0 AND `remaining` <= `total`),
   CONSTRAINT `chk_gashapon_bucket_total` CHECK (`total` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏分桶库存';
+
+
+CREATE TABLE IF NOT EXISTS `gashapon_order_buckets` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `order_id` bigint NOT NULL COMMENT '订单ID',
+  `pool_id` bigint NOT NULL COMMENT '赏池ID',
+  `bucket_no` int NOT NULL COMMENT '被占用的桶号',
+  `count` int NOT NULL COMMENT '该桶占用票数',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`tenant_id`,`order_id`,`bucket_no`),
+  KEY `idx_tenant_pool` (`tenant_id`,`pool_id`),
+  CONSTRAINT `chk_gashapon_order_bucket_count` CHECK (`count` > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏订单跨桶预占明细';
 
 
 CREATE TABLE IF NOT EXISTS `gashapon_orders` (
@@ -115,7 +126,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_orders` (
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 CREATED 1 RESERVED 2 PAYING 3 PAID 4 DRAWN 5 GRANTED 6 CLOSED 7 EXPIRED 8 REFUNDED 9 FAILED',
   `ticket_start` bigint NOT NULL DEFAULT '0' COMMENT '起始票号',
   `ticket_end` bigint NOT NULL DEFAULT '0' COMMENT '结束票号',
-  `bucket_no` int NOT NULL DEFAULT '-1' COMMENT '预占桶号',
+  `bucket_no` int NOT NULL DEFAULT '-1' COMMENT '预占桶号（跨桶拆单时为首个桶号）',
   `payment_id` varchar(64) NOT NULL DEFAULT '' COMMENT '支付单号',
   `engine_seed` varchar(64) NOT NULL COMMENT '抽奖引擎种子（64 位十六进制）',
   `expire_at` datetime DEFAULT NULL COMMENT '预占过期时间',
@@ -140,7 +151,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_participations` (
   `count` int NOT NULL COMMENT '购买票数',
   `ticket_start` bigint NOT NULL COMMENT '起始票号',
   `ticket_end` bigint NOT NULL COMMENT '结束票号',
-  `bucket_no` int NOT NULL COMMENT '库存桶号',
+  `bucket_no` int NOT NULL COMMENT '主库存桶号（跨桶时为首个桶）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),

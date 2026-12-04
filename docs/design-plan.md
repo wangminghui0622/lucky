@@ -4,7 +4,7 @@
 >
 > 技术栈：go-zero + gorm + go-redis + MySQL 8 + Redis 6+。
 >
-> **当前实现说明（2026-12-03）**：吉祥赏票号使用 `gashapon_pools.ticket_next` 全局连续分配，`gacha_buckets` 只保留库存预占；无限赏使用 KUJI 单层权重；engine_seed 由客户端强制透传。准确字段以 [play-details.md](../play-details.md) 和 `docs/architecture.md` 为准。
+> **当前实现说明（2026-12-03）**：吉祥赏票号使用 `gashapon_pools.ticket_next` 全局连续分配，`gashapon_buckets` 只保留库存预占；无限赏使用 KUJI 单层权重；engine_seed 由客户端强制透传。准确字段以 [play-details.md](../play-details.md) 和 `docs/architecture.md` 为准。
 
 ---
 
@@ -105,7 +105,7 @@ assets-rpc
 ### 4.1 Bucket
 
 ```sql
-gacha_buckets (
+gashapon_buckets (
   pool_id     bigint,
   bucket_no   int,
   remaining   int,
@@ -114,20 +114,20 @@ gacha_buckets (
 )
 ```
 
-每个池默认 64 个桶。
+每个池固定 10 个桶。
 
 预占容量：
 
 ```sql
-UPDATE gacha_buckets
+UPDATE gashapon_buckets
 SET remaining = remaining - ?
 WHERE pool_id = ? AND bucket_no = ? AND remaining >= ?
 ```
 
-影响行数为 0 就换桶；全部桶为空才是售罄。
+影响行数为 0 就换桶；所有桶总剩余不足时进入跨桶拆单。
 
 ```text
-1000 并发 / 64 桶 ≈ 每桶 16 个等待者
+10 个桶 -> 正常购买 10 路并发；尾部碎片跨桶，不会假售罄
 ```
 
 ### 4.2 票号
@@ -284,7 +284,7 @@ gacha_prizes
   cash_fen, points_amount, coupon_template_no, sku_id,
   special_kind, target_value, created_at, updated_at
 
-gacha_buckets
+gashapon_buckets
   pool_id, bucket_no, remaining, total,
   UNIQUE KEY (pool_id, bucket_no)
 

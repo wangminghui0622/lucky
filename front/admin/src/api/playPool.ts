@@ -480,7 +480,7 @@ export const playPoolClient = {
       name: payload.name,
       totalTickets,
       priceFen: payload.priceFen,
-      bucketCount: 1,
+      bucketCount: 10,
       configJson: payload.configJson,
       prizes,
     }

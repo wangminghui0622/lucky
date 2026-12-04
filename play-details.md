@@ -18,7 +18,7 @@
 
 | 玩法 | 赏池表 | 奖品/库存表 | 核心抽奖模型 | 结果落点 |
 |---|---|---|---|---|
-| 吉祥赏 | `gashapon_pools` | `gashapon_prizes`、`gashapon_prize_units`、`gashapon_buckets` | 全局连续票号 + 奖品权重 + 奖品库存单元 | 现金/积分进钱包；商品进吉仓 |
+| 吉祥赏 | `gashapon_pools` | `gashapon_prizes`、`gashapon_prize_counters`、`gashapon_buckets` | 全局连续票号 + 奖品权重 + 奖品库存分片 | 现金/积分进钱包；商品进吉仓 |
 | 无限赏 | `infinite_pools` | `infinite_prizes`、`infinite_prize_groups`、`box_templates`、`box_drop_items` | 单层奖品权重（KUJI）+ 有限/无限库存；档位仅展示 | 现金/积分进钱包；商品/宝箱进吉仓 |
 | 对对碰 | `match_pools` | `match_prizes`、`match_global_rules`、`match_deck_templates`、`match_appearance_presets` | 回合制配对，按最终总碰数命中奖品档位 | 现金/积分进钱包；商品进吉仓 |
 
@@ -416,8 +416,9 @@ POST /gacha/api/v1/warehouse/:itemId/open
 ```text
 gashapon_pools
   ├─ 1:N gashapon_prizes
-  │       └─ 1:N gashapon_prize_units（普通奖品库存单元）
-  ├─ 1:N gashapon_buckets（库存预占）
+  │       └─ 1:N gashapon_prize_counters（普通奖品 10 个库存分片）
+  ├─ 1:N gashapon_buckets（库存预占，固定 10 个）
+  ├─ 1:N gashapon_order_buckets（跨桶拆单明细）
   ├─ 1:N gashapon_orders（购买/抽奖订单）
   ├─ 1:N gashapon_participations（每次参与）
   ├─ 1:N gashapon_participants（用户累计参与）
@@ -438,7 +439,7 @@ gashapon_pools
 | `status` | tinyint | `0=DRAFT`、`1=LIVE`、`2=SOLD_OUT`、`3=SETTLED`、`4=VOID` |
 | `total_tickets` | int | 总票数 |
 | `price_fen` | bigint | 单票价格（分） |
-| `bucket_count` | int | 分桶数量，1..256 |
+| `bucket_count` | int | 分桶数量，固定 10 |
 | `ticket_next` | bigint | 下一个全局连续票号，从 1 开始 |
 | `config_json` | text | 展示配置：封面、标签、期数、折扣、描述 |
 | `version` | int | 配置版本 |
@@ -471,7 +472,7 @@ gashapon_pools
 | `grade` | varchar(32) | 赏别，如 SSR/SR/R/N |
 | `weight` | int | 抽取权重 |
 | `quantity` | int | 总数量 |
-| `remaining` | int | 剩余数量；普通奖品以 `gashapon_prize_units` 为准，特别赏以本字段为准 |
+| `remaining` | int | 剩余数量；普通奖品以 `gashapon_prize_counters` 分片汇总为准，特别赏以本字段为准 |
 | `is_prize` | tinyint | 是否中奖，`0=谢谢参与` |
 | `prize_kind` | tinyint | `0=NONE`、`1=CASH`、`2=POINTS`、`3=COUPON`、`4=GOODS`、`5=BOX`（当前吉祥赏运行时主要使用 0-4） |
 | `cash_fen` | bigint | 现金金额（分） |
@@ -494,27 +495,32 @@ CHECK quantity >= 0
 CHECK remaining >= 0 AND remaining <= quantity
 ```
 
-#### `gashapon_prize_units` 普通奖品库存单元
+#### `gashapon_prize_counters` 普通奖品库存分片
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `id` | bigint | 主键 |
 | `tenant_id` | bigint | 租户 ID |
 | `pool_id` | bigint | 赏池 ID |
 | `prize_index` | int | 奖品序号 |
-| `unit_no` | int | 单元序号，从 1 开始 |
-| `request_id` | varchar(64) | 抽中该单元的请求 ID |
-| `status` | tinyint | `0=可用`、`1=已发放` |
-| `created_at` | datetime | 创建时间 |
+| `shard_no` | tinyint | 分片号，固定 `0..9` |
+| `remaining` | int | 分片剩余数量 |
+| `total` | int | 分片总数量 |
 | `updated_at` | datetime | 更新时间 |
 
-唯一键：
+主键：
 
 ```sql
-UNIQUE KEY uk_pool_prize_unit (pool_id, prize_index, unit_no)
+PRIMARY KEY (tenant_id, pool_id, prize_index, shard_no)
 ```
 
-普通奖品（`is_prize=1 AND special_kind=0 AND quantity>0`）会按数量生成单元；抽中时通过行锁占用一个单元，保证不会超发。
+普通奖品（`is_prize=1 AND special_kind=0 AND quantity>0`）会按数量生成固定 10 个分片，例如：
+
+```text
+C 赏 4700 -> 10 个分片，每片 470
+SP 赏 300 -> 10 个分片，每片 30
+```
+
+抽中时按 `shard_no` 选一个有剩余的分片，条件更新 `remaining = remaining - 1`。分片和库存桶没有绑定关系，桶负责“还能卖多少抽”，分片负责“这个奖品还剩多少”。
 
 #### `gashapon_buckets` 库存预占桶
 
@@ -522,7 +528,7 @@ UNIQUE KEY uk_pool_prize_unit (pool_id, prize_index, unit_no)
 |---|---|---|
 | `tenant_id` | bigint | 租户 ID |
 | `pool_id` | bigint | 赏池 ID |
-| `bucket_no` | int | 桶号，`0..bucket_count-1` |
+| `bucket_no` | int | 桶号，`0..9` |
 | `remaining` | int | 桶内剩余可预订票数 |
 | `total` | int | 桶内总票数 |
 | `updated_at` | datetime | 更新时间 |
@@ -533,7 +539,28 @@ UNIQUE KEY uk_pool_prize_unit (pool_id, prize_index, unit_no)
 UNIQUE KEY uk_pool_bucket (pool_id, bucket_no)
 ```
 
-桶只负责库存预占：`total` 之和必须等于 `gashapon_pools.total_tickets`，上架时会校验；预占成功后 `remaining` 递减，释放时回补。真正的票号由赏池级 `gashapon_pools.ticket_next` 统一、连续分配。
+桶只负责库存预占：`total` 之和必须等于 `gashapon_pools.total_tickets`，上架时会校验；每个赏池固定 10 个桶。预占成功后 `remaining` 递减，释放时回补。
+
+正常购买优先从单桶扣减；当所有桶都小于本次连抽数时，会进入跨桶拆单：按 `bucket_no` 升序锁定全部桶，一次性从多个桶扣减，避免“总库存还有但大额连抽买不了”。
+
+#### `gashapon_order_buckets` 订单跨桶明细
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `tenant_id` | bigint | 租户 ID |
+| `order_id` | bigint | 订单 ID |
+| `pool_id` | bigint | 赏池 ID |
+| `bucket_no` | int | 被占用的桶号 |
+| `count` | int | 该桶占用票数 |
+| `created_at` | datetime | 创建时间 |
+
+主键：
+
+```sql
+PRIMARY KEY (tenant_id, order_id, bucket_no)
+```
+
+只有真正跨多个桶的订单才写明细；单桶订单直接使用 `gashapon_orders.bucket_no` 回补。释放时按明细逐桶回补，保证跨桶订单不会漏还库存。
 
 #### `gashapon_orders` 吉祥赏订单
 
@@ -551,7 +578,7 @@ UNIQUE KEY uk_pool_bucket (pool_id, bucket_no)
 | `status` | tinyint | `0 CREATED`、`1 RESERVED`、`2 PAYING`、`3 PAID`、`4 DRAWN`、`5 GRANTED`、`6 CLOSED`、`7 EXPIRED`、`8 REFUNDED`、`9 FAILED` |
 | `ticket_start` | bigint | 起始票号 |
 | `ticket_end` | bigint | 结束票号 |
-| `bucket_no` | int | 预占桶号，-1 表示未分配 |
+| `bucket_no` | int | 主预占桶号，-1 表示未分配；跨桶时为首个桶 |
 | `payment_id` | varchar(64) | 支付单号 |
 | `engine_seed` | varchar(64) | 开奖种子，64 位十六进制 |
 | `expire_at` | datetime | 预占过期时间 |
@@ -576,7 +603,7 @@ UNIQUE KEY uk_tenant_request (tenant_id, request_id)
 | `count` | int | 购买票数 |
 | `ticket_start` | bigint | 起始票号 |
 | `ticket_end` | bigint | 结束票号 |
-| `bucket_no` | int | 桶号 |
+| `bucket_no` | int | 主桶号（跨桶时为首个桶） |
 | `created_at` | datetime | 创建时间 |
 
 约束：
@@ -711,12 +738,12 @@ GET  /console/v2/api/gacha/pools/:poolId/history
 
 创建事务：
 
-1. 校验名称、`total_tickets>0`、`price_fen>0`、`bucket_count 1..256`；
+1. 校验名称、`total_tickets>0`、`price_fen>0`、`bucket_count=10`；
 2. 校验普通奖品的 `quantity` 之和等于 `total_tickets`；
 3. 写 `gashapon_pools`，`status=0 DRAFT`，`ticket_next=1`；
 4. 写 `gashapon_prizes`；
-5. 普通奖品按 `quantity` 写 `gashapon_prize_units`；
-6. 按 `bucket_count` 均分票数写 `gashapon_buckets`（只用于库存预占）。
+5. 普通奖品按 `quantity` 写 `gashapon_prize_counters`（固定 10 个分片）；
+6. 按固定 10 桶均分票数写 `gashapon_buckets`（只用于库存预占）。
 
 分桶算法（只切库存，不切票号）：
 
@@ -757,7 +784,7 @@ GET  /gacha/api/v1/records
        1. 写/查 gacha_trade.orders（mode=1，保存 engine_seed）
        2. base-rpc 资格校验 EvaluatePolicy
        3. gacha-rpc Reserve（拿到订单金额）
-            -> 每次尝试只锁一个桶，失败回滚再换桶
+            -> 单桶足够时只锁一个桶；所有桶都小于连抽数时跨桶拆单
             -> 扣桶 remaining
             -> 写 gashapon_orders(status=1 RESERVED，保存 engine_seed)
        4. base-rpc 风控 RiskEvaluate(amount_fen)
@@ -768,7 +795,7 @@ GET  /gacha/api/v1/records
        6. gacha-rpc Draw
             -> 合并分配器从赏池 ticket_next 分配全局连续票号
             -> drawengine(REMAINING_TICKETS, engine_seed)
-            -> 占用 prize_unit
+            -> 占用 prize_counter 分片
             -> 写 participations / participants
             -> 写 records / awards
             -> 写 outbox prize.grant
@@ -800,7 +827,7 @@ GET  /gacha/api/v1/records
 | 5a. wallet_holds HELD / wallet_ledgers HOLD | [wallet_holds:119](apps/assets/internal/store/store.go) · [wallet_ledgers:125](apps/assets/internal/store/store.go) |
 | 6. gacha-rpc Draw | [drawLogic.go:27](apps/gacha/internal/logic/drawLogic.go) · [store/draw.go:27](apps/gacha/internal/store/draw.go) |
 | 6a. 合并分配全局票号 | [ticket_allocator.go](apps/gacha/internal/store/ticket_allocator.go) · [ensureTicketRange](apps/gacha/internal/store/draw.go) |
-| 6b. 权重抽奖 / 占用 prize_unit | [drawRegular:213](apps/gacha/internal/store/draw.go) · [pickPrizeV2:301](apps/gacha/internal/store/draw.go) · [claimPrizeUnit:375](apps/gacha/internal/store/draw.go) |
+| 6b. 权重抽奖 / 占用 prize_counter | [drawRegular:221](apps/gacha/internal/store/draw.go) · [pickPrizeV2:313](apps/gacha/internal/store/draw.go) · [claimPrizeCounter:391](apps/gacha/internal/store/draw.go) |
 | 6c. participations / records / awards | [participations:114](apps/gacha/internal/store/draw.go) · [records:120](apps/gacha/internal/store/draw.go) · [awards:128](apps/gacha/internal/store/draw.go) |
 | 6d. outbox prize.grant / order DRAWN | [outbox:146](apps/gacha/internal/store/draw.go) · [prize.grant:154](apps/gacha/internal/store/draw.go) · [order DRAWN:134](apps/gacha/internal/store/draw.go) |
 | 7. assets-rpc CaptureHold | [captureHoldLogic.go:22](apps/assets/internal/logic/captureHoldLogic.go) · [store.go:199](apps/assets/internal/store/store.go) |
@@ -812,14 +839,14 @@ GET  /gacha/api/v1/records
 关键点：
 
 - 票号是赏池级全局连续序号，决定“第几抽”和 LAST/MVP 等特别赏位置，不决定普通奖品。
-- 普通奖品按 `weight` 在“仍有库存单元”的奖品中加权抽取，使用 `drawengine` 的 `REMAINING_TICKETS` 策略。
-- 占用库存单元使用：
+- 普通奖品按 `weight` 在“仍有库存分片”的奖品中加权抽取，使用 `drawengine` 的 `REMAINING_TICKETS` 策略。
+- 占用库存分片使用：
 
 ```sql
-SELECT unit_no
-FROM gashapon_prize_units
-WHERE tenant_id=? AND pool_id=? AND prize_index=? AND status=0
-ORDER BY unit_no
+SELECT shard_no
+FROM gashapon_prize_counters
+WHERE tenant_id=? AND pool_id=? AND prize_index=? AND remaining > 0
+ORDER BY shard_no
 LIMIT 1
 FOR UPDATE SKIP LOCKED;
 ```
@@ -827,12 +854,12 @@ FOR UPDATE SKIP LOCKED;
 然后条件更新：
 
 ```sql
-UPDATE gashapon_prize_units
-SET status=1, request_id=?, updated_at=NOW()
-WHERE tenant_id=? AND pool_id=? AND prize_index=? AND unit_no=? AND status=0;
+UPDATE gashapon_prize_counters
+SET remaining = remaining - 1, updated_at = NOW()
+WHERE tenant_id=? AND pool_id=? AND prize_index=? AND shard_no=? AND remaining > 0;
 ```
 
-- 如果没有可用单元，会跳过该奖品继续抽，直到找到有库存的奖品。
+- 如果没有可用分片，会跳过该奖品继续抽，直到找到有库存的奖品。
 - 特别赏按 server_v2 实现：
   - `LUCKY`：按 `stage_order` 排序，在累计票号跨过阶段阈值时，从该阶段票号区间内用确定性随机选出票主；剩余 LUCKY 在终局按参与数加权随机；
   - `LAST`：赏池最后一张票被抽走时，发给当前抽奖用户；
@@ -896,7 +923,7 @@ WHERE tenant_id=1 AND source_request_id='<request_id>';
 
 1. `sum(普通奖品.quantity) = gashapon_pools.total_tickets`。
 2. `sum(gashapon_buckets.total) = total_tickets`，桶只用于库存预占。
-3. 普通奖品库存以 `gashapon_prize_units` 为准，不以 `gashapon_prizes.remaining` 为准。
+3. 普通奖品库存以 `gashapon_prize_counters` 的分片 `remaining` 汇总为准，不以 `gashapon_prizes.remaining` 为准。
 4. 同一 `request_id` 只能有一个订单、一条 records、一组 awards。
 5. 同一 `tenant_id + source_key` 只能有一条吉仓记录。
 6. 赏池票号由 `gashapon_pools.ticket_next` 全局连续分配，同一赏池内不重号、不空洞。
@@ -2360,10 +2387,9 @@ WHERE tenant_id=1 AND pool_id=<pool_id>
 ORDER BY bucket_no;
 
 -- 奖品库存
-SELECT pool_id, prize_index, COUNT(*) AS total,
-       SUM(status=0) AS available,
-       SUM(status=1) AS granted
-FROM gacha_play.gashapon_prize_units
+SELECT pool_id, prize_index, SUM(total) AS total,
+       SUM(remaining) AS available
+FROM gacha_play.gashapon_prize_counters
 WHERE tenant_id=1 AND pool_id=<pool_id>
 GROUP BY pool_id, prize_index;
 
@@ -2478,11 +2504,12 @@ ORDER BY id;
 
 ```text
 test/sql/reset_play_data.sql
+test/sql/seed_demo_pool.sql
 ```
 
 会清空：
 
-- 吉祥赏/无限赏/对对碰的赏池、订单、记录、奖品、库存单元、桶、会话
+- 吉祥赏/无限赏/对对碰的赏池、订单、记录、奖品、库存分片、桶、会话
 - 吉仓物品、开箱记录
 - trade 抽赏订单、支付单/回调/退款、钱包冻结与流水
 - 资格决策日志、风控案例、营销报价锁
@@ -2509,6 +2536,7 @@ test/sql/reset_play_data.sql
 | `test/sql/migrate_engine_seed.sql` | trade/gashapon/infinite 订单增加 `engine_seed` |
 | `test/sql/migrate_engine_seed_required.sql` | `engine_seed` 改为必填 |
 | `test/sql/migrate_drop_gashapon_legacy.sql` | 删除分桶票号字段和 `gashapon_sequences` |
+| `test/sql/migrate_prize_counters.sql` | 普通奖改为 10 个库存分片计数器，增加订单跨桶明细 |
 | `test/sql/migrate_outbox_cleanup_index.sql` | 三张 outbox 表增加 `created_at` 清理索引 |
 | `test/sql/migrate_match_buff.sql` | 对对碰会话增加 `buff_offered` / `buff_active` / `buff_choice` |
 | `test/sql/migrate_match_prize_image.sql` | 对对碰奖品增加 `image_url` |
@@ -2520,7 +2548,7 @@ test/sql/reset_play_data.sql
 
 ### 11.1 已实现
 
-- 吉祥赏：创建草稿、奖品、库存单元、分桶库存预占、全局连续票号、上架、钱包抽奖、发奖、吉仓、记录、操作历史。
+- 吉祥赏：创建草稿、奖品、库存分片、分桶库存预占、跨桶拆单、全局连续票号、上架、钱包抽奖、发奖、吉仓、记录、操作历史。
 - 无限赏：创建草稿、奖品、宝箱模板、宝箱掉落、上架、KUJI 单层权重抽奖、发奖、宝箱入仓、开箱、记录。
 - 对对碰：赏池、奖品档位、钱包购买、选择吉祥卡、配对、回合、按总碰数结算、发奖、记录；后台全局规则/牌堆/外观池目前是配置或预留，不是全部已接入引擎。
 - 统一 outbox worker：现金/积分入钱包，商品入吉仓。
@@ -2620,7 +2648,7 @@ test/sql/reset_play_data.sql
         │ 奖品选择器把 productId 写入 prize.sku_id
         ▼
 赏池
-  吉祥赏：gashapon_pools + gashapon_prizes + gashapon_prize_units + gashapon_buckets
+  吉祥赏：gashapon_pools + gashapon_prizes + gashapon_prize_counters + gashapon_buckets + gashapon_order_buckets
   无限赏：infinite_pools + infinite_prizes (+ groups) + box_templates + box_drop_items
   对对碰：match_pools + match_prizes + match_sessions + match_rounds
         │
@@ -2630,7 +2658,7 @@ test/sql/reset_play_data.sql
         │
         ▼
 抽奖/牌局
-  吉祥赏：Reserve -> Draw -> prize_unit / awards / outbox
+  吉祥赏：Reserve -> Draw -> prize_counter / awards / outbox
   无限赏：Draw -> awards / box warehouse / outbox
   对对碰：StartSession -> destiny -> pair -> complete -> settle
         │

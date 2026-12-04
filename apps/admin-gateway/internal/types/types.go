@@ -156,7 +156,7 @@ type CreatePoolReq struct {
 	Name         string           `json:"name" validate:"required,min=1,max=64"`
 	TotalTickets int32            `json:"totalTickets" validate:"required,gt=0"`
 	PriceFen     int64            `json:"priceFen" validate:"required,gt=0"`
-	BucketCount  int32            `json:"bucketCount" validate:"required,gte=1,lte=256"`
+	BucketCount  int32            `json:"bucketCount" validate:"required,eq=10"`
 	ConfigJson   string           `json:"configJson,optional"`
 	Prizes       []PoolPrizeDraft `json:"prizes" validate:"required,min=1,dive"`
 }
@@ -621,7 +621,7 @@ type UpdatePoolReq struct {
 	Name         string           `json:"name,optional" validate:"omitempty,min=1,max=64"`
 	TotalTickets int32            `json:"totalTickets,optional" validate:"omitempty,gt=0"`
 	PriceFen     int64            `json:"priceFen,optional" validate:"omitempty,gt=0"`
-	BucketCount  int32            `json:"bucketCount,optional" validate:"omitempty,gte=1,lte=256"`
+	BucketCount  int32            `json:"bucketCount,optional" validate:"omitempty,eq=10"`
 	ConfigJson   string           `json:"configJson,optional"`
 	Prizes       []PoolPrizeDraft `json:"prizes,optional" validate:"omitempty,min=1,dive"`
 }

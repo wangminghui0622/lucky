@@ -5,13 +5,14 @@ USE `gacha_play`;
 SET FOREIGN_KEY_CHECKS = 0;
 
 TRUNCATE TABLE `gashapon_awards`;
+TRUNCATE TABLE `gashapon_order_buckets`;
 TRUNCATE TABLE `gashapon_buckets`;
 TRUNCATE TABLE `gashapon_orders`;
 TRUNCATE TABLE `gashapon_outbox_events`;
 TRUNCATE TABLE `gashapon_participants`;
 TRUNCATE TABLE `gashapon_participations`;
 TRUNCATE TABLE `gashapon_pools`;
-TRUNCATE TABLE `gashapon_prize_units`;
+TRUNCATE TABLE `gashapon_prize_counters`;
 TRUNCATE TABLE `gashapon_prizes`;
 TRUNCATE TABLE `gashapon_records`;
 

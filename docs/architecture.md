@@ -83,16 +83,17 @@ integration-rpc
 ### gacha 库
 
 ```text
-gacha_pools
-gacha_prizes
-gacha_prize_units
-gacha_buckets
-gacha_orders
-gacha_participations
-gacha_participants
-gacha_records
-gacha_awards
-outbox_events
+gashapon_pools
+gashapon_prizes
+gashapon_prize_counters
+gashapon_buckets
+gashapon_order_buckets
+gashapon_orders
+gashapon_participations
+gashapon_participants
+gashapon_records
+gashapon_awards
+gashapon_outbox_events
 ```
 
 抽奖本地事务只碰 gacha 库。
@@ -128,7 +129,7 @@ identity / catalog / base / marketing / task / ops / integration
 ### 4.1 分桶库存
 
 ```text
-gacha_buckets
+gashapon_buckets
   pool_id
   bucket_no
   remaining
@@ -140,15 +141,15 @@ UNIQUE KEY uk_pool_bucket (pool_id, bucket_no)
 桶只负责库存预占。
 
 ```sql
-UPDATE gacha_buckets
+UPDATE gashapon_buckets
 SET remaining = remaining - ?
 WHERE pool_id = ? AND bucket_no = ? AND remaining >= ?
 ```
 
-影响行数为 0 就换桶；全部桶为空才是售罄。每个候选桶在一个独立事务里尝试，桶满立即回滚，避免一个事务持有多行桶锁。
+影响行数为 0 就换桶；全部桶总剩余不足时进入跨桶拆单。单桶快路径让正常购买只锁一行；尾部碎片时按 `bucket_no` 升序锁定全部桶，一次性从多个桶扣减。
 
 ```text
-64 个桶，1000 并发 -> 每桶约 16 个等待者
+固定 10 个桶 -> 正常购买最多 10 路并发；尾部跨桶保证不会假售罄
 ```
 
 ### 4.2 全局连续票号
@@ -174,29 +175,30 @@ ticket_next  = ticket_end + 1
 
 ### 4.3 奖品库存
 
-普通奖品不再直接扣减 `gashapon_prizes.remaining`，而是预先拆成库存单元：
+普通奖品不再直接扣减 `gashapon_prizes.remaining`，而是每个奖品固定拆成 10 个库存分片：
 
 ```text
-gashapon_prize_units
+gashapon_prize_counters
+  tenant_id
   pool_id
   prize_index
-  unit_no
-  request_id
-  status      0 available / 1 granted
+  shard_no     0..9
+  remaining
+  total
 ```
 
-抽奖时用 `FOR UPDATE SKIP LOCKED` 领取一个库存单元：
+抽奖时用 `FOR UPDATE SKIP LOCKED` 领取一个有剩余的库存分片：
 
 ```sql
-SELECT unit_no
-FROM gashapon_prize_units
-WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0
-ORDER BY unit_no
+SELECT shard_no
+FROM gashapon_prize_counters
+WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND remaining > 0
+ORDER BY shard_no
 LIMIT 1
 FOR UPDATE SKIP LOCKED;
 ```
 
-不同抽奖会跳过已被占用的单元，避免所有请求争抢同一个高权重奖品行。
+不同抽奖会跳过已被其他事务锁住的分片，避免所有请求争抢同一个热门奖品行。分片数量固定 10，不随总票数增长。
 
 ### 4.4 特别奖
 
@@ -231,7 +233,7 @@ POST /buy
     -> assets 同步 hold
     -> gacha 本地事务抽奖
          合并分配全局连续票号
-         prize_units 库存单元
+         prize_counter 库存分片
          participation
          record
          participants

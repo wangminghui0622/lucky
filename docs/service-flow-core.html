@@ -111,8 +111,9 @@ flowchart TB
 
     <table>
       <tr><th>库 / 表</th><th>核心字段</th><th>作用</th></tr>
-      <tr><td><code>gacha_play.gacha_pools</code></td><td><code>id, status, total_tickets, price_fen, bucket_count, ticket_next, version</code></td><td>赏池配置、发布状态与全局票号水位</td></tr>
-      <tr><td><code>gacha_play.gacha_buckets</code></td><td><code>pool_id, bucket_no, remaining, total</code></td><td>64 桶原子扣减，防超卖</td></tr>
+      <tr><td><code>gacha_play.gashapon_pools</code></td><td><code>id, status, total_tickets, price_fen, bucket_count, ticket_next, version</code></td><td>赏池配置、发布状态与全局票号水位；bucket_count 固定 10</td></tr>
+      <tr><td><code>gacha_play.gashapon_buckets</code></td><td><code>pool_id, bucket_no, remaining, total</code></td><td>10 桶原子扣减，防超卖；尾部跨桶拆单</td></tr>
+      <tr><td><code>gacha_play.gashapon_prize_counters</code></td><td><code>prize_index, shard_no, remaining, total</code></td><td>普通奖固定 10 个库存分片</td></tr>
       <tr><td><code>gacha_play.gacha_orders</code></td><td><code>request_id, status, ticket_start, ticket_end, bucket_no, engine_seed</code></td><td>抽赏订单、票号区间与开奖种子</td></tr>
       <tr><td><code>gacha_play.gacha_awards</code></td><td><code>request_id, prize_index, unit, special_kind, grant_status</code></td><td>中奖明细，唯一键防重复发奖</td></tr>
       <tr><td><code>gacha_assets.wallet_accounts</code></td><td><code>user_id, available, held, version</code></td><td>钱包可用/冻结双余额</td></tr>

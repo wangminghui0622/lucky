@@ -58,7 +58,7 @@ powershell -File script/build-windows.ps1
    全局票号分配 + 订单 + 参与记录 + 抽奖记录 + 奖品 + outbox 最终一致
 
 2. 库存分桶
-   单池 64 个 gacha_buckets，只做库存预占，不让所有请求抢同一行
+   单池固定 10 个 gashapon_buckets，只做库存预占；尾部碎片时按订单跨桶拆单
    票号由 gashapon_pools.ticket_next 全局连续分配
 
 3. 支付状态机

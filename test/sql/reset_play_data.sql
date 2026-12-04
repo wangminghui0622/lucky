@@ -23,13 +23,14 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 -- ---------- gacha_play：吉祥赏 ----------
 TRUNCATE TABLE gacha_play.gashapon_awards;
+TRUNCATE TABLE gacha_play.gashapon_order_buckets;
 TRUNCATE TABLE gacha_play.gashapon_buckets;
 TRUNCATE TABLE gacha_play.gashapon_orders;
 TRUNCATE TABLE gacha_play.gashapon_outbox_events;
 TRUNCATE TABLE gacha_play.gashapon_participants;
 TRUNCATE TABLE gacha_play.gashapon_participations;
 TRUNCATE TABLE gacha_play.gashapon_pools;
-TRUNCATE TABLE gacha_play.gashapon_prize_units;
+TRUNCATE TABLE gacha_play.gashapon_prize_counters;
 TRUNCATE TABLE gacha_play.gashapon_prizes;
 TRUNCATE TABLE gacha_play.gashapon_records;
 

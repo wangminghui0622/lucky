@@ -71,9 +71,9 @@ func (s *Store) loadPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID in
 	err := tx.WithContext(ctx).Raw(`SELECT p.id, p.pool_id, p.prize_index, p.name, p.grade, p.weight,
 		p.quantity,
 		CASE WHEN p.is_prize = 0 OR p.special_kind <> 0 THEN p.remaining ELSE (
-			SELECT COUNT(*) FROM gashapon_prize_units u
-			WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
-			  AND u.prize_index = p.prize_index AND u.status = 0
+			SELECT COALESCE(SUM(c.remaining),0) FROM gashapon_prize_counters c
+			WHERE c.tenant_id = p.tenant_id AND c.pool_id = p.pool_id
+			  AND c.prize_index = p.prize_index
 		) END AS remaining,
 		p.is_prize, p.prize_kind, p.cash_fen, p.points_amount,
 		p.coupon_template_no, p.sku_id, p.image_url, p.special_kind, p.stage_order, p.target_value

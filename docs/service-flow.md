@@ -92,8 +92,8 @@ sequenceDiagram
   B-->>T: allow
   T->>DBT: insert orders (CREATED, engine_seed)
   T->>G: Reserve(requestId,poolId,count,engineSeed)
-  G->>DBG: UPDATE gacha_buckets remaining -= count
-  G->>DBG: insert gacha_orders (RESERVED, engine_seed)
+  G->>DBG: UPDATE gashapon_buckets remaining -= count（单桶或跨桶拆单）
+  G->>DBG: insert gashapon_orders (RESERVED, engine_seed)
   T->>A: Hold(requestId,userId,amount_fen)
   A->>DBA: UPDATE wallet_accounts available/held
   T->>G: Draw(requestId,paymentId)
@@ -155,10 +155,12 @@ sequenceDiagram
 
 | 库 / 表 | 核心字段 | 作用 |
 |---|---|---|
-| `gacha_play.gacha_pools` | `id, status, total_tickets, price_fen, bucket_count, ticket_next, version` | 赏池配置、发布状态与全局票号水位 |
-| `gacha_play.gacha_buckets` | `pool_id, bucket_no, remaining, total` | 分桶库存预占，防超卖 |
-| `gacha_play.gacha_orders` | `request_id, status, ticket_start, ticket_end, bucket_no, engine_seed` | 抽赏订单、票号区间与开奖种子 |
-| `gacha_play.gacha_awards` | `request_id, prize_index, unit, special_kind, grant_status` | 中奖明细，唯一键防重复发奖 |
+| `gacha_play.gashapon_pools` | `id, status, total_tickets, price_fen, bucket_count, ticket_next, version` | 赏池配置、发布状态与全局票号水位；bucket_count 固定 10 |
+| `gacha_play.gashapon_buckets` | `pool_id, bucket_no, remaining, total` | 10 个分桶库存预占，防超卖；尾部支持跨桶拆单 |
+| `gacha_play.gashapon_order_buckets` | `order_id, bucket_no, count` | 跨桶订单的预占明细 |
+| `gacha_play.gashapon_prize_counters` | `prize_index, shard_no, remaining, total` | 普通奖固定 10 个库存分片 |
+| `gacha_play.gashapon_orders` | `request_id, status, ticket_start, ticket_end, bucket_no, engine_seed` | 抽赏订单、票号区间与开奖种子 |
+| `gacha_play.gashapon_awards` | `request_id, prize_index, unit, special_kind, grant_status` | 中奖明细，唯一键防重复发奖 |
 | `gacha_assets.wallet_accounts` | `user_id, available, held, version` | 钱包可用/冻结双余额 |
 | `gacha_assets.wallet_holds` | `request_id, amount_fen, status, expires_at` | 冻结单，支付失败释放 |
 | `gacha_assets.payment_orders` | `request_id, method, status, provider_order_id, expire_at` | 外部支付单与回调幂等 |

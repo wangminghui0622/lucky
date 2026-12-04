@@ -148,7 +148,7 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 			return err
 		}
 		// LIVE / SOLD_OUT 允许修改名称和单价，但不允许改票数、桶数、配置或奖品，
-		// 避免重建库存单元影响已售票。
+		// 避免重建库存分片影响已售票。
 		if pool.Status != poolDraft {
 			if pool.Status != poolLive && pool.Status != poolSoldOut {
 				return fmt.Errorf("%w: pool status does not allow update", ErrConflict)
@@ -216,7 +216,7 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 			pool.Name, pool.TotalTickets, pool.PriceFen, pool.BucketCount, pool.ConfigJSON, tenant, pool.ID).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec("DELETE FROM gashapon_prize_units WHERE tenant_id=? AND pool_id=?", tenant, pool.ID).Error; err != nil {
+		if err := tx.Exec("DELETE FROM gashapon_prize_counters WHERE tenant_id=? AND pool_id=?", tenant, pool.ID).Error; err != nil {
 			return err
 		}
 		if len(in.Prizes) > 0 {
@@ -229,7 +229,7 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 		} else {
 			for _, p := range existingPrizes {
 				if p.IsPrize && p.SpecialKind == 0 && p.Quantity > 0 {
-					if err := insertPrizeUnits(ctx, tx, tenant, pool.ID, p.PrizeIndex, p.Quantity); err != nil {
+					if err := insertPrizeCounters(ctx, tx, tenant, pool.ID, p.PrizeIndex, p.Quantity); err != nil {
 						return err
 					}
 				}
@@ -381,7 +381,7 @@ func insertPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, priz
 			return err
 		}
 		if isPrize == 1 && p.SpecialKind == 0 && p.Quantity > 0 {
-			if err := insertPrizeUnits(ctx, tx, tenantID, poolID, p.PrizeIndex, p.Quantity); err != nil {
+			if err := insertPrizeCounters(ctx, tx, tenantID, poolID, p.PrizeIndex, p.Quantity); err != nil {
 				return err
 			}
 		}
@@ -389,26 +389,26 @@ func insertPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, priz
 	return nil
 }
 
-func insertPrizeUnits(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, prizeIndex, quantity int32) error {
-	const batch = 500
-	for start := int32(1); start <= quantity; start += batch {
-		end := start + batch - 1
-		if end > quantity {
-			end = quantity
+const prizeShardCount int32 = 10
+
+// insertPrizeCounters 为普通奖生成固定 10 个库存分片，分片不按票号/桶绑定，
+// 只用于把同一个奖品的剩余数量拆到多行，降低热门奖品的行锁竞争。
+func insertPrizeCounters(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, prizeIndex, quantity int32) error {
+	base := quantity / prizeShardCount
+	rem := quantity % prizeShardCount
+	values := make([]string, 0, prizeShardCount)
+	args := make([]any, 0, int(prizeShardCount)*6)
+	for shard := int32(0); shard < prizeShardCount; shard++ {
+		total := base
+		if shard < rem {
+			total++
 		}
-		values := make([]string, 0, end-start+1)
-		args := make([]any, 0, int(end-start+1)*4)
-		for n := start; n <= end; n++ {
-			values = append(values, "(?, ?, ?, ?, '', 0, NOW(), NOW())")
-			args = append(args, tenantID, poolID, prizeIndex, n)
-		}
-		if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_prize_units
-			(tenant_id, pool_id, prize_index, unit_no, request_id, status, created_at, updated_at)
-			VALUES `+strings.Join(values, ","), args...).Error; err != nil {
-			return err
-		}
+		values = append(values, "(?, ?, ?, ?, ?, ?, NOW())")
+		args = append(args, tenantID, poolID, prizeIndex, shard, total, total)
 	}
-	return nil
+	return tx.WithContext(ctx).Exec(`INSERT INTO gashapon_prize_counters
+		(tenant_id, pool_id, prize_index, shard_no, remaining, total, updated_at)
+		VALUES `+strings.Join(values, ","), args...).Error
 }
 
 func insertBuckets(ctx context.Context, tx *gorm.DB, tenantID, poolID, total int64, bucketCount int32) error {

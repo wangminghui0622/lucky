@@ -223,20 +223,20 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 	if err := tx.WithContext(ctx).Raw(`SELECT p.id, p.pool_id, p.prize_index, p.name, p.grade, p.weight,
 		p.quantity, p.remaining, p.is_prize, p.prize_kind, p.cash_fen, p.points_amount,
 		p.coupon_template_no, p.sku_id, p.image_url, p.special_kind, p.stage_order, p.target_value,
-		(SELECT COUNT(*) FROM gashapon_prize_units u
-		 WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
-		   AND u.prize_index = p.prize_index AND u.status = 0) AS available_count,
+		(SELECT COALESCE(SUM(c.remaining),0) FROM gashapon_prize_counters c
+		 WHERE c.tenant_id = p.tenant_id AND c.pool_id = p.pool_id
+		   AND c.prize_index = p.prize_index) AS available_count,
 		CASE WHEN p.is_prize = 0 THEN 1 ELSE EXISTS (
-			SELECT 1 FROM gashapon_prize_units u
-			WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
-			  AND u.prize_index = p.prize_index AND u.status = 0
+			SELECT 1 FROM gashapon_prize_counters c
+			WHERE c.tenant_id = p.tenant_id AND c.pool_id = p.pool_id
+			  AND c.prize_index = p.prize_index AND c.remaining > 0
 		) END AS available
 		FROM gashapon_prizes p
 		WHERE p.tenant_id = ? AND p.pool_id = ? AND p.special_kind = 0
 		  AND (p.is_prize = 0 OR EXISTS (
-			SELECT 1 FROM gashapon_prize_units u
-			WHERE u.tenant_id = p.tenant_id AND u.pool_id = p.pool_id
-			  AND u.prize_index = p.prize_index AND u.status = 0
+			SELECT 1 FROM gashapon_prize_counters c
+			WHERE c.tenant_id = p.tenant_id AND c.pool_id = p.pool_id
+			  AND c.prize_index = p.prize_index AND c.remaining > 0
 		  ))
 		ORDER BY p.prize_index`, tenant, order.PoolID).Scan(&prizes).Error; err != nil {
 		return nil, err
@@ -290,7 +290,7 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 		}
 		p := prizes[idx]
 		if p.IsPrize {
-			ok, err := claimPrizeUnit(ctx, tx, tenant, order, p.PrizeIndex)
+			ok, err := claimPrizeCounter(ctx, tx, tenant, order, p.PrizeIndex)
 			if err != nil {
 				return nil, err
 			}
@@ -365,7 +365,7 @@ func pickPrizeV2(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, p
 		if !p.IsPrize {
 			return p, nil
 		}
-		ok, err := claimPrizeUnit(ctx, tx, tenant, order, p.PrizeIndex)
+		ok, err := claimPrizeCounter(ctx, tx, tenant, order, p.PrizeIndex)
 		if err != nil {
 			return nil, err
 		}
@@ -388,23 +388,24 @@ func pickPrizeV2(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, p
 	return nil, ErrPrizeExhausted
 }
 
-func claimPrizeUnit(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, prizeIndex int32) (bool, error) {
-	var unitNo int32
-	// 高并发下 SKIP LOCKED 可能短暂跳过所有库存单元；先重试，仍拿不到时
+func claimPrizeCounter(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, prizeIndex int32) (bool, error) {
+	// shard_no 从 0 开始，用 shard_no + 1 作为“是否查到行”的标记。
+	var marker int32
+	// 高并发下 SKIP LOCKED 可能短暂跳过所有分片；先重试，仍拿不到时
 	// 回退到阻塞式 FOR UPDATE，避免把“暂时被锁”误判成“库存耗尽”。
-	for attempt := 0; attempt < 20 && unitNo == 0; attempt++ {
-		if err := tx.WithContext(ctx).Raw(`SELECT unit_no FROM gashapon_prize_units
-			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0
-			ORDER BY unit_no LIMIT 1 FOR UPDATE SKIP LOCKED`,
-			tenant, order.PoolID, prizeIndex).Scan(&unitNo).Error; err != nil {
+	for attempt := 0; attempt < 20 && marker == 0; attempt++ {
+		if err := tx.WithContext(ctx).Raw(`SELECT shard_no + 1 FROM gashapon_prize_counters
+			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND remaining > 0
+			ORDER BY shard_no LIMIT 1 FOR UPDATE SKIP LOCKED`,
+			tenant, order.PoolID, prizeIndex).Scan(&marker).Error; err != nil {
 			return false, err
 		}
-		if unitNo != 0 {
+		if marker != 0 {
 			break
 		}
 		var remaining int64
-		if err := tx.WithContext(ctx).Raw(`SELECT COUNT(*) FROM gashapon_prize_units
-			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0`,
+		if err := tx.WithContext(ctx).Raw(`SELECT COALESCE(SUM(remaining),0) FROM gashapon_prize_counters
+			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ?`,
 			tenant, order.PoolID, prizeIndex).Scan(&remaining).Error; err != nil {
 			return false, err
 		}
@@ -413,21 +414,21 @@ func claimPrizeUnit(ctx context.Context, tx *gorm.DB, tenant int64, order *Order
 		}
 		time.Sleep(2 * time.Millisecond)
 	}
-	if unitNo == 0 {
-		if err := tx.WithContext(ctx).Raw(`SELECT unit_no FROM gashapon_prize_units
-			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND status = 0
-			ORDER BY unit_no LIMIT 1 FOR UPDATE`,
-			tenant, order.PoolID, prizeIndex).Scan(&unitNo).Error; err != nil {
+	if marker == 0 {
+		if err := tx.WithContext(ctx).Raw(`SELECT shard_no + 1 FROM gashapon_prize_counters
+			WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND remaining > 0
+			ORDER BY shard_no LIMIT 1 FOR UPDATE`,
+			tenant, order.PoolID, prizeIndex).Scan(&marker).Error; err != nil {
 			return false, err
 		}
 	}
-	if unitNo == 0 {
+	if marker == 0 {
 		return false, nil
 	}
-	res := tx.WithContext(ctx).Exec(`UPDATE gashapon_prize_units
-		SET status = 1, request_id = ?, updated_at = NOW()
-		WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND unit_no = ? AND status = 0`,
-		order.RequestID, tenant, order.PoolID, prizeIndex, unitNo)
+	res := tx.WithContext(ctx).Exec(`UPDATE gashapon_prize_counters
+		SET remaining = remaining - 1, updated_at = NOW()
+		WHERE tenant_id = ? AND pool_id = ? AND prize_index = ? AND shard_no = ? AND remaining > 0`,
+		tenant, order.PoolID, prizeIndex, marker-1)
 	if res.Error != nil {
 		return false, res.Error
 	}

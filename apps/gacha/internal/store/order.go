@@ -25,6 +25,11 @@ const (
 	orderFailed   = 9
 )
 
+type bucketAllocation struct {
+	BucketNo int32 `gorm:"column:bucket_no"`
+	Count    int32 `gorm:"column:count"`
+}
+
 func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -64,7 +69,6 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 	if expireAt.IsZero() {
 		expireAt = time.Now().Add(5 * time.Minute)
 	}
-	var out *Order
 	pool, err := s.loadPool(ctx, s.db, tenant, in.PoolID, false)
 	if err != nil {
 		return nil, err
@@ -78,11 +82,58 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 	if pool.BucketCount <= 0 {
 		return nil, fmt.Errorf("%w: invalid bucket_count", ErrInvalid)
 	}
+
+	// 先做一次轻量容量判断：总量不足直接售罄；存在单桶可容纳时走单桶快路径。
+	var capacity struct {
+		Total        int64 `gorm:"column:total"`
+		MaxRemaining int64 `gorm:"column:max_remaining"`
+	}
+	if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(remaining),0) AS total,
+		COALESCE(MAX(remaining),0) AS max_remaining
+		FROM gashapon_buckets WHERE tenant_id = ? AND pool_id = ?`,
+		tenant, pool.ID).Scan(&capacity).Error; err != nil {
+		return nil, err
+	}
+	if capacity.Total < int64(in.Count) {
+		return nil, ErrSoldOut
+	}
+
+	var out *Order
+	if capacity.MaxRemaining >= int64(in.Count) {
+		out, err = s.reserveSingleBucket(ctx, tenant, pool, in, hash, expireAt)
+		if err != nil && !errors.Is(err, errBucketFull) {
+			return s.existingReserveOrError(ctx, tenant, in, err)
+		}
+	}
+	if out == nil {
+		// 单桶都放不下时，从一个短事务里按桶号升序跨桶拆单。
+		out, err = s.reserveAcrossBuckets(ctx, tenant, pool, in, hash, expireAt)
+		if err != nil {
+			return s.existingReserveOrError(ctx, tenant, in, err)
+		}
+	}
+
+	if full, err := s.GetOrder(ctx, out.RequestID, out.UserID); err == nil {
+		return full, nil
+	}
+	out.RemainingTickets, _ = s.remainingTickets(ctx, s.db, tenant, out.PoolID)
+	return out, nil
+}
+
+func (s *Store) reserveSingleBucket(
+	ctx context.Context,
+	tenant int64,
+	pool *Pool,
+	in ReserveInput,
+	hash string,
+	expireAt time.Time,
+) (*Order, error) {
 	start := bucketStart(pool.BucketCount, in.RequestID)
 	// 每次尝试只锁一个桶：桶满就回滚重试下一个桶，避免事务持有多个桶行锁导致死锁/锁等待超时。
 	for i := int32(0); i < pool.BucketCount; i++ {
 		bucketNo := (start + i) % pool.BucketCount
-		err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var out *Order
+		err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			p, err := s.loadPool(ctx, tx, tenant, in.PoolID, false)
 			if err != nil {
 				return err
@@ -96,54 +147,157 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 			if err := reserveBucketAt(ctx, tx, tenant, p.ID, bucketNo, in.Count); err != nil {
 				return err
 			}
-			amount := p.PriceFen * int64(in.Count)
-			order := Order{
-				RequestID:     in.RequestID,
-				RequestHash:   hash,
-				PoolID:        in.PoolID,
-				UserID:        in.UserID,
-				Count:         in.Count,
-				AmountFen:     amount,
-				PaymentMethod: in.PaymentMethod,
-				Status:        orderReserved,
-				BucketNo:      bucketNo,
-				EngineSeed:    in.EngineSeed,
-				ExpireAt:      &expireAt,
-			}
-			if err := tx.Exec(`INSERT INTO gashapon_orders
-			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen, payment_method,
-			 status, ticket_start, ticket_end, bucket_no, payment_id, engine_seed, expire_at, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, '', ?, ?, NOW(), NOW())`,
-				tenant, order.RequestID, order.RequestHash, order.PoolID, order.UserID, order.Count,
-				order.AmountFen, order.PaymentMethod, order.Status, order.BucketNo, order.EngineSeed, expireAt).Error; err != nil {
+			order, err := insertOrder(ctx, tx, tenant, in, hash, p.PriceFen*int64(in.Count), bucketNo, expireAt)
+			if err != nil {
 				return err
 			}
-			if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&order.ID).Error; err != nil {
-				return err
-			}
-			out = &order
+			out = order
 			return nil
 		})
 		if err == nil {
-			break
+			return out, nil
 		}
 		if errors.Is(err, errBucketFull) {
 			continue
 		}
-		// A concurrent request with the same idempotency key may have won the insert.
-		if existing, e := s.loadOrder(ctx, s.db, tenant, in.RequestID, false); e == nil {
-			return s.checkExistingOrder(ctx, tenant, existing, in)
-		}
 		return nil, err
 	}
-	if out == nil {
-		return nil, ErrSoldOut
+	return nil, errBucketFull
+}
+
+func (s *Store) reserveAcrossBuckets(
+	ctx context.Context,
+	tenant int64,
+	pool *Pool,
+	in ReserveInput,
+	hash string,
+	expireAt time.Time,
+) (*Order, error) {
+	var out *Order
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		p, err := s.loadPool(ctx, tx, tenant, in.PoolID, false)
+		if err != nil {
+			return err
+		}
+		if p.Status == poolSoldOut {
+			return ErrSoldOut
+		}
+		if p.Status != poolLive {
+			return fmt.Errorf("%w: pool is not live", ErrConflict)
+		}
+
+		// 全部桶按 bucket_no 升序加锁，保证并发跨桶分配不会互相死锁。
+		var rows []struct {
+			BucketNo  int32 `gorm:"column:bucket_no"`
+			Remaining int64 `gorm:"column:remaining"`
+		}
+		if err := tx.WithContext(ctx).Raw(`SELECT bucket_no, remaining
+			FROM gashapon_buckets WHERE tenant_id = ? AND pool_id = ?
+			ORDER BY bucket_no FOR UPDATE`, tenant, p.ID).Scan(&rows).Error; err != nil {
+			return err
+		}
+		var total int64
+		for _, row := range rows {
+			total += row.Remaining
+		}
+		if total < int64(in.Count) {
+			return ErrSoldOut
+		}
+
+		need := int64(in.Count)
+		allocs := make([]bucketAllocation, 0, 2)
+		for _, row := range rows {
+			if need == 0 {
+				break
+			}
+			if row.Remaining <= 0 {
+				continue
+			}
+			take := row.Remaining
+			if take > need {
+				take = need
+			}
+			res := tx.WithContext(ctx).Exec(`UPDATE gashapon_buckets
+				SET remaining = remaining - ?
+				WHERE tenant_id = ? AND pool_id = ? AND bucket_no = ? AND remaining >= ?`,
+				take, tenant, p.ID, row.BucketNo, take)
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected != 1 {
+				return ErrConflict
+			}
+			allocs = append(allocs, bucketAllocation{BucketNo: row.BucketNo, Count: int32(take)})
+			need -= take
+		}
+		if need != 0 || len(allocs) == 0 {
+			return ErrSoldOut
+		}
+
+		order, err := insertOrder(ctx, tx, tenant, in, hash, p.PriceFen*int64(in.Count), allocs[0].BucketNo, expireAt)
+		if err != nil {
+			return err
+		}
+		// 单桶订单直接用 gashapon_orders.bucket_no 回补；只有真正跨桶时才写明细。
+		if len(allocs) > 1 {
+			for _, alloc := range allocs {
+				if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_order_buckets
+					(tenant_id, order_id, pool_id, bucket_no, count, created_at)
+					VALUES (?, ?, ?, ?, ?, NOW())`,
+					tenant, order.ID, p.ID, alloc.BucketNo, alloc.Count).Error; err != nil {
+					return err
+				}
+			}
+		}
+		out = order
+		return nil
+	})
+	return out, err
+}
+
+func insertOrder(
+	ctx context.Context,
+	tx *gorm.DB,
+	tenant int64,
+	in ReserveInput,
+	hash string,
+	amountFen int64,
+	bucketNo int32,
+	expireAt time.Time,
+) (*Order, error) {
+	order := Order{
+		RequestID:     in.RequestID,
+		RequestHash:   hash,
+		PoolID:        in.PoolID,
+		UserID:        in.UserID,
+		Count:         in.Count,
+		AmountFen:     amountFen,
+		PaymentMethod: in.PaymentMethod,
+		Status:        orderReserved,
+		BucketNo:      bucketNo,
+		EngineSeed:    in.EngineSeed,
+		ExpireAt:      &expireAt,
 	}
-	if full, err := s.GetOrder(ctx, out.RequestID, out.UserID); err == nil {
-		return full, nil
+	if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_orders
+		(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen, payment_method,
+		 status, ticket_start, ticket_end, bucket_no, payment_id, engine_seed, expire_at, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, '', ?, ?, NOW(), NOW())`,
+		tenant, order.RequestID, order.RequestHash, order.PoolID, order.UserID, order.Count,
+		order.AmountFen, order.PaymentMethod, order.Status, order.BucketNo, order.EngineSeed, expireAt).Error; err != nil {
+		return nil, err
 	}
-	out.RemainingTickets, _ = s.remainingTickets(ctx, s.db, tenant, out.PoolID)
-	return out, nil
+	if err := tx.WithContext(ctx).Raw("SELECT LAST_INSERT_ID()").Scan(&order.ID).Error; err != nil {
+		return nil, err
+	}
+	return &order, nil
+}
+
+func (s *Store) existingReserveOrError(ctx context.Context, tenant int64, in ReserveInput, cause error) (*Order, error) {
+	// A concurrent request with the same idempotency key may have won the insert.
+	if existing, err := s.loadOrder(ctx, s.db, tenant, in.RequestID, false); err == nil {
+		return s.checkExistingOrder(ctx, tenant, existing, in)
+	}
+	return nil, cause
 }
 
 func (s *Store) checkExistingOrder(ctx context.Context, tenant int64, existing *Order, in ReserveInput) (*Order, error) {
@@ -205,13 +359,29 @@ func (s *Store) Release(ctx context.Context, requestID, reason string) (bool, er
 		default:
 			return fmt.Errorf("%w: order status cannot be released", ErrConflict)
 		}
-		if order.BucketNo >= 0 {
-			if err := tx.Exec(`UPDATE gashapon_buckets
+
+		var allocs []bucketAllocation
+		if err := tx.WithContext(ctx).Raw(`SELECT bucket_no, count
+			FROM gashapon_order_buckets WHERE tenant_id = ? AND order_id = ?
+			ORDER BY bucket_no`, tenant, order.ID).Scan(&allocs).Error; err != nil {
+			return err
+		}
+		if len(allocs) == 0 && order.BucketNo >= 0 {
+			// 单桶订单没有明细行，直接按订单上的主桶号回补。
+			allocs = []bucketAllocation{{BucketNo: order.BucketNo, Count: order.Count}}
+		}
+		var restored int32
+		for _, alloc := range allocs {
+			if err := tx.WithContext(ctx).Exec(`UPDATE gashapon_buckets
 				SET remaining = LEAST(remaining + ?, total)
 				WHERE tenant_id = ? AND pool_id = ? AND bucket_no = ?`,
-				order.Count, tenant, order.PoolID, order.BucketNo).Error; err != nil {
+				alloc.Count, tenant, order.PoolID, alloc.BucketNo).Error; err != nil {
 				return err
 			}
+			restored += alloc.Count
+		}
+		if len(allocs) > 0 && restored != order.Count {
+			return fmt.Errorf("%w: bucket allocation count mismatch", ErrConflict)
 		}
 		if err := tx.Exec("UPDATE gashapon_orders SET status=?, updated_at=NOW() WHERE tenant_id=? AND id=?",
 			orderClosed, tenant, order.ID).Error; err != nil {

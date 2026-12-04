@@ -87,10 +87,11 @@ func cleanupPool(t *testing.T, s *Store, poolID int64) {
 		"DELETE FROM gashapon_records WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_participations WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_participants WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_order_buckets WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_buckets WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_prizes WHERE tenant_id = 1 AND pool_id = ?",
-		"DELETE FROM gashapon_prize_units WHERE tenant_id = 1 AND pool_id = ?",
+		"DELETE FROM gashapon_prize_counters WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_pools WHERE tenant_id = 1 AND id = ?",
 	} {
 		_ = s.db.WithContext(ctx).Exec(q, poolID).Error
@@ -236,7 +237,7 @@ func TestStoreLastAndMVP(t *testing.T) {
 func TestStoreConcurrentReserveNoOversell(t *testing.T) {
 	s := testStore(t)
 	ctx := tenantctx.WithTenant(context.Background(), 1)
-	pool := newTestPool(t, s, 1000, 64, false)
+	pool := newTestPool(t, s, 1000, 10, false)
 
 	const n = 1000
 	success := make([]string, n)
@@ -298,14 +299,14 @@ func TestStoreConcurrentReserveNoOversell(t *testing.T) {
 	}
 }
 
-func TestStorePrizeUnitInventory(t *testing.T) {
+func TestStorePrizeCounterInventory(t *testing.T) {
 	s := testStore(t)
 	ctx := tenantctx.WithTenant(context.Background(), 1)
 	pool, err := s.CreatePool(ctx, CreatePoolInput{
-		Name:         fmt.Sprintf("unit-test-%d", time.Now().UnixNano()),
+		Name:         fmt.Sprintf("counter-test-%d", time.Now().UnixNano()),
 		TotalTickets: 2,
 		PriceFen:     100,
-		BucketCount:  1,
+		BucketCount:  10,
 		ConfigJSON:   "{}",
 		Prizes: []PrizeInput{
 			{PrizeIndex: 1, Name: "PRIZE A", Grade: "A", Weight: 1, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 100},
@@ -322,7 +323,7 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 
 	counts := map[int32]int{}
 	for i := 0; i < 2; i++ {
-		req := fmt.Sprintf("unit-%d-%d", time.Now().UnixNano(), i)
+		req := fmt.Sprintf("counter-%d-%d", time.Now().UnixNano(), i)
 		if _, err := s.Reserve(ctx, ReserveInput{RequestID: req, PoolID: pool.ID, UserID: 3001, Count: 1, PaymentMethod: 1, EngineSeed: testEngineSeed}); err != nil {
 			t.Fatalf("reserve %d: %v", i, err)
 		}
@@ -335,17 +336,75 @@ func TestStorePrizeUnitInventory(t *testing.T) {
 		}
 		counts[awards[0].PrizeIndex]++
 	}
-	// 两个奖品各 1 个库存单元，2 次抽奖必须各命中一次，不能超发。
+	// 两个奖品各 1 个库存，2 次抽奖必须各命中一次，不能超发。
 	if counts[1] != 1 || counts[2] != 1 {
 		t.Fatalf("unexpected prize counts: %+v", counts)
 	}
 
-	var used int64
-	if err := s.db.Raw("SELECT COUNT(*) FROM gashapon_prize_units WHERE tenant_id=1 AND pool_id=? AND status=1", pool.ID).Scan(&used).Error; err != nil {
+	var remaining int64
+	if err := s.db.Raw(`SELECT COALESCE(SUM(remaining),0) FROM gashapon_prize_counters
+		WHERE tenant_id=1 AND pool_id=?`, pool.ID).Scan(&remaining).Error; err != nil {
 		t.Fatal(err)
 	}
-	if used != 2 {
-		t.Fatalf("expected 2 used prize units, got %d", used)
+	if remaining != 0 {
+		t.Fatalf("expected 0 remaining counters, got %d", remaining)
+	}
+	var shards int64
+	if err := s.db.Raw(`SELECT COUNT(*) FROM gashapon_prize_counters
+		WHERE tenant_id=1 AND pool_id=?`, pool.ID).Scan(&shards).Error; err != nil {
+		t.Fatal(err)
+	}
+	if shards != 20 {
+		t.Fatalf("expected 20 counter shards, got %d", shards)
+	}
+}
+
+func TestStoreReserveAcrossBuckets(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	pool := newTestPool(t, s, 10, 10, false)
+
+	// 把 10 个桶都打散成只剩 1 个，5 连抽必须跨 5 个桶拆单。
+	if err := s.db.Exec(`UPDATE gashapon_buckets SET remaining = 1
+		WHERE tenant_id = 1 AND pool_id = ?`, pool.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	req := fmt.Sprintf("cross-bucket-%d", time.Now().UnixNano())
+	order, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req, PoolID: pool.ID, UserID: 5001, Count: 5, PaymentMethod: 1, EngineSeed: testEngineSeed,
+	})
+	if err != nil {
+		t.Fatalf("reserve across buckets: %v", err)
+	}
+	if order.RemainingTickets != 5 {
+		t.Fatalf("expected 5 remaining tickets, got %d", order.RemainingTickets)
+	}
+	var allocCount, allocSum int64
+	if err := s.db.Raw(`SELECT COUNT(*), COALESCE(SUM(count),0)
+		FROM gashapon_order_buckets WHERE tenant_id = 1 AND order_id = ?`,
+		order.ID).Row().Scan(&allocCount, &allocSum); err != nil {
+		t.Fatal(err)
+	}
+	if allocCount != 5 || allocSum != 5 {
+		t.Fatalf("unexpected allocations: rows=%d sum=%d", allocCount, allocSum)
+	}
+	// 总剩余 5，买 6 必须直接售罄，不能产生部分扣减。
+	if _, err := s.Reserve(ctx, ReserveInput{
+		RequestID: fmt.Sprintf("cross-bucket-soldout-%d", time.Now().UnixNano()),
+		PoolID:    pool.ID, UserID: 5002, Count: 6, PaymentMethod: 1, EngineSeed: testEngineSeed,
+	}); !errors.Is(err, ErrSoldOut) {
+		t.Fatalf("expected sold out for 6 draws with 5 remaining, got %v", err)
+	}
+
+	if released, err := s.Release(ctx, req, "cross-bucket test"); err != nil || !released {
+		t.Fatalf("release: %v %v", released, err)
+	}
+	p, err := s.GetPool(ctx, pool.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.RemainingTickets != 10 {
+		t.Fatalf("expected 10 remaining tickets after release, got %d", p.RemainingTickets)
 	}
 }
 
