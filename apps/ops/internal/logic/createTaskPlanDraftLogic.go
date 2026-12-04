@@ -43,13 +43,13 @@ func (l *CreateTaskPlanDraftLogic) CreateTaskPlanDraft(in *ops.CreateTaskPlanDra
 			return status.Error(codes.Aborted, "task plan version conflict")
 		}
 		row = taskPlanRow{
-			Version: head.LatestVersion + 1, Status: 1, ConfigHash: hash, ConfigBlob: blob,
+			Version: head.LatestVersion + 1, Status: TaskPlanVersionStatusDraft, ConfigHash: hash, ConfigBlob: blob,
 			CreatedAt: time.Now(),
 		}
 		if err := tx.Exec(`INSERT INTO task_plan_version
 			(version, status, config_hash, config_blob, created_at, tenant_id)
-			VALUES (?, 1, ?, ?, NOW(3), ?)`,
-			row.Version, row.ConfigHash, row.ConfigBlob, tenant).Error; err != nil {
+			VALUES (?, ?, ?, ?, NOW(3), ?)`,
+			row.Version, TaskPlanVersionStatusDraft, row.ConfigHash, row.ConfigBlob, tenant).Error; err != nil {
 			return err
 		}
 		return tx.Exec(`UPDATE task_plan_head SET latest_version=?, updated_at=NOW(3) WHERE singleton_id=1`, row.Version).Error

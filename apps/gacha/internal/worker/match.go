@@ -13,8 +13,19 @@ import (
 )
 
 const (
+	// 对对碰发奖事件类型。
 	matchEventPrizeGrant = "match.prize.grant"
-	matchMaxAttempts     = 5
+	// 对对碰发奖最大重试次数，达到后进入死信。
+	matchMaxAttempts = 5
+
+	// 奖品发放状态（match_awards.grant_status）。
+	matchAwardPending int32 = 0 // 0 待发放
+	matchAwardGranted int32 = 1 // 1 已发放
+	matchAwardFailed  int32 = 2 // 2 发放失败
+
+	// 结算状态（match_settlements.status）。
+	matchSettlementGranted int32 = 1 // 1 已发放/无需发放
+	matchSettlementFailed  int32 = 2 // 2 发奖最终失败
 )
 
 type matchOutboxEvent struct {
@@ -54,7 +65,7 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 		COALESCE(p.image_url, '') AS image_url
 		FROM match_awards a
 		LEFT JOIN match_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
-		WHERE a.tenant_id=? AND a.request_id=? AND a.grant_status=0`, tenantID, event.AggregateID).
+		WHERE a.tenant_id=? AND a.request_id=? AND a.grant_status=?`, tenantID, event.AggregateID, matchAwardPending).
 		Scan(&awards).Error; err != nil {
 		final := event.Attempts+1 >= matchMaxAttempts
 		logx.Errorf("match load awards request=%s: %v (final=%v)", event.AggregateID, err, final)
@@ -75,8 +86,8 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 			ops.deadLetterIfFinal(ctx, final, err.Error())
 			return ops.retry(ctx, tenantID, event.ID, event.Attempts, err.Error(), final)
 		}
-		if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_awards SET grant_status=1, granted_at=NOW()
-			WHERE tenant_id=? AND id=?`, tenantID, awards[i].ID).Error; err != nil {
+		if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_awards SET grant_status=?, granted_at=NOW()
+			WHERE tenant_id=? AND id=?`, matchAwardGranted, tenantID, awards[i].ID).Error; err != nil {
 			final := event.Attempts+1 >= matchMaxAttempts
 			logx.Errorf("mark match award request=%s: %v (final=%v)", event.AggregateID, err, final)
 			reason := "mark match award: " + err.Error()
@@ -87,9 +98,9 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 			return ops.retry(ctx, tenantID, event.ID, event.Attempts, reason, final)
 		}
 	}
-	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_settlements SET status=1, updated_at=NOW()
+	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_settlements SET status=?, updated_at=NOW()
 		WHERE tenant_id=? AND session_id=(SELECT id FROM match_sessions WHERE tenant_id=? AND request_id=? LIMIT 1)`,
-		tenantID, tenantID, event.AggregateID).Error; err != nil {
+		matchSettlementGranted, tenantID, tenantID, event.AggregateID).Error; err != nil {
 		final := event.Attempts+1 >= matchMaxAttempts
 		reason := "mark match settlement: " + err.Error()
 		logx.Errorf("mark match settlement request=%s: %v (final=%v)", event.AggregateID, err, final)
@@ -105,23 +116,24 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 // markMatchSettlementFailed 在业务重试达到上限后落最终失败态，
 // 避免 outbox 已经是 FAILED，结算和奖品却一直停留在 CREATED/PENDING。
 func markMatchSettlementFailed(ctx context.Context, svcCtx *svc.ServiceContext, tenantID int64, requestID string) error {
-	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_settlements SET status=2, updated_at=NOW()
+	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_settlements SET status=?, updated_at=NOW()
 		WHERE tenant_id=? AND session_id=(SELECT id FROM match_sessions WHERE tenant_id=? AND request_id=? LIMIT 1)`,
-		tenantID, tenantID, requestID).Error; err != nil {
+		matchSettlementFailed, tenantID, tenantID, requestID).Error; err != nil {
 		return err
 	}
-	return svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_awards SET grant_status=2
-		WHERE tenant_id=? AND request_id=? AND grant_status=0`, tenantID, requestID).Error
+	return svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_awards SET grant_status=?
+		WHERE tenant_id=? AND request_id=? AND grant_status=?`,
+		matchAwardFailed, tenantID, requestID, matchAwardPending).Error
 }
 
 func fulfillMatchAward(svcCtx *svc.ServiceContext, tenantID int64, award *matchAward) error {
 	switch award.PrizeKind {
-	case 0:
+	case store.PrizeKindNone:
 		return nil
-	case 1, 2:
+	case store.PrizeKindCash, store.PrizeKindPoints:
 		walletKind := assets.WalletKind_WALLET_KIND_CASH
 		amount := award.CashFen
-		if award.PrizeKind == 2 {
+		if award.PrizeKind == store.PrizeKindPoints {
 			walletKind, amount = assets.WalletKind_WALLET_KIND_POINTS, award.PointsAmount
 		}
 		if amount <= 0 {
@@ -138,9 +150,9 @@ func fulfillMatchAward(svcCtx *svc.ServiceContext, tenantID int64, award *matchA
 			Remark:     award.Name,
 		})
 		return err
-	case 3:
+	case store.PrizeKindCoupon:
 		return fmt.Errorf("coupon grant not implemented: template=%s", award.CouponTemplateNo)
-	case 4:
+	case store.PrizeKindGoods:
 		ctx := tenantctx.WithTenant(context.Background(), tenantID)
 		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{
 			SourceKey:       fmt.Sprintf("match:%s:%d", award.RequestID, award.PrizeIndex),

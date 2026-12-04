@@ -70,7 +70,7 @@ func (l *ListStoredValueRefundsLogic) ListStoredValueRefunds(in *ops.ListStoredV
 		where += " AND r.account_type=?"
 		args = append(args, in.AccountType)
 	}
-	if in.Status != 0 {
+	if in.Status != StatusUnspecified {
 		where += " AND r.status=?"
 		args = append(args, in.Status)
 	}

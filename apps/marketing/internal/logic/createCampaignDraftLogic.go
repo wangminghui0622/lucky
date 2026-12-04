@@ -47,8 +47,8 @@ func (l *CreateCampaignDraftLogic) CreateCampaignDraft(in *marketing.CreateCampa
 			}
 			res := tx.Exec(`INSERT INTO campaigns
 				(campaign_key, name, kind, config_json, start_at, end_at, status, published_version, created_at, updated_at, tenant_id)
-				VALUES (?, ?, ?, ?, ?, ?, 1, 0, NOW(), NOW(), ?)`,
-				campaignKey, in.Name, int32(in.Kind), configJSON, startAt, endAt, tenant)
+				VALUES (?, ?, ?, ?, ?, ?, ?, 0, NOW(), NOW(), ?)`,
+				campaignKey, in.Name, int32(in.Kind), configJSON, startAt, endAt, campaignStatusActive, tenant)
 			if res.Error != nil {
 				return res.Error
 			}
@@ -61,8 +61,8 @@ func (l *CreateCampaignDraftLogic) CreateCampaignDraft(in *marketing.CreateCampa
 			campaignID = inserted.ID
 			if err := tx.Exec(`INSERT INTO campaign_versions
 				(campaign_id, version, kind, name, state, config_json, start_at, end_at, created_at, tenant_id)
-				VALUES (?, 1, ?, ?, 1, ?, ?, ?, NOW(), ?)`,
-				campaignID, int32(in.Kind), in.Name, configJSON, startAt, endAt, tenant).Error; err != nil {
+				VALUES (?, 1, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
+				campaignID, int32(in.Kind), in.Name, campaignVersionStateDraft, configJSON, startAt, endAt, tenant).Error; err != nil {
 				return err
 			}
 			return nil
@@ -79,14 +79,14 @@ func (l *CreateCampaignDraftLogic) CreateCampaignDraft(in *marketing.CreateCampa
 			FROM campaign_versions WHERE tenant_id=? AND campaign_id=?`, tenant, campaignID).Scan(&next).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE campaigns SET name=?, config_json=?, start_at=?, end_at=?, status=1, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, in.Name, configJSON, startAt, endAt, tenant, campaignID).Error; err != nil {
+		if err := tx.Exec(`UPDATE campaigns SET name=?, config_json=?, start_at=?, end_at=?, status=?, updated_at=NOW()
+			WHERE tenant_id=? AND id=?`, in.Name, configJSON, startAt, endAt, campaignStatusActive, tenant, campaignID).Error; err != nil {
 			return err
 		}
 		return tx.Exec(`INSERT INTO campaign_versions
 			(campaign_id, version, kind, name, state, config_json, start_at, end_at, created_at, tenant_id)
-			VALUES (?, ?, ?, ?, 1, ?, ?, ?, NOW(), ?)`,
-			campaignID, next.Version, head.Kind, in.Name, configJSON, startAt, endAt, tenant).Error
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
+			campaignID, next.Version, head.Kind, in.Name, campaignVersionStateDraft, configJSON, startAt, endAt, tenant).Error
 	})
 	if err != nil {
 		return nil, err

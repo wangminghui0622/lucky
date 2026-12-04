@@ -10,6 +10,7 @@ import (
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
+// defaultTenantID 是未显式传租户时使用的默认租户，仅用于单租户开发/演示环境。
 const defaultTenantID int64 = 1
 
 type tenantKey struct{}

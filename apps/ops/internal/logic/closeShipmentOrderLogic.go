@@ -27,8 +27,8 @@ func (l *CloseShipmentOrderLogic) CloseShipmentOrder(in *ops.CloseShipmentOrderR
 		tenant = authzTenant(l.ctx)
 	}
 	targetStatus := in.Status
-	if targetStatus == 0 {
-		targetStatus = 6
+	if targetStatus == StatusUnspecified {
+		targetStatus = ShipmentOrderStatusClosed
 	}
 	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE admin_shipment_orders
 		SET status=?, completed_at=NOW(), updated_at=NOW() WHERE tenant_id=? AND id=?`, targetStatus, tenant, in.Id)

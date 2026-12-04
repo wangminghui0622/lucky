@@ -11,14 +11,18 @@ import (
 	"gorm.io/gorm"
 )
 
+// 吉仓物品类型（user_warehouse_items.item_type）。
 const (
-	WarehouseItemGoods = 1
-	WarehouseItemBox   = 2
+	WarehouseItemGoods int32 = 1 // 1 商品
+	WarehouseItemBox   int32 = 2 // 2 宝箱
+)
 
-	WarehouseStatusInWarehouse = 1
-	WarehouseStatusOpened      = 2
-	WarehouseStatusExpired     = 3
-	WarehouseStatusShipped     = 4
+// 吉仓物品状态（user_warehouse_items.status）。
+const (
+	WarehouseStatusInWarehouse int32 = 1 // 1 在仓
+	WarehouseStatusOpened      int32 = 2 // 2 已开箱/已使用
+	WarehouseStatusExpired     int32 = 3 // 3 已过期
+	WarehouseStatusShipped     int32 = 4 // 4 已发货
 )
 
 type WarehouseItem struct {
@@ -202,7 +206,8 @@ func (s *Store) OpenBox(ctx context.Context, userID, boxItemID int64, requestID 
 			DailyOpenLimit int32 `gorm:"column:daily_open_limit"`
 		}
 		res := tx.Raw(`SELECT id, daily_open_limit FROM box_templates
-			WHERE tenant_id = ? AND id = ? AND status = 1`, tenant, box.BoxTemplateID).Scan(&template)
+			WHERE tenant_id = ? AND id = ? AND status = ?`,
+			tenant, box.BoxTemplateID, boxTemplateEnabled).Scan(&template)
 		if res.Error != nil {
 			return res.Error
 		}

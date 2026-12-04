@@ -99,9 +99,9 @@ func (l *GrantCouponsLogic) GrantCoupons(in *marketing.GrantCouponsRequest) (*ma
 			if err := tx.Exec(`INSERT INTO coupon_ledger
 				(entry_id, user_coupon_id, user_id, event_type, delta, before_count, after_count,
 				 before_status, after_status, operator_type, operator_id, order_id, remark, created_at, tenant_id)
-				VALUES (?, 0, ?, 'GRANT', ?, ?, ?, 0, 0, ?, 0, ?, '发券', NOW(), ?)`,
+				VALUES (?, 0, ?, 'GRANT', ?, ?, ?, ?, ?, ?, 0, ?, '发券', NOW(), ?)`,
 				pool.ID, in.UserId, -int32(in.Count), pool.RemainingCount, after,
-				operatorType, requestID, tenant).Error; err != nil {
+				couponLedgerStatusNone, couponLedgerStatusNone, operatorType, requestID, tenant).Error; err != nil {
 				return err
 			}
 		}
@@ -116,8 +116,9 @@ func (l *GrantCouponsLogic) GrantCoupons(in *marketing.GrantCouponsRequest) (*ma
 			res := tx.Exec(`INSERT INTO user_coupons
 				(tenant_id, coupon_no, user_id, template_no, pool_entry_id, custom_amount_minor,
 				 status, expires_at, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, 1, ?, NOW(), NOW())`,
-				tenant, couponNo, in.UserId, templateNo, in.PoolEntryId, in.CustomAmountMinor, expiresAt)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+				tenant, couponNo, in.UserId, templateNo, in.PoolEntryId, in.CustomAmountMinor,
+				userCouponStatusAvailable, expiresAt)
 			if res.Error != nil {
 				return res.Error
 			}
@@ -130,7 +131,7 @@ func (l *GrantCouponsLogic) GrantCoupons(in *marketing.GrantCouponsRequest) (*ma
 			rows = append(rows, userCouponGrantRow{
 				ID: inserted.ID, CouponNo: couponNo, UserID: int64(in.UserId),
 				TemplateNo: templateNo, PoolEntryID: int64(in.PoolEntryId),
-				CustomAmountMinor: in.CustomAmountMinor, Status: 1, ExpiresAt: expiresAt,
+				CustomAmountMinor: in.CustomAmountMinor, Status: userCouponStatusAvailable, ExpiresAt: expiresAt,
 			})
 		}
 		return nil

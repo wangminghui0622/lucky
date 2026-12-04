@@ -22,6 +22,9 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// engineSeedHexLength 是 engine_seed 的十六进制字符长度：32 字节 = 64 个字符。
+const engineSeedHexLength = 64
+
 type BuyLogic struct {
 	ctx    context.Context
 	svcCtx *svc.ServiceContext
@@ -48,7 +51,7 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 		return nil, err
 	}
 	// 基本参数校验：request_id 必填，购买数量限制 1..100，支付方式必须是已知枚举。
-	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
+	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > store.MaxPurchaseCount {
 		return nil, status.Error(codes.InvalidArgument, "invalid buy request")
 	}
 	if in.PaymentMethod < trade.PaymentMethod_PAYMENT_METHOD_WALLET ||
@@ -121,7 +124,7 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	// 首次请求：创建 CREATED 订单。amount 先置 0，等 Reserve 拿到服务端定价后再回填。
 	expireAt := time.Now().Add(5 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod)),
-		in.UserId, in.PoolId, 1, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
+		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
 	if err != nil {
 		// 并发下同一个 request_id 可能已被另一个请求插入成功；读回后必须重新校验参数。
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
@@ -141,7 +144,7 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 // resumeExisting 按已有订单的玩法和支付方式继续状态机，避免重复创建订单。
 func (l *BuyLogic) resumeExisting(order *store.Order) (*trade.BuyResponse, error) {
 	if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) {
-		if order.Mode == 2 {
+		if order.Mode == store.ModeInfinite {
 			return l.runInfinite(order)
 		}
 		return l.run(order)
@@ -168,7 +171,7 @@ func validateSeed(order *store.Order, seed string) error {
 
 // validateEngineSeed 校验客户端种子格式：必须是 32 字节十六进制，不支持缺省。
 func validateEngineSeed(seed string) error {
-	if len(seed) != 64 {
+	if len(seed) != engineSeedHexLength {
 		return status.Error(codes.InvalidArgument, "engine_seed must be 64 hex characters")
 	}
 	if _, err := hex.DecodeString(seed); err != nil {
@@ -180,9 +183,9 @@ func validateEngineSeed(seed string) error {
 // validateOrderParams 校验订单与本次请求是否完全一致。
 // pool_id 同时决定玩法 mode，因此 mode 不一致也视为串单。
 func validateOrderParams(order *store.Order, userID, poolID int64, count int32, method trade.PaymentMethod) error {
-	expectedMode := int32(1)
+	expectedMode := store.ModeGashapon
 	if isInfinitePool(poolID) {
-		expectedMode = 2
+		expectedMode = store.ModeInfinite
 	}
 	if order.UserID != userID || order.PoolID != poolID || order.Count != count ||
 		order.PaymentMethod != int32(method) || order.Mode != expectedMode {
@@ -217,7 +220,7 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 
 	// 只有这些状态允许继续推进；FAILED/GRANTED/CLOSED 等直接返回已有结果。
 	switch order.OrderStatus {
-	case 0, 1, 2, 4:
+	case store.OrderStatusCreated, store.OrderStatusReserved, store.OrderStatusPaying, store.OrderStatusDrawn:
 	default:
 		return l.response(order)
 	}
@@ -225,7 +228,7 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 	var gOrder *gacha.Order
 
 	// 阶段 1：订单刚创建，完成资格校验、库存预占和风控。
-	if order.OrderStatus == 0 {
+	if order.OrderStatus == store.OrderStatusCreated {
 		// 1.1 资格校验：只做准入，不扣库存、不扣钱。
 		// 拒绝时决策日志已落库，订单直接置 FAILED。
 		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
@@ -273,12 +276,12 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 			return nil, err
 		}
 		// 内存状态推进到 RESERVED；不落库，依赖下游幂等和订单最终状态。
-		order.OrderStatus, order.PaymentStatus = 1, 1
+		order.OrderStatus, order.PaymentStatus = store.OrderStatusReserved, store.PaymentStatusPaying
 	}
 
 	// 阶段 2：预占库存成功后，冻结钱包余额。
 	// wallet_holds 的 request_id 与 trade 订单一致，重试不会重复冻结。
-	if order.OrderStatus == 1 {
+	if order.OrderStatus == store.OrderStatusReserved {
 		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
 			RequestId: order.RequestID, UserId: order.UserID, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
 			AmountFen: order.AmountFen, BizType: "trade", BizId: order.RequestID,
@@ -292,13 +295,13 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 			}
 			return nil, err
 		}
-		order.OrderStatus = 2
+		order.OrderStatus = store.OrderStatusPaying
 	}
 
 	// 阶段 3：正式抽奖。
 	// gacha 内部完成：分配票号、权重抽奖/占 prize_unit、写参与/记录/奖品/outbox，
 	// 并把 gashapon_orders 置为 DRAWN。
-	if order.OrderStatus == 2 {
+	if order.OrderStatus == store.OrderStatusPaying {
 		drawn, err := l.svcCtx.Gacha.Draw(ctx, &gacha.DrawRequest{RequestId: order.RequestID, UserId: order.UserID})
 		if err != nil {
 			if isDefinite(err) {
@@ -309,12 +312,12 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 			return nil, err
 		}
 		gOrder = drawn.Order
-		order.OrderStatus = 4
+		order.OrderStatus = store.OrderStatusDrawn
 	}
 
 	// 阶段 4：奖品已产生，把冻结余额真正扣掉，并把 trade 订单置 GRANTED。
 	// 注意：CaptureHold 失败不能回滚奖品；保持 DRAWN，下一次同 request_id 查询会继续 capture。
-	if order.OrderStatus == 4 {
+	if order.OrderStatus == store.OrderStatusDrawn {
 		if err := l.capture(ctx, order.RequestID); err != nil {
 			// 奖品已经产生，不能回滚。下一次同 request_id 查询会继续 capture。
 			l.Logger.Errorf("capture failed request_id=%s: %v", order.RequestID, err)
@@ -324,7 +327,7 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 		if err := l.svcCtx.Store.Grant(ctx, order.RequestID, order.AmountFen, from); err != nil {
 			return nil, mapError(l.ctx, err)
 		}
-		order.OrderStatus, order.PaymentStatus = 5, 2
+		order.OrderStatus, order.PaymentStatus = store.OrderStatusGranted, store.PaymentStatusPaid
 	}
 	return l.responseWith(order, gOrder)
 }
@@ -377,7 +380,7 @@ func (l *BuyLogic) response(order *store.Order) (*trade.BuyResponse, error) {
 }
 
 func (l *BuyLogic) responseWith(order *store.Order, gOrder *gacha.Order) (*trade.BuyResponse, error) {
-	if gOrder == nil && order.OrderStatus >= 4 {
+	if gOrder == nil && order.OrderStatus >= store.OrderStatusDrawn {
 		tenant, err := tenantID(l.ctx)
 		if err == nil {
 			ctx := tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant)

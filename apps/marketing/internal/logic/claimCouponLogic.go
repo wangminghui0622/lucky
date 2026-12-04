@@ -32,7 +32,8 @@ func (l *ClaimCouponLogic) ClaimCoupon(in *marketing.ClaimCouponReq) (*marketing
 	}
 	var templateID int64
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id FROM coupon_templates
-		WHERE tenant_id=? AND template_no=? AND status=1`, tenant, in.TemplateNo).Scan(&templateID).Error; err != nil {
+		WHERE tenant_id=? AND template_no=? AND status=?`,
+		tenant, in.TemplateNo, couponTemplateStatusPublished).Scan(&templateID).Error; err != nil {
 		return nil, err
 	}
 	if templateID <= 0 {
@@ -54,9 +55,9 @@ func (l *ClaimCouponLogic) ClaimCoupon(in *marketing.ClaimCouponReq) (*marketing
 	couponNo := "uc_" + claimID
 	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO user_coupons
 		(tenant_id, coupon_no, user_id, template_no, status, created_at, updated_at)
-		VALUES (?, ?, ?, ?, 1, NOW(), NOW())
+		VALUES (?, ?, ?, ?, ?, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE coupon_no=VALUES(coupon_no)`,
-		tenant, couponNo, in.UserId, in.TemplateNo).Error; err != nil {
+		tenant, couponNo, in.UserId, in.TemplateNo, userCouponStatusAvailable).Error; err != nil {
 		return nil, err
 	}
 	return &marketing.ClaimCouponResp{CouponNo: couponNo}, nil

@@ -41,7 +41,7 @@ func (l *CreateConsoleUserLogic) CreateConsoleUser(in *identity.CreateConsoleUse
 	}
 	return &identity.ConsoleUser{
 		UserId: user.ID, Username: user.Username, Nickname: user.Nickname, Phone: in.Phone,
-		Status: 1, Identity: "user", PublicUserId: user.PublicID.String,
+		Status: consoleUserStatusNormal, Identity: "user", PublicUserId: user.PublicID.String,
 		CreatedAtUnixMillis: time.Now().UnixMilli(), UpdatedAtUnixMillis: time.Now().UnixMilli(),
 	}, nil
 }

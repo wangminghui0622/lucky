@@ -44,12 +44,14 @@ func (l *PublishPolicyLogic) PublishPolicy(in *base.PublishPolicyRequest) (*base
 		if in.ExpectedConfigHash != nil && !bytes.Equal(hash, in.ExpectedConfigHash) {
 			return status.Error(codes.Aborted, "config hash conflict")
 		}
-		if err := tx.Exec(`UPDATE eligibility_policy_versions SET status=3
-			WHERE tenant_id=? AND policy_id=? AND status=2`, tenant, in.PolicyId).Error; err != nil {
+		if err := tx.Exec(`UPDATE eligibility_policy_versions SET status=?
+			WHERE tenant_id=? AND policy_id=? AND status=?`,
+			policyStatusRetired, tenant, in.PolicyId, policyStatusPublished).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE eligibility_policy_versions SET status=2, published_at=NOW()
-			WHERE tenant_id=? AND policy_id=? AND version=?`, tenant, in.PolicyId, in.Version).Error; err != nil {
+		if err := tx.Exec(`UPDATE eligibility_policy_versions SET status=?, published_at=NOW()
+			WHERE tenant_id=? AND policy_id=? AND version=?`,
+			policyStatusPublished, tenant, in.PolicyId, in.Version).Error; err != nil {
 			return err
 		}
 		return tx.Exec(`UPDATE eligibility_policies SET current_version=?, updated_at=NOW()

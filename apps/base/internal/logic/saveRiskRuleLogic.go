@@ -33,9 +33,9 @@ func (l *SaveRiskRuleLogic) SaveRiskRule(in *base.SaveRiskRuleRequest) (*base.Ri
 	op := strings.ToLower(strings.TrimSpace(in.Op))
 	expected := strings.TrimSpace(in.ExpectedValue)
 	severity := strings.ToUpper(strings.TrimSpace(in.Severity))
-	enabled := 0
+	enabled := riskRuleDisabled
 	if in.Enabled {
-		enabled = 1
+		enabled = riskRuleEnabled
 	}
 
 	var duplicate int64

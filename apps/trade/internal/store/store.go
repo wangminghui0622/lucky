@@ -103,6 +103,8 @@ func (s *Store) Create(ctx context.Context, requestID, hash string, userID, pool
 		Count:         count,
 		AmountFen:     amount,
 		PaymentMethod: method,
+		PaymentStatus: PaymentStatusUnpaid,
+		OrderStatus:   OrderStatusCreated,
 		EngineSeed:    engineSeed,
 		ExpireAt:      expireAt,
 	}
@@ -135,11 +137,11 @@ func (s *Store) MarkPaying(ctx context.Context, requestID string, amount int64, 
 		return false, err
 	}
 	res := s.db.WithContext(ctx).Model(&Order{}).
-		Where("tenant_id = ? AND request_id = ? AND order_status < ?", tenant, requestID, 2).
+		Where("tenant_id = ? AND request_id = ? AND order_status < ?", tenant, requestID, OrderStatusPaying).
 		Updates(map[string]any{
 			"amount_fen":     amount,
-			"payment_status": 1,
-			"order_status":   2,
+			"payment_status": PaymentStatusPaying,
+			"order_status":   OrderStatusPaying,
 			"payment_id":     paymentID,
 			"updated_at":     time.Now(),
 		})
@@ -159,8 +161,8 @@ func (s *Store) Grant(ctx context.Context, requestID string, amount int64, from 
 			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
 			Updates(map[string]any{
 				"amount_fen":     amount,
-				"payment_status": 2,
-				"order_status":   5,
+				"payment_status": PaymentStatusPaid,
+				"order_status":   OrderStatusGranted,
 				"updated_at":     time.Now(),
 			}).Error; err != nil {
 			return err
@@ -169,7 +171,7 @@ func (s *Store) Grant(ctx context.Context, requestID string, amount int64, from 
 			TenantID:   tenant,
 			RequestID:  requestID,
 			FromStatus: from,
-			ToStatus:   5,
+			ToStatus:   OrderStatusGranted,
 			Reason:     "wallet purchase granted",
 			Operator:   "trade-rpc",
 		}).Error
@@ -186,8 +188,8 @@ func (s *Store) Fail(ctx context.Context, requestID string, amount int64, from i
 			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
 			Updates(map[string]any{
 				"amount_fen":     amount,
-				"payment_status": 0,
-				"order_status":   9,
+				"payment_status": PaymentStatusUnpaid,
+				"order_status":   OrderStatusFailed,
 				"updated_at":     time.Now(),
 			}).Error; err != nil {
 			return err
@@ -196,7 +198,7 @@ func (s *Store) Fail(ctx context.Context, requestID string, amount int64, from i
 			TenantID:   tenant,
 			RequestID:  requestID,
 			FromStatus: from,
-			ToStatus:   9,
+			ToStatus:   OrderStatusFailed,
 			Reason:     reason,
 			Operator:   "trade-rpc",
 		}).Error

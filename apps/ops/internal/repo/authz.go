@@ -33,7 +33,7 @@ func (s *AuthzStore) LoadRulesForRoles(ctx context.Context, tenantID uint64, rol
 	err := s.db.WithContext(ctx).
 		Table("`role_permissions` AS p").
 		Select("r.code, p.resource, p.action, p.data_scope").
-		Joins("JOIN `roles` AS r ON r.id = p.role_id AND r.enabled = 1 AND r.tenant_id = ?", tenantID).
+		Joins("JOIN `roles` AS r ON r.id = p.role_id AND r.enabled = ? AND r.tenant_id = ?", RoleStatusEnabled, tenantID).
 		Where("r.code IN ?", roleCodes).
 		Scan(&rows).Error
 	if err != nil {

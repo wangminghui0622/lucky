@@ -73,7 +73,7 @@ func (l *CampaignPreviewLogic) CampaignPreview(in *marketing.CampaignPreviewReq)
 			res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, max_redemptions, redeemed_count, per_user_limit, prize_config, status
 				FROM campaign_redemption_codes WHERE tenant_id=? AND campaign_id=? AND code=?`,
 				tenant, row.ID, in.Code).Scan(&codeRow)
-			if res.Error != nil || res.RowsAffected == 0 || codeRow.Status != 1 {
+			if res.Error != nil || res.RowsAffected == 0 || codeRow.Status != campaignRedemptionCodeStatusEnabled {
 				return nil, status.Error(codes.NotFound, "redemption code not found")
 			}
 			var times int64

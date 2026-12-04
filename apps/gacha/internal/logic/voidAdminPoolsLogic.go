@@ -55,11 +55,11 @@ func voidAdminPool(tx *gorm.DB, tenant, poolID int64, mode string) (bool, error)
 	var voidStatus int32
 	switch mode {
 	case "gashapon":
-		table, voidStatus = "gashapon_pools", 4
+		table, voidStatus = "gashapon_pools", gashaponPoolVoidStatus
 	case "box":
-		table, voidStatus = "infinite_pools", 3
+		table, voidStatus = "infinite_pools", infinitePoolVoidStatus
 	case "memorymatch":
-		table, voidStatus = "match_pools", 3
+		table, voidStatus = "match_pools", matchPoolVoidStatus
 	default:
 		return false, nil
 	}

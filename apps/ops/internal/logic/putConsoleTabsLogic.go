@@ -14,8 +14,11 @@ import (
 )
 
 const (
-	consoleTabsMaxCount      = 50
-	consoleTabPathMaxLength  = 512
+	// consoleTabsMaxCount 控制台页签最大数量。
+	consoleTabsMaxCount = 50
+	// consoleTabPathMaxLength 页签路径最大长度。
+	consoleTabPathMaxLength = 512
+	// consoleTabTitleMaxLength 页签标题最大长度。
 	consoleTabTitleMaxLength = 128
 )
 

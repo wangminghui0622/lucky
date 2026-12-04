@@ -9,6 +9,12 @@ import (
 	"gorm.io/gorm"
 )
 
+// 宝箱模板状态（box_templates.status）。
+const (
+	boxTemplateDisabled int32 = 0 // 0 停用
+	boxTemplateEnabled  int32 = 1 // 1 启用
+)
+
 type BoxTemplate struct {
 	ID             int64         `json:"id"`
 	Name           string        `json:"name"`
@@ -199,7 +205,7 @@ func validateBoxTemplate(in BoxTemplateInput) error {
 	if in.Name == "" || len(in.Name) > 128 {
 		return fmt.Errorf("%w: invalid box template name", ErrInvalid)
 	}
-	if in.ExpiresDays < 0 || in.DailyOpenLimit < 0 || (in.Status != 0 && in.Status != 1) {
+	if in.ExpiresDays < 0 || in.DailyOpenLimit < 0 || (in.Status != boxTemplateDisabled && in.Status != boxTemplateEnabled) {
 		return fmt.Errorf("%w: invalid box template config", ErrInvalid)
 	}
 	if len(in.DropItems) == 0 {

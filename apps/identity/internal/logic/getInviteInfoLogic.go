@@ -55,10 +55,10 @@ func (l *GetInviteInfoLogic) GetInviteInfo(in *identity.GetInviteInfoReq) (*iden
 	var invited int64
 	var reward, pending int64
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT COUNT(*),
-		COALESCE(SUM(CASE WHEN status=1 THEN reward_points ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN status=0 THEN reward_points ELSE 0 END),0)
+		COALESCE(SUM(CASE WHEN status=? THEN reward_points ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN status=? THEN reward_points ELSE 0 END),0)
 		FROM user_invite_records WHERE tenant_id=? AND inviter_user_id=?`,
-		tenant, in.UserId).Row().Scan(&invited, &reward, &pending); err != nil {
+		inviteRecordStatusRewarded, inviteRecordStatusPending, tenant, in.UserId).Row().Scan(&invited, &reward, &pending); err != nil {
 		return nil, err
 	}
 	return &identity.GetInviteInfoResp{

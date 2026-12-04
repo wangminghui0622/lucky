@@ -20,6 +20,7 @@ import (
 	"lucky/apps/assets/internal/config"
 )
 
+// wechatDefaultAPIBase 是微信支付商户平台默认 API 域名。
 const wechatDefaultAPIBase = "https://api.mch.weixin.qq.com"
 
 type WechatProvider struct {

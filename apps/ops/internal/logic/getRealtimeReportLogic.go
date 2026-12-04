@@ -22,6 +22,7 @@ func NewGetRealtimeReportLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 	return &GetRealtimeReportLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
+// realtimeBuckets 是实时报表的时间桶数量：24 小时 / 10 分钟 = 144。
 const realtimeBuckets = 144
 
 type realtimeBucketRow struct {
@@ -60,8 +61,8 @@ func (l *GetRealtimeReportLogic) GetRealtimeReport(in *ops.RealtimeReportRequest
 SELECT FLOOR(TIME_TO_SEC(DATE_ADD(created_at, INTERVAL 8 HOUR)) / 600) AS b,
        COALESCE(SUM(amount_fen), 0) AS n
 FROM gacha_trade.orders
-WHERE tenant_id = ? AND payment_status = 2 AND created_at >= ? AND created_at < ?
-GROUP BY b`, tenant, today.UTC(), tomorrow.UTC())
+WHERE tenant_id = ? AND payment_status = ? AND created_at >= ? AND created_at < ?
+GROUP BY b`, tenant, TradeOrderPaymentStatusPaid, today.UTC(), tomorrow.UTC())
 	if err != nil {
 		return nil, err
 	}
@@ -69,8 +70,8 @@ GROUP BY b`, tenant, today.UTC(), tomorrow.UTC())
 SELECT FLOOR(TIME_TO_SEC(DATE_ADD(created_at, INTERVAL 8 HOUR)) / 600) AS b,
        COALESCE(SUM(amount_fen), 0) AS n
 FROM gacha_trade.orders
-WHERE tenant_id = ? AND payment_status = 2 AND created_at >= ? AND created_at < ?
-GROUP BY b`, tenant, yesterday.UTC(), today.UTC())
+WHERE tenant_id = ? AND payment_status = ? AND created_at >= ? AND created_at < ?
+GROUP BY b`, tenant, TradeOrderPaymentStatusPaid, yesterday.UTC(), today.UTC())
 	if err != nil {
 		return nil, err
 	}
@@ -78,8 +79,8 @@ GROUP BY b`, tenant, yesterday.UTC(), today.UTC())
 SELECT FLOOR(TIME_TO_SEC(DATE_ADD(COALESCE(paid_at, created_at), INTERVAL 8 HOUR)) / 600) AS b,
        COALESCE(SUM(amount_fen), 0) AS n
 FROM gacha_assets.payment_orders
-WHERE tenant_id = ? AND status = 2 AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?
-GROUP BY b`, tenant, today.UTC(), tomorrow.UTC())
+WHERE tenant_id = ? AND status = ? AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?
+GROUP BY b`, tenant, AssetsPaymentOrderStatusPaid, today.UTC(), tomorrow.UTC())
 	if err != nil {
 		return nil, err
 	}
@@ -87,8 +88,8 @@ GROUP BY b`, tenant, today.UTC(), tomorrow.UTC())
 SELECT FLOOR(TIME_TO_SEC(DATE_ADD(COALESCE(paid_at, created_at), INTERVAL 8 HOUR)) / 600) AS b,
        COALESCE(SUM(amount_fen), 0) AS n
 FROM gacha_assets.payment_orders
-WHERE tenant_id = ? AND status = 2 AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?
-GROUP BY b`, tenant, yesterday.UTC(), today.UTC())
+WHERE tenant_id = ? AND status = ? AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?
+GROUP BY b`, tenant, AssetsPaymentOrderStatusPaid, yesterday.UTC(), today.UTC())
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +161,7 @@ func loadRealtimeSummary(ctx context.Context, db *gorm.DB, tenant uint64, today,
 	}
 	if err := db.WithContext(ctx).Raw(`
 SELECT COUNT(DISTINCT user_id) AS users, COALESCE(SUM(amount_fen), 0) AS fen
-FROM gacha_trade.orders WHERE tenant_id = ? AND payment_status = 2`, tenant).Scan(&pay).Error; err != nil {
+FROM gacha_trade.orders WHERE tenant_id = ? AND payment_status = ?`, tenant, TradeOrderPaymentStatusPaid).Scan(&pay).Error; err != nil {
 		return nil, err
 	}
 	var recharge struct {
@@ -169,7 +170,7 @@ FROM gacha_trade.orders WHERE tenant_id = ? AND payment_status = 2`, tenant).Sca
 	}
 	if err := db.WithContext(ctx).Raw(`
 SELECT COUNT(DISTINCT user_id) AS users, COALESCE(SUM(amount_fen), 0) AS fen
-FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = 2`, tenant).Scan(&recharge).Error; err != nil {
+FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = ?`, tenant, AssetsPaymentOrderStatusPaid).Scan(&recharge).Error; err != nil {
 		return nil, err
 	}
 	var refund struct {
@@ -177,10 +178,10 @@ FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = 2`, tenant).Sc
 	}
 	if err := db.WithContext(ctx).Raw(`
 SELECT COALESCE(SUM(amount_fen), 0) AS fen FROM (
-  SELECT amount_fen FROM gacha_assets.refunds WHERE tenant_id = ? AND status = 2
+  SELECT amount_fen FROM gacha_assets.refunds WHERE tenant_id = ? AND status = ?
   UNION ALL
-  SELECT amount_fen FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = 6
-) x`, tenant, tenant).Scan(&refund).Error; err != nil {
+  SELECT amount_fen FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = ?
+) x`, tenant, AssetsRefundStatusSucceeded, tenant, AssetsPaymentOrderStatusRefunded).Scan(&refund).Error; err != nil {
 		return nil, err
 	}
 	out := &ops.RealtimeSummary{
@@ -202,11 +203,11 @@ SELECT COALESCE(SUM(amount_fen), 0) AS fen FROM (
 	if err := db.WithContext(ctx).Raw(`
 SELECT
   (SELECT COUNT(*) FROM gacha_identity.user_users WHERE tenant_id = ? AND created_at >= ? AND created_at < ?) AS registrations,
-  (SELECT COALESCE(SUM(amount_fen), 0) FROM gacha_trade.orders WHERE tenant_id = ? AND payment_status = 2 AND created_at >= ? AND created_at < ?) AS pay_fen,
-  (SELECT COALESCE(SUM(amount_fen), 0) FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = 2 AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?) AS recharge_fen`,
+  (SELECT COALESCE(SUM(amount_fen), 0) FROM gacha_trade.orders WHERE tenant_id = ? AND payment_status = ? AND created_at >= ? AND created_at < ?) AS pay_fen,
+  (SELECT COALESCE(SUM(amount_fen), 0) FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = ? AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?) AS recharge_fen`,
 		tenant, today.UTC(), tomorrow.UTC(),
-		tenant, today.UTC(), tomorrow.UTC(),
-		tenant, today.UTC(), tomorrow.UTC()).Scan(&todayStat).Error; err != nil {
+		tenant, TradeOrderPaymentStatusPaid, today.UTC(), tomorrow.UTC(),
+		tenant, AssetsPaymentOrderStatusPaid, today.UTC(), tomorrow.UTC()).Scan(&todayStat).Error; err != nil {
 		return nil, err
 	}
 	out.TodayRegistrations = todayStat.Registrations
@@ -219,33 +220,33 @@ func queryRealtimeActive(ctx context.Context, db *gorm.DB, tenant uint64, start,
 	return queryRealtimeCount(ctx, db, `
 SELECT b, COUNT(DISTINCT user_id) AS n FROM (
   SELECT FLOOR(TIME_TO_SEC(DATE_ADD(created_at, INTERVAL 8 HOUR)) / 600) AS b, user_id
-  FROM gacha_trade.orders WHERE tenant_id = ? AND payment_status = 2 AND created_at >= ? AND created_at < ?
+  FROM gacha_trade.orders WHERE tenant_id = ? AND payment_status = ? AND created_at >= ? AND created_at < ?
   UNION ALL
   SELECT FLOOR(TIME_TO_SEC(DATE_ADD(COALESCE(paid_at, created_at), INTERVAL 8 HOUR)) / 600), user_id
-  FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = 2 AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?
+  FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = ? AND COALESCE(paid_at, created_at) >= ? AND COALESCE(paid_at, created_at) < ?
   UNION ALL
   SELECT FLOOR(TIME_TO_SEC(DATE_ADD(updated_at, INTERVAL 8 HOUR)) / 600), user_id
-  FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = 6 AND updated_at >= ? AND updated_at < ?
+  FROM gacha_assets.payment_orders WHERE tenant_id = ? AND status = ? AND updated_at >= ? AND updated_at < ?
 ) x GROUP BY b`,
-		tenant, start, end,
-		tenant, start, end,
-		tenant, start, end)
+		tenant, TradeOrderPaymentStatusPaid, start, end,
+		tenant, AssetsPaymentOrderStatusPaid, start, end,
+		tenant, AssetsPaymentOrderStatusRefunded, start, end)
 }
 
 func queryRealtimeParticipate(ctx context.Context, db *gorm.DB, tenant uint64, start, end time.Time) ([]int64, error) {
 	return queryRealtimeCount(ctx, db, `
 SELECT b, COUNT(DISTINCT user_id) AS n FROM (
   SELECT FLOOR(TIME_TO_SEC(DATE_ADD(created_at, INTERVAL 8 HOUR)) / 600) AS b, user_id
-  FROM gacha_play.gashapon_records WHERE tenant_id = ? AND status = 1 AND created_at >= ? AND created_at < ?
+  FROM gacha_play.gashapon_records WHERE tenant_id = ? AND status = ? AND created_at >= ? AND created_at < ?
   UNION ALL
   SELECT FLOOR(TIME_TO_SEC(DATE_ADD(created_at, INTERVAL 8 HOUR)) / 600), user_id
-  FROM gacha_play.infinite_records WHERE tenant_id = ? AND status = 1 AND created_at >= ? AND created_at < ?
+  FROM gacha_play.infinite_records WHERE tenant_id = ? AND status = ? AND created_at >= ? AND created_at < ?
   UNION ALL
   SELECT FLOOR(TIME_TO_SEC(DATE_ADD(created_at, INTERVAL 8 HOUR)) / 600), user_id
   FROM gacha_play.match_records WHERE tenant_id = ? AND created_at >= ? AND created_at < ?
 ) x GROUP BY b`,
-		tenant, start, end,
-		tenant, start, end,
+		tenant, GashaponRecordStatusDrawn, start, end,
+		tenant, InfiniteRecordStatusDrawn, start, end,
 		tenant, start, end)
 }
 

@@ -44,8 +44,8 @@ func (l *CreatePolicyDraftLogic) CreatePolicyDraft(in *base.CreatePolicyDraftReq
 		policyID = inserted.ID
 		if err := tx.Exec(`INSERT INTO eligibility_policy_versions
 			(policy_id, version, scene, status, combination, required_facts, config_hash, created_at, tenant_id)
-			VALUES (?, 1, ?, 1, ?, ?, ?, NOW(), ?)`,
-			policyID, in.Scene, in.Combination, string(facts), hash, tenant).Error; err != nil {
+			VALUES (?, 1, ?, ?, ?, ?, ?, NOW(), ?)`,
+			policyID, in.Scene, policyStatusDraft, in.Combination, string(facts), hash, tenant).Error; err != nil {
 			return err
 		}
 		return insertEligibilityRules(tx, tenant, policyID, 1, in.Rules)

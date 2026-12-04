@@ -37,7 +37,7 @@ func toConsoleUser(row consoleUserRow) *identity.ConsoleUser {
 	}
 	return &identity.ConsoleUser{
 		UserId: row.ID, Username: row.Username, Nickname: row.Nickname, Phone: phone,
-		Status: 1, Identity: "user", CreatedAtUnixMillis: row.CreatedAt.UnixMilli(),
+		Status: consoleUserStatusNormal, Identity: "user", CreatedAtUnixMillis: row.CreatedAt.UnixMilli(),
 		UpdatedAtUnixMillis: row.UpdatedAt.UnixMilli(), PublicUserId: row.PublicID,
 	}
 }

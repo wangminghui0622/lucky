@@ -84,7 +84,7 @@ func (l *ClaimPassRewardLogic) ClaimPassReward(in *task.ClaimPassRewardReq) (*ta
 		if level < reward.Level {
 			return status.Error(codes.FailedPrecondition, "通行证等级不足")
 		}
-		if task.PassTrack(reward.Track) == task.PassTrack_PASS_TRACK_PREMIUM && progress.Premium != 1 {
+		if task.PassTrack(reward.Track) == task.PassTrack_PASS_TRACK_PREMIUM && progress.Premium != taskPassPremiumUnlocked {
 			return status.Error(codes.FailedPrecondition, "高级通行证未解锁")
 		}
 		if err := grantTaskReward(l.ctx, l.svcCtx, tenant, uint64(in.UserId), reward.RewardTemplateID, reward.RewardCount, requestID); err != nil {

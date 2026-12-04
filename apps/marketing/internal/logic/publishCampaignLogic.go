@@ -39,17 +39,18 @@ func (l *PublishCampaignLogic) PublishCampaign(in *marketing.PublishCampaignRequ
 	if err != nil {
 		return nil, status.Error(codes.FailedPrecondition, "campaign has no draft version")
 	}
-	if version.State != 1 {
+	if version.State != campaignVersionStateDraft {
 		return nil, status.Error(codes.FailedPrecondition, "latest campaign version is not draft")
 	}
 	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`UPDATE campaign_versions SET state=2
-			WHERE tenant_id=? AND campaign_id=? AND version=?`, tenant, in.CampaignId, version.Version).Error; err != nil {
+		if err := tx.Exec(`UPDATE campaign_versions SET state=?
+			WHERE tenant_id=? AND campaign_id=? AND version=?`,
+			campaignVersionStatePublished, tenant, in.CampaignId, version.Version).Error; err != nil {
 			return err
 		}
-		return tx.Exec(`UPDATE campaigns SET status=1, published_version=?, config_json=?, name=?, start_at=?, end_at=?, updated_at=NOW()
+		return tx.Exec(`UPDATE campaigns SET status=?, published_version=?, config_json=?, name=?, start_at=?, end_at=?, updated_at=NOW()
 			WHERE tenant_id=? AND id=?`,
-			version.Version, version.ConfigJSON, version.Name, version.StartAt, version.EndAt, tenant, in.CampaignId).Error
+			campaignStatusActive, version.Version, version.ConfigJSON, version.Name, version.StartAt, version.EndAt, tenant, in.CampaignId).Error
 	})
 	if err != nil {
 		return nil, err
@@ -58,6 +59,6 @@ func (l *PublishCampaignLogic) PublishCampaign(in *marketing.PublishCampaignRequ
 	if err != nil {
 		return nil, err
 	}
-	version.State = 2
+	version.State = campaignVersionStatePublished
 	return campaignAdminProto(head, version, tenant), nil
 }

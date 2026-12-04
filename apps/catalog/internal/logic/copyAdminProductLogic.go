@@ -39,7 +39,7 @@ func (l *CopyAdminProductLogic) CopyAdminProduct(in *catalog.CopyAdminProductReq
 	row := &store.AdminProductRow{
 		ProductCode:     generateProductCode(),
 		Title:           copyTitle(source.Title),
-		Status:          int32(catalog.ProductStatus_PRODUCT_STATUS_DRAFT),
+		Status:          productStatusDraft,
 		Version:         1,
 		IPID:            source.IPID,
 		BrandID:         source.BrandID,

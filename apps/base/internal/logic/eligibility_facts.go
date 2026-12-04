@@ -60,7 +60,8 @@ func loadEligibilityFacts(ctx context.Context, svcCtx *svc.ServiceContext, tenan
 			RiskScore int32 `gorm:"column:risk_score"`
 		}
 		res := db.Raw(`SELECT COALESCE(MAX(risk_score), 0) AS risk_score
-			FROM gacha_base.risk_cases WHERE tenant_id=? AND user_id=? AND status IN (1,2)`, tenant, userID).Scan(&risk)
+			FROM gacha_base.risk_cases WHERE tenant_id=? AND user_id=? AND status IN (?, ?)`,
+			tenant, userID, riskCaseStatusOpen, riskCaseStatusInReview).Scan(&risk)
 		if res.Error != nil {
 			logx.WithContext(ctx).Errorf("load eligibility fact risk_score: %v", res.Error)
 		} else {

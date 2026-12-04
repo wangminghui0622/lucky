@@ -72,7 +72,8 @@ func loadPublishedTaskPlan(ctx context.Context, svcCtx *svc.ServiceContext, tena
 SELECT v.config_blob
 FROM gacha_ops.task_plan_head h
 JOIN gacha_ops.task_plan_version v ON v.tenant_id=h.tenant_id AND v.version=h.current_version
-WHERE h.singleton_id=1 AND h.tenant_id=? AND v.status=2`, tenant).Scan(&row).Error; err != nil {
+WHERE h.singleton_id=1 AND h.tenant_id=? AND v.status=?`,
+		tenant, taskPlanVersionStatusPublished).Scan(&row).Error; err != nil {
 		return nil, err
 	}
 	blob := row.ConfigBlob

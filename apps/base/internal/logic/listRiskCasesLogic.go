@@ -39,7 +39,7 @@ func (l *ListRiskCasesLogic) ListRiskCases(in *base.ListRiskCasesRequest) (*base
 		query += ` AND assigned_actor_id=?`
 		args = append(args, in.ActorId)
 	}
-	if in.Status != 0 {
+	if in.Status != base.RiskCaseStatus_RISK_CASE_STATUS_UNSPECIFIED {
 		query += ` AND status=?`
 		args = append(args, uint32(in.Status))
 	}

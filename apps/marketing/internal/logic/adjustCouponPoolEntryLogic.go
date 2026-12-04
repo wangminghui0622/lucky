@@ -66,8 +66,9 @@ func (l *AdjustCouponPoolEntryLogic) AdjustCouponPoolEntry(in *marketing.AdjustC
 		return tx.Exec(`INSERT INTO coupon_ledger
 			(entry_id, user_coupon_id, user_id, event_type, delta, before_count, after_count,
 			 before_status, after_status, operator_type, operator_id, order_id, remark, created_at, tenant_id)
-			VALUES (?, 0, 0, ?, ?, ?, ?, 0, 0, ?, ?, '', ?, NOW(), ?)`,
+			VALUES (?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, NOW(), ?)`,
 			row.ID, eventType, in.Delta, row.RemainingCount, afterRemaining,
+			couponLedgerStatusNone, couponLedgerStatusNone,
 			operatorType, in.OperatorId, in.Remark, tenant).Error
 	})
 	if err != nil {

@@ -29,8 +29,8 @@ func (l *RetryExportTaskLogic) RetryExportTask(in *ops.RetryExportTaskRequest) (
 		tenant = authzTenant(l.ctx)
 	}
 	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE export_task
-		SET status=3, progress=100, failure_reason='', updated_at=NOW()
-		WHERE tenant_id=? AND id=?`, tenant, in.Id)
+		SET status=?, progress=100, failure_reason='', updated_at=NOW()
+		WHERE tenant_id=? AND id=?`, ExportTaskStatusSuccess, tenant, in.Id)
 	if res.Error != nil {
 		return nil, res.Error
 	}

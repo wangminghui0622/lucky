@@ -54,24 +54,24 @@ func matchYuan(fen int64) string {
 func matchSessionState(state matchpb.SessionState) int32 {
 	switch state {
 	case matchpb.SessionState_SESSION_STATE_AWAITING_DESTINY:
-		return 2
+		return matchUIStateAwaitingDestiny
 	case matchpb.SessionState_SESSION_STATE_AWAITING_SECOND_DESTINY:
-		return 3
+		return matchUIStateAwaitingSecondDestiny
 	case matchpb.SessionState_SESSION_STATE_PLAYING, matchpb.SessionState_SESSION_STATE_SETTLING:
-		return 4
+		return matchUIStatePlaying
 	case matchpb.SessionState_SESSION_STATE_COMPLETED:
-		return 6
+		return matchUIStateCompleted
 	case matchpb.SessionState_SESSION_STATE_EXPIRED:
-		return 7
+		return matchUIStateExpired
 	default:
-		return 1
+		return matchUIStateDefault
 	}
 }
 
 func matchPrize(kind int32, cashFen, points int64, couponTemplateNo, name string, skuID int64, imageURL string) types.MatchPrize {
 	mappedKind := kind
 	if kind == int32(matchpb.PrizeKind_PRIZE_KIND_GOODS) {
-		mappedKind = 5
+		mappedKind = matchPrizeKindGoodsUI
 	}
 	return types.MatchPrize{
 		Kind:             mappedKind,
@@ -213,7 +213,7 @@ func (l *MatchLogic) buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 
 	// 外观池：取 9 张启用的卡面组成默认卡面预设，第一张启用的卡背组成默认卡背预设。
 	if faces, err := l.svcCtx.MatchRpc.ListMemoryMatchAppearances(l.ctx, &matchpb.ListMemoryMatchAppearancesRequest{
-		Type: 1, Status: 1, Page: 1, PageSize: 200,
+		Type: matchAppearanceFace, Status: matchAppearanceEnabled, Page: 1, PageSize: 200,
 	}); err == nil && len(faces.GetItems()) > 0 {
 		preset := types.MatchFacePreset{PresetId: 1, Name: "默认", Faces: []types.MatchFace{}}
 		for _, item := range faces.GetItems() {
@@ -231,7 +231,7 @@ func (l *MatchLogic) buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 		config.DefaultFacePresetId = 1
 	}
 	if backs, err := l.svcCtx.MatchRpc.ListMemoryMatchAppearances(l.ctx, &matchpb.ListMemoryMatchAppearancesRequest{
-		Type: 2, Status: 1, Page: 1, PageSize: 20,
+		Type: matchAppearanceBack, Status: matchAppearanceEnabled, Page: 1, PageSize: 20,
 	}); err == nil && len(backs.GetItems()) > 0 {
 		for _, item := range backs.GetItems() {
 			config.BackPresets = append(config.BackPresets, types.MatchBackPreset{
@@ -306,12 +306,12 @@ func (l *MatchLogic) sessionResponse(session *matchpb.Session) types.MatchSessio
 		resp.FacePresetId = appearance.FacePresetId
 		resp.BackPresetId = appearance.BackPresetId
 	}
-	if resp.State == 6 {
+	if resp.State == matchUIStateCompleted {
 		settlement := &types.MatchSettlement{
 			TotalPairCount: session.TotalPairCount,
 			FinalHash:      "",
 			Prize:          types.MatchPrize{Amount: "0.00"},
-			Status:         1,
+			Status:         matchSettlementGranted,
 		}
 		if len(session.Awards) > 0 {
 			settlement.Prize = matchPrizeFromAward(session.Awards[0])

@@ -39,8 +39,9 @@ func (l *ApproveTaskPlanPublicationLogic) ApproveTaskPlanPublication(in *ops.App
 		approver = 1
 	}
 	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE task_plan_publication_approval
-		SET status=2, approver_id=?, approved_at=NOW(3)
-		WHERE tenant_id=? AND plan_version=? AND status=1`, approver, tenant, in.Version)
+		SET status=?, approver_id=?, approved_at=NOW(3)
+		WHERE tenant_id=? AND plan_version=? AND status=?`,
+		TaskPlanPublicationStatusApproved, approver, tenant, in.Version, TaskPlanPublicationStatusPending)
 	if res.Error != nil {
 		return nil, res.Error
 	}

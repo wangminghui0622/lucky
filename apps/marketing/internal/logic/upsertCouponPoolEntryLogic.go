@@ -70,8 +70,9 @@ func (l *UpsertCouponPoolEntryLogic) UpsertCouponPoolEntry(in *marketing.UpsertC
 			return tx.Exec(`INSERT INTO coupon_ledger
 				(entry_id, user_coupon_id, user_id, event_type, delta, before_count, after_count,
 				 before_status, after_status, operator_type, operator_id, order_id, remark, created_at, tenant_id)
-				VALUES (?, 0, 0, 'INIT', ?, 0, ?, 0, 0, 'ADMIN', 0, '', '创建券池', NOW(), ?)`,
-				entryID, entry.Count, entry.Count, tenant).Error
+				VALUES (?, 0, 0, 'INIT', ?, 0, ?, ?, ?, 'ADMIN', 0, '', '创建券池', NOW(), ?)`,
+				entryID, entry.Count, entry.Count,
+				couponLedgerStatusNone, couponLedgerStatusNone, tenant).Error
 		}
 		var existing couponPoolEntryRow
 		if err := tx.Raw(`SELECT id, template_id, count, remaining_count, draw_count, start_at, enabled, created_at, updated_at

@@ -35,7 +35,7 @@ func (l *ConsoleLoginLogic) ConsoleLogin(in *ops.ConsoleLoginRequest) (*ops.Cons
 	if err != nil && !repo.IsNotFound(err) {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	if repo.IsNotFound(err) || account.Status != 1 ||
+	if repo.IsNotFound(err) || account.Status != repo.ConsoleAccountStatusEnabled ||
 		!l.svcCtx.SessionMgr.VerifyPassword(account.PasswordHash, in.Password) {
 		return nil, status.Error(codes.Unauthenticated, "用户名或密码错误")
 	}

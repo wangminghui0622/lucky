@@ -12,17 +12,18 @@ import (
 	"gorm.io/gorm"
 )
 
+// 吉祥赏订单状态（gashapon_orders.status）。
 const (
-	orderCreated  = 0
-	orderReserved = 1
-	orderPaying   = 2
-	orderPaid     = 3
-	orderDrawn    = 4
-	orderGranted  = 5
-	orderClosed   = 6
-	orderExpired  = 7
-	orderRefunded = 8
-	orderFailed   = 9
+	orderCreated  int32 = 0 // 0 CREATED：已创建
+	orderReserved int32 = 1 // 1 RESERVED：已预占库存
+	orderPaying   int32 = 2 // 2 PAYING：支付处理中
+	orderPaid     int32 = 3 // 3 PAID：已支付
+	orderDrawn    int32 = 4 // 4 DRAWN：已开奖
+	orderGranted  int32 = 5 // 5 GRANTED：已履约（当前吉祥赏订单通常停留在 DRAWN）
+	orderClosed   int32 = 6 // 6 CLOSED：已关闭
+	orderExpired  int32 = 7 // 7 EXPIRED：已过期
+	orderRefunded int32 = 8 // 8 REFUNDED：已退款
+	orderFailed   int32 = 9 // 9 FAILED：失败
 )
 
 type bucketAllocation struct {

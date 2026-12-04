@@ -26,16 +26,16 @@ func (l *OperateRefundOrderLogic) OperateRefundOrder(in *ops.OperateRefundOrderR
 	if tenant == 0 {
 		tenant = authzTenant(l.ctx)
 	}
-	targetStatus := int32(2)
+	targetStatus := int32(RefundOrderStatusApproved)
 	completed := false
 	switch in.Action {
 	case 1:
-		targetStatus = 2
+		targetStatus = RefundOrderStatusApproved
 	case 2, 4:
-		targetStatus = 3
+		targetStatus = RefundOrderStatusSuccess
 		completed = true
 	case 3:
-		targetStatus = 6
+		targetStatus = RefundOrderStatusManual
 		completed = true
 	default:
 		return nil, status.Error(codes.InvalidArgument, "unsupported action")

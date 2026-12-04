@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 
+	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
 	"lucky/apps/trade/trade"
 
@@ -32,7 +33,7 @@ func (l *GetOrderLogic) GetOrder(in *trade.GetOrderRequest) (*trade.OrderRespons
 	if in.UserId > 0 && order.UserID != in.UserId {
 		return nil, status.Error(codes.PermissionDenied, "forbidden")
 	}
-	if order.Mode == 2 {
+	if order.Mode == store.ModeInfinite {
 		if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) {
 			resp, err := NewBuyLogic(l.ctx, l.svcCtx).runInfinite(order)
 			if err != nil {

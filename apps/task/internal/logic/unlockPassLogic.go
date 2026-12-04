@@ -35,9 +35,9 @@ func (l *UnlockPassLogic) UnlockPass(in *task.UnlockPassReq) (*task.UnlockPassRe
 	}
 	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO task_pass_progress
 		(user_id, pass_id, xp, premium, updated_at, tenant_id)
-		VALUES (?, ?, 0, 1, NOW(), ?)
-		ON DUPLICATE KEY UPDATE premium=1, updated_at=NOW()`,
-		in.UserId, in.PassId, tenant).Error; err != nil {
+		VALUES (?, ?, 0, ?, NOW(), ?)
+		ON DUPLICATE KEY UPDATE premium=?, updated_at=NOW()`,
+		in.UserId, in.PassId, taskPassPremiumUnlocked, tenant, taskPassPremiumUnlocked).Error; err != nil {
 		return nil, err
 	}
 	return &task.UnlockPassResp{}, nil

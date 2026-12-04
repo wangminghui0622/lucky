@@ -37,12 +37,16 @@ func (l *GetOrderReportLogic) GetOrderReport(in *ops.OrderReportRequest) (*ops.O
 	}
 	where := []string{
 		"o.tenant_id = ?",
-		"o.payment_status = 2",
-		"o.order_status IN (3, 4, 5)",
+		"o.payment_status = ?",
+		"o.order_status IN (?, ?, ?)",
 		"o.created_at >= ?",
 		"o.created_at < ?",
 	}
-	args := []any{authzTenant(l.ctx), start.UTC(), end.AddDate(0, 0, 1).UTC()}
+	args := []any{
+		authzTenant(l.ctx), TradeOrderPaymentStatusPaid,
+		TradeOrderStatusPaid, TradeOrderStatusDrawn, TradeOrderStatusGranted,
+		start.UTC(), end.AddDate(0, 0, 1).UTC(),
+	}
 
 	if raw := strings.TrimSpace(in.UserId); raw != "" {
 		if id, parseErr := strconv.ParseInt(raw, 10, 64); parseErr == nil {

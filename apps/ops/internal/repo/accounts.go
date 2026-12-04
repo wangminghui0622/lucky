@@ -57,7 +57,7 @@ func (s *AccountStore) toAccount(ctx context.Context, row *opsmodel.ConsoleAccou
 	}
 	return &core.ConsoleAccount{
 		ID: row.Id, TenantID: row.TenantId, Username: row.Username, DisplayName: row.DisplayName,
-		PasswordHash: row.PasswordHash, RoleCodes: roleCodes, Disabled: row.Status != 1,
+		PasswordHash: row.PasswordHash, RoleCodes: roleCodes, Disabled: row.Status != ConsoleAccountStatusEnabled,
 		TotpSecret: row.TotpSecret,
 	}, nil
 }
@@ -67,7 +67,7 @@ func (s *AccountStore) roleCodes(ctx context.Context, accountID uint64) ([]strin
 	err := s.db.WithContext(ctx).
 		Table("`principal_roles` AS pr").
 		Select("r.code").
-		Joins("JOIN `roles` AS r ON r.id = pr.role_id AND r.enabled = 1").
+		Joins("JOIN `roles` AS r ON r.id = pr.role_id AND r.enabled = ?", RoleStatusEnabled).
 		Where("pr.account_id = ?", accountID).
 		Order("r.id").
 		Pluck("r.code", &codes).Error

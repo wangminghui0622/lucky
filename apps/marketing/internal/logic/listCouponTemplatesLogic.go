@@ -42,8 +42,8 @@ func (l *ListCouponTemplatesLogic) ListCouponTemplates(in *marketing.ListCouponT
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT t.id, t.template_no, t.name, t.kind, t.value, t.min_gross, t.status,
 		(SELECT COUNT(*) FROM user_coupons c WHERE c.tenant_id=t.tenant_id AND c.user_id=? AND c.template_no=t.template_no) AS claimed
 		FROM coupon_templates t
-		WHERE t.tenant_id=? AND t.status=1
-		ORDER BY t.id DESC LIMIT 100`, in.UserId, tenant).Scan(&rows).Error; err != nil {
+		WHERE t.tenant_id=? AND t.status=?
+		ORDER BY t.id DESC LIMIT 100`, in.UserId, tenant, couponTemplateStatusPublished).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &marketing.ListCouponTemplatesResp{Items: make([]*marketing.CouponTemplateItem, 0, len(rows))}

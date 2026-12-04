@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"lucky/apps/ops/internal/repo"
 	"lucky/apps/ops/internal/svc"
 	"lucky/apps/ops/ops"
 
@@ -33,7 +34,7 @@ func (l *CreateRoleLogic) CreateRole(in *ops.CreateRoleRequest) (*ops.Role, erro
 		return nil, status.Error(codes.InvalidArgument, "code and name required")
 	}
 	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO roles (tenant_id, code, name, enabled, version, created_by)
-		VALUES (?, ?, ?, 1, 1, 0)`, tenant, code, name).Error; err != nil {
+		VALUES (?, ?, ?, ?, 1, 0)`, tenant, code, name, repo.RoleStatusEnabled).Error; err != nil {
 		return nil, err
 	}
 	var row roleRow

@@ -42,7 +42,7 @@ func (l *ListRefundOrdersLogic) ListRefundOrders(in *ops.ListRefundOrdersRequest
 		where = append(where, "r.audit_remark LIKE ?")
 		args = append(args, "%"+in.AuditRemark+"%")
 	}
-	if in.Status != 0 {
+	if in.Status != StatusUnspecified {
 		where = append(where, "r.status=?")
 		args = append(args, in.Status)
 	}

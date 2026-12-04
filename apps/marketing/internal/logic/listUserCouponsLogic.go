@@ -68,7 +68,7 @@ func (l *ListUserCouponsLogic) ListUserCoupons(in *marketing.ListUserCouponsReq)
 	now := time.Now()
 	out := &marketing.ListUserCouponsResp{Items: make([]*marketing.CouponItem, 0, len(rows))}
 	for _, row := range rows {
-		usable := row.Status == 1 && (row.ExpiresAt == nil || row.ExpiresAt.After(now))
+		usable := row.Status == userCouponStatusAvailable && (row.ExpiresAt == nil || row.ExpiresAt.After(now))
 		out.Items = append(out.Items, &marketing.CouponItem{
 			Id: row.ID, CouponNo: row.CouponNo, TemplateNo: row.Template,
 			Name: row.Name, Kind: row.Kind, Value: row.Value, MinGross: row.MinGross,

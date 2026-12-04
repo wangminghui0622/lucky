@@ -39,11 +39,12 @@ func (l *ListMemberUserIdsLogic) ListMemberUserIds(in *task.ListMemberUserIdsReq
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`
 SELECT user_id, COALESCE(SUM(amount_fen), 0) AS spend
 FROM gacha_trade.orders
-WHERE tenant_id=? AND payment_status=2 AND user_id>?
+WHERE tenant_id=? AND payment_status=? AND user_id>?
 GROUP BY user_id
 HAVING spend >= ? AND (? = 0 OR spend <= ?)
 ORDER BY user_id ASC LIMIT ?`,
-		tenant, in.AfterUserId, in.MinSpendMinor, in.MaxSpendMinor, in.MaxSpendMinor, limit).Scan(&rows).Error; err != nil {
+		tenant, tradePaymentStatusPaid, in.AfterUserId, in.MinSpendMinor,
+		in.MaxSpendMinor, in.MaxSpendMinor, limit).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &task.ListMemberUserIdsResp{UserIds: make([]int64, 0, len(rows))}

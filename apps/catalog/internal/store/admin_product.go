@@ -83,6 +83,7 @@ func (s *Store) adminProductBase(ctx context.Context, tenantID uint64) *gorm.DB 
 		Where("p.tenant_id = ?", tenantID)
 }
 
+// adminProductSelect 是后台商品查询的公共 SELECT 字段列表。
 const adminProductSelect = `p.id, p.product_code, p.title, p.status, p.version, p.ip_id, p.brand_id, p.series_id,
 	p.sale_type, p.shipped_quantity, p.cost_amount_minor, p.cover_url, p.admin_json,
 	p.created_at, p.updated_at, p.tenant_id,

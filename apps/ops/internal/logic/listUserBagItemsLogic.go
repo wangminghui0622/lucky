@@ -54,7 +54,7 @@ func (l *ListUserBagItemsLogic) ListUserBagItems(in *ops.ListUserBagItemsRequest
 		where = append(where, "f.item_name LIKE ?")
 		args = append(args, "%"+itemName+"%")
 	}
-	if in.Status != 0 {
+	if in.Status != StatusUnspecified {
 		where = append(where, "f.status=?")
 		args = append(args, in.Status)
 	}

@@ -10,6 +10,13 @@ import (
 
 var _ IntegrationMetricOutboxModel = (*customIntegrationMetricOutboxModel)(nil)
 
+// 集成指标 outbox 状态（integration_metric_outbox.status）。
+const (
+	metricOutboxPending    = 1 // 1 待投递
+	metricOutboxProcessing = 2 // 2 投递中（已加租约）
+	metricOutboxPublished  = 3 // 3 已投递
+)
+
 type (
 	// IntegrationMetricOutboxModel is an interface to be customized, add more methods here,
 	// and implement the added methods in customIntegrationMetricOutboxModel.
@@ -64,17 +71,18 @@ func (m *customIntegrationMetricOutboxModel) ClaimBatch(ctx context.Context, now
 		}
 		err := tx.Raw(
 			"SELECT o.id,o.aggregate_id,o.event_type,o.payload,o.attempts FROM `integration_metric_outbox` o "+
-				"WHERE ((o.status=1 AND o.available_at<=?) OR (o.status=2 AND o.locked_until<?)) "+
-				"AND NOT EXISTS (SELECT 1 FROM `integration_metric_outbox` earlier WHERE earlier.aggregate_id=o.aggregate_id AND earlier.id<o.id AND earlier.status<>3) "+
-				"ORDER BY o.id LIMIT ? FOR UPDATE SKIP LOCKED", now, now, batch).Scan(&rows).Error
+				"WHERE ((o.status=? AND o.available_at<=?) OR (o.status=? AND o.locked_until<?)) "+
+				"AND NOT EXISTS (SELECT 1 FROM `integration_metric_outbox` earlier WHERE earlier.aggregate_id=o.aggregate_id AND earlier.id<o.id AND earlier.status<>?) "+
+				"ORDER BY o.id LIMIT ? FOR UPDATE SKIP LOCKED",
+			metricOutboxPending, now, metricOutboxProcessing, now, metricOutboxPublished, batch).Scan(&rows).Error
 		if err != nil {
 			return err
 		}
 		for _, x := range rows {
 			res := tx.Exec(
-				"UPDATE `integration_metric_outbox` SET `status`=2,`lease_owner`=?,`locked_until`=?,`attempts`=`attempts`+1,`last_error`='' "+
-					"WHERE `id`=? AND ((`status`=1 AND `available_at`<=?) OR (`status`=2 AND `locked_until`<?))",
-				owner, until, x.Id, now, now)
+				"UPDATE `integration_metric_outbox` SET `status`=?,`lease_owner`=?,`locked_until`=?,`attempts`=`attempts`+1,`last_error`='' "+
+					"WHERE `id`=? AND ((`status`=? AND `available_at`<=?) OR (`status`=? AND `locked_until`<?))",
+				metricOutboxProcessing, owner, until, x.Id, metricOutboxPending, now, metricOutboxProcessing, now)
 			if res.Error != nil {
 				return res.Error
 			}
@@ -93,8 +101,9 @@ func (m *customIntegrationMetricOutboxModel) ClaimBatch(ctx context.Context, now
 // MarkPublished 投递成功：置 3（ MarkMetricOutboxPublished 同款，租约丢失报错）。
 func (m *customIntegrationMetricOutboxModel) MarkPublished(ctx context.Context, id uint64, owner string, publishedAt time.Time) error {
 	res := m.conn.WithContext(ctx).Exec(
-		"UPDATE `integration_metric_outbox` SET `status`=3,`published_at`=?,`lease_owner`='',`locked_until`=NULL,`last_error`='' "+
-			"WHERE `id`=? AND `status`=2 AND `lease_owner`=?", publishedAt, id, owner)
+		"UPDATE `integration_metric_outbox` SET `status`=?,`published_at`=?,`lease_owner`='',`locked_until`=NULL,`last_error`='' "+
+			"WHERE `id`=? AND `status`=? AND `lease_owner`=?",
+		metricOutboxPublished, publishedAt, id, metricOutboxProcessing, owner)
 	if res.Error != nil {
 		return res.Error
 	}
@@ -107,8 +116,9 @@ func (m *customIntegrationMetricOutboxModel) MarkPublished(ctx context.Context, 
 // Reschedule 投递失败：退回待发（ RescheduleMetricOutbox 同款，租约丢失报错）。
 func (m *customIntegrationMetricOutboxModel) Reschedule(ctx context.Context, id uint64, owner string, availableAt time.Time, lastError string) error {
 	res := m.conn.WithContext(ctx).Exec(
-		"UPDATE `integration_metric_outbox` SET `status`=1,`available_at`=?,`lease_owner`='',`locked_until`=NULL,`last_error`=? "+
-			"WHERE `id`=? AND `status`=2 AND `lease_owner`=?", availableAt, lastError, id, owner)
+		"UPDATE `integration_metric_outbox` SET `status`=?,`available_at`=?,`lease_owner`='',`locked_until`=NULL,`last_error`=? "+
+			"WHERE `id`=? AND `status`=? AND `lease_owner`=?",
+		metricOutboxPending, availableAt, lastError, id, metricOutboxProcessing, owner)
 	if res.Error != nil {
 		return res.Error
 	}

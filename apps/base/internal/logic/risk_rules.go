@@ -25,7 +25,7 @@ func toRiskRuleProto(row riskRuleAdminRow) *base.RiskRule {
 	return &base.RiskRule{
 		Id: row.ID, RuleNo: row.RuleNo, Scene: row.Scene, FactKey: row.FactKey,
 		Op: row.Op, ExpectedValue: row.ExpectedValue, Severity: row.Severity,
-		Enabled:             row.Enabled == 1,
+		Enabled:             row.Enabled == riskRuleEnabled,
 		CreatedAtUnixMillis: row.CreatedAt.UnixMilli(),
 		UpdatedAtUnixMillis: row.UpdatedAt.UnixMilli(),
 	}

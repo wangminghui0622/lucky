@@ -65,8 +65,8 @@ func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amo
 		if err := tx.Exec(`INSERT INTO payment_orders
 			(tenant_id, request_id, user_id, amount_fen, method, provider, provider_order_id,
 			 status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, NULL, NOW(), NOW())`,
-			tenant, requestID, userID, amountFen, method, provider, providerOrderID, payURL, metadata, payParams, expireAt).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NOW(), NOW())`,
+			tenant, requestID, userID, amountFen, method, provider, providerOrderID, PaymentOrderCreated, payURL, metadata, payParams, expireAt).Error; err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "payment:"+requestID+":created", requestID, "payment.created", map[string]any{
@@ -129,9 +129,9 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO payment_callbacks
 			(tenant_id, payment_id, request_id, provider, provider_event_id, payload, status, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, 0, NOW())
+			VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
 			ON DUPLICATE KEY UPDATE id=id`,
-			tenant, paymentID, requestID, provider, providerEventID, payload).Error; err != nil {
+			tenant, paymentID, requestID, provider, providerEventID, payload, PaymentCallbackReceived).Error; err != nil {
 			return err
 		}
 		p, err := s.getPaymentTx(ctx, tx, tenant, requestID, true)
@@ -141,27 +141,27 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 		if p.Method < 2 || p.Method > 4 {
 			return ErrConflict
 		}
-		if p.Status == 2 {
+		if p.Status == PaymentOrderPaid {
 			paid = p
 			return nil
 		}
-		if p.Status != 0 && p.Status != 1 {
+		if p.Status != PaymentOrderCreated && p.Status != PaymentOrderPaying {
 			return ErrConflict
 		}
-		if err := tx.Exec(`UPDATE payment_orders SET status=2, paid_at=NOW(), updated_at=NOW()
-			WHERE tenant_id=? AND request_id=?`, tenant, requestID).Error; err != nil {
+		if err := tx.Exec(`UPDATE payment_orders SET status=?, paid_at=NOW(), updated_at=NOW()
+			WHERE tenant_id=? AND request_id=?`, PaymentOrderPaid, tenant, requestID).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE payment_callbacks SET status=1
-			WHERE tenant_id=? AND payment_id=? AND request_id=?`, tenant, paymentID, requestID).Error; err != nil {
+		if err := tx.Exec(`UPDATE payment_callbacks SET status=?
+			WHERE tenant_id=? AND payment_id=? AND request_id=?`, PaymentCallbackProcessed, tenant, paymentID, requestID).Error; err != nil {
 			return err
 		}
 		if err := saveOutbox(ctx, tx, tenant, "payment:"+requestID+":paid", requestID, "payment.paid", map[string]any{
-			"request_id": requestID, "payment_id": paymentID, "provider": provider, "status": 2,
+			"request_id": requestID, "payment_id": paymentID, "provider": provider, "status": PaymentOrderPaid,
 		}); err != nil {
 			return err
 		}
-		p.Status = 2
+		p.Status = PaymentOrderPaid
 		paid = p
 		return nil
 	})
@@ -223,7 +223,7 @@ func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountF
 		if err != nil {
 			return err
 		}
-		if p.Status != 2 {
+		if p.Status != PaymentOrderPaid {
 			return fmt.Errorf("%w: payment is not refundable", ErrConflict)
 		}
 		if amountFen > p.AmountFen {
@@ -235,12 +235,12 @@ func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountF
 		}
 		if err := tx.Exec(`INSERT INTO refunds
 			(tenant_id, request_id, payment_id, amount_fen, status, reason, provider_refund_id, created_at, updated_at)
-			VALUES (?, ?, ?, ?, 2, ?, ?, NOW(), NOW())`,
-			tenant, requestID, paymentID, amountFen, reason, providerRefundID).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+			tenant, requestID, paymentID, amountFen, RefundSucceeded, reason, providerRefundID).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE payment_orders SET status=6, updated_at=NOW()
-			WHERE tenant_id=? AND request_id=?`, tenant, paymentID).Error; err != nil {
+		if err := tx.Exec(`UPDATE payment_orders SET status=?, updated_at=NOW()
+			WHERE tenant_id=? AND request_id=?`, PaymentOrderRefunded, tenant, paymentID).Error; err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "payment.refunded:"+requestID, requestID, "payment.refunded", map[string]any{

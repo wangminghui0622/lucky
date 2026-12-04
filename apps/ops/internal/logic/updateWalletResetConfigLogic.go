@@ -24,9 +24,9 @@ func (l *UpdateWalletResetConfigLogic) UpdateWalletResetConfig(in *ops.UpdateWal
 	if tenant == 0 {
 		tenant = authzTenant(l.ctx)
 	}
-	enabled := 0
+	enabled := WalletResetDisabled
 	if in.Enabled {
-		enabled = 1
+		enabled = WalletResetEnabled
 	}
 	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO wallet_reset_config
 		(id, tenant_id, enabled, reset_amount_fen, updated_at)

@@ -41,7 +41,7 @@ func (l *ListExportTasksLogic) ListExportTasks(in *ops.ListExportTasksRequest) (
 		where += " AND task_type=?"
 		args = append(args, in.TaskType)
 	}
-	if in.Status != 0 {
+	if in.Status != StatusUnspecified {
 		where += " AND status=?"
 		args = append(args, uint32(in.Status))
 	}

@@ -52,10 +52,11 @@ func loadCampaign(ctx context.Context, db *gorm.DB, tenant int64, key string) (*
 		c.start_at, c.end_at, c.status, c.published_version,
 		COALESCE(v.config_json, c.config_json) AS version_config,
 		COALESCE(v.name, c.name) AS version_name,
-		COALESCE(v.state, 0) AS version_state
+		COALESCE(v.state, ?) AS version_state
 		FROM campaigns c
 		LEFT JOIN campaign_versions v ON v.tenant_id=c.tenant_id AND v.campaign_id=c.id AND v.version=c.published_version
-		WHERE c.tenant_id=? AND c.campaign_key=? LIMIT 1`, tenant, key).Scan(&row).Error
+		WHERE c.tenant_id=? AND c.campaign_key=? LIMIT 1`,
+		campaignVersionStateNone, tenant, key).Scan(&row).Error
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +109,7 @@ func campaignPrizeItems(prizes []campaignPrize) []*marketing.PrizeItem {
 }
 
 func campaignInWindow(row *campaignRow, now time.Time) bool {
-	return row.Status == 1 && row.PublishedVersion > 0 && !now.Before(row.StartAt) && !now.After(row.EndAt)
+	return row.Status == campaignStatusActive && row.PublishedVersion > 0 && !now.Before(row.StartAt) && !now.After(row.EndAt)
 }
 
 func todayString() string {
@@ -123,10 +124,10 @@ func grantCampaignPrizes(ctx context.Context, svcCtx *svc.ServiceContext, tenant
 		if err := svcCtx.DB.WithContext(ctx).Exec(`INSERT INTO campaign_prize_grants
 			(grant_no, participation_id, idem_key, user_id, prize_kind, amount_fen, points_amount,
 			 coupon_template_no, box_id, status, created_at, updated_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NOW(), NOW(), ?)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?)
 			ON DUPLICATE KEY UPDATE grant_no=VALUES(grant_no)`,
 			grantNo, participationID, idemKey, userID, prize.Kind, prize.CashFen,
-			prize.Points, prize.CouponTemplateNo, prize.BoxId, tenant).Error; err != nil {
+			prize.Points, prize.CouponTemplateNo, prize.BoxId, campaignPrizeGrantStatusPending, tenant).Error; err != nil {
 			return nil, err
 		}
 		granted := true
@@ -151,24 +152,24 @@ func grantCampaignPrizes(ctx context.Context, svcCtx *svc.ServiceContext, tenant
 			couponNo := fmt.Sprintf("uc_%s_%d", idemKey, index)
 			if err := svcCtx.DB.WithContext(ctx).Exec(`INSERT INTO user_coupons
 				(tenant_id, coupon_no, user_id, template_no, status, created_at, updated_at)
-				VALUES (?, ?, ?, ?, 1, NOW(), NOW())
+				VALUES (?, ?, ?, ?, ?, NOW(), NOW())
 				ON DUPLICATE KEY UPDATE coupon_no=VALUES(coupon_no)`,
-				tenant, couponNo, userID, prize.CouponTemplateNo).Error; err != nil {
+				tenant, couponNo, userID, prize.CouponTemplateNo, userCouponStatusAvailable).Error; err != nil {
 				granted = false
 			}
 		case 4:
 			entitlementNo := fmt.Sprintf("ce_%s_%d", idemKey, index)
 			if err := svcCtx.DB.WithContext(ctx).Exec(`INSERT INTO campaign_box_entitlements
 				(entitlement_no, user_id, box_id, campaign_id, status, granted_at, created_at, updated_at, tenant_id)
-				VALUES (?, ?, ?, ?, 1, NOW(), NOW(), NOW(), ?)
+				VALUES (?, ?, ?, ?, ?, NOW(), NOW(), NOW(), ?)
 				ON DUPLICATE KEY UPDATE entitlement_no=VALUES(entitlement_no)`,
-				entitlementNo, userID, prize.BoxId, campaignID, tenant).Error; err != nil {
+				entitlementNo, userID, prize.BoxId, campaignID, campaignBoxEntitlementStatusAvailable, tenant).Error; err != nil {
 				granted = false
 			}
 		}
 		if granted {
-			_ = svcCtx.DB.WithContext(ctx).Exec(`UPDATE campaign_prize_grants SET status=1, granted_at=NOW()
-				WHERE tenant_id=? AND grant_no=?`, tenant, grantNo).Error
+			_ = svcCtx.DB.WithContext(ctx).Exec(`UPDATE campaign_prize_grants SET status=?, granted_at=NOW()
+				WHERE tenant_id=? AND grant_no=?`, campaignPrizeGrantStatusGranted, tenant, grantNo).Error
 		}
 		out = append(out, campaignPrizeItem(prize))
 	}

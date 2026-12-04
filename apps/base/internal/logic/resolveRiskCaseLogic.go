@@ -47,14 +47,14 @@ func (l *ResolveRiskCaseLogic) ResolveRiskCase(in *base.ResolveRiskCaseRequest) 
 		return nil, err
 	}
 	now := time.Now()
-	eventType := 3
+	eventType := riskCaseEventTypeResolved
 	if in.Status == base.RiskCaseStatus_RISK_CASE_STATUS_DISMISSED {
-		eventType = 4
+		eventType = riskCaseEventTypeDismissed
 	}
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
 		res := tx.Exec(`UPDATE risk_cases SET status=?, resolution_code=?, updated_at=?
-			WHERE tenant_id=? AND case_no=? AND status=2 AND assigned_actor_id=?`,
-			uint32(in.Status), in.ResolutionCode, now, tenant, in.CaseId, in.ActorId)
+			WHERE tenant_id=? AND case_no=? AND status=? AND assigned_actor_id=?`,
+			uint32(in.Status), in.ResolutionCode, now, tenant, in.CaseId, riskCaseStatusInReview, in.ActorId)
 		if res.Error != nil {
 			return res.Error
 		}
@@ -63,8 +63,9 @@ func (l *ResolveRiskCaseLogic) ResolveRiskCase(in *base.ResolveRiskCaseRequest) 
 		}
 		return tx.Exec(`INSERT INTO risk_case_events
 			(event_id, case_id, event_type, from_status, to_status, actor_id, resolution_code, occurred_at, tenant_id)
-			VALUES (?, ?, ?, 2, ?, ?, ?, ?, ?)`,
-			operationID, in.CaseId, eventType, uint32(in.Status), in.ActorId, in.ResolutionCode, now, tenant).Error
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			operationID, in.CaseId, eventType, riskCaseStatusInReview, uint32(in.Status),
+			in.ActorId, in.ResolutionCode, now, tenant).Error
 	})
 	if err != nil {
 		return nil, err

@@ -38,7 +38,7 @@ func (l *ListRechargeOrdersLogic) ListRechargeOrders(in *ops.ListRechargeOrdersR
 			args = append(args, "%"+keyword+"%")
 		}
 	}
-	if in.Status != 0 {
+	if in.Status != StatusUnspecified {
 		where = append(where, "r.status=?")
 		args = append(args, in.Status)
 	}

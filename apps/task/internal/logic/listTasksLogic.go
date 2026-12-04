@@ -104,7 +104,7 @@ func (l *ListTasksLogic) ListTasks(in *task.ListTasksReq) (*task.ListTasksResp, 
 			PassId: int64(pass.PassID), Version: int64(pass.Version), Name: pass.Name,
 			XpPerLevel: pass.XPPerLevel, MaxLevel: pass.MaxLevel,
 			XpPerSpendMinor: pass.XPPerSpendMinor, PremiumLine: task.PassPremiumLine(pass.PremiumLine),
-			PremiumMemberLevel: pass.PremiumMemberLevel, Xp: row.XP, Level: level, Premium: row.Premium == 1,
+			PremiumMemberLevel: pass.PremiumMemberLevel, Xp: row.XP, Level: level, Premium: row.Premium == taskPassPremiumUnlocked,
 			Rewards: make([]*task.PassRewardView, 0, len(pass.Rewards)),
 		}
 		for _, reward := range pass.Rewards {

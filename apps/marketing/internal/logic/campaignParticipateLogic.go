@@ -109,7 +109,7 @@ func (l *CampaignParticipateLogic) CampaignParticipate(in *marketing.CampaignPar
 			if r.Error != nil {
 				return r.Error
 			}
-			if r.RowsAffected == 0 || codeRow.Status != 1 {
+			if r.RowsAffected == 0 || codeRow.Status != campaignRedemptionCodeStatusEnabled {
 				return status.Error(codes.NotFound, "redemption code not found")
 			}
 			if codeRow.Max > 0 && codeRow.Redeemed >= codeRow.Max {

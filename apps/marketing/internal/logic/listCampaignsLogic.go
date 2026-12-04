@@ -30,11 +30,12 @@ func (l *ListCampaignsLogic) ListCampaigns(in *marketing.ListCampaignsReq) (*mar
 		c.start_at, c.end_at, c.status, c.published_version,
 		COALESCE(v.config_json, c.config_json) AS version_config,
 		COALESCE(v.name, c.name) AS version_name,
-		COALESCE(v.state, 0) AS version_state
+		COALESCE(v.state, ?) AS version_state
 		FROM campaigns c
 		LEFT JOIN campaign_versions v ON v.tenant_id=c.tenant_id AND v.campaign_id=c.id AND v.version=c.published_version
-		WHERE c.tenant_id=? AND c.status=1 AND c.published_version > 0
-		ORDER BY c.id DESC LIMIT 100`, tenant).Scan(&rows).Error; err != nil {
+		WHERE c.tenant_id=? AND c.status=? AND c.published_version > 0
+		ORDER BY c.id DESC LIMIT 100`,
+		campaignVersionStateNone, tenant, campaignStatusActive).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	now := time.Now()

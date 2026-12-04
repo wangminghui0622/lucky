@@ -18,10 +18,12 @@ import (
 	"gorm.io/gorm"
 )
 
+// 特别奖类型（gashapon_prizes.special_kind）。
 const (
-	specialLast  = 1
-	specialLucky = 2
-	specialMVP   = 3
+	specialNone  int32 = 0 // 0 NONE：普通奖/谢谢参与
+	specialLast  int32 = 1 // 1 LAST：最后一张票
+	specialLucky int32 = 2 // 2 LUCKY：阶段赏/幸运赏
+	specialMVP   int32 = 3 // 3 MVP：购买票数最多的用户
 )
 
 func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error) {
@@ -125,8 +127,8 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 		}
 		if err := tx.Exec(`INSERT INTO gashapon_records
 			(tenant_id, request_id, pool_id, user_id, count, entries_json, status, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, 1, NOW())`,
-			tenant, order.RequestID, order.PoolID, order.UserID, order.Count, entriesJSON).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+			tenant, order.RequestID, order.PoolID, order.UserID, order.Count, entriesJSON, GashaponRecordDrawn).Error; err != nil {
 			return err
 		}
 		for _, a := range allAwards {
@@ -709,9 +711,9 @@ func insertAward(ctx context.Context, tx *gorm.DB, tenant int64, a Award) error 
 	return tx.WithContext(ctx).Exec(`INSERT INTO gashapon_awards
 		(tenant_id, request_id, pool_id, user_id, prize_index, unit, special_kind, prize_kind,
 		 cash_fen, points_amount, coupon_template_no, sku_id, grant_status, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NOW())`,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
 		tenant, a.RequestID, a.PoolID, a.UserID, a.PrizeIndex, a.Unit, a.SpecialKind,
-		a.PrizeKind, a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.SkuID).Error
+		a.PrizeKind, a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.SkuID, AwardGrantPending).Error
 }
 
 func awardsForUser(awards []Award, userID int64) []Award {

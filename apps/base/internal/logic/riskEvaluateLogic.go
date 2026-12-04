@@ -56,7 +56,8 @@ func (l *RiskEvaluateLogic) RiskEvaluate(in *base.RiskEvaluateReq) (*base.RiskEv
 
 	var rules []riskRuleEvalRow
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, rule_no, fact_key, op, expected_value, severity
-		FROM risk_rules WHERE tenant_id=? AND scene=? AND enabled=1 ORDER BY id`, tenant, scene).Scan(&rules).Error; err != nil {
+		FROM risk_rules WHERE tenant_id=? AND scene=? AND enabled=? ORDER BY id`,
+		tenant, scene, riskRuleEnabled).Scan(&rules).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	facts := map[string]any{
@@ -79,17 +80,18 @@ func (l *RiskEvaluateLogic) RiskEvaluate(in *base.RiskEvaluateReq) (*base.RiskEv
 			if err := tx.Exec(`INSERT INTO risk_cases
 				(case_no, decision_id, rule_no, scene, user_id, box_id, amount_fen, risk_score, action, status,
 				 claimant, assigned_actor_id, resolution_code, resolution, created_at, updated_at, tenant_id)
-				VALUES (?, '', ?, ?, ?, ?, ?, ?, 3, 1, '', 0, '', '', NOW(), NOW(), ?)
+				VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, '', 0, '', '', NOW(), NOW(), ?)
 				ON DUPLICATE KEY UPDATE id=id`,
 				caseNo, rule.RuleNo, scene, in.UserId, in.BoxId, in.AmountFen,
-				riskScore(rule.Severity), tenant).Error; err != nil {
+				riskScore(rule.Severity), riskDecisionActionChallenge, riskCaseStatusOpen, tenant).Error; err != nil {
 				return err
 			}
 			return tx.Exec(`INSERT INTO risk_case_events
 				(event_id, case_id, event_type, from_status, to_status, actor_id, resolution_code, occurred_at, tenant_id)
-				VALUES (?, ?, 1, 0, 1, 0, '', NOW(), ?)
+				VALUES (?, ?, ?, ?, ?, 0, '', NOW(), ?)
 				ON DUPLICATE KEY UPDATE event_id=event_id`,
-				caseNo+":opened", caseNo, tenant).Error
+				caseNo+":opened", caseNo, riskCaseEventTypeOpened,
+				riskCaseStatusNone, riskCaseStatusOpen, tenant).Error
 		})
 		if err != nil {
 			return nil, status.Error(codes.Internal, err.Error())

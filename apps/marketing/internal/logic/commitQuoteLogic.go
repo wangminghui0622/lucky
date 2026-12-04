@@ -68,23 +68,24 @@ func (l *CommitQuoteLogic) CommitQuote(in *marketing.CommitQuoteReq) (*marketing
 			if err != nil {
 				return status.Error(codes.FailedPrecondition, "coupon not found")
 			}
-			res := tx.Exec(`UPDATE user_coupons SET status=3, locked_by='', updated_at=NOW()
-				WHERE tenant_id=? AND user_id=? AND coupon_no=? AND status=2 AND locked_by=?`,
-				tenant, q.UserID, q.CouponNo, token)
+			res := tx.Exec(`UPDATE user_coupons SET status=?, locked_by='', updated_at=NOW()
+				WHERE tenant_id=? AND user_id=? AND coupon_no=? AND status=? AND locked_by=?`,
+				userCouponStatusUsed, tenant, q.UserID, q.CouponNo, userCouponStatusLocked, token)
 			if res.Error != nil {
 				return res.Error
 			}
 			if res.RowsAffected == 0 {
 				return status.Error(codes.FailedPrecondition, "coupon is not locked by this quote")
 			}
-			if err := writeCouponLedger(l.ctx, tx, tenant, uc, "USE", 2, 3, token, "订单核销"); err != nil {
+			if err := writeCouponLedger(l.ctx, tx, tenant, uc, "USE", userCouponStatusLocked, userCouponStatusUsed, token, "订单核销"); err != nil {
 				return err
 			}
 		}
 		if q.EntitlementNo != "" {
-			res := tx.Exec(`UPDATE campaign_box_entitlements SET status=3, locked_by='', updated_at=NOW()
-				WHERE tenant_id=? AND entitlement_no=? AND user_id=? AND box_id=? AND status=2 AND locked_by=?`,
-				tenant, q.EntitlementNo, q.UserID, q.BoxID, token)
+			res := tx.Exec(`UPDATE campaign_box_entitlements SET status=?, locked_by='', updated_at=NOW()
+				WHERE tenant_id=? AND entitlement_no=? AND user_id=? AND box_id=? AND status=? AND locked_by=?`,
+				campaignBoxEntitlementStatusUsed, tenant, q.EntitlementNo, q.UserID, q.BoxID,
+				campaignBoxEntitlementStatusLocked, token)
 			if res.Error != nil {
 				return res.Error
 			}

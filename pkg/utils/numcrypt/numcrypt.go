@@ -11,10 +11,10 @@ import (
 )
 
 const (
-	half     = uint64(100000000) // 10^8
-	domain   = half * half       // 10^16
-	rounds   = 8
-	alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	half     = uint64(100000000)                                                // Feistel 半区上界：10^8
+	domain   = half * half                                                      // Feistel 定义域：10^16
+	rounds   = 8                                                                // Feistel 轮数
+	alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" // Base62 字符表
 )
 
 var decodeMap [256]int

@@ -12,13 +12,7 @@ import (
 )
 
 const (
-	quoteStatusOpen     = 1
-	quoteStatusLocked   = 2
-	quoteStatusUsed     = 3
-	quoteStatusReleased = 4
-	quoteStatusExpired  = 5
-
-	quoteTTL = 15 * time.Minute
+	quoteTTL = 15 * time.Minute // 报价锁有效期
 )
 
 type quoteRow struct {
@@ -203,7 +197,8 @@ func loadLoyaltyConfig(ctx context.Context, svcCtx *svc.ServiceContext, tenant i
 		MaxRatioBps   int64 `gorm:"column:max_ratio_bps"`
 	}
 	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT points_per_yuan, max_ratio_bps
-		FROM loyalty_offset_config WHERE tenant_id=? AND status=1 ORDER BY id LIMIT 1`, tenant).Scan(&row).Error; err != nil {
+		FROM loyalty_offset_config WHERE tenant_id=? AND status=? ORDER BY id LIMIT 1`,
+		tenant, loyaltyOffsetConfigStatusEnabled).Scan(&row).Error; err != nil {
 		return 0, 0, err
 	}
 	if row.PointsPerYuan > 0 {

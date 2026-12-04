@@ -13,6 +13,12 @@ import (
 	"lucky/pkg/utils/userctx"
 )
 
+// 营销活动类型转换：后台内部用 13 表示转盘，小程序展示用 3。
+const (
+	campaignKindPrizeWheel = 13 // 13 PRIZE_WHEEL
+	campaignKindWheelUI    = 3  // 3 小程序转盘类型
+)
+
 type CampaignLogic struct {
 	logx.Logger
 	ctx    context.Context
@@ -32,8 +38,8 @@ func campaignUser(ctx context.Context) (int64, error) {
 }
 
 func campaignKind(kind int64) int64 {
-	if kind == 13 {
-		return 3
+	if kind == campaignKindPrizeWheel {
+		return campaignKindWheelUI
 	}
 	return kind
 }

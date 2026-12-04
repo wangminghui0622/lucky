@@ -29,13 +29,13 @@ func (l *RecycleUserBagItemsLogic) RecycleUserBagItems(in *ops.RecycleUserBagIte
 		return &ops.RecycleUserBagItemsReply{}, nil
 	}
 	placeholders := make([]string, 0, len(in.Ids))
-	args := []any{tenant}
+	args := []any{UserBagItemStatusRecycled, tenant, UserBagItemStatusInStock}
 	for _, id := range in.Ids {
 		placeholders = append(placeholders, "?")
 		args = append(args, id)
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE admin_user_bag_items SET status=2
-		WHERE tenant_id=? AND status=1 AND id IN (`+strings.Join(placeholders, ",")+`)`, args...)
+	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE admin_user_bag_items SET status=?
+		WHERE tenant_id=? AND status=? AND id IN (`+strings.Join(placeholders, ",")+`)`, args...)
 	if res.Error != nil {
 		return nil, res.Error
 	}

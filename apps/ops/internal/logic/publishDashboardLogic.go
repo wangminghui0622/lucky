@@ -28,9 +28,9 @@ func (l *PublishDashboardLogic) PublishDashboard(in *ops.PublishDashboardRequest
 		tenant = authzTenant(l.ctx)
 	}
 	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE reporting_dashboard
-		SET status=2, version=version+1, published_at=NOW(3), updated_at=NOW(3)
-		WHERE tenant_id=? AND id=? AND version=? AND status=1`,
-		tenant, in.DashboardId, in.ExpectedVersion)
+		SET status=?, version=version+1, published_at=NOW(3), updated_at=NOW(3)
+		WHERE tenant_id=? AND id=? AND version=? AND status=?`,
+		DashboardStatusPublished, tenant, in.DashboardId, in.ExpectedVersion, DashboardStatusDraft)
 	if res.Error != nil {
 		return nil, res.Error
 	}

@@ -15,12 +15,18 @@ import (
 )
 
 const (
-	eventPrizeGrant         = "prize.grant"
-	eventInfinitePrizeGrant = "infinite.prize.grant"
-	batchSize               = 20
-	maxAttempts             = 5
-	outboxRetention         = 30 * 24 * time.Hour
-	outboxCleanupInterval   = 6 * time.Hour
+	// 发奖事件类型。
+	eventPrizeGrant         = "prize.grant"          // 吉祥赏发奖
+	eventInfinitePrizeGrant = "infinite.prize.grant" // 无限赏发奖
+
+	// 单批最多认领的 outbox 条数。
+	batchSize = 20
+	// 业务消费最大重试次数，达到后进入死信。
+	maxAttempts = 5
+	// 已完成的 outbox 事件保留 30 天。
+	outboxRetention = 30 * 24 * time.Hour
+	// outbox 清理任务执行间隔。
+	outboxCleanupInterval = 6 * time.Hour
 )
 
 // Start 启动奖品履约 worker。
@@ -99,16 +105,16 @@ func fulfill(svcCtx *svc.ServiceContext, tenantID int64, award *store.Award) err
 	var walletKind assets.WalletKind
 	var amount int64
 	switch award.PrizeKind {
-	case 0:
+	case store.PrizeKindNone:
 		// 谢谢参与，无履约动作。
 		return nil
-	case 1:
+	case store.PrizeKindCash:
 		walletKind, amount = assets.WalletKind_WALLET_KIND_CASH, award.CashFen
-	case 2:
+	case store.PrizeKindPoints:
 		walletKind, amount = assets.WalletKind_WALLET_KIND_POINTS, award.PointsAmount
-	case 3:
+	case store.PrizeKindCoupon:
 		return fmt.Errorf("coupon grant not implemented: template=%s", award.CouponTemplateNo)
-	case 4:
+	case store.PrizeKindGoods:
 		ctx := tenantctx.WithTenant(context.Background(), tenantID)
 		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{
 			SourceKey:       fmt.Sprintf("gashapon:%s:%d", award.RequestID, award.Unit),
@@ -186,12 +192,12 @@ func fulfillInfinite(svcCtx *svc.ServiceContext, tenantID int64, award *infinite
 		return fmt.Errorf("invalid infinite award")
 	}
 	switch award.PrizeKind {
-	case 0:
+	case store.PrizeKindNone:
 		return nil
-	case 1, 2:
+	case store.PrizeKindCash, store.PrizeKindPoints:
 		walletKind := assets.WalletKind_WALLET_KIND_CASH
 		amount := award.CashFen
-		if award.PrizeKind == 2 {
+		if award.PrizeKind == store.PrizeKindPoints {
 			walletKind, amount = assets.WalletKind_WALLET_KIND_POINTS, award.PointsAmount
 		}
 		if amount <= 0 {
@@ -208,9 +214,9 @@ func fulfillInfinite(svcCtx *svc.ServiceContext, tenantID int64, award *infinite
 			Remark:     award.Name,
 		})
 		return err
-	case 3:
+	case store.PrizeKindCoupon:
 		return fmt.Errorf("coupon grant not implemented: template=%s", award.CouponTemplateNo)
-	case 4:
+	case store.PrizeKindGoods:
 		ctx := tenantctx.WithTenant(context.Background(), tenantID)
 		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{
 			SourceKey:       fmt.Sprintf("infinite:%s:%d:%d", award.RequestID, award.PrizeIndex, award.Unit),
@@ -226,7 +232,7 @@ func fulfillInfinite(svcCtx *svc.ServiceContext, tenantID int64, award *infinite
 			Quantity:        1,
 		})
 		return err
-	case 5:
+	case store.PrizeKindBox:
 		// 宝箱已在 draw 事务内写入吉仓。
 		return nil
 	default:

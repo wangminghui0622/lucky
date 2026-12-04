@@ -97,10 +97,10 @@ func (l *GetInviteReportLogic) GetInviteReport(in *ops.InviteReportRequest) (*op
 		JOIN gacha_identity.user_users vu ON vu.tenant_id=ir.tenant_id AND vu.id=ir.inviter_user_id
 		LEFT JOIN (
 			SELECT user_id, COALESCE(SUM(amount_fen), 0) AS amount
-			FROM gacha_trade.orders WHERE tenant_id=? AND payment_status=2 GROUP BY user_id
+			FROM gacha_trade.orders WHERE tenant_id=? AND payment_status=? GROUP BY user_id
 		) spend ON spend.user_id=ir.invitee_user_id
 		WHERE ` + whereSQL
-	countArgs := append([]any{tenant}, args...)
+	countArgs := append([]any{tenant, TradeOrderPaymentStatusPaid}, args...)
 	var total struct {
 		Count int64 `gorm:"column:count"`
 	}

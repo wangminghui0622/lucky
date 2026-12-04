@@ -33,7 +33,7 @@ func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*tra
 	if _, err := tenantID(l.ctx); err != nil {
 		return nil, err
 	}
-	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
+	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > store.MaxPurchaseCount {
 		return nil, status.Error(codes.InvalidArgument, "invalid payment request")
 	}
 	if in.Method < trade.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
@@ -71,7 +71,7 @@ func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trad
 	expireAt := time.Now().Add(15 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
 		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
-		in.UserId, in.PoolId, 1, in.Count, 0, int32(in.Method), in.EngineSeed, expireAt)
+		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.Method), in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
@@ -91,10 +91,10 @@ func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trad
 // prepareGashaponPayment 可重入地推进“资格 -> 预占 -> 风控 -> 支付单”。
 // 已存在订单（例如进程在创建支付单前崩溃）会从当前状态继续，而不是重新建单。
 func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *store.Order) (*store.Order, error) {
-	if order.OrderStatus >= 2 {
+	if order.OrderStatus >= store.OrderStatusPaying {
 		return order, nil
 	}
-	if order.OrderStatus == 0 {
+	if order.OrderStatus == store.OrderStatusCreated {
 		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
 			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
 		}); err != nil {
@@ -154,7 +154,7 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 		return nil, mapError(l.ctx, err)
 	}
 	if affected {
-		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, 1, 2, "external payment created")
+		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, store.OrderStatusReserved, store.OrderStatusPaying, "external payment created")
 	}
 	updated, err := l.svcCtx.Store.Get(l.ctx, order.RequestID)
 	if err != nil {
@@ -167,7 +167,7 @@ func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trad
 	expireAt := time.Now().Add(15 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
 		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
-		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.Method), in.EngineSeed, expireAt)
+		in.UserId, in.PoolId, store.ModeInfinite, in.Count, 0, int32(in.Method), in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
@@ -186,10 +186,10 @@ func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trad
 
 // prepareInfinitePayment 可重入地推进“资格 -> 风控 -> 支付单”。
 func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *store.Order) (*store.Order, error) {
-	if order.OrderStatus >= 2 {
+	if order.OrderStatus >= store.OrderStatusPaying {
 		return order, nil
 	}
-	if order.OrderStatus == 0 {
+	if order.OrderStatus == store.OrderStatusCreated {
 		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
 			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
 		}); err != nil {
@@ -243,7 +243,7 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 		return nil, mapError(l.ctx, err)
 	}
 	if affected {
-		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, 1, 2, "infinite external payment created")
+		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, store.OrderStatusReserved, store.OrderStatusPaying, "infinite external payment created")
 	}
 	updated, err := l.svcCtx.Store.Get(l.ctx, order.RequestID)
 	if err != nil {
@@ -258,7 +258,7 @@ func (l *CreatePaymentLogic) infiniteResponse(ctx context.Context, order *store.
 		payment = p.Payment
 	}
 	resp := &trade.CreatePaymentResponse{Payment: toPaymentInfo(payment)}
-	if order.OrderStatus == 4 || order.OrderStatus == 5 {
+	if order.OrderStatus == store.OrderStatusDrawn || order.OrderStatus == store.OrderStatusGranted {
 		buyResp, err := NewBuyLogic(l.ctx, l.svcCtx).responseInfinite(order)
 		if err != nil {
 			return nil, err
@@ -286,8 +286,8 @@ func (l *CreatePaymentLogic) resume(order *store.Order) (*trade.CreatePaymentRes
 	prepared := order
 	// 外部支付创建中断（只有订单、没有支付单）时，从当前状态继续补建。
 	// 0 CREATED / 1 RESERVED 都还没走到支付单，重跑资格/预占/风控/建支付单是幂等的。
-	if order.OrderStatus <= 1 {
-		if order.Mode == 2 {
+	if order.OrderStatus <= store.OrderStatusReserved {
+		if order.Mode == store.ModeInfinite {
 			prepared, err = l.prepareInfinitePayment(ctx, order)
 		} else {
 			prepared, err = l.prepareGashaponPayment(ctx, order)
@@ -300,7 +300,7 @@ func (l *CreatePaymentLogic) resume(order *store.Order) (*trade.CreatePaymentRes
 	if err != nil {
 		return nil, err
 	}
-	if synced.Mode == 2 {
+	if synced.Mode == store.ModeInfinite {
 		return l.infiniteResponse(ctx, synced)
 	}
 	return l.buildResponse(synced)
@@ -328,6 +328,6 @@ func (l *CreatePaymentLogic) buildResponse(synced *store.Order) (*trade.CreatePa
 }
 
 func (l *CreatePaymentLogic) fail(ctx context.Context, order *store.Order, reason string) error {
-	_ = l.svcCtx.Store.Update(l.ctx, order.RequestID, order.AmountFen, 0, 9, "")
-	return l.svcCtx.Store.AddLog(l.ctx, order.RequestID, order.OrderStatus, 9, reason)
+	_ = l.svcCtx.Store.Update(l.ctx, order.RequestID, order.AmountFen, store.PaymentStatusUnpaid, store.OrderStatusFailed, "")
+	return l.svcCtx.Store.AddLog(l.ctx, order.RequestID, order.OrderStatus, store.OrderStatusFailed, reason)
 }

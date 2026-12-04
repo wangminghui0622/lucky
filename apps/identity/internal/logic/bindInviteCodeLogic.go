@@ -60,8 +60,8 @@ func (l *BindInviteCodeLogic) BindInviteCode(in *identity.BindInviteCodeReq) (*i
 	}
 	err = l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO user_invite_records
 		(tenant_id, invitee_user_id, inviter_user_id, invite_code, reward_points, status, bound_at, expires_at)
-		VALUES (?, ?, ?, ?, 10, 0, NOW(), DATE_ADD(NOW(), INTERVAL 7 DAY))`,
-		tenant, in.UserId, inviterID, code).Error
+		VALUES (?, ?, ?, ?, 10, ?, NOW(), DATE_ADD(NOW(), INTERVAL 7 DAY))`,
+		tenant, in.UserId, inviterID, code, inviteRecordStatusPending).Error
 	if err != nil {
 		if err == gorm.ErrDuplicatedKey {
 			return &identity.BindInviteCodeResp{Bound: false, AlreadyBound: true}, nil

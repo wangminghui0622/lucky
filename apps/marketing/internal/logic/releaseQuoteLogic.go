@@ -92,23 +92,24 @@ func (l *ReleaseQuoteLogic) restoreQuoteLocks(tx *gorm.DB, tenant int64, q *quot
 			return err
 		}
 		if uc != nil {
-			res := tx.Exec(`UPDATE user_coupons SET status=1, locked_by='', updated_at=NOW()
-				WHERE tenant_id=? AND user_id=? AND coupon_no=? AND status=2 AND locked_by=?`,
-				tenant, q.UserID, q.CouponNo, token)
+			res := tx.Exec(`UPDATE user_coupons SET status=?, locked_by='', updated_at=NOW()
+				WHERE tenant_id=? AND user_id=? AND coupon_no=? AND status=? AND locked_by=?`,
+				userCouponStatusAvailable, tenant, q.UserID, q.CouponNo, userCouponStatusLocked, token)
 			if res.Error != nil {
 				return res.Error
 			}
 			if res.RowsAffected == 1 {
-				if err := writeCouponLedger(l.ctx, tx, tenant, uc, "RELEASE", 2, 1, token, "订单释放"); err != nil {
+				if err := writeCouponLedger(l.ctx, tx, tenant, uc, "RELEASE", userCouponStatusLocked, userCouponStatusAvailable, token, "订单释放"); err != nil {
 					return err
 				}
 			}
 		}
 	}
 	if q.EntitlementNo != "" {
-		if err := tx.Exec(`UPDATE campaign_box_entitlements SET status=1, locked_by='', updated_at=NOW()
-			WHERE tenant_id=? AND entitlement_no=? AND user_id=? AND box_id=? AND status=2 AND locked_by=?`,
-			tenant, q.EntitlementNo, q.UserID, q.BoxID, token).Error; err != nil {
+		if err := tx.Exec(`UPDATE campaign_box_entitlements SET status=?, locked_by='', updated_at=NOW()
+			WHERE tenant_id=? AND entitlement_no=? AND user_id=? AND box_id=? AND status=? AND locked_by=?`,
+			campaignBoxEntitlementStatusAvailable, tenant, q.EntitlementNo, q.UserID, q.BoxID,
+			campaignBoxEntitlementStatusLocked, token).Error; err != nil {
 			return err
 		}
 	}

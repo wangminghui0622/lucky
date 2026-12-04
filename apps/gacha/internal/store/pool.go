@@ -8,12 +8,16 @@ import (
 	"gorm.io/gorm"
 )
 
+// 吉祥赏池状态（gashapon_pools.status）。
 const (
-	poolDraft   = 0
-	poolLive    = 1
-	poolSoldOut = 2
-	poolSettled = 3
-	poolVoid    = 4
+	poolDraft   int32 = 0 // 0 DRAFT：草稿
+	poolLive    int32 = 1 // 1 LIVE：已上架
+	poolSoldOut int32 = 2 // 2 SOLD_OUT：已售罄
+	poolSettled int32 = 3 // 3 SETTLED：已下架/结算
+	poolVoid    int32 = 4 // 4 VOID：已作废
+
+	// poolFilterSelling 是查询伪状态：-1 表示同时查 LIVE 和 SOLD_OUT。
+	poolFilterSelling int32 = -1
 )
 
 func (s *Store) GetPool(ctx context.Context, poolID int64, withPrizes bool) (*Pool, error) {
@@ -46,7 +50,7 @@ func (s *Store) ListPools(ctx context.Context, status int32, offset, limit int, 
 		published_at, created_at, updated_at FROM gashapon_pools WHERE tenant_id = ?`
 	args := []any{tenant}
 	switch {
-	case status == -1:
+	case status == poolFilterSelling:
 		q += " AND status IN (?, ?)"
 		args = append(args, poolLive, poolSoldOut)
 	case status >= 0:
@@ -400,6 +404,7 @@ func insertPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, priz
 	return nil
 }
 
+// prizeShardCount 是每个普通奖品固定的库存分片数，用于降低热门奖品的行锁竞争。
 const prizeShardCount int32 = 10
 
 // insertPrizeCounters 为普通奖生成固定 10 个库存分片，分片不按票号/桶绑定，

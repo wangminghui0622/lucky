@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// 无限赏赏池 ID 区间：[2000001, 3000001)。
 const (
 	poolInfiniteMin int64 = 2000001
 	poolInfiniteMax int64 = 3000001
@@ -37,7 +38,7 @@ func (l *BuyLogic) buyInfinite(in *trade.BuyRequest) (*trade.BuyResponse, error)
 
 	expireAt := time.Now().Add(5 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod)),
-		in.UserId, in.PoolId, 2, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
+		in.UserId, in.PoolId, store.ModeInfinite, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateBuyRequest(existing, in); verr != nil {
@@ -60,7 +61,7 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 	client := l.svcCtx.Gacha.Infinite()
 
 	switch order.OrderStatus {
-	case 0, 4:
+	case store.OrderStatusCreated, store.OrderStatusDrawn:
 	default:
 		return l.responseInfinite(order)
 	}
@@ -74,7 +75,7 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 	}
 	amount := poolResp.Pool.PriceFen * int64(order.Count)
 
-	if order.OrderStatus == 0 {
+	if order.OrderStatus == store.OrderStatusCreated {
 		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
 			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
 		}); err != nil {
@@ -98,7 +99,7 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 			return nil, err
 		}
 		order.AmountFen = amount
-		order.PaymentStatus = 1
+		order.PaymentStatus = store.PaymentStatusPaying
 	}
 
 	drawn, err := client.Draw(ctx, &infinitepb.DrawRequest{
@@ -114,7 +115,7 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 		}
 		return nil, err
 	}
-	order.OrderStatus = 4
+	order.OrderStatus = store.OrderStatusDrawn
 
 	if _, err := l.svcCtx.Assets.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: order.RequestID}); err != nil {
 		l.Logger.Errorf("infinite capture failed request_id=%s: %v", order.RequestID, err)
@@ -123,7 +124,7 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 	if err := l.svcCtx.Store.Grant(ctx, order.RequestID, amount, from); err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	order.OrderStatus, order.PaymentStatus, order.AmountFen = 5, 2, amount
+	order.OrderStatus, order.PaymentStatus, order.AmountFen = store.OrderStatusGranted, store.PaymentStatusPaid, amount
 	return l.responseInfiniteWith(order, drawn.Order)
 }
 
@@ -155,14 +156,7 @@ func (l *BuyLogic) responseInfinite(order *store.Order) (*trade.BuyResponse, err
 }
 
 func (l *BuyLogic) responseInfiniteWith(order *store.Order, infiniteOrder *infinitepb.Order) (*trade.BuyResponse, error) {
-	out := &trade.Order{
-		RequestId: order.RequestID, UserId: order.UserID, PoolId: order.PoolID, Count: order.Count,
-		AmountFen: order.AmountFen, PaymentMethod: trade.PaymentMethod(order.PaymentMethod),
-		PaymentStatus: trade.PaymentStatus(order.PaymentStatus + 1),
-		OrderStatus:   trade.OrderStatus(order.OrderStatus + 1),
-		PaymentId:     order.PaymentID, ExpireAt: order.ExpireAt.Unix(),
-		CreatedAt: order.CreatedAt.Unix(), UpdatedAt: order.UpdatedAt.Unix(),
-	}
+	out := toTradeOrder(order)
 	if infiniteOrder != nil {
 		out.AmountFen = infiniteOrder.AmountFen
 		for _, a := range infiniteOrder.Awards {

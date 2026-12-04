@@ -92,13 +92,13 @@ func (l *QuoteCheckoutLogic) QuoteCheckout(in *marketing.QuoteCheckoutReq) (*mar
 			}
 			return nil, status.Error(codes.Internal, err.Error())
 		}
-		if uc.Status != 1 {
+		if uc.Status != userCouponStatusAvailable {
 			return nil, status.Error(codes.FailedPrecondition, "coupon is not available")
 		}
 		if uc.ExpiresAt != nil && !uc.ExpiresAt.After(time.Now()) {
 			return nil, status.Error(codes.FailedPrecondition, "coupon has expired")
 		}
-		if tpl.Status != 1 {
+		if tpl.Status != couponTemplateStatusPublished {
 			return nil, status.Error(codes.FailedPrecondition, "coupon template is not available")
 		}
 		if in.GrossFen < tpl.MinGross {
@@ -124,7 +124,7 @@ func (l *QuoteCheckoutLogic) QuoteCheckout(in *marketing.QuoteCheckoutReq) (*mar
 		if ent.UserID != in.UserId || ent.BoxID != in.BoxId {
 			return nil, status.Error(codes.FailedPrecondition, "entitlement does not belong to this user/box")
 		}
-		if ent.Status != 1 {
+		if ent.Status != campaignBoxEntitlementStatusAvailable {
 			return nil, status.Error(codes.FailedPrecondition, "entitlement is not available")
 		}
 		couponDiscount = in.GrossFen

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"lucky/pkg/utils/kafka"
 	"lucky/pkg/utils/tenantctx"
 
 	"gorm.io/gorm"
@@ -127,9 +128,9 @@ func (s *Store) saveOutbox(ctx context.Context, tx *gorm.DB, tenantID int64, eve
 	}
 	res := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_outbox_events
 		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())
+		VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), '', NOW(), NOW())
 		ON DUPLICATE KEY UPDATE id=id`,
-		tenantID, eventKey, aggregateID, eventType, string(b))
+		tenantID, eventKey, aggregateID, eventType, string(b), kafka.OutboxStatusPending)
 	return res.Error
 }
 

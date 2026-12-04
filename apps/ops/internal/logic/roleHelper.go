@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"lucky/apps/ops/internal/repo"
 	"lucky/apps/ops/ops"
 	"lucky/pkg/utils/tenantctx"
 
@@ -54,7 +55,7 @@ func parseStringArray(raw string) []string {
 func toRole(row *roleRow, perms []rolePermRow) *ops.Role {
 	role := &ops.Role{
 		Id: row.ID, TenantId: row.TenantID, Code: row.Code, Name: row.Name,
-		Enabled: row.Enabled == 1, Version: row.Version,
+		Enabled: row.Enabled == repo.RoleStatusEnabled, Version: row.Version,
 		Permissions: make([]*ops.RolePermission, 0, len(perms)),
 	}
 	for _, perm := range perms {
@@ -78,7 +79,7 @@ func loadRolePermissions(ctx context.Context, db *gorm.DB, tenant uint64, roleID
 
 func boolToInt(value bool) int32 {
 	if value {
-		return 1
+		return repo.RoleStatusEnabled
 	}
-	return 0
+	return repo.RoleStatusDisabled
 }

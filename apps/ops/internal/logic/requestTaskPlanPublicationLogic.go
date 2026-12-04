@@ -32,7 +32,7 @@ func (l *RequestTaskPlanPublicationLogic) RequestTaskPlanPublication(in *ops.Req
 	if row == nil {
 		return nil, status.Error(codes.NotFound, "task plan not found")
 	}
-	if row.Status != 1 {
+	if row.Status != TaskPlanVersionStatusDraft {
 		return nil, status.Error(codes.FailedPrecondition, "only draft can request publication")
 	}
 	if len(in.ExpectedConfigHash) > 0 && !bytes.Equal(row.ConfigHash, in.ExpectedConfigHash) {
@@ -44,10 +44,11 @@ func (l *RequestTaskPlanPublicationLogic) RequestTaskPlanPublication(in *ops.Req
 	}
 	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO task_plan_publication_approval
 		(plan_version, config_hash, requester_id, approver_id, status, requested_at, approved_at, tenant_id)
-		VALUES (?, ?, ?, 0, 1, NOW(3), NULL, ?)
+		VALUES (?, ?, ?, 0, ?, NOW(3), NULL, ?)
 		ON DUPLICATE KEY UPDATE config_hash=VALUES(config_hash), requester_id=VALUES(requester_id),
-		approver_id=0, status=1, requested_at=NOW(3), approved_at=NULL`,
-		in.Version, row.ConfigHash, requester, tenant).Error; err != nil {
+		approver_id=0, status=?, requested_at=NOW(3), approved_at=NULL`,
+		in.Version, row.ConfigHash, requester, TaskPlanPublicationStatusPending, tenant,
+		TaskPlanPublicationStatusPending).Error; err != nil {
 		return nil, err
 	}
 	return loadTaskPlanApproval(l.ctx, l.svcCtx, tenant, in.Version)
@@ -72,7 +73,7 @@ func loadTaskPlanApproval(ctx context.Context, svcCtx *svc.ServiceContext, tenan
 	}
 	out := &ops.TaskPlanPublicationApproval{
 		Version: row.Version, ConfigHash: row.ConfigHash, RequesterId: row.RequesterID,
-		ApproverId: row.ApproverID, Approved: row.Status == 2,
+		ApproverId: row.ApproverID, Approved: row.Status == TaskPlanPublicationStatusApproved,
 		RequestedAtUnixMillis: row.RequestedAt.UnixMilli(),
 	}
 	if row.ApprovedAt != nil {

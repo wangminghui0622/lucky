@@ -66,8 +66,8 @@ func (l *QueryDashboardLogic) QueryDashboard(in *ops.QueryDashboardRequest) (*op
 			SupportedGrains string `gorm:"column:supported_grains"`
 		}
 		if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT standard_metric, supported_grains
-			FROM reporting_metric_definition WHERE tenant_id=? AND metric_code=? AND status=1 LIMIT 1`,
-			tenant, widget.MetricCode).Scan(&definition).Error; err != nil {
+			FROM reporting_metric_definition WHERE tenant_id=? AND metric_code=? AND status=? LIMIT 1`,
+			tenant, widget.MetricCode, ReportingMetricStatusEnabled).Scan(&definition).Error; err != nil {
 			return nil, err
 		}
 		if definition.StandardMetric == 0 {

@@ -106,9 +106,9 @@ func encodeTaskPlanPayload(tasks []*ops.TaskDefinition, passes []*ops.PassSeason
 func (r *taskPlanRow) toProto(payload *taskPlanPayload) *ops.TaskPlan {
 	status := ops.TaskPlanStatus_TASK_PLAN_STATUS_DRAFT
 	switch r.Status {
-	case 2:
+	case TaskPlanVersionStatusPublished:
 		status = ops.TaskPlanStatus_TASK_PLAN_STATUS_PUBLISHED
-	case 3:
+	case TaskPlanVersionStatusRetired:
 		status = ops.TaskPlanStatus_TASK_PLAN_STATUS_RETIRED
 	}
 	plan := &ops.TaskPlan{

@@ -32,18 +32,19 @@ func (l *PublishTaskPlanLogic) PublishTaskPlan(in *ops.PublishTaskPlanRequest) (
 	if row == nil {
 		return nil, status.Error(codes.NotFound, "task plan not found")
 	}
-	if row.Status != 1 {
+	if row.Status != TaskPlanVersionStatusDraft {
 		return nil, status.Error(codes.FailedPrecondition, "only draft can be published")
 	}
 	if len(in.ExpectedConfigHash) > 0 && !bytes.Equal(row.ConfigHash, in.ExpectedConfigHash) {
 		return nil, status.Error(codes.Aborted, "config hash conflict")
 	}
 	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`UPDATE task_plan_version SET status=3 WHERE tenant_id=? AND status=2`, tenant).Error; err != nil {
+		if err := tx.Exec(`UPDATE task_plan_version SET status=? WHERE tenant_id=? AND status=?`,
+			TaskPlanVersionStatusRetired, tenant, TaskPlanVersionStatusPublished).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE task_plan_version SET status=2, published_at=NOW(3) WHERE tenant_id=? AND version=?`,
-			tenant, in.Version).Error; err != nil {
+		if err := tx.Exec(`UPDATE task_plan_version SET status=?, published_at=NOW(3) WHERE tenant_id=? AND version=?`,
+			TaskPlanVersionStatusPublished, tenant, in.Version).Error; err != nil {
 			return err
 		}
 		return tx.Exec(`UPDATE task_plan_head SET current_version=?, updated_at=NOW(3) WHERE singleton_id=1`, in.Version).Error

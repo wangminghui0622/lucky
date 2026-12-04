@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"lucky/pkg/utils/kafka"
 )
 
 // outboxCleanupSpec 描述一张 outbox 表里不需要长期保留的“信息类”事件。
@@ -32,8 +34,8 @@ func (s *Store) CleanupOutbox(ctx context.Context, cutoff time.Time, batch, maxB
 	for _, spec := range outboxCleanupSpecs {
 		for i := 0; i < maxBatches; i++ {
 			res := s.db.WithContext(ctx).Exec(fmt.Sprintf(`DELETE FROM %s
-				WHERE created_at < ? AND (status IN (2, 3) OR event_type = ?)
-				LIMIT %d`, spec.table, batch), cutoff, spec.infoType)
+				WHERE created_at < ? AND (status IN (?, ?) OR event_type = ?)
+				LIMIT %d`, spec.table, batch), cutoff, kafka.OutboxStatusDone, kafka.OutboxStatusFailed, spec.infoType)
 			if res.Error != nil {
 				return total, res.Error
 			}

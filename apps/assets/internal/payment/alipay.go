@@ -16,6 +16,7 @@ import (
 	"lucky/apps/assets/internal/config"
 )
 
+// alipayDefaultGateway 是支付宝开放平台默认网关。
 const alipayDefaultGateway = "https://openapi.alipay.com/gateway.do"
 
 type AlipayProvider struct {

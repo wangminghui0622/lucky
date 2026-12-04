@@ -45,9 +45,9 @@ func (l *ClaimRiskCaseLogic) ClaimRiskCase(in *base.ClaimRiskCaseRequest) (*base
 	}
 	now := time.Now()
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		res := tx.Exec(`UPDATE risk_cases SET status=2, assigned_actor_id=?, claimant=?, updated_at=?
-			WHERE tenant_id=? AND case_no=? AND status=1`,
-			in.ActorId, strconv.FormatUint(in.ActorId, 10), now, tenant, in.CaseId)
+		res := tx.Exec(`UPDATE risk_cases SET status=?, assigned_actor_id=?, claimant=?, updated_at=?
+			WHERE tenant_id=? AND case_no=? AND status=?`,
+			riskCaseStatusInReview, in.ActorId, strconv.FormatUint(in.ActorId, 10), now, tenant, in.CaseId, riskCaseStatusOpen)
 		if res.Error != nil {
 			return res.Error
 		}
@@ -56,8 +56,9 @@ func (l *ClaimRiskCaseLogic) ClaimRiskCase(in *base.ClaimRiskCaseRequest) (*base
 		}
 		return tx.Exec(`INSERT INTO risk_case_events
 			(event_id, case_id, event_type, from_status, to_status, actor_id, resolution_code, occurred_at, tenant_id)
-			VALUES (?, ?, 2, 1, 2, ?, '', ?, ?)`,
-			operationID, in.CaseId, in.ActorId, now, tenant).Error
+			VALUES (?, ?, ?, ?, ?, ?, '', ?, ?)`,
+			operationID, in.CaseId, riskCaseEventTypeClaimed, riskCaseStatusOpen, riskCaseStatusInReview,
+			in.ActorId, now, tenant).Error
 	})
 	if err != nil {
 		return nil, err

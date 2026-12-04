@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"lucky/pkg/utils/kafka"
 	"lucky/pkg/utils/tenantctx"
 
 	"gorm.io/gorm"
@@ -81,13 +82,13 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 		return nil, fmt.Errorf("%w: request_id/user_id/amount required", ErrInvalid)
 	}
 	if walletKind == 0 {
-		walletKind = 1
+		walletKind = WalletKindCash
 	}
 	if existing, err := s.loadHold(ctx, s.db, tenant, requestID); err == nil {
 		if existing.UserID != userID || existing.WalletKind != walletKind || existing.AmountFen != amount {
 			return nil, ErrConflict
 		}
-		if existing.Status != 1 && existing.Status != 2 {
+		if existing.Status != HoldStatusHeld && existing.Status != HoldStatusCaptured {
 			return nil, ErrConflict
 		}
 		w, _ := s.GetWallet(ctx, userID, walletKind)
@@ -102,9 +103,9 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 		// 并发重复请求会命中 ON DUPLICATE KEY，不重复扣款，直接读回已有 Hold。
 		ins := tx.Exec(`INSERT INTO wallet_holds
 			(tenant_id, request_id, user_id, wallet_kind, amount_fen, status, biz_type, biz_id, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, 1, ?, ?, NOW(), NOW())
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
 			ON DUPLICATE KEY UPDATE id=id`,
-			tenant, requestID, userID, walletKind, amount, bizType, bizID)
+			tenant, requestID, userID, walletKind, amount, HoldStatusHeld, bizType, bizID)
 		if ins.Error != nil {
 			return ins.Error
 		}
@@ -116,7 +117,7 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 			if existing.UserID != userID || existing.WalletKind != walletKind || existing.AmountFen != amount {
 				return ErrConflict
 			}
-			if existing.Status != 1 && existing.Status != 2 {
+			if existing.Status != HoldStatusHeld && existing.Status != HoldStatusCaptured {
 				return ErrConflict
 			}
 			var acc struct {
@@ -155,8 +156,8 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 		}
 		if err := tx.Exec(`INSERT INTO wallet_ledgers
 			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, 3, ?, ?, ?, NOW())`,
-			tenant, "h:"+requestID, requestID, userID, walletKind, -amount, acc.Available, bizType, bizID).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+			tenant, "h:"+requestID, requestID, userID, walletKind, -amount, LedgerDirectionHold, acc.Available, bizType, bizID).Error; err != nil {
 			return err
 		}
 		if err := saveOutbox(ctx, tx, tenant, "wallet.hold:"+requestID, requestID, "wallet.hold", map[string]any{
@@ -164,7 +165,7 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 		}); err != nil {
 			return err
 		}
-		result = &HoldResult{RequestID: requestID, Status: 1, AvailableFen: acc.Available, HeldFen: acc.Held}
+		result = &HoldResult{RequestID: requestID, Status: HoldStatusHeld, AvailableFen: acc.Available, HeldFen: acc.Held}
 		return nil
 	})
 	if err != nil {
@@ -199,9 +200,9 @@ func (s *Store) ReleaseHold(ctx context.Context, requestID, reason string) error
 			return ErrNotFound
 		}
 		switch h.Status {
-		case 3:
+		case HoldStatusReleased:
 			return nil
-		case 2:
+		case HoldStatusCaptured:
 			return ErrConflict
 		}
 		if err := tx.Exec(`UPDATE wallet_accounts SET available=available+?, held=held-?, version=version+1, updated_at=NOW()
@@ -209,7 +210,8 @@ func (s *Store) ReleaseHold(ctx context.Context, requestID, reason string) error
 			h.AmountFen, h.AmountFen, tenant, h.UserID, h.WalletKind, h.AmountFen).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE wallet_holds SET status=3, updated_at=NOW() WHERE tenant_id=? AND id=?`, tenant, h.ID).Error; err != nil {
+		if err := tx.Exec(`UPDATE wallet_holds SET status=?, updated_at=NOW() WHERE tenant_id=? AND id=?`,
+			HoldStatusReleased, tenant, h.ID).Error; err != nil {
 			return err
 		}
 		var available int64
@@ -217,8 +219,8 @@ func (s *Store) ReleaseHold(ctx context.Context, requestID, reason string) error
 			tenant, h.UserID, h.WalletKind).Scan(&available).Error
 		if err := tx.Exec(`INSERT INTO wallet_ledgers
 			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, 4, ?, 'release', ?, NOW())`,
-			tenant, "r:"+requestID, requestID, h.UserID, h.WalletKind, h.AmountFen, available, reason).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'release', ?, NOW())`,
+			tenant, "r:"+requestID, requestID, h.UserID, h.WalletKind, h.AmountFen, LedgerDirectionRelease, available, reason).Error; err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "wallet.release:"+requestID, requestID, "wallet.release", map[string]any{
@@ -248,15 +250,15 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 		if res.RowsAffected == 0 {
 			return ErrNotFound
 		}
-		if h.Status == 2 {
+		if h.Status == HoldStatusCaptured {
 			return nil
 		}
-		if h.Status != 1 {
+		if h.Status != HoldStatusHeld {
 			return ErrConflict
 		}
 		// 条件更新确保只有一个并发 Capture 能推进状态；后到者直接按已捕获返回。
-		upd := tx.Exec(`UPDATE wallet_holds SET status=2, updated_at=NOW()
-			WHERE tenant_id=? AND id=? AND status=1`, tenant, h.ID)
+		upd := tx.Exec(`UPDATE wallet_holds SET status=?, updated_at=NOW()
+			WHERE tenant_id=? AND id=? AND status=?`, HoldStatusCaptured, tenant, h.ID, HoldStatusHeld)
 		if upd.Error != nil {
 			return upd.Error
 		}
@@ -265,7 +267,7 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 			if err := tx.Raw(`SELECT status FROM wallet_holds WHERE tenant_id=? AND id=?`, tenant, h.ID).Scan(&status).Error; err != nil {
 				return err
 			}
-			if status == 2 {
+			if status == HoldStatusCaptured {
 				return nil
 			}
 			return ErrConflict
@@ -284,9 +286,9 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 			tenant, h.UserID, h.WalletKind).Scan(&available).Error
 		if err := tx.Exec(`INSERT INTO wallet_ledgers
 			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, 0, 5, ?, 'capture', ?, NOW())
+			VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'capture', ?, NOW())
 			ON DUPLICATE KEY UPDATE ledger_no=ledger_no`,
-			tenant, "c:"+requestID, requestID, h.UserID, h.WalletKind, available, paymentID).Error; err != nil {
+			tenant, "c:"+requestID, requestID, h.UserID, h.WalletKind, LedgerDirectionCapture, available, paymentID).Error; err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "wallet.capture:"+requestID, requestID, "wallet.capture", map[string]any{
@@ -304,7 +306,7 @@ func (s *Store) Credit(ctx context.Context, requestID string, userID int64, wall
 		return ErrInvalid
 	}
 	if walletKind == 0 {
-		walletKind = 1
+		walletKind = WalletKindCash
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		res := tx.Exec(`INSERT INTO wallet_accounts
@@ -320,8 +322,8 @@ func (s *Store) Credit(ctx context.Context, requestID string, userID int64, wall
 			tenant, userID, walletKind).Scan(&available).Error
 		if err := tx.Exec(`INSERT INTO wallet_ledgers
 			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, NOW())`,
-			tenant, "cr:"+requestID, requestID, userID, walletKind, amount, available, bizType, bizID).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+			tenant, "cr:"+requestID, requestID, userID, walletKind, amount, LedgerDirectionCredit, available, bizType, bizID).Error; err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "wallet.credit:"+requestID, requestID, "wallet.credit", map[string]any{
@@ -360,7 +362,7 @@ func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID
 	}
 	return tx.WithContext(ctx).Exec(`INSERT INTO outbox_events
 		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())
+		VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), '', NOW(), NOW())
 		ON DUPLICATE KEY UPDATE id=id`,
-		tenant, key, aggregateID, eventType, string(b)).Error
+		tenant, key, aggregateID, eventType, string(b), kafka.OutboxStatusPending).Error
 }

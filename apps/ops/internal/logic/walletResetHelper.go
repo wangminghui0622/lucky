@@ -29,7 +29,7 @@ ORDER BY wru.created_at ASC, wru.user_id ASC`, tenant).Scan(&rows).Error; err !=
 		return nil, err
 	}
 	out := &ops.WalletResetTask{
-		Enabled: config.Enabled == 1, ResetAmountFen: config.ResetAmountFen,
+		Enabled: config.Enabled == WalletResetEnabled, ResetAmountFen: config.ResetAmountFen,
 		Users: make([]*ops.WalletResetUser, 0, len(rows)),
 	}
 	for _, row := range rows {

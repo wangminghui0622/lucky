@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"lucky/pkg/utils/kafka"
 	"lucky/pkg/utils/tenantctx"
 
 	matchpb "lucky/apps/gacha/match"
@@ -199,7 +200,7 @@ func (s *Server) StartSession(ctx context.Context, in *matchpb.StartSessionReque
 		if res.RowsAffected == 0 {
 			return errNotFound
 		}
-		if p.Status != 1 {
+		if p.Status != MatchPoolLive {
 			return errConflict
 		}
 		appearance := fmt.Sprintf(`{"facePresetId":%d,"backPresetId":%d}`, in.FacePresetId, in.BackPresetId)
@@ -276,11 +277,11 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 		var r rules
 		_ = json.Unmarshal([]byte(sess.RulesJSON), &r)
 		if second {
-			if sess.State != 5 || !r.SecondDestinyEnabled {
+			if sess.State != MatchSessionAwaitingSecondDestiny || !r.SecondDestinyEnabled {
 				return errConflict
 			}
 			sess.SecondDestinyPattern = in.PatternId
-			sess.State = 1
+			sess.State = MatchSessionPlaying
 			if err := tx.Exec(`UPDATE match_sessions SET second_destiny_pattern=?, state=?, updated_at=NOW()
 				WHERE tenant_id=? AND id=?`, in.PatternId, sess.State, tenant, sess.ID).Error; err != nil {
 				return err
@@ -289,7 +290,7 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 				return err
 			}
 		} else {
-			if sess.State != 0 {
+			if sess.State != MatchSessionAwaitingDestiny {
 				return errConflict
 			}
 			if in.BuffChoice > 0 && sess.BuffOffered != 1 {
@@ -303,13 +304,13 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 				sess.BuffActive = 0
 			}
 			if r.SecondDestinyEnabled {
-				sess.State = 5
+				sess.State = MatchSessionAwaitingSecondDestiny
 				if err := tx.Exec(`UPDATE match_sessions SET destiny_pattern=?, buff_active=?, buff_choice=?, state=?, updated_at=NOW()
 					WHERE tenant_id=? AND id=?`, in.PatternId, sess.BuffActive, sess.BuffChoice, sess.State, tenant, sess.ID).Error; err != nil {
 					return err
 				}
 			} else {
-				sess.State = 1
+				sess.State = MatchSessionPlaying
 				if err := tx.Exec(`UPDATE match_sessions SET destiny_pattern=?, buff_active=?, buff_choice=?, state=?, updated_at=NOW()
 					WHERE tenant_id=? AND id=?`, in.PatternId, sess.BuffActive, sess.BuffChoice, sess.State, tenant, sess.ID).Error; err != nil {
 					return err
@@ -412,14 +413,14 @@ func (s *Server) ApplyPair(ctx context.Context, in *matchpb.ApplyPairRequest) (*
 		if err != nil {
 			return err
 		}
-		if session.State != 1 {
+		if session.State != MatchSessionPlaying {
 			return errConflict
 		}
 		round, err := s.loadRoundForUpdate(ctx, tx, tenant, in.SessionId, in.RoundNo)
 		if err != nil {
 			return err
 		}
-		if round.State == 2 || round.State == 3 {
+		if round.State == MatchRoundResolved || round.State == MatchRoundSkipped {
 			return errConflict
 		}
 		var state roundState
@@ -446,7 +447,7 @@ func (s *Server) ApplyPair(ctx context.Context, in *matchpb.ApplyPairRequest) (*
 		drawOneCard(&state, session)
 		round.PairCount = int32(state.PairCount)
 		if terminal(session, &state) {
-			round.State = 2
+			round.State = MatchRoundResolved
 			result, _ := json.Marshal(state)
 			round.ResultJSON = string(result)
 		}
@@ -476,14 +477,14 @@ func (s *Server) ApplyDestinyDraw(ctx context.Context, in *matchpb.ApplyDestinyD
 		if err != nil {
 			return err
 		}
-		if session.State != 1 {
+		if session.State != MatchSessionPlaying {
 			return errConflict
 		}
 		round, err := s.loadRoundForUpdate(ctx, tx, tenant, in.SessionId, in.RoundNo)
 		if err != nil {
 			return err
 		}
-		if round.State == 2 || round.State == 3 {
+		if round.State == MatchRoundResolved || round.State == MatchRoundSkipped {
 			return errConflict
 		}
 		var state roundState
@@ -499,7 +500,7 @@ func (s *Server) ApplyDestinyDraw(ctx context.Context, in *matchpb.ApplyDestinyD
 		state.DestinyDraws++
 		state.Actions = append(state.Actions, fmt.Sprintf("destiny_draw:%d", state.Hand[len(state.Hand)-1]))
 		if terminal(session, &state) {
-			round.State = 2
+			round.State = MatchRoundResolved
 			result, _ := json.Marshal(state)
 			round.ResultJSON = string(result)
 		}
@@ -529,17 +530,17 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 		if err != nil {
 			return err
 		}
-		if sess.State != 1 {
+		if sess.State != MatchSessionPlaying {
 			return errConflict
 		}
 		round, err := s.loadRoundForUpdate(ctx, tx, tenant, in.SessionId, in.RoundNo)
 		if err != nil {
 			return err
 		}
-		if round.State == 3 {
+		if round.State == MatchRoundSkipped {
 			return errConflict
 		}
-		if round.State != 2 {
+		if round.State != MatchRoundResolved {
 			var state roundState
 			if err := json.Unmarshal([]byte(round.StateJSON), &state); err != nil {
 				return err
@@ -548,7 +549,7 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 				return errConflict
 			}
 			result, _ := json.Marshal(state)
-			round.State = 2
+			round.State = MatchRoundResolved
 			round.ResultJSON = string(result)
 			if err := tx.Exec(`UPDATE match_rounds SET state=?, result_json=?, version=version+1, updated_at=NOW()
 				WHERE tenant_id=? AND id=?`, round.State, round.ResultJSON, tenant, round.ID).Error; err != nil {
@@ -558,7 +559,7 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 		sess.TotalPairCount += round.PairCount
 		sess.CurrentRoundNo++
 		if sess.CurrentRoundNo <= sess.PurchasedRounds {
-			sess.State = 1
+			sess.State = MatchSessionPlaying
 			if err := tx.Exec(`UPDATE match_sessions SET total_pair_count=?, current_round_no=?, state=?, updated_at=NOW()
 				WHERE tenant_id=? AND id=?`, sess.TotalPairCount, sess.CurrentRoundNo, sess.State, tenant, sess.ID).Error; err != nil {
 				return err
@@ -567,7 +568,7 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 				return err
 			}
 		} else {
-			sess.State = 3
+			sess.State = MatchSessionCompleted
 			if err := tx.Exec(`UPDATE match_sessions SET total_pair_count=?, current_round_no=?, state=?, updated_at=NOW()
 				WHERE tenant_id=? AND id=?`, sess.TotalPairCount, sess.CurrentRoundNo, sess.State, tenant, sess.ID).Error; err != nil {
 				return err
@@ -601,17 +602,17 @@ func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session 
 	reward := map[string]any{"totalPairCount": session.TotalPairCount}
 	// 有奖品时结算先保持 CREATED，等 worker 发奖成功后置为 GRANTED；
 	// 没有命中档位时不存在发奖动作，直接 GRANTED。
-	settlementStatus := int32(1)
+	settlementStatus := MatchSettlementGranted
 	if res.RowsAffected > 0 {
-		settlementStatus = 0
+		settlementStatus = MatchSettlementCreated
 		reward["prizeIndex"] = p.PrizeIndex
 		reward["name"] = p.Name
 		if err := tx.Exec(`INSERT INTO match_awards
 			(tenant_id, request_id, pool_id, user_id, prize_index, unit, prize_kind,
 			 cash_fen, points_amount, coupon_template_no, sku_id, grant_status, created_at)
-			VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, NOW())`,
+			VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, NOW())`,
 			tenant, session.RequestID, session.PoolID, session.UserID, p.PrizeIndex, p.PrizeKind,
-			p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuID).Error; err != nil {
+			p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuID, MatchAwardPending).Error; err != nil {
 			return err
 		}
 		if err := s.saveOutbox(ctx, tx, tenant, "match.prize.grant:"+session.RequestID,
@@ -628,8 +629,8 @@ func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session 
 		tenant, session.ID, session.TotalPairCount, hash[:], string(rewardJSON), settlementStatus).Error; err != nil {
 		return err
 	}
-	if err := tx.Exec(`UPDATE match_records SET total_pair_count=?, status=1 WHERE tenant_id=? AND request_id=?`,
-		session.TotalPairCount, tenant, session.RequestID).Error; err != nil {
+	if err := tx.Exec(`UPDATE match_records SET total_pair_count=?, status=? WHERE tenant_id=? AND request_id=?`,
+		session.TotalPairCount, MatchRecordCompleted, tenant, session.RequestID).Error; err != nil {
 		return err
 	}
 	return s.saveOutbox(ctx, tx, tenant, "match.final_settled:"+session.RequestID,
@@ -671,8 +672,10 @@ func (s *Server) SkipMatch(ctx context.Context, in *matchpb.SkipMatchRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	if err := s.db.WithContext(ctx).Exec(`UPDATE match_sessions SET state=4, updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND user_id=? AND state IN (0,1,5)`, tenant, in.SessionId, in.UserId).Error; err != nil {
+	if err := s.db.WithContext(ctx).Exec(`UPDATE match_sessions SET state=?, updated_at=NOW()
+		WHERE tenant_id=? AND id=? AND user_id=? AND state IN (?,?,?)`,
+		MatchSessionExpired, tenant, in.SessionId, in.UserId,
+		MatchSessionAwaitingDestiny, MatchSessionPlaying, MatchSessionAwaitingSecondDestiny).Error; err != nil {
 		return nil, err
 	}
 	return s.GetSession(ctx, &matchpb.GetSessionRequest{SessionId: in.SessionId, UserId: in.UserId})
@@ -733,8 +736,8 @@ func (s *Server) CreatePool(ctx context.Context, in *matchpb.CreatePoolRequest) 
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO match_pools
 			(tenant_id, name, status, price_fen, rounds_per_purchase, max_pair_count, config_json, version, created_at, updated_at)
-			VALUES (?, ?, 0, ?, ?, ?, ?, 1, NOW(), NOW())`,
-			tenant, in.Name, in.PriceFen, in.RoundsPerPurchase, in.MaxPairCount, defaultJSON(in.ConfigJson)).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())`,
+			tenant, in.Name, MatchPoolDraft, in.PriceFen, in.RoundsPerPurchase, in.MaxPairCount, defaultJSON(in.ConfigJson)).Error; err != nil {
 			return err
 		}
 		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&poolID).Error; err != nil {
@@ -763,7 +766,7 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 		if res.RowsAffected == 0 {
 			return errNotFound
 		}
-		if p.Status != 0 && p.Status != 2 {
+		if p.Status != MatchPoolDraft && p.Status != MatchPoolOffline {
 			return errConflict
 		}
 		name, price := p.Name, p.PriceFen
@@ -811,16 +814,16 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 }
 
 func (s *Server) PublishPool(ctx context.Context, in *matchpb.PoolKeyRequest) (*matchpb.PoolResponse, error) {
-	resp, err := s.setPoolStatus(ctx, in.PoolId, 0, 1)
+	resp, err := s.setPoolStatus(ctx, in.PoolId, MatchPoolDraft, MatchPoolLive)
 	if err == nil {
 		return resp, nil
 	}
 	// 已下线的赏池允许重新上架。
-	return s.setPoolStatus(ctx, in.PoolId, 2, 1)
+	return s.setPoolStatus(ctx, in.PoolId, MatchPoolOffline, MatchPoolLive)
 }
 
 func (s *Server) OfflinePool(ctx context.Context, in *matchpb.PoolKeyRequest) (*matchpb.PoolResponse, error) {
-	return s.setPoolStatus(ctx, in.PoolId, 1, 2)
+	return s.setPoolStatus(ctx, in.PoolId, MatchPoolLive, MatchPoolOffline)
 }
 
 func (s *Server) setPoolStatus(ctx context.Context, poolID int64, from, to int32) (*matchpb.PoolResponse, error) {
@@ -828,8 +831,8 @@ func (s *Server) setPoolStatus(ctx context.Context, poolID int64, from, to int32
 	if err != nil {
 		return nil, err
 	}
-	res := s.db.WithContext(ctx).Exec(`UPDATE match_pools SET status=?, published_at=IF(?=1, NOW(), published_at), version=version+1, updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND status=?`, to, to, tenant, poolID, from)
+	res := s.db.WithContext(ctx).Exec(`UPDATE match_pools SET status=?, published_at=IF(?=?, NOW(), published_at), version=version+1, updated_at=NOW()
+		WHERE tenant_id=? AND id=? AND status=?`, to, to, MatchPoolLive, tenant, poolID, from)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -937,8 +940,8 @@ func (s *Server) ListPools(ctx context.Context, in *matchpb.ListPoolsRequest) (*
 	offset := parseOffset(in.PageToken)
 	var rows []poolRow
 	if err := s.db.WithContext(ctx).Raw(`SELECT id, name, status, price_fen, rounds_per_purchase, max_pair_count,
-		config_json, version, published_at, created_at, updated_at FROM match_pools WHERE tenant_id=? AND status=1
-		ORDER BY id DESC LIMIT ? OFFSET ?`, tenant, limit, offset).Scan(&rows).Error; err != nil {
+		config_json, version, published_at, created_at, updated_at FROM match_pools WHERE tenant_id=? AND status=?
+		ORDER BY id DESC LIMIT ? OFFSET ?`, tenant, MatchPoolLive, limit, offset).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &matchpb.ListPoolsResponse{}
@@ -970,7 +973,7 @@ func (s *Server) ListAdminPools(ctx context.Context, in *matchpb.ListAdminPoolsR
 	args := []any{tenant}
 	if in.Status != matchpb.PoolStatus_POOL_STATUS_UNSPECIFIED {
 		q += " AND status=?"
-		args = append(args, int32(in.Status)-1)
+		args = append(args, fromProtoPoolStatus(in.Status))
 	}
 	q += " ORDER BY id DESC LIMIT ? OFFSET ?"
 	args = append(args, limit, offset)
@@ -1092,8 +1095,8 @@ func (s *Server) saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key,
 	}
 	return tx.WithContext(ctx).Exec(`INSERT INTO match_outbox_events
 		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())`,
-		tenant, key, aggregateID, eventType, string(b)).Error
+		VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), '', NOW(), NOW())`,
+		tenant, key, aggregateID, eventType, string(b), kafka.OutboxStatusPending).Error
 }
 
 func insertMatchPrizes(ctx context.Context, tx *gorm.DB, tenant, poolID int64, prizes []*matchpb.Prize) error {
@@ -1188,29 +1191,10 @@ func terminal(session *sessionRow, state *roundState) bool {
 	return false
 }
 
-func matchSessionState(sqlState int32) int32 {
-	switch sqlState {
-	case 0:
-		return 1 // AWAITING_DESTINY
-	case 1:
-		return 3 // PLAYING
-	case 2:
-		return 4 // SETTLING
-	case 3:
-		return 5 // COMPLETED
-	case 4:
-		return 6 // EXPIRED
-	case 5:
-		return 2 // AWAITING_SECOND_DESTINY
-	default:
-		return 0
-	}
-}
-
 func toSession(s *sessionRow, awards []awardRow) *matchpb.Session {
 	out := &matchpb.Session{
 		Id: s.ID, RequestId: s.RequestID, PoolId: s.PoolID, UserId: s.UserID,
-		State: matchpb.SessionState(matchSessionState(s.State)), PurchasedRounds: s.PurchasedRounds,
+		State: toProtoSessionState(s.State), PurchasedRounds: s.PurchasedRounds,
 		TotalPairCount: s.TotalPairCount, CurrentRoundNo: s.CurrentRoundNo,
 		BuffOffered: s.BuffOffered == 1, BuffActive: s.BuffActive == 1, BuffChoice: s.BuffChoice,
 		CreatedAt: s.CreatedAt.Unix(), UpdatedAt: s.UpdatedAt.Unix(),
@@ -1234,14 +1218,14 @@ func toRound(session *sessionRow, r *roundRow) *matchpb.Round {
 		resultHash = hex.EncodeToString(sum[:])
 	}
 	out := &matchpb.Round{
-		SessionId: r.SessionID, RoundNo: r.RoundNo, State: matchpb.RoundState(r.State + 1),
+		SessionId: r.SessionID, RoundNo: r.RoundNo, State: toProtoRoundState(r.State),
 		PairCount: r.PairCount, MaxPairCount: session.MaxPairCount,
 		DestinyPattern: session.DestinyPattern, SecondDestinyPattern: session.SecondDestinyPattern,
 		AvailableDestiny: int32(state.AvailableDestiny), DeckRemaining: int32(len(state.Deck) - state.DrawPos),
 		DestinyDraws: int32(state.DestinyDraws), SeedCommitment: state.SeedCommitment,
 		DestinyPairBonusGains: int32(state.DestinyPairBonusGains),
 		Actions:               state.Actions, ResultHash: resultHash,
-		Completed: r.State == 2 || r.State == 3,
+		Completed: r.State == MatchRoundResolved || r.State == MatchRoundSkipped,
 	}
 	for _, c := range state.Hand {
 		out.Hand = append(out.Hand, &matchpb.Card{CardId: c, PatternId: patternOf(c)})
@@ -1251,7 +1235,7 @@ func toRound(session *sessionRow, r *roundRow) *matchpb.Round {
 
 func toPool(p poolRow, prizes []prizeRow) *matchpb.Pool {
 	out := &matchpb.Pool{
-		Id: p.ID, Name: p.Name, Status: matchpb.PoolStatus(p.Status + 1),
+		Id: p.ID, Name: p.Name, Status: toProtoPoolStatus(p.Status),
 		PriceFen: p.PriceFen, RoundsPerPurchase: p.RoundsPerPurchase,
 		MaxPairCount: p.MaxPairCount, ConfigJson: p.ConfigJSON, Version: p.Version,
 		PublishedAt: unixPtr(p.PublishedAt), CreatedAt: p.CreatedAt.Unix(), UpdatedAt: p.UpdatedAt.Unix(),

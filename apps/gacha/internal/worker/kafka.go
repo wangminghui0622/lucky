@@ -17,10 +17,12 @@ import (
 )
 
 const (
-	kafkaSourceGashapon = "gashapon"
-	kafkaSourceInfinite = "infinite"
-	kafkaSourceMatch    = "match"
+	// Kafka 消息来源，对应 gacha 的三张 outbox 表。
+	kafkaSourceGashapon = "gashapon" // 吉祥赏
+	kafkaSourceInfinite = "infinite" // 无限赏
+	kafkaSourceMatch    = "match"    // 对对碰
 
+	// outbox 扫描间隔。
 	kafkaDispatchInterval = 500 * time.Millisecond
 )
 

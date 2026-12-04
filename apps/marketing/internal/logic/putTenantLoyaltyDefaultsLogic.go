@@ -37,9 +37,9 @@ func (l *PutTenantLoyaltyDefaultsLogic) PutTenantLoyaltyDefaults(in *marketing.P
 	}
 	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO loyalty_offset_config
 		(id, points_per_yuan, max_ratio_bps, status, tenant_id)
-		VALUES (1, ?, ?, 1, ?)
+		VALUES (1, ?, ?, ?, ?)
 		ON DUPLICATE KEY UPDATE points_per_yuan=VALUES(points_per_yuan), max_ratio_bps=VALUES(max_ratio_bps)`,
-		points, maxBps, tenant).Error; err != nil {
+		points, maxBps, loyaltyOffsetConfigStatusEnabled, tenant).Error; err != nil {
 		return nil, err
 	}
 	return &marketing.TenantLoyaltyDefaults{TenantId: tenant, LoyaltyPointsPerMajor: uint64(points), MaxGrossBps: uint32(maxBps)}, nil

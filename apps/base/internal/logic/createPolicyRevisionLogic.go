@@ -49,8 +49,8 @@ func (l *CreatePolicyRevisionLogic) CreatePolicyRevision(in *base.CreatePolicyRe
 		version = latest + 1
 		if err := tx.Exec(`INSERT INTO eligibility_policy_versions
 			(policy_id, version, scene, status, combination, required_facts, config_hash, created_at, tenant_id)
-			VALUES (?, ?, ?, 1, ?, ?, ?, NOW(), ?)`,
-			in.PolicyId, version, in.Scene, in.Combination, string(facts), hash, tenant).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
+			in.PolicyId, version, in.Scene, policyStatusDraft, in.Combination, string(facts), hash, tenant).Error; err != nil {
 			return err
 		}
 		if err := tx.Exec(`UPDATE eligibility_policies SET name=?, latest_version=?, updated_at=NOW()

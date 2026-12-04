@@ -95,7 +95,7 @@ func needsExternalSync(order *store.Order) bool {
 	if order == nil {
 		return false
 	}
-	if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) || order.OrderStatus >= 5 {
+	if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) || order.OrderStatus >= store.OrderStatusGranted {
 		return false
 	}
 	return order.PaymentMethod >= int32(trade.PaymentMethod_PAYMENT_METHOD_ALIPAY) &&
@@ -117,27 +117,27 @@ func (f *paymentFlow) grantPaid(ctx context.Context, order *store.Order) (*store
 		return nil, mapError(f.ctx, err)
 	}
 	order = fresh
-	if order.OrderStatus >= 5 {
+	if order.OrderStatus >= store.OrderStatusGranted {
 		return order, nil
 	}
-	if order.Mode == 2 {
+	if order.Mode == store.ModeInfinite {
 		return f.syncInfinitePaid(ctx, order)
 	}
 
-	if order.OrderStatus < 4 {
+	if order.OrderStatus < store.OrderStatusDrawn {
 		if _, err := f.svcCtx.Gacha.Draw(ctx, &gacha.DrawRequest{RequestId: order.RequestID, UserId: order.UserID}); err != nil {
-			_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 1, 9, order.PaymentID)
-			_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, order.OrderStatus, 9, "draw failed after payment")
+			_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaying, store.OrderStatusFailed, order.PaymentID)
+			_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, order.OrderStatus, store.OrderStatusFailed, "draw failed after payment")
 			return nil, err
 		}
-		if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 2, 4, order.PaymentID); err != nil {
+		if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusDrawn, order.PaymentID); err != nil {
 			return nil, mapError(f.ctx, err)
 		}
 	}
-	if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 2, 5, order.PaymentID); err != nil {
+	if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusGranted, order.PaymentID); err != nil {
 		return nil, mapError(f.ctx, err)
 	}
-	_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, order.OrderStatus, 5, "external payment granted")
+	_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, order.OrderStatus, store.OrderStatusGranted, "external payment granted")
 
 	updated, err := f.svcCtx.Store.Get(f.ctx, order.RequestID)
 	if err != nil {
@@ -148,7 +148,7 @@ func (f *paymentFlow) grantPaid(ctx context.Context, order *store.Order) (*store
 
 func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) (*store.Order, error) {
 	from := order.OrderStatus
-	if order.OrderStatus < 4 {
+	if order.OrderStatus < store.OrderStatusDrawn {
 		if _, err := f.svcCtx.Gacha.Infinite().Draw(ctx, &infinitepb.DrawRequest{
 			RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID, Count: order.Count,
 			PaymentMethod: infinitepb.PaymentMethod(order.PaymentMethod), PaymentId: order.PaymentID,
@@ -159,24 +159,24 @@ func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) 
 				AmountFen: order.AmountFen, Reason: "infinite draw failed after payment",
 			})
 			if refundErr == nil && refund.Refund != nil {
-				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 4, 8, order.PaymentID)
-				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, 8, "infinite draw failed, payment refunded")
+				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusRefunded, store.OrderStatusRefunded, order.PaymentID)
+				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusRefunded, "infinite draw failed, payment refunded")
 			} else {
-				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 2, 9, order.PaymentID)
-				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, 9, "infinite draw failed after payment")
+				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusFailed, order.PaymentID)
+				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusFailed, "infinite draw failed after payment")
 				f.Logger.Errorf("infinite draw failed and refund failed request_id=%s draw=%v refund=%v",
 					order.RequestID, err, refundErr)
 			}
 			return nil, err
 		}
-		if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 2, 4, order.PaymentID); err != nil {
+		if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusDrawn, order.PaymentID); err != nil {
 			return nil, mapError(f.ctx, err)
 		}
 	}
-	if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, 2, 5, order.PaymentID); err != nil {
+	if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusGranted, order.PaymentID); err != nil {
 		return nil, mapError(f.ctx, err)
 	}
-	_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, 5, "infinite external payment granted")
+	_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusGranted, "infinite external payment granted")
 	updated, err := f.svcCtx.Store.Get(f.ctx, order.RequestID)
 	if err != nil {
 		return nil, mapError(f.ctx, err)
@@ -193,8 +193,8 @@ func (f *paymentFlow) response(order *store.Order) (*trade.OrderResponse, error)
 }
 
 func (f *paymentFlow) buildResponse(order *store.Order) (*trade.OrderResponse, error) {
-	if order.Mode == 2 {
-		if order.OrderStatus == 4 || order.OrderStatus == 5 {
+	if order.Mode == store.ModeInfinite {
+		if order.OrderStatus == store.OrderStatusDrawn || order.OrderStatus == store.OrderStatusGranted {
 			resp, err := NewBuyLogic(f.ctx, f.svcCtx).responseInfinite(order)
 			if err != nil {
 				return nil, err

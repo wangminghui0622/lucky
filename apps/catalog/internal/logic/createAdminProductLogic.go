@@ -67,7 +67,7 @@ func (l *CreateAdminProductLogic) CreateAdminProduct(in *catalog.CreateAdminProd
 	row := &store.AdminProductRow{
 		ProductCode:     productCode,
 		Title:           title,
-		Status:          int32(catalog.ProductStatus_PRODUCT_STATUS_DRAFT),
+		Status:          productStatusDraft,
 		Version:         1,
 		IPID:            in.IpId,
 		BrandID:         in.BrandId,

@@ -33,7 +33,8 @@ func (l *ListMetricDefinitionsLogic) ListMetricDefinitions(in *ops.ListMetricDef
 		m.supported_grains, d.dimension_code
 		FROM reporting_metric_definition m
 		JOIN reporting_metric_dimension d ON d.tenant_id=m.tenant_id AND d.metric_code=m.metric_code
-		WHERE m.tenant_id=? AND m.status=1 ORDER BY m.metric_code, d.dimension_code`, tenant).Scan(&rows).Error; err != nil {
+		WHERE m.tenant_id=? AND m.status=? ORDER BY m.metric_code, d.dimension_code`,
+		tenant, ReportingMetricStatusEnabled).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &ops.ListMetricDefinitionsReply{Metrics: make([]*ops.MetricDefinition, 0)}

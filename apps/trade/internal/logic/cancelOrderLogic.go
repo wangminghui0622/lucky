@@ -5,6 +5,7 @@ import (
 
 	"lucky/apps/assets/assets"
 	"lucky/apps/gacha/gacha"
+	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
 	"lucky/apps/trade/trade"
 	"lucky/pkg/utils/tenantctx"
@@ -33,15 +34,15 @@ func (l *CancelOrderLogic) CancelOrder(in *trade.CancelOrderRequest) (*trade.Can
 	if err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	if order.OrderStatus >= 4 && order.OrderStatus != 9 {
+	if order.OrderStatus >= store.OrderStatusDrawn && order.OrderStatus != store.OrderStatusFailed {
 		return nil, status.Error(codes.FailedPrecondition, "order already drawn")
 	}
 	ctx := tenantctx.Outgoing(l.ctx, tenant)
 	_, _ = l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: in.RequestId, Reason: in.Reason})
 	_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: in.RequestId, Reason: in.Reason})
-	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, order.AmountFen, 5, 6, ""); err != nil {
+	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, order.AmountFen, store.PaymentStatusClosed, store.OrderStatusClosed, ""); err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	_ = l.svcCtx.Store.AddLog(l.ctx, in.RequestId, order.OrderStatus, 6, in.Reason)
+	_ = l.svcCtx.Store.AddLog(l.ctx, in.RequestId, order.OrderStatus, store.OrderStatusClosed, in.Reason)
 	return &trade.CancelOrderResponse{Canceled: true}, nil
 }

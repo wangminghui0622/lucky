@@ -13,9 +13,12 @@ import (
 )
 
 const (
+	// totpDefaultSecretLength TOTP 默认密钥字节长度。
 	totpDefaultSecretLength = 20
-	totpDefaultStepSeconds  = 30
-	totpDefaultDigits       = 6
+	// totpDefaultStepSeconds TOTP 默认时间步长（秒）。
+	totpDefaultStepSeconds = 30
+	// totpDefaultDigits TOTP 默认验证码位数。
+	totpDefaultDigits = 6
 )
 
 func GenerateTotpSecret() (string, error) {

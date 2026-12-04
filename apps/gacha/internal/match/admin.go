@@ -97,7 +97,7 @@ func defaultGlobalRule(tenant int64) *globalRuleRow {
 		SecondDestinyEnabled: 1, DestinyDoubleEnabled: 1, DestinyIncome: 1,
 		DoubleDestinyBuff: 1, DestinyReplenishCost: 1, ResumeEnabled: 1,
 		HostModeEnabled: 1, HostMinPairs: 6, HostShareBps: 50,
-		RevenueBase: 1, LedgerType: 0, Status: 1, CreatedAt: now, UpdatedAt: now,
+		RevenueBase: 1, LedgerType: 0, Status: MatchConfigEnabled, CreatedAt: now, UpdatedAt: now,
 	}
 }
 
@@ -401,7 +401,7 @@ func validateGlobalRules(in *matchpb.MemoryMatchGlobalRules) error {
 		return status.Error(codes.InvalidArgument, "碰后补牌数必须在 0-54 之间")
 	case in.HostShareBps < 0 || in.HostShareBps > 10000:
 		return status.Error(codes.InvalidArgument, "播主收益万分比必须在 0-10000 之间")
-	case in.Status != 0 && in.Status != 1:
+	case in.Status != MatchConfigDisabled && in.Status != MatchConfigEnabled:
 		return status.Error(codes.InvalidArgument, "状态只能是 0 或 1")
 	case in.DestinyIncome < 0 || in.DoubleDestinyBuff < 0 || in.DestinyReplenishCost < 0:
 		return status.Error(codes.InvalidArgument, "天命收益/消耗不能为负")
@@ -421,7 +421,7 @@ func validateDeckTemplate(in *matchpb.MemoryMatchDeckTemplate) error {
 	if strings.TrimSpace(in.Name) == "" {
 		return status.Error(codes.InvalidArgument, "牌堆名称不能为空")
 	}
-	if in.Status != 0 && in.Status != 1 {
+	if in.Status != MatchConfigDisabled && in.Status != MatchConfigEnabled {
 		return status.Error(codes.InvalidArgument, "状态只能是 0 或 1")
 	}
 	if in.TotalCards < 1 || in.TotalCards > 54 {
@@ -440,13 +440,13 @@ func validateAppearance(in *matchpb.MemoryMatchAppearanceItem) error {
 	if in == nil {
 		return status.Error(codes.InvalidArgument, "外观不能为空")
 	}
-	if in.Type != 1 && in.Type != 2 {
+	if in.Type != MatchAppearanceFace && in.Type != MatchAppearanceBack {
 		return status.Error(codes.InvalidArgument, "外观类型只能是 1（卡面）或 2（卡背）")
 	}
 	if strings.TrimSpace(in.Name) == "" {
 		return status.Error(codes.InvalidArgument, "外观名称不能为空")
 	}
-	if in.Status != 0 && in.Status != 1 {
+	if in.Status != MatchConfigDisabled && in.Status != MatchConfigEnabled {
 		return status.Error(codes.InvalidArgument, "状态只能是 0 或 1")
 	}
 	if in.Free != 0 && in.Free != 1 {

@@ -125,18 +125,18 @@ func claimOutbox(ctx context.Context, cfg OutboxConfig) ([]outboxRow, error) {
 	var rows []outboxRow
 	now := time.Now()
 	err := cfg.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// 超时回收：进程崩溃后 status=1 的行 5 分钟后重新投递。
+		// 超时回收：进程崩溃后 PROCESSING 状态的行 5 分钟后重新投递。
 		if err := tx.Table(cfg.Table).
-			Where("status = ? AND updated_at < ?", 1, now.Add(-5*time.Minute)).
+			Where("status = ? AND updated_at < ?", OutboxStatusProcessing, now.Add(-5*time.Minute)).
 			Updates(map[string]any{
-				"status":     0,
+				"status":     OutboxStatusPending,
 				"next_at":    now,
 				"updated_at": now,
 			}).Error; err != nil {
 			return err
 		}
 		if err := tx.Table(cfg.Table).
-			Where("status = ? AND next_at <= ?", 0, now).
+			Where("status = ? AND next_at <= ?", OutboxStatusPending, now).
 			Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
 			Order("id").
 			Limit(cfg.BatchSize).
@@ -153,7 +153,7 @@ func claimOutbox(ctx context.Context, cfg OutboxConfig) ([]outboxRow, error) {
 		return tx.Table(cfg.Table).
 			Where("id IN ?", ids).
 			Updates(map[string]any{
-				"status":           1,
+				"status":           OutboxStatusProcessing,
 				"publish_attempts": gorm.Expr("publish_attempts + 1"),
 				"updated_at":       now,
 			}).Error
@@ -211,9 +211,9 @@ func publishOutbox(ctx context.Context, cfg OutboxConfig, row *outboxRow) error 
 func markOutboxDone(ctx context.Context, cfg OutboxConfig, id int64) error {
 	return cfg.DB.WithContext(ctx).
 		Table(cfg.Table).
-		Where("id = ? AND status = ?", id, 1).
+		Where("id = ? AND status = ?", id, OutboxStatusProcessing).
 		Updates(map[string]any{
-			"status":           2,
+			"status":           OutboxStatusDone,
 			"publish_attempts": 0,
 			"last_error":       "",
 			"updated_at":       time.Now(),
@@ -223,9 +223,9 @@ func markOutboxDone(ctx context.Context, cfg OutboxConfig, id int64) error {
 func markOutboxFailed(ctx context.Context, cfg OutboxConfig, id int64, reason string) error {
 	return cfg.DB.WithContext(ctx).
 		Table(cfg.Table).
-		Where("id = ? AND status = ?", id, 1).
+		Where("id = ? AND status = ?", id, OutboxStatusProcessing).
 		Updates(map[string]any{
-			"status":     3,
+			"status":     OutboxStatusFailed,
 			"last_error": truncateError(reason),
 			"updated_at": time.Now(),
 		}).Error
@@ -236,9 +236,9 @@ func retryOutboxPublish(ctx context.Context, cfg OutboxConfig, row *outboxRow, p
 	now := time.Now()
 	return cfg.DB.WithContext(ctx).
 		Table(cfg.Table).
-		Where("id = ? AND status = ?", row.ID, 1).
+		Where("id = ? AND status = ?", row.ID, OutboxStatusProcessing).
 		Updates(map[string]any{
-			"status":     0,
+			"status":     OutboxStatusPending,
 			"last_error": truncateError(publishErr.Error()),
 			"next_at":    now.Add(delay),
 			"updated_at": now,
@@ -265,7 +265,7 @@ func cleanupOutbox(ctx context.Context, cfg OutboxConfig) {
 		var ids []int64
 		if err := cfg.DB.WithContext(ctx).
 			Table(cfg.Table).
-			Where("created_at < ? AND status IN ?", cutoff, []int{2, 3}).
+			Where("created_at < ? AND status IN ?", cutoff, []int32{OutboxStatusDone, OutboxStatusFailed}).
 			Order("id").
 			Limit(1000).
 			Pluck("id", &ids).Error; err != nil {

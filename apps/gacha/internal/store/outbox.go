@@ -19,7 +19,7 @@ func (s *Store) MarkAwardGranted(ctx context.Context, tenantID int64, requestID 
 		Table("gashapon_awards").
 		Where("tenant_id = ? AND request_id = ? AND unit = ?", tenantID, requestID, unit).
 		Updates(map[string]any{
-			"grant_status": 1,
+			"grant_status": AwardGrantGranted,
 			"granted_at":   time.Now(),
 		}).Error
 }

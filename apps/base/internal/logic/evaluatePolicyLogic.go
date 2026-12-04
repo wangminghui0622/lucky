@@ -51,7 +51,7 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 		return nil, status.Error(codes.Internal, res.Error.Error())
 	}
 	if res.RowsAffected > 0 {
-		if existing.Result == 0 {
+		if existing.Result == eligibilityDecisionRejected {
 			return nil, status.Error(codes.Aborted, existing.Reason)
 		}
 		return &base.EvaluatePolicyResp{Allowed: true, PolicyNo: existing.PolicyNo}, nil
@@ -62,8 +62,8 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 		FROM eligibility_policies p
 		JOIN eligibility_policy_versions v
 		  ON v.tenant_id=p.tenant_id AND v.policy_id=p.id AND v.version=p.current_version
-		WHERE p.tenant_id=? AND v.status=2 AND v.scene=?
-		ORDER BY p.id`, tenant, sceneNo).Scan(&policies).Error; err != nil {
+		WHERE p.tenant_id=? AND v.status=? AND v.scene=?
+		ORDER BY p.id`, tenant, policyStatusPublished, sceneNo).Scan(&policies).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 
@@ -125,13 +125,13 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 		}
 	}
 
-	result := int32(1)
+	result := eligibilityDecisionPassed
 	reason := ""
 	policyNo := ""
 	if passPolicy != "" {
 		policyNo = passPolicy
 	} else if evaluated > 0 && denyPolicy != "" {
-		result = 0
+		result = eligibilityDecisionRejected
 		reason = denyReason
 		if len(reason) > 512 {
 			reason = reason[:512]
@@ -143,7 +143,7 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 	}
 	// 放行决策走批量异步审计，避免每笔购买等待一次独立事务提交；
 	// 拒绝决策同步落库，确保失败原因在返回前已经持久化。
-	if result == 0 {
+	if result == eligibilityDecisionRejected {
 		if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO eligibility_decision_logs
 			(decision_no, scene, policy_no, user_id, box_id, result, matched_rule_id, reason, created_at, tenant_id)
 			VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW(), ?)

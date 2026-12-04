@@ -55,6 +55,16 @@ func toPaymentInfo(p *assets.PaymentOrder) *trade.PaymentInfo {
 	}
 }
 
+// toProtoPaymentStatus 把数据库 0 基支付状态转换为 trade.proto 的 1 基枚举。
+func toProtoPaymentStatus(status int32) trade.PaymentStatus {
+	return trade.PaymentStatus(status + 1)
+}
+
+// toProtoOrderStatus 把数据库 0 基订单状态转换为 trade.proto 的 1 基枚举。
+func toProtoOrderStatus(status int32) trade.OrderStatus {
+	return trade.OrderStatus(status + 1)
+}
+
 func toTradeOrder(o *store.Order) *trade.Order {
 	if o == nil {
 		return nil
@@ -62,8 +72,8 @@ func toTradeOrder(o *store.Order) *trade.Order {
 	return &trade.Order{
 		RequestId: o.RequestID, UserId: o.UserID, PoolId: o.PoolID, Count: o.Count,
 		AmountFen: o.AmountFen, PaymentMethod: trade.PaymentMethod(o.PaymentMethod),
-		PaymentStatus: trade.PaymentStatus(o.PaymentStatus + 1),
-		OrderStatus:   trade.OrderStatus(o.OrderStatus + 1),
+		PaymentStatus: toProtoPaymentStatus(o.PaymentStatus),
+		OrderStatus:   toProtoOrderStatus(o.OrderStatus),
 		PaymentId:     o.PaymentID, ExpireAt: o.ExpireAt.Unix(),
 		CreatedAt: o.CreatedAt.Unix(), UpdatedAt: o.UpdatedAt.Unix(),
 	}

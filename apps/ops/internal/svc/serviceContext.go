@@ -100,7 +100,7 @@ func (s *ServiceContext) provisionInitialAdmin() error {
 	if repo.IsNotFound(err) {
 		if err = s.RolesModel.Insert(ctx, nil, &opsmodel.Roles{
 			TenantId: tenantID, Code: conf.InitialAdminRoleCode, Name: conf.InitialAdminDisplayName,
-			Enabled: 1, Version: 1, CreatedBy: 0,
+			Enabled: repo.RoleStatusEnabled, Version: 1, CreatedBy: 0,
 		}); err != nil {
 			return err
 		}
@@ -129,7 +129,7 @@ func (s *ServiceContext) provisionInitialAdmin() error {
 		}
 		if err = s.AccountsModel.Insert(ctx, nil, &opsmodel.ConsoleAccounts{
 			TenantId: tenantID, Username: conf.InitialAdminUsername, PasswordHash: hash,
-			DisplayName: conf.InitialAdminDisplayName, Status: 1, RoleVersion: 1, TotpSecret: "",
+			DisplayName: conf.InitialAdminDisplayName, Status: repo.ConsoleAccountStatusEnabled, RoleVersion: 1, TotpSecret: "",
 		}); err != nil {
 			return err
 		}

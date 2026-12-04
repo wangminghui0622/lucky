@@ -12,6 +12,7 @@ type Claims struct {
 
 type ctxKey int
 
+// claimsKey 是控制台登录态写入 context 的私有 key。
 const claimsKey ctxKey = iota
 
 func WithClaims(ctx context.Context, claims *Claims) context.Context {

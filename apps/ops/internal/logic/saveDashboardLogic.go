@@ -49,8 +49,8 @@ func (l *SaveDashboardLogic) SaveDashboard(in *ops.SaveDashboardRequest) (*ops.D
 		if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT m.supported_grains
 			FROM reporting_metric_definition m
 			JOIN reporting_metric_dimension d ON d.tenant_id=m.tenant_id AND d.metric_code=m.metric_code
-			WHERE m.tenant_id=? AND m.metric_code=? AND d.dimension_code=? AND m.status=1 LIMIT 1`,
-			tenant, widget.MetricCode, widget.DimensionCode).Scan(&capability).Error; err != nil {
+			WHERE m.tenant_id=? AND m.metric_code=? AND d.dimension_code=? AND m.status=? LIMIT 1`,
+			tenant, widget.MetricCode, widget.DimensionCode, ReportingMetricStatusEnabled).Scan(&capability).Error; err != nil {
 			return nil, err
 		}
 		if capability.SupportedGrains == "" || !dashboardGrainSupported(capability.SupportedGrains, widget.Grain) {
@@ -62,7 +62,8 @@ func (l *SaveDashboardLogic) SaveDashboard(in *ops.SaveDashboardRequest) (*ops.D
 		if in.DashboardId == 0 {
 			res := tx.Exec(`INSERT INTO reporting_dashboard
 				(tenant_id, dashboard_code, title, status, version, created_at, updated_at)
-				VALUES (?, ?, ?, 1, 1, NOW(3), NOW(3))`, tenant, in.DashboardCode, in.Title)
+				VALUES (?, ?, ?, ?, ?, NOW(3), NOW(3))`,
+				tenant, in.DashboardCode, in.Title, DashboardStatusDraft, DashboardInitialVersion)
 			if res.Error != nil {
 				return res.Error
 			}
@@ -76,8 +77,8 @@ func (l *SaveDashboardLogic) SaveDashboard(in *ops.SaveDashboardRequest) (*ops.D
 		} else {
 			dashboardID = in.DashboardId
 			res := tx.Exec(`UPDATE reporting_dashboard SET dashboard_code=?, title=?, version=version+1, updated_at=NOW(3)
-				WHERE tenant_id=? AND id=? AND version=? AND status=1`,
-				in.DashboardCode, in.Title, tenant, in.DashboardId, in.ExpectedVersion)
+				WHERE tenant_id=? AND id=? AND version=? AND status=?`,
+				in.DashboardCode, in.Title, tenant, in.DashboardId, in.ExpectedVersion, DashboardStatusDraft)
 			if res.Error != nil {
 				return res.Error
 			}

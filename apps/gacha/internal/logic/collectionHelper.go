@@ -80,13 +80,13 @@ func validateCollectionSet(code, name string, accumulateType, cycleType, statusV
 	if strings.TrimSpace(name) == "" {
 		return status.Error(codes.InvalidArgument, "集合名称必填")
 	}
-	if accumulateType != 1 && accumulateType != 2 {
+	if accumulateType != collectionAccumulatePermanent && accumulateType != collectionAccumulateTimed {
 		return status.Error(codes.InvalidArgument, "累计类型只能是 1 或 2")
 	}
 	if cycleType < -1 {
 		return status.Error(codes.InvalidArgument, "循环轮数非法")
 	}
-	if statusValue != 1 && statusValue != 2 && statusValue != 3 {
+	if statusValue != collectionSetActive && statusValue != collectionSetFinished && statusValue != collectionSetOffline {
 		return status.Error(codes.InvalidArgument, "状态只能是 1/2/3")
 	}
 	if config := strings.TrimSpace(configJSON); config != "" && !json.Valid([]byte(config)) {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"lucky/apps/gacha/internal/drawengine"
+	"lucky/pkg/utils/kafka"
 	"lucky/pkg/utils/tenantctx"
 
 	infinitepb "lucky/apps/gacha/infinite"
@@ -159,7 +160,7 @@ func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsReque
 	}
 	var total int64
 	if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(count),0) FROM infinite_orders
-		WHERE tenant_id=? AND pool_id=? AND status IN (4,5)`, tenant, in.PoolId).Scan(&total).Error; err != nil {
+		WHERE tenant_id=? AND pool_id=? AND status IN (?,?)`, tenant, in.PoolId, orderDrawn, orderGranted).Scan(&total).Error; err != nil {
 		return nil, err
 	}
 	stats := &infinitepb.PoolStats{PoolId: in.PoolId, TotalDraws: total}
@@ -176,8 +177,8 @@ func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsReque
 			FROM infinite_orders o
 			JOIN infinite_awards a ON a.tenant_id=o.tenant_id AND a.request_id=o.request_id
 			JOIN infinite_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
-			WHERE o.tenant_id=? AND o.pool_id=? AND o.status IN (4,5) AND p.group_code=?
-			ORDER BY o.id DESC LIMIT 1`, tenant, in.PoolId, g.GroupCode).Scan(&last)
+			WHERE o.tenant_id=? AND o.pool_id=? AND o.status IN (?,?) AND p.group_code=?
+			ORDER BY o.id DESC LIMIT 1`, tenant, in.PoolId, orderDrawn, orderGranted, g.GroupCode).Scan(&last)
 		if res.Error != nil {
 			return nil, res.Error
 		}
@@ -187,7 +188,7 @@ func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsReque
 		} else {
 			var since int64
 			if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(count),0) FROM infinite_orders
-				WHERE tenant_id=? AND pool_id=? AND status IN (4,5) AND id > ?`, tenant, in.PoolId, last.ID).Scan(&since).Error; err != nil {
+				WHERE tenant_id=? AND pool_id=? AND status IN (?,?) AND id > ?`, tenant, in.PoolId, orderDrawn, orderGranted, last.ID).Scan(&since).Error; err != nil {
 				return nil, err
 			}
 			item.DrawsSinceLastHit = since
@@ -210,8 +211,8 @@ func (s *Server) ListPools(ctx context.Context, in *infinitepb.ListPoolsRequest)
 	offset := parseOffset(in.PageToken)
 	var rows []poolRow
 	if err := s.db.WithContext(ctx).Raw(`SELECT id, name, status, price_fen, config_json, version, published_at, created_at, updated_at
-		FROM infinite_pools WHERE tenant_id = ? AND status = 1 ORDER BY id DESC LIMIT ? OFFSET ?`,
-		tenant, limit, offset).Scan(&rows).Error; err != nil {
+		FROM infinite_pools WHERE tenant_id = ? AND status = ? ORDER BY id DESC LIMIT ? OFFSET ?`,
+		tenant, poolLive, limit, offset).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &infinitepb.ListPoolsResponse{}
@@ -271,7 +272,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		if res.RowsAffected == 0 {
 			return errNotFound
 		}
-		if p.Status != 1 {
+		if p.Status != poolLive {
 			return errConflict
 		}
 		prizes, err := s.loadPrizesTx(ctx, tx, tenant, in.PoolId)
@@ -287,8 +288,8 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		if err := tx.Exec(`INSERT INTO infinite_orders
 			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen,
 			 payment_method, status, payment_id, engine_seed, created_at, updated_at)
-			VALUES (?, ?, '', ?, ?, ?, ?, ?, 4, ?, ?, NOW(), NOW())`,
-			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), in.PaymentId, in.EngineSeed).Error; err != nil {
+			VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), orderDrawn, in.PaymentId, in.EngineSeed).Error; err != nil {
 			return err
 		}
 		var orderID int64
@@ -298,15 +299,15 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		entries, _ := json.Marshal(awards)
 		if err := tx.Exec(`INSERT INTO infinite_records
 			(tenant_id, request_id, pool_id, user_id, count, entries_json, status, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, 1, NOW())`,
-			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, string(entries)).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
+			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, string(entries), recordStatusDrawn).Error; err != nil {
 			return err
 		}
 		for _, a := range awards {
-			grantStatus := 0
+			grantStatus := awardPending
 			var grantedAt any
 			if a.BoxTemplateID > 0 {
-				grantStatus = 1
+				grantStatus = awardGranted
 				grantedAt = time.Now()
 			}
 			if err := tx.Exec(`INSERT INTO infinite_awards
@@ -333,7 +334,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		order := orderRow{
 			ID: orderID, RequestID: in.RequestId, PoolID: in.PoolId, UserID: in.UserId,
 			Count: in.Count, AmountFen: amount, PaymentMethod: int32(in.PaymentMethod),
-			Status: 4, PaymentID: in.PaymentId, CreatedAt: time.Now(), Awards: awards,
+			Status: orderDrawn, PaymentID: in.PaymentId, CreatedAt: time.Now(), Awards: awards,
 		}
 		if err := saveOutbox(ctx, tx, tenant, "infinite.draw.completed:"+in.RequestId,
 			in.RequestId, "infinite.draw.completed", order); err != nil {
@@ -357,7 +358,7 @@ func addInfiniteBoxToWarehouse(ctx context.Context, tx *gorm.DB, tenant int64, r
 		ImageURL    string `gorm:"column:image_url"`
 	}
 	res := tx.WithContext(ctx).Raw(`SELECT expires_days, image_url FROM box_templates
-		WHERE tenant_id = ? AND id = ? AND status = 1`, tenant, a.BoxTemplateID).Scan(&tpl)
+		WHERE tenant_id = ? AND id = ? AND status = ?`, tenant, a.BoxTemplateID, boxEnabled).Scan(&tpl)
 	if res.Error != nil {
 		return res.Error
 	}
@@ -373,10 +374,10 @@ func addInfiniteBoxToWarehouse(ctx context.Context, tx *gorm.DB, tenant int64, r
 	return tx.WithContext(ctx).Exec(`INSERT INTO user_warehouse_items
 		(tenant_id, user_id, item_type, source_type, source_request_id, source_key, pool_id, prize_index,
 		 box_template_id, sku_id, name, image_url, quantity, status, expires_at, created_at, updated_at)
-		VALUES (?, ?, 2, 'infinite', ?, ?, ?, ?, ?, 0, ?, ?, 1, 1, ?, NOW(), NOW())
+		VALUES (?, ?, ?, 'infinite', ?, ?, ?, ?, ?, 0, ?, ?, 1, ?, ?, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE id=id`,
-		tenant, userID, requestID, sourceKey, poolID, a.PrizeIndex, a.BoxTemplateID,
-		a.Name, tpl.ImageURL, expiresAt).Error
+		tenant, userID, warehouseItemBox, requestID, sourceKey, poolID, a.PrizeIndex, a.BoxTemplateID,
+		a.Name, tpl.ImageURL, warehouseStatusInWarehouse, expiresAt).Error
 }
 
 func (s *Server) GetOrder(ctx context.Context, in *infinitepb.GetOrderRequest) (*infinitepb.OrderResponse, error) {
@@ -405,8 +406,8 @@ func (s *Server) ListRecords(ctx context.Context, in *infinitepb.ListRecordsRequ
 	}
 	offset := parseOffset(in.PageToken)
 	q := `SELECT id, request_id, pool_id, user_id, count, amount_fen, payment_method, status, payment_id, created_at
-		FROM infinite_orders WHERE tenant_id = ? AND user_id = ? AND status = 4`
-	args := []any{tenant, in.UserId}
+		FROM infinite_orders WHERE tenant_id = ? AND user_id = ? AND status = ?`
+	args := []any{tenant, in.UserId, orderDrawn}
 	if in.PoolId > 0 {
 		q += " AND pool_id = ?"
 		args = append(args, in.PoolId)
@@ -444,8 +445,8 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO infinite_pools
 			(tenant_id, name, status, price_fen, config_json, version, created_at, updated_at)
-			VALUES (?, ?, 0, ?, ?, 1, NOW(), NOW())`,
-			tenant, in.Name, in.PriceFen, defaultJSON(in.ConfigJson)).Error; err != nil {
+			VALUES (?, ?, ?, ?, ?, 1, NOW(), NOW())`,
+			tenant, in.Name, poolDraft, in.PriceFen, defaultJSON(in.ConfigJson)).Error; err != nil {
 			return err
 		}
 		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&poolID).Error; err != nil {
@@ -461,9 +462,9 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			stockMode := int32(p.StockMode)
 			quantity := p.Quantity
 			remaining := p.Remaining
-			if stockMode == 2 {
+			if stockMode == stockUnlimited {
 				quantity, remaining = -1, -1
-			} else if stockMode != 1 || quantity < 0 || remaining < 0 || remaining > quantity {
+			} else if stockMode != stockFinite || quantity < 0 || remaining < 0 || remaining > quantity {
 				return errInvalid
 			}
 			if p.PrizeKind == 5 && p.BoxTemplateId <= 0 {
@@ -501,7 +502,7 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 		if res.RowsAffected == 0 {
 			return errNotFound
 		}
-		if p.Status != 0 {
+		if p.Status != poolDraft {
 			return errConflict
 		}
 		name := p.Name
@@ -540,9 +541,9 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 				}
 				stockMode := int32(prize.StockMode)
 				quantity, remaining := prize.Quantity, prize.Remaining
-				if stockMode == 2 {
+				if stockMode == stockUnlimited {
 					quantity, remaining = -1, -1
-				} else if stockMode != 1 || quantity < 0 || remaining < 0 || remaining > quantity {
+				} else if stockMode != stockFinite || quantity < 0 || remaining < 0 || remaining > quantity {
 					return errInvalid
 				}
 				if prize.PrizeKind == 5 && prize.BoxTemplateId <= 0 {
@@ -586,8 +587,8 @@ func (s *Server) setStatus(ctx context.Context, poolID int64, from, to int32) (*
 		return nil, err
 	}
 	res := s.db.WithContext(ctx).Exec(`UPDATE infinite_pools
-		SET status=?, version=version+1, published_at=IF(?=1, NOW(), published_at), updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND status=?`, to, to, tenant, poolID, from)
+		SET status=?, version=version+1, published_at=IF(?=?, NOW(), published_at), updated_at=NOW()
+		WHERE tenant_id=? AND id=? AND status=?`, to, to, poolLive, tenant, poolID, from)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -612,7 +613,7 @@ func (s *Server) ListAdminPools(ctx context.Context, in *infinitepb.ListAdminPoo
 	args := []any{tenant}
 	if in.Status != infinitepb.PoolStatus_POOL_STATUS_UNSPECIFIED {
 		q += " AND status = ?"
-		args = append(args, int32(in.Status)-1)
+		args = append(args, fromProtoPoolStatus(in.Status))
 	}
 	q += " ORDER BY id DESC LIMIT ? OFFSET ?"
 	args = append(args, limit, offset)
@@ -732,16 +733,16 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 	entries := make([]drawengine.Entry, 0, len(prizes))
 	for i := range prizes {
 		p := prizes[i]
-		if p.StockMode == 2 || (p.StockMode == 1 && p.Remaining > 0) {
+		if p.StockMode == stockUnlimited || (p.StockMode == stockFinite && p.Remaining > 0) {
 			available = append(available, p)
 			if p.Weight <= 0 {
 				continue
 			}
 			remaining := uint32(1)
-			if p.StockMode == 1 {
+			if p.StockMode == stockFinite {
 				remaining = uint32(p.Remaining)
 			} else {
-				remaining = 1_000_000
+				remaining = unlimitedDrawRemaining
 			}
 			entries = append(entries, drawengine.Entry{
 				EntryID: uint64(p.PrizeIndex), Weight: uint64(p.Weight), Remaining: remaining,
@@ -768,7 +769,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 			return nil, errPrizeExhausted
 		}
 		p := prizes[idx]
-		if p.StockMode == 1 {
+		if p.StockMode == stockFinite {
 			res := tx.WithContext(ctx).Exec("UPDATE infinite_prizes SET remaining=remaining-1 WHERE tenant_id=? AND id=? AND remaining>0", tenant, p.ID)
 			if res.Error != nil {
 				return nil, res.Error
@@ -800,15 +801,15 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poo
 		indexes := make([]int, 0, len(*prizes))
 		for i := range *prizes {
 			p := &(*prizes)[i]
-			if p.Weight <= 0 || (p.StockMode == 1 && p.Remaining <= 0) {
+			if p.Weight <= 0 || (p.StockMode == stockFinite && p.Remaining <= 0) {
 				continue
 			}
 			remaining := uint32(1)
-			if p.StockMode == 1 && p.Remaining > 1 {
+			if p.StockMode == stockFinite && p.Remaining > 1 {
 				remaining = uint32(p.Remaining)
 			}
-			if p.StockMode == 2 {
-				remaining = 1_000_000
+			if p.StockMode == stockUnlimited {
+				remaining = unlimitedDrawRemaining
 			}
 			indexes = append(indexes, i)
 			entries = append(entries, drawengine.Entry{
@@ -825,7 +826,7 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poo
 		}
 		idx := indexes[outcome.Outcomes[0].EntryID-1]
 		p := &(*prizes)[idx]
-		if p.StockMode == 1 {
+		if p.StockMode == stockFinite {
 			res := tx.WithContext(ctx).Exec("UPDATE infinite_prizes SET remaining=remaining-1 WHERE tenant_id=? AND id=? AND remaining>0", tenant, p.ID)
 			if res.Error != nil {
 				return nil, res.Error
@@ -851,13 +852,13 @@ func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID
 	}
 	return tx.WithContext(ctx).Exec(`INSERT INTO infinite_outbox_events
 		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, 0, 0, NOW(), '', NOW(), NOW())`,
-		tenant, key, aggregateID, eventType, string(b)).Error
+		VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), '', NOW(), NOW())`,
+		tenant, key, aggregateID, eventType, string(b), kafka.OutboxStatusPending).Error
 }
 
 func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 	out := &infinitepb.Pool{
-		Id: p.ID, Name: p.Name, Status: infinitepb.PoolStatus(p.Status + 1),
+		Id: p.ID, Name: p.Name, Status: toProtoPoolStatus(p.Status),
 		PriceFen: p.PriceFen, ConfigJson: p.ConfigJSON, Version: p.Version,
 		PublishedAt: unixPtr(p.PublishedAt), CreatedAt: p.CreatedAt.Unix(), UpdatedAt: p.UpdatedAt.Unix(),
 	}
@@ -925,17 +926,17 @@ func toOrder(o *orderRow) *infinitepb.Order {
 
 func infiniteOrderStatus(sqlStatus int32) infinitepb.OrderStatus {
 	switch sqlStatus {
-	case 3, 4:
+	case orderPaid, orderDrawn:
 		return infinitepb.OrderStatus_ORDER_STATUS_DRAWN
-	case 5:
+	case orderGranted:
 		return infinitepb.OrderStatus_ORDER_STATUS_GRANTED
-	case 6:
+	case orderClosed:
 		return infinitepb.OrderStatus_ORDER_STATUS_CLOSED
-	case 7:
+	case orderExpired:
 		return infinitepb.OrderStatus_ORDER_STATUS_EXPIRED
-	case 8:
+	case orderRefunded:
 		return infinitepb.OrderStatus_ORDER_STATUS_REFUNDED
-	case 9:
+	case orderFailed:
 		return infinitepb.OrderStatus_ORDER_STATUS_FAILED
 	default:
 		return infinitepb.OrderStatus_ORDER_STATUS_CREATED

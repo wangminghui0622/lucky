@@ -12,8 +12,11 @@ import (
 )
 
 const (
-	loginTicketTTL       = 5 * time.Minute
-	loginTicketPrefix    = "console:login_ticket:"
+	// loginTicketTTL 登录票据有效期。
+	loginTicketTTL = 5 * time.Minute
+	// loginTicketPrefix 登录票据 Redis 键前缀。
+	loginTicketPrefix = "console:login_ticket:"
+	// revokedSessionPrefix 已吊销会话 Redis 键前缀。
 	revokedSessionPrefix = "console:session:revoked:"
 )
 

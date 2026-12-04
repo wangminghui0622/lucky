@@ -16,11 +16,11 @@ var couponCurrencyRe = regexp.MustCompile(`^[A-Z]{3}$`)
 var couponBusinessKeyRe = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,64}$`)
 
 const (
-	playerCouponKindFixedMinor  = 1
-	playerCouponKindPercentBps  = 2
-	playerCouponKindFree        = 3
-	playerCouponKindCustomMinor = 4
-	maxGrantCoupons             = 1000
+	playerCouponKindFixedMinor  = 1    // 固定金额券
+	playerCouponKindPercentBps  = 2    // 折扣券（万分比）
+	playerCouponKindFree        = 3    // 免单券
+	playerCouponKindCustomMinor = 4    // 自定义金额券
+	maxGrantCoupons             = 1000 // 单次发券数量上限
 )
 
 type couponTemplateVersionRow struct {
@@ -246,9 +246,9 @@ func ensurePlayerCouponTemplate(tx *gorm.DB, tenant uint64, tpl *marketing.Coupo
 	if tpl.Kind == marketing.CouponTemplateKind_COUPON_TEMPLATE_KIND_PERCENT_BPS {
 		value = int64(tpl.PercentBps)
 	}
-	status := int32(1)
+	status := int32(couponTemplateStatusPublished)
 	if !tpl.Enabled {
-		status = 2
+		status = couponTemplateStatusSuspended
 	}
 	return tx.Exec(`INSERT INTO coupon_templates
 		(tenant_id, template_no, name, kind, value, min_gross, status, created_at, updated_at)

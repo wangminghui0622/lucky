@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"lucky/pkg/utils/kafka"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -46,18 +48,18 @@ func (s *Store) ClaimKafkaOutboxBatch(ctx context.Context, table, eventType stri
 	now := time.Now()
 	var events []KafkaOutboxEvent
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// processing 超时回收：消费者崩溃时，5 分钟后重新允许投递。
+		// PROCESSING 超时回收：消费者崩溃时，5 分钟后重新允许投递。
 		if err := tx.Table(table).
-			Where("event_type = ? AND status = ? AND updated_at < ?", eventType, 1, now.Add(-5*time.Minute)).
+			Where("event_type = ? AND status = ? AND updated_at < ?", eventType, kafka.OutboxStatusProcessing, now.Add(-5*time.Minute)).
 			Updates(map[string]any{
-				"status":     0,
+				"status":     kafka.OutboxStatusPending,
 				"next_at":    now,
 				"updated_at": now,
 			}).Error; err != nil {
 			return err
 		}
 		if err := tx.Table(table).
-			Where("event_type = ? AND status = ? AND next_at <= ?", eventType, 0, now).
+			Where("event_type = ? AND status = ? AND next_at <= ?", eventType, kafka.OutboxStatusPending, now).
 			Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
 			Order("id").
 			Limit(limit).
@@ -74,7 +76,7 @@ func (s *Store) ClaimKafkaOutboxBatch(ctx context.Context, table, eventType stri
 		return tx.Table(table).
 			Where("id IN ?", ids).
 			Updates(map[string]any{
-				"status":           1,
+				"status":           kafka.OutboxStatusProcessing,
 				"publish_attempts": gorm.Expr("publish_attempts + 1"),
 				"updated_at":       now,
 			}).Error
@@ -86,7 +88,7 @@ func (s *Store) ClaimKafkaOutboxBatch(ctx context.Context, table, eventType stri
 }
 
 // MarkKafkaOutboxPublished 标记 Kafka 投递成功，并把投递重试计数清零。
-// 这里保持 status=1，由消费者成功后置为 2；消费者崩溃时由 ClaimKafkaOutboxBatch 的
+// 这里保持 PROCESSING，由消费者成功后置为 DONE；消费者崩溃时由 ClaimKafkaOutboxBatch 的
 // 5 分钟超时回收重新投递，保证 at-least-once。
 func (s *Store) MarkKafkaOutboxPublished(ctx context.Context, table string, tenantID, id int64) error {
 	if err := validateOutboxTable(table); err != nil {
@@ -94,9 +96,9 @@ func (s *Store) MarkKafkaOutboxPublished(ctx context.Context, table string, tena
 	}
 	return s.db.WithContext(ctx).
 		Table(table).
-		Where("tenant_id = ? AND id = ? AND status = ?", tenantID, id, 1).
+		Where("tenant_id = ? AND id = ? AND status = ?", tenantID, id, kafka.OutboxStatusProcessing).
 		Updates(map[string]any{
-			"status":           1,
+			"status":           kafka.OutboxStatusProcessing,
 			"publish_attempts": 0,
 			"updated_at":       time.Now(),
 		}).Error
@@ -113,9 +115,9 @@ func (s *Store) RetryKafkaOutboxPublish(ctx context.Context, table string, tenan
 	now := time.Now()
 	return s.db.WithContext(ctx).
 		Table(table).
-		Where("tenant_id = ? AND id = ? AND status = ?", tenantID, id, 1).
+		Where("tenant_id = ? AND id = ? AND status = ?", tenantID, id, kafka.OutboxStatusProcessing).
 		Updates(map[string]any{
-			"status":     0,
+			"status":     kafka.OutboxStatusPending,
 			"last_error": errMsg,
 			"next_at":    now.Add(delay),
 			"updated_at": now,
@@ -133,9 +135,9 @@ func (s *Store) RetryKafkaOutboxConsume(ctx context.Context, table string, tenan
 	if final {
 		return s.db.WithContext(ctx).
 			Table(table).
-			Where("tenant_id = ? AND id = ? AND status IN ?", tenantID, id, []int{0, 1}).
+			Where("tenant_id = ? AND id = ? AND status IN ?", tenantID, id, []int32{kafka.OutboxStatusPending, kafka.OutboxStatusProcessing}).
 			Updates(map[string]any{
-				"status":     3,
+				"status":     kafka.OutboxStatusFailed,
 				"attempts":   next,
 				"last_error": errMsg,
 				"updated_at": now,
@@ -144,9 +146,9 @@ func (s *Store) RetryKafkaOutboxConsume(ctx context.Context, table string, tenan
 	delay := outboxBackoff(next)
 	return s.db.WithContext(ctx).
 		Table(table).
-		Where("tenant_id = ? AND id = ? AND status IN ?", tenantID, id, []int{0, 1}).
+		Where("tenant_id = ? AND id = ? AND status IN ?", tenantID, id, []int32{kafka.OutboxStatusPending, kafka.OutboxStatusProcessing}).
 		Updates(map[string]any{
-			"status":     0,
+			"status":     kafka.OutboxStatusPending,
 			"attempts":   next,
 			"last_error": errMsg,
 			"next_at":    now.Add(delay),
@@ -162,7 +164,7 @@ func (s *Store) CompleteKafkaOutbox(ctx context.Context, table string, tenantID,
 		Table(table).
 		Where("tenant_id = ? AND id = ?", tenantID, id).
 		Updates(map[string]any{
-			"status":     2,
+			"status":     kafka.OutboxStatusDone,
 			"last_error": "",
 			"updated_at": time.Now(),
 		}).Error

@@ -72,7 +72,7 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 		}
 	}
 	if !event.Paid {
-		return &assets.PaymentCallbackResponse{Accepted: false, Status: assets.PaymentStatus(current.Status + 1)}, nil
+		return &assets.PaymentCallbackResponse{Accepted: false, Status: toProtoPaymentStatus(current.Status)}, nil
 	}
 	if event.AmountFen > 0 && event.AmountFen != current.AmountFen {
 		return nil, status.Error(codes.FailedPrecondition, "callback amount mismatch")
@@ -84,7 +84,7 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 	if err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	return &assets.PaymentCallbackResponse{Accepted: true, Status: assets.PaymentStatus(p.Status + 1)}, nil
+	return &assets.PaymentCallbackResponse{Accepted: true, Status: toProtoPaymentStatus(p.Status)}, nil
 }
 
 func firstNonEmpty(values ...string) string {

@@ -27,7 +27,7 @@ func (l *SetCollectionSetStatusLogic) SetCollectionSetStatus(in *gacha.SetCollec
 	if err != nil {
 		return nil, err
 	}
-	if in.Status != 1 && in.Status != 2 && in.Status != 3 {
+	if in.Status != collectionSetActive && in.Status != collectionSetFinished && in.Status != collectionSetOffline {
 		return nil, status.Error(codes.InvalidArgument, "状态只能是 1/2/3")
 	}
 	row, err := findCollectionSet(l.ctx, l.svcCtx.DB, tenant, in.Id)

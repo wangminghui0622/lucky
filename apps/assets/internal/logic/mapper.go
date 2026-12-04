@@ -33,6 +33,16 @@ func mapError(ctx context.Context, err error) error {
 	}
 }
 
+// toProtoPaymentStatus 把数据库 0 基支付状态转换为 assets.proto 的 1 基枚举。
+func toProtoPaymentStatus(status int32) assets.PaymentStatus {
+	return assets.PaymentStatus(status + 1)
+}
+
+// toProtoRefundStatus 把数据库 0 基退款状态转换为 assets.proto 的 1 基枚举。
+func toProtoRefundStatus(status int32) assets.RefundStatus {
+	return assets.RefundStatus(status + 1)
+}
+
 func toPayment(p *store.Payment) *assets.PaymentOrder {
 	if p == nil {
 		return nil
@@ -48,7 +58,7 @@ func toPayment(p *store.Payment) *assets.PaymentOrder {
 		Method:          assets.PaymentMethod(p.Method),
 		Provider:        p.Provider,
 		ProviderOrderId: p.ProviderOrderID,
-		Status:          assets.PaymentStatus(p.Status + 1),
+		Status:          toProtoPaymentStatus(p.Status),
 		PayUrl:          p.PayURL,
 		Metadata:        p.Metadata,
 		PayParams:       p.PayParams,
@@ -64,7 +74,7 @@ func toRefund(r *store.Refund) *assets.RefundOrder {
 	}
 	return &assets.RefundOrder{
 		RequestId: r.RequestID, PaymentId: r.PaymentID, AmountFen: r.AmountFen,
-		Status: assets.RefundStatus(r.Status + 1), Reason: r.Reason,
+		Status: toProtoRefundStatus(r.Status), Reason: r.Reason,
 		ProviderRefundId: r.ProviderRefundID, CreatedAt: r.CreatedAt.Unix(),
 	}
 }

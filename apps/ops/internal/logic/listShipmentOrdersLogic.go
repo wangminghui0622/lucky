@@ -38,7 +38,7 @@ func (l *ListShipmentOrdersLogic) ListShipmentOrders(in *ops.ListShipmentOrdersR
 			args = append(args, "%"+keyword+"%")
 		}
 	}
-	if in.Status != 0 {
+	if in.Status != StatusUnspecified {
 		where = append(where, "status=?")
 		args = append(args, in.Status)
 	}
