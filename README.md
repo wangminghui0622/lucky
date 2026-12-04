@@ -20,6 +20,8 @@ gorm
 go-redis
 MySQL 8
 Redis 6+
+Kafka 4.4（KRaft，无 ZooKeeper）
+Sarama（Go client）
 ```
 
 ## 构建
@@ -72,6 +74,7 @@ powershell -File script/build-windows.ps1
 
 5. 本地事务 + 幂等 + outbox + 对账
    MySQL 是事实源，关键事件落 outbox
+   gacha 发奖 outbox 可走 Kafka（gacha.outbox），DB worker 作为回退
 
 6. 热路径独立部署
    gacha-rpc 独立实例组，避免被其他玩法拖慢
@@ -101,6 +104,7 @@ pkg/
   model_nocache/
   config/
   etcs/
+  kafka/
   utils/
     dbx/
     redisx/
@@ -109,6 +113,8 @@ pkg/
     idgen/
     httpx/
     outbox/
+deploy/
+  kafka/
 front/
   admin/
   mini-app/
@@ -123,6 +129,7 @@ docs/
   architecture.md
   design-plan.md
   service-flow.md
+  kafka-outbox.md
 ```
 
 ## 本地启动
@@ -136,6 +143,9 @@ $env:REDIS_HOST="127.0.0.1"
 $env:REDIS_PORT="6379"
 $env:REDIS_PASSWORD=""
 $env:ETCD_ENDPOINTS="127.0.0.1:2379"
+# 不启用 Kafka 时保持 false；启用时先启动 deploy/kafka
+$env:KAFKA_ENABLED="false"
+$env:KAFKA_BROKERS="127.0.0.1:29092"
 ```
 
 ```bash
@@ -145,6 +155,22 @@ go run ./apps/gateway -f pkg/etcs/gateway-api.yaml
 ```
 
 端口与数据库映射见 `pkg/etcs/README.md`。
+
+## Kafka 发奖链路
+
+```text
+docs/kafka-outbox.md
+deploy/kafka/
+```
+
+启动本地 Kafka 4.4：
+
+```bash
+cd deploy/kafka
+docker compose up -d
+```
+
+然后把 `KAFKA_ENABLED` 设为 `true` 并重启 gacha-rpc。
 
 ## 阶段
 

@@ -2,6 +2,7 @@ package config
 
 import (
 	"lucky/pkg/config"
+	"lucky/pkg/kafka"
 
 	"github.com/zeromicro/go-zero/zrpc"
 )
@@ -9,4 +10,5 @@ import (
 type Config struct {
 	config.RPCConfig
 	AssetsRpc zrpc.RpcClientConf
+	Kafka     kafka.Config
 }

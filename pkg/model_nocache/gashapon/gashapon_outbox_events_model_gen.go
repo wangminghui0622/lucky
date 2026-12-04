@@ -33,18 +33,19 @@ type (
 	}
 
 	GashaponOutboxEvents struct {
-		Id          int64     `gorm:"column:id;primary_key"` // 自增主键
-		TenantId    int64     `gorm:"column:tenant_id"`      // 租户ID
-		EventKey    string    `gorm:"column:event_key"`      // 事件幂等键
-		AggregateId string    `gorm:"column:aggregate_id"`   // 聚合ID
-		EventType   string    `gorm:"column:event_type"`     // 事件类型
-		Payload     string    `gorm:"column:payload"`        // 事件内容 JSON
-		Status      int64     `gorm:"column:status"`         // 0 PENDING 1 PROCESSING 2 DONE 3 FAILED
-		Attempts    int64     `gorm:"column:attempts"`       // 已重试次数
-		NextAt      time.Time `gorm:"column:next_at"`        // 下次执行时间
-		LastError   string    `gorm:"column:last_error"`     // 最后一次错误
-		CreatedAt   time.Time `gorm:"column:created_at"`     // 创建时间
-		UpdatedAt   time.Time `gorm:"column:updated_at"`     // 更新时间
+		Id              int64     `gorm:"column:id;primary_key"`   // 自增主键
+		TenantId        int64     `gorm:"column:tenant_id"`        // 租户ID
+		EventKey        string    `gorm:"column:event_key"`        // 事件幂等键
+		AggregateId     string    `gorm:"column:aggregate_id"`     // 聚合ID
+		EventType       string    `gorm:"column:event_type"`       // 事件类型
+		Payload         string    `gorm:"column:payload"`          // 事件内容 JSON
+		Status          int64     `gorm:"column:status"`           // 0 PENDING 1 PROCESSING 2 DONE 3 FAILED
+		Attempts        int64     `gorm:"column:attempts"`         // 已重试次数
+		PublishAttempts int64     `gorm:"column:publish_attempts"` // Kafka 投递重试次数
+		NextAt          time.Time `gorm:"column:next_at"`          // 下次执行时间
+		LastError       string    `gorm:"column:last_error"`       // 最后一次错误
+		CreatedAt       time.Time `gorm:"column:created_at"`       // 创建时间
+		UpdatedAt       time.Time `gorm:"column:updated_at"`       // 更新时间
 	}
 )
 

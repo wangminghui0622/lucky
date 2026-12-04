@@ -403,7 +403,9 @@ outbox_events
 
 ### 7.2 outbox
 
-每个本地事务写 `outbox_events`，worker 扫描：
+每个本地事务写 `outbox_events`。
+
+默认 worker 扫描：
 
 ```sql
 SELECT ...
@@ -412,6 +414,13 @@ WHERE status = 0 AND next_at <= NOW()
 ORDER BY id
 LIMIT 100
 FOR UPDATE SKIP LOCKED
+```
+
+gacha 发奖 outbox 可切换 Kafka：
+
+```text
+KAFKA_ENABLED=true  -> Dispatcher -> gacha.outbox -> Consumer Group
+KAFKA_ENABLED=false -> DB 轮询 worker
 ```
 
 事件：

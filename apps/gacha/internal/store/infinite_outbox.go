@@ -20,7 +20,8 @@ type InfiniteOutboxEvent struct {
 func (s *Store) InfiniteOutboxTenants(ctx context.Context) ([]int64, error) {
 	var tenants []int64
 	err := s.db.WithContext(ctx).Raw(`SELECT DISTINCT tenant_id FROM infinite_outbox_events
-		WHERE status = 0 AND next_at <= NOW()`).Scan(&tenants).Error
+		WHERE (status = 0 AND next_at <= NOW())
+		   OR (status = 1 AND updated_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE))`).Scan(&tenants).Error
 	return tenants, err
 }
 

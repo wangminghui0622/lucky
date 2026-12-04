@@ -20,7 +20,8 @@ type OutboxEvent struct {
 func (s *Store) OutboxTenants(ctx context.Context) ([]int64, error) {
 	var tenants []int64
 	err := s.db.WithContext(ctx).Raw(`SELECT DISTINCT tenant_id FROM gashapon_outbox_events
-		WHERE status = 0 AND next_at <= NOW()`).Scan(&tenants).Error
+		WHERE (status = 0 AND next_at <= NOW())
+		   OR (status = 1 AND updated_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE))`).Scan(&tenants).Error
 	return tenants, err
 }
 

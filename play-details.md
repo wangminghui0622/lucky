@@ -124,9 +124,8 @@
        └─ catalog-rpc 9318
 
 gacha-rpc 内部 worker
-  ├─ 消费 gashapon_outbox_events
-  ├─ 消费 infinite_outbox_events
-  └─ 消费 match_outbox_events
+  ├─ Kafka 模式：Outbox Dispatcher -> gacha.outbox -> Consumer Group
+  └─ DB 模式：直接消费三张 outbox 表
        ├─ 现金/积分 -> assets-rpc Credit
        └─ 实物 -> gacha_play.user_warehouse_items
 ```
@@ -134,7 +133,7 @@ gacha-rpc 内部 worker
 设计约束：
 
 - `gateway` / `admin-gateway` 不直连 MySQL/Redis。
-- 不使用 DTM、Kafka、WebSocket。
+- 不使用 DTM、XA/2PC；发奖 outbox 可选 Kafka（`KAFKA_ENABLED=true`）。
 - 本地事务 + outbox 保证最终一致。
 - 外部支付靠回调/主动查单 + HTTP 短轮询。
 - 赏池库存通过数据库条件更新/行锁防超卖。
@@ -161,6 +160,27 @@ gacha worker 内置清理定时器：
   - 履约类事件：仅删除 `status IN (2,3)`（DONE / FAILED）且超过 30 天的记录；
   - `PENDING` / `PROCESSING` 的 `prize.grant` / `infinite.prize.grant` / `match.prize.grant` 永不删除，避免丢失未完成发奖。
 - 三张 outbox 表都增加 `idx_created (created_at)`，迁移脚本：`test/sql/migrate_outbox_cleanup_index.sql`。
+
+### 1.8 Kafka outbox（可选）
+
+`KAFKA_ENABLED=true` 时，gacha 发奖 outbox 走 Kafka：
+
+```text
+三张 outbox 表
+  -> Outbox Dispatcher（500ms Claim）
+  -> Kafka: gacha.outbox
+  -> Consumer Group: gacha-outbox-worker
+  -> 发奖
+```
+
+- Topic：`gacha.outbox`
+- 死信：`gacha.outbox.dlq`
+- 消息 key：`tenant_id:aggregate_id`
+- 投递失败只增加 `publish_attempts`，不影响业务重试次数 `attempts`
+- 业务消费失败最多 5 次，之后 `status=3` + DLQ
+- `KAFKA_ENABLED=false` 时自动回退到原来的 DB 轮询 worker
+
+详细配置、部署和排障见 [docs/kafka-outbox.md](docs/kafka-outbox.md)。
 
 ---
 
@@ -684,7 +704,8 @@ MVP 特别赏按 `count DESC, user_id ASC` 取第一名。
 | `event_type` | varchar(64) | `prize.grant`、`draw.completed` |
 | `payload` | text | 事件 JSON |
 | `status` | tinyint | `0=PENDING`、`1=PROCESSING`、`2=DONE`、`3=FAILED` |
-| `attempts` | int | 重试次数 |
+| `attempts` | int | 业务消费失败次数 |
+| `publish_attempts` | int | Kafka 投递失败次数（投递成功后清零） |
 | `next_at` | datetime | 下次执行时间 |
 | `last_error` | varchar(512) | 最后一次错误 |
 | `created_at` | datetime | 创建时间 |
@@ -877,7 +898,7 @@ Draw 事务只写：
 - `gashapon_awards`（grant_status=0）
 - `gashapon_outbox_events`（event_type=`prize.grant`）
 
-gacha worker 每秒扫描 outbox：
+gacha worker 消费 outbox（Kafka 模式走 `gacha.outbox`，否则每秒扫描 DB）：
 
 | prize_kind | 动作 |
 |---|---|

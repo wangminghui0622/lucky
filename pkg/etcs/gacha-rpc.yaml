@@ -29,6 +29,18 @@ AssetsRpc:
       - ${ETCD_ENDPOINTS}
     Key: assets.rpc
 
+Kafka:
+  # KAFKA_ENABLED=true 时走 Kafka outbox；false/未设置时走原来的 DB 轮询。
+  Enabled: "${KAFKA_ENABLED}"
+  # 逗号分隔，例如 127.0.0.1:29092,127.0.0.1:29093
+  Brokers: "${KAFKA_BROKERS}"
+  Topic: gacha.outbox
+  DLQTopic: gacha.outbox.dlq
+  ConsumerGroup: gacha-outbox-worker
+  ClientID: gacha-rpc
+  Partitions: 6
+  ReplicationFactor: 1
+
 Log:
   ServiceName: gacha-rpc
   Mode: console

@@ -23,9 +23,24 @@ const (
 	outboxCleanupInterval   = 6 * time.Hour
 )
 
-// Start 启动奖品履约 worker：消费 prize.grant 事件，
-// 现金/积分通过 assets-rpc 幂等入账，券和实物保留失败状态等待后续履约系统接管。
+// Start 启动奖品履约 worker。
+//
+// Kafka.Enabled=true 时使用 Kafka 作为 outbox 传输层；否则保留原来的 DB 轮询模式。
+// 两种模式共用同一套履约、幂等和重试逻辑。
 func Start(svcCtx *svc.ServiceContext) {
+	if svcCtx.Config.Kafka.IsEnabled() {
+		if err := startKafka(svcCtx); err != nil {
+			logx.Errorf("start kafka outbox worker: %v", err)
+			panic(err)
+		}
+		go expireLoop(svcCtx)
+		go cleanupLoop(svcCtx)
+		return
+	}
+	startDBWorker(svcCtx)
+}
+
+func startDBWorker(svcCtx *svc.ServiceContext) {
 	go func() {
 		ticker := time.NewTicker(time.Second)
 		defer ticker.Stop()
@@ -94,31 +109,31 @@ func tickGashapon(svcCtx *svc.ServiceContext) {
 			continue
 		}
 		for i := range events {
-			process(svcCtx, tenantID, &events[i])
+			if err := process(svcCtx, tenantID, &events[i], dbGashaponOps(svcCtx.Store)); err != nil {
+				logx.Errorf("process outbox id=%d: %v", events[i].ID, err)
+			}
 		}
 	}
 }
 
-func process(svcCtx *svc.ServiceContext, tenantID int64, event *store.OutboxEvent) {
+func process(svcCtx *svc.ServiceContext, tenantID int64, event *store.OutboxEvent, ops outboxOps) error {
 	var award store.Award
 	if err := json.Unmarshal([]byte(event.Payload), &award); err != nil {
-		_ = svcCtx.Store.RetryOutbox(context.Background(), tenantID, event.ID, event.Attempts, "invalid payload: "+err.Error(), true)
-		return
+		reason := "invalid payload: " + err.Error()
+		ops.deadLetterIfFinal(context.Background(), true, reason)
+		return ops.retry(context.Background(), tenantID, event.ID, event.Attempts, reason, true)
 	}
 	if err := fulfill(svcCtx, tenantID, &award); err != nil {
-		final := event.Attempts >= maxAttempts
+		final := event.Attempts+1 >= maxAttempts
 		logx.Errorf("fulfill request=%s unit=%d prize=%d: %v (final=%v)",
 			award.RequestID, award.Unit, award.PrizeIndex, err, final)
-		_ = svcCtx.Store.RetryOutbox(context.Background(), tenantID, event.ID, event.Attempts, err.Error(), final)
-		return
+		ops.deadLetterIfFinal(context.Background(), final, err.Error())
+		return ops.retry(context.Background(), tenantID, event.ID, event.Attempts, err.Error(), final)
 	}
 	if err := svcCtx.Store.MarkAwardGranted(context.Background(), tenantID, award.RequestID, award.Unit); err != nil {
-		logx.Errorf("mark award granted request=%s unit=%d: %v", award.RequestID, award.Unit, err)
-		return
+		return fmt.Errorf("mark award granted request=%s unit=%d: %w", award.RequestID, award.Unit, err)
 	}
-	if err := svcCtx.Store.CompleteOutbox(context.Background(), tenantID, event.ID); err != nil {
-		logx.Errorf("complete outbox id=%d: %v", event.ID, err)
-	}
+	return ops.complete(context.Background(), tenantID, event.ID)
 }
 
 func fulfill(svcCtx *svc.ServiceContext, tenantID int64, award *store.Award) error {
@@ -204,31 +219,31 @@ func tickInfinite(svcCtx *svc.ServiceContext) {
 			continue
 		}
 		for i := range events {
-			processInfinite(svcCtx, tenantID, &events[i])
+			if err := processInfinite(svcCtx, tenantID, &events[i], dbInfiniteOps(svcCtx.Store)); err != nil {
+				logx.Errorf("process infinite outbox id=%d: %v", events[i].ID, err)
+			}
 		}
 	}
 }
 
-func processInfinite(svcCtx *svc.ServiceContext, tenantID int64, event *store.InfiniteOutboxEvent) {
+func processInfinite(svcCtx *svc.ServiceContext, tenantID int64, event *store.InfiniteOutboxEvent, ops outboxOps) error {
 	var award infiniteGrant
 	if err := json.Unmarshal([]byte(event.Payload), &award); err != nil {
-		_ = svcCtx.Store.RetryInfiniteOutbox(context.Background(), tenantID, event.ID, event.Attempts, "invalid payload: "+err.Error(), true)
-		return
+		reason := "invalid payload: " + err.Error()
+		ops.deadLetterIfFinal(context.Background(), true, reason)
+		return ops.retry(context.Background(), tenantID, event.ID, event.Attempts, reason, true)
 	}
 	if err := fulfillInfinite(svcCtx, tenantID, &award); err != nil {
-		final := event.Attempts >= maxAttempts
+		final := event.Attempts+1 >= maxAttempts
 		logx.Errorf("infinite fulfill request=%s unit=%d prize=%d: %v (final=%v)",
 			award.RequestID, award.Unit, award.PrizeIndex, err, final)
-		_ = svcCtx.Store.RetryInfiniteOutbox(context.Background(), tenantID, event.ID, event.Attempts, err.Error(), final)
-		return
+		ops.deadLetterIfFinal(context.Background(), final, err.Error())
+		return ops.retry(context.Background(), tenantID, event.ID, event.Attempts, err.Error(), final)
 	}
 	if err := svcCtx.Store.MarkInfiniteAwardGranted(context.Background(), tenantID, award.RequestID, award.Unit); err != nil {
-		logx.Errorf("mark infinite award granted request=%s unit=%d: %v", award.RequestID, award.Unit, err)
-		return
+		return fmt.Errorf("mark infinite award granted request=%s unit=%d: %w", award.RequestID, award.Unit, err)
 	}
-	if err := svcCtx.Store.CompleteInfiniteOutbox(context.Background(), tenantID, event.ID); err != nil {
-		logx.Errorf("complete infinite outbox id=%d: %v", event.ID, err)
-	}
+	return ops.complete(context.Background(), tenantID, event.ID)
 }
 
 func fulfillInfinite(svcCtx *svc.ServiceContext, tenantID int64, award *infiniteGrant) error {

@@ -10,6 +10,7 @@ import (
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 )
 
 const (
@@ -46,14 +47,20 @@ func tickMatch(svcCtx *svc.ServiceContext) {
 	ctx := context.Background()
 	var tenantIDs []int64
 	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT DISTINCT tenant_id FROM match_outbox_events
-		WHERE status=0 AND event_type=?`, matchEventPrizeGrant).Scan(&tenantIDs).Error; err != nil {
+		WHERE event_type=?
+		  AND (
+			(status=0 AND next_at<=NOW())
+			OR (status=1 AND updated_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE))
+		  )`, matchEventPrizeGrant).Scan(&tenantIDs).Error; err != nil {
 		logx.Errorf("match outbox tenants: %v", err)
 		return
 	}
 	for _, tenantID := range tenantIDs {
 		events := claimMatchOutbox(svcCtx, tenantID)
 		for i := range events {
-			processMatchEvent(svcCtx, tenantID, &events[i])
+			if err := processMatchEvent(svcCtx, tenantID, &events[i], dbMatchOps(svcCtx.Store)); err != nil {
+				logx.Errorf("process match outbox id=%d: %v", events[i].ID, err)
+			}
 		}
 	}
 }
@@ -61,39 +68,53 @@ func tickMatch(svcCtx *svc.ServiceContext) {
 func claimMatchOutbox(svcCtx *svc.ServiceContext, tenantID int64) []matchOutboxEvent {
 	ctx := context.Background()
 	var events []matchOutboxEvent
-	rows, err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, aggregate_id, event_type, payload, attempts
-		FROM match_outbox_events
-		WHERE tenant_id=? AND status=0 AND event_type=? AND next_at<=NOW()
-		ORDER BY id LIMIT ?`, tenantID, matchEventPrizeGrant, matchBatchSize).Rows()
+	err := svcCtx.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// processing 超时回收：与另外两种玩法保持一致。
+		if err := tx.Exec(`UPDATE match_outbox_events
+			SET status = 0, next_at = NOW()
+			WHERE tenant_id = ? AND event_type = ? AND status = 1
+			  AND updated_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE)`, tenantID, matchEventPrizeGrant).Error; err != nil {
+			return err
+		}
+		rows, err := tx.Raw(`SELECT id, tenant_id, aggregate_id, event_type, payload, attempts
+			FROM match_outbox_events
+			WHERE tenant_id=? AND status=0 AND event_type=? AND next_at<=NOW()
+			ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED`, tenantID, matchEventPrizeGrant, matchBatchSize).Rows()
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var event matchOutboxEvent
+			if err := rows.Scan(&event.ID, &event.TenantID, &event.AggregateID, &event.EventType, &event.Payload, &event.Attempts); err != nil {
+				rows.Close()
+				return err
+			}
+			events = append(events, event)
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return err
+		}
+		rows.Close()
+		if len(events) == 0 {
+			return nil
+		}
+		ids := make([]int64, 0, len(events))
+		for _, event := range events {
+			ids = append(ids, event.ID)
+		}
+		return tx.Exec(`UPDATE match_outbox_events
+			SET status=1, attempts=attempts+1, updated_at=NOW()
+			WHERE tenant_id=? AND id IN ?`, tenantID, ids).Error
+	})
 	if err != nil {
 		logx.Errorf("claim match outbox tenant=%d: %v", tenantID, err)
-		return nil
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var event matchOutboxEvent
-		if err := rows.Scan(&event.ID, &event.TenantID, &event.AggregateID, &event.EventType, &event.Payload, &event.Attempts); err != nil {
-			logx.Errorf("scan match outbox: %v", err)
-			continue
-		}
-		events = append(events, event)
-	}
-	if len(events) == 0 {
-		return nil
-	}
-	ids := make([]int64, 0, len(events))
-	for _, event := range events {
-		ids = append(ids, event.ID)
-	}
-	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_outbox_events SET status=1, updated_at=NOW()
-		WHERE tenant_id=? AND id IN ?`, tenantID, ids).Error; err != nil {
-		logx.Errorf("mark match outbox processing: %v", err)
 		return nil
 	}
 	return events
 }
 
-func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent) {
+func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, ops outboxOps) error {
 	ctx := context.Background()
 	var awards []matchAward
 	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT a.id, a.request_id, a.user_id, a.pool_id, a.prize_index, a.prize_kind,
@@ -103,41 +124,38 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 		LEFT JOIN match_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
 		WHERE a.tenant_id=? AND a.request_id=? AND a.grant_status=0`, tenantID, event.AggregateID).
 		Scan(&awards).Error; err != nil {
-		retryMatchEvent(svcCtx, tenantID, event, "load match awards: "+err.Error())
-		return
+		final := event.Attempts+1 >= matchMaxAttempts
+		logx.Errorf("match load awards request=%s: %v (final=%v)", event.AggregateID, err, final)
+		reason := "load match awards: " + err.Error()
+		ops.deadLetterIfFinal(ctx, final, reason)
+		return ops.retry(ctx, tenantID, event.ID, event.Attempts, reason, final)
 	}
 	for i := range awards {
 		if err := fulfillMatchAward(svcCtx, tenantID, &awards[i]); err != nil {
-			retryMatchEvent(svcCtx, tenantID, event, err.Error())
-			return
+			final := event.Attempts+1 >= matchMaxAttempts
+			logx.Errorf("match fulfill request=%s: %v (final=%v)", event.AggregateID, err, final)
+			ops.deadLetterIfFinal(ctx, final, err.Error())
+			return ops.retry(ctx, tenantID, event.ID, event.Attempts, err.Error(), final)
 		}
 		if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_awards SET grant_status=1, granted_at=NOW()
 			WHERE tenant_id=? AND id=?`, tenantID, awards[i].ID).Error; err != nil {
-			retryMatchEvent(svcCtx, tenantID, event, "mark match award: "+err.Error())
-			return
+			final := event.Attempts+1 >= matchMaxAttempts
+			logx.Errorf("mark match award request=%s: %v (final=%v)", event.AggregateID, err, final)
+			reason := "mark match award: " + err.Error()
+			ops.deadLetterIfFinal(ctx, final, reason)
+			return ops.retry(ctx, tenantID, event.ID, event.Attempts, reason, final)
 		}
-	}
-	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_outbox_events SET status=2, updated_at=NOW()
-		WHERE tenant_id=? AND id=?`, tenantID, event.ID).Error; err != nil {
-		logx.Errorf("complete match outbox id=%d: %v", event.ID, err)
 	}
 	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_settlements SET status=1, updated_at=NOW()
 		WHERE tenant_id=? AND session_id=(SELECT id FROM match_sessions WHERE tenant_id=? AND request_id=? LIMIT 1)`,
 		tenantID, tenantID, event.AggregateID).Error; err != nil {
-		logx.Errorf("mark match settlement request=%s: %v", event.AggregateID, err)
+		final := event.Attempts+1 >= matchMaxAttempts
+		reason := "mark match settlement: " + err.Error()
+		logx.Errorf("mark match settlement request=%s: %v (final=%v)", event.AggregateID, err, final)
+		ops.deadLetterIfFinal(ctx, final, reason)
+		return ops.retry(ctx, tenantID, event.ID, event.Attempts, reason, final)
 	}
-}
-
-func retryMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, reason string) {
-	final := event.Attempts+1 >= matchMaxAttempts
-	status := 0
-	if final {
-		status = 3
-	}
-	logx.Errorf("match fulfill request=%s: %v (final=%v)", event.AggregateID, reason, final)
-	_ = svcCtx.DB.WithContext(context.Background()).Exec(`UPDATE match_outbox_events
-		SET status=?, attempts=attempts+1, last_error=?, next_at=DATE_ADD(NOW(), INTERVAL 5 SECOND), updated_at=NOW()
-		WHERE tenant_id=? AND id=?`, status, truncate(reason, 500), tenantID, event.ID).Error
+	return ops.complete(ctx, tenantID, event.ID)
 }
 
 func fulfillMatchAward(svcCtx *svc.ServiceContext, tenantID int64, award *matchAward) error {
