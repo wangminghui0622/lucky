@@ -144,6 +144,7 @@
                 :show-reward="form.mode === 'fullcar'"
                 :show-record="isBoxMode"
                 :show-quantity-input="isBoxMode || form.mode === 'gashapon'"
+                :quantity-editable="form.mode !== 'gashapon' || !initialPoolId"
                 :show-lucky-stage="form.mode === 'gashapon'"
                 :special-editable="false"
                 :grade-editable="form.mode === 'gashapon'"

@@ -88,7 +88,7 @@
     <a-table-column title="总数" width="90" align="center">
       <template #default="{ record }">
         <a-input-number
-          v-if="showQuantityInput"
+          v-if="showQuantityInput && quantityEditable"
           :value="record.quantity ?? 1"
           :min="-1"
           :precision="0"
@@ -98,6 +98,7 @@
           @click.stop
           @change="(value: number | null) => emit('quantityChange', record, value)"
         />
+        <span v-else-if="showQuantityInput">{{ Number(record.quantity ?? 0) }}</span>
         <PrizeQuantityCell v-else :record="record" :expandable="!showTarget" @toggle="emit('toggle', $event)" />
       </template>
     </a-table-column>
@@ -148,6 +149,7 @@ const props = withDefaults(
     showReward?: boolean
     showRecord?: boolean
     showQuantityInput?: boolean
+    quantityEditable?: boolean
     showLuckyStage?: boolean
     specialEditable?: boolean
     gradeEditable?: boolean
@@ -163,6 +165,7 @@ const props = withDefaults(
     showReward: false,
     showRecord: false,
     showQuantityInput: false,
+    quantityEditable: true,
     showLuckyStage: false,
     specialEditable: false,
     gradeEditable: false,
