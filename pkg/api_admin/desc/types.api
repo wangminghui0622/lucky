@@ -1,0 +1,1584 @@
+// 管理控制台请求与响应类型。
+
+type (
+	AddWalletResetUsersReq {
+		UserIds string `json:"userIds"`
+	}
+	AdjustCouponPoolEntryReq {
+		TenantId int64 `path:"tenantId"`
+		EntryId uint64 `path:"entryId"`
+		Delta int32 `json:"delta"`
+		Remark string `json:"remark"`
+	}
+	BatchGrantCouponsReq {
+		TenantId int64 `path:"tenantId"`
+		RequestId string `json:"requestId,optional"`
+		PoolEntryId uint64 `json:"poolEntryId"`
+		MinSpendMinor int64 `json:"minSpendMinor"`
+		MaxSpendMinor int64 `json:"maxSpendMinor,optional"`
+		PerUserCount uint32 `json:"perUserCount"`
+		MaxUsers uint32 `json:"maxUsers,optional"`
+		CustomAmountMinor int64 `json:"customAmountMinor,optional"`
+	}
+	BatchGrantCouponsResp {
+		MatchedUsers uint32 `json:"matchedUsers"`
+		GrantedUsers uint32 `json:"grantedUsers"`
+		FailedUsers uint32 `json:"failedUsers"`
+		FailedUserIds []uint64 `json:"failedUserIds"`
+		StoppedReason string `json:"stoppedReason"`
+		RemainingCount uint32 `json:"remainingCount"`
+	}
+	BusinessDailyReportResp {
+		Summary BusinessDailySummary `json:"summary"`
+		Month BusinessDailySummary `json:"month"`
+		Rows []BusinessDailyRow `json:"rows"`
+	}
+	BusinessDailyRow {
+		Date string `json:"date"`
+		Registrations int64 `json:"registrations"`
+		ActiveUsers int64 `json:"activeUsers"`
+		PayingUsers int64 `json:"payingUsers"`
+		RefundableFen int64 `json:"refundableFen"`
+		BalanceFen int64 `json:"balanceFen"`
+		InventoryValueFen int64 `json:"inventoryValueFen"`
+		DrawCount int64 `json:"drawCount"`
+		DrawAmountFen int64 `json:"drawAmountFen"`
+		PrizeAmountFen int64 `json:"prizeAmountFen"`
+		GrossProfitFen int64 `json:"grossProfitFen"`
+		GrossMarginBps int64 `json:"grossMarginBps"`
+		TotalReceivedFen int64 `json:"totalReceivedFen"`
+		TotalRechargeFen int64 `json:"totalRechargeFen"`
+		TotalRefundFen int64 `json:"totalRefundFen"`
+		AlipayRechargeFen int64 `json:"alipayRechargeFen"`
+		HuifuRechargeFen int64 `json:"huifuRechargeFen"`
+		AlipayRefundFen int64 `json:"alipayRefundFen"`
+		HuifuRefundFen int64 `json:"huifuRefundFen"`
+		RechargeOriginalRefundFen int64 `json:"rechargeOriginalRefundFen"`
+		UserRefundFen int64 `json:"userRefundFen"`
+		RechargeMinusRefundFen int64 `json:"rechargeMinusRefundFen"`
+		RefundRateBps int64 `json:"refundRateBps"`
+	}
+	BusinessDailySummary {
+		Registrations int64 `json:"registrations"`
+		PayingUsers int64 `json:"payingUsers"`
+		DrawCount int64 `json:"drawCount"`
+		DrawAmountFen int64 `json:"drawAmountFen"`
+		PrizeAmountFen int64 `json:"prizeAmountFen"`
+		GrossProfitFen int64 `json:"grossProfitFen"`
+		GrossMarginBps int64 `json:"grossMarginBps"`
+		TotalReceivedFen int64 `json:"totalReceivedFen"`
+		TotalRechargeFen int64 `json:"totalRechargeFen"`
+		TotalRefundFen int64 `json:"totalRefundFen"`
+		AlipayRechargeFen int64 `json:"alipayRechargeFen"`
+		HuifuRechargeFen int64 `json:"huifuRechargeFen"`
+		AlipayRefundFen int64 `json:"alipayRefundFen"`
+		HuifuRefundFen int64 `json:"huifuRefundFen"`
+		RechargeOriginalRefundFen int64 `json:"rechargeOriginalRefundFen"`
+		UserRefundFen int64 `json:"userRefundFen"`
+		RechargeMinusRefundFen int64 `json:"rechargeMinusRefundFen"`
+		RefundRateBps int64 `json:"refundRateBps"`
+	}
+	CampaignResp {
+		TenantId string `json:"tenantId"`
+		CampaignId string `json:"campaignId"`
+		CampaignKey string `json:"campaignKey"`
+		Kind string `json:"kind"`
+		Name string `json:"name"`
+		State string `json:"state"`
+		Version uint32 `json:"version"`
+		StartAtUnixMillis string `json:"startAtUnixMillis"`
+		EndAtUnixMillis string `json:"endAtUnixMillis"`
+		Config interface{} `json:"config"`
+		PublishedVersion uint32 `json:"publishedVersion"`
+	}
+	ClaimRiskCaseReq {
+		CaseId string `path:"caseId"`
+		OperationId string `header:"Idempotency-Key,optional"`
+	}
+	CloseShipmentOrderReq {
+		Id int64 `path:"id"`
+		Status int32 `json:"status,optional"`
+	}
+	ConsoleLoginReq {
+		TenantId uint64 `json:"tenantId,optional"`
+		Username string `json:"username"`
+		Password string `json:"password"`
+		OtpCode string `json:"otpCode,optional"`
+		ClientFingerprint string `json:"clientFingerprint"`
+		LoginTicket string `json:"loginTicket,optional"`
+	}
+	ConsoleLoginResp {
+		Session ConsoleSessionTokens `json:"session,optional"`
+		TotpChallenge ConsoleTotpChallenge `json:"totpChallenge,optional"`
+	}
+	ConsoleLogoutReq {
+		SessionId string `json:"sessionId"`
+	}
+	ConsoleLogoutResp {
+		Revoked bool `json:"revoked"`
+	}
+	ConsoleRefreshReq {
+		RefreshToken string `json:"refreshToken"`
+		ClientFingerprint string `json:"clientFingerprint"`
+	}
+	ConsoleSessionTokens {
+		AccessToken string `json:"accessToken"`
+		RefreshToken string `json:"refreshToken"`
+		TokenType string `json:"tokenType"`
+		AccessExpiresAtUnix int64 `json:"accessExpiresAtUnix"`
+		RefreshExpiresAtUnix int64 `json:"refreshExpiresAtUnix"`
+		SessionId string `json:"sessionId"`
+	}
+	ConsoleTab {
+		Path string `json:"path"`
+		TitleKey string `json:"titleKey"`
+	}
+	ConsoleTabsResp {
+		Tabs []ConsoleTab `json:"tabs"`
+		ActivePath string `json:"activePath"`
+	}
+	ConsoleTotpChallenge {
+		LoginTicket string `json:"loginTicket"`
+		SetupRequired bool `json:"setupRequired"`
+		TotpSecret string `json:"totpSecret"`
+		TotpUri string `json:"totpUri"`
+	}
+	CouponLedgerEntry {
+		Id uint64 `json:"id"`
+		EntryId uint64 `json:"entryId"`
+		UserCouponId uint64 `json:"userCouponId"`
+		UserId uint64 `json:"userId"`
+		EventType string `json:"eventType"`
+		Delta int32 `json:"delta"`
+		BeforeCount uint32 `json:"beforeCount"`
+		AfterCount uint32 `json:"afterCount"`
+		BeforeStatus int32 `json:"beforeStatus"`
+		AfterStatus int32 `json:"afterStatus"`
+		OperatorType string `json:"operatorType"`
+		OperatorId uint64 `json:"operatorId"`
+		OrderId string `json:"orderId"`
+		Remark string `json:"remark"`
+		CreatedAtUnixMillis uint64 `json:"createdAtUnixMillis"`
+	}
+	CouponPoolEntry {
+		Id uint64 `json:"id"`
+		TemplateId uint64 `json:"templateId"`
+		TemplateName string `json:"templateName"`
+		Count uint32 `json:"count"`
+		DrawCount uint32 `json:"drawCount"`
+		StartAtUnixMillis int64 `json:"startAtUnixMillis"`
+		Enabled bool `json:"enabled"`
+		CreatedAtUnixMillis uint64 `json:"createdAtUnixMillis"`
+		UpdatedAtUnixMillis uint64 `json:"updatedAtUnixMillis"`
+		RemainingCount uint32 `json:"remainingCount"`
+	}
+	CouponTemplate {
+		TemplateId uint64 `json:"templateId"`
+		Version uint64 `json:"version"`
+		TenantId uint64 `json:"tenantId"`
+		Status string `json:"status"`
+		Kind string `json:"kind"`
+		AmountMinor int64 `json:"amountMinor"`
+		MinGrossMinor int64 `json:"minGrossMinor"`
+		Currency string `json:"currency"`
+		Funder string `json:"funder"`
+		Scene string `json:"scene"`
+		PercentBps int32 `json:"percentBps"`
+		MinUnitPriceMinor int64 `json:"minUnitPriceMinor"`
+		MaxUnitPriceMinor int64 `json:"maxUnitPriceMinor"`
+		MinItemCount uint32 `json:"minItemCount"`
+		MaxItemCount uint32 `json:"maxItemCount"`
+		TargetBusinessKey string `json:"targetBusinessKey"`
+		ValidityDays uint32 `json:"validityDays"`
+		Name string `json:"name"`
+		Description string `json:"description"`
+		NaturalDay bool `json:"naturalDay"`
+		Enabled bool `json:"enabled"`
+	}
+	CreateCampaignDraftReq {
+		TenantId int64 `json:"tenantId,optional"`
+		CampaignId string `json:"campaignId,optional"`
+		CampaignKey string `json:"campaignKey,optional"`
+		Kind int32 `json:"kind"`
+		Name string `json:"name"`
+		StartAtUnixMillis string `json:"startAtUnixMillis"`
+		EndAtUnixMillis string `json:"endAtUnixMillis"`
+		Config map[string]interface{} `json:"config,optional"`
+	}
+	CreateCouponPoolEntryReq {
+		TenantId int64 `path:"tenantId"`
+		RequestId string `json:"requestId,optional"`
+		TemplateId uint64 `json:"templateId"`
+		Count uint32 `json:"count"`
+		DrawCount uint32 `json:"drawCount"`
+		StartAtUnixMillis int64 `json:"startAtUnixMillis"`
+		Enabled bool `json:"enabled"`
+	}
+	CreateInfiniteBoxTemplateReq {
+		RequestId string `json:"requestId" validate:"required,max=64"`
+		Name string `json:"name" validate:"required,max=128"`
+		Description string `json:"description,optional,max=512"`
+		ImageUrl string `json:"imageUrl,optional,max=512"`
+		ExpiresDays int32 `json:"expiresDays,optional"`
+		DailyOpenLimit int32 `json:"dailyOpenLimit,optional"`
+		Status int32 `json:"status,optional"`
+		DropItems []InfiniteBoxDropItem `json:"dropItems" validate:"required,min=1,dive"`
+	}
+	CreateInfinitePoolReq {
+		RequestId string `json:"requestId" validate:"required,max=64"`
+		Name string `json:"name" validate:"required,max=64"`
+		PriceFen int64 `json:"priceFen" validate:"gt=0"`
+		ConfigJson string `json:"configJson,optional"`
+		Groups []InfinitePrizeGroup `json:"groups,optional"`
+		Prizes []InfinitePrize `json:"prizes" validate:"required,min=1,dive"`
+	}
+	CreateOptionReq {
+		Name string `json:"name"`
+		SortOrder int64 `json:"sortOrder,optional"`
+		Values []CreateValueReq `json:"values"`
+	}
+	CreatePolicyReq {
+		TenantId int64 `json:"tenantId,optional"`
+		Code string `json:"code" validate:"required"`
+		Name string `json:"name" validate:"required"`
+		Scene int64 `json:"scene"`
+		Combination int64 `json:"combination"`
+		Rules []EligibilityRule `json:"rules"`
+		RequiredFacts []string `json:"requiredFacts"`
+	}
+	CreatePolicyRevisionReq {
+		TenantId int64 `json:"tenantId,optional"`
+		PolicyId int64 `path:"policyId"`
+		Name string `json:"name" validate:"required"`
+		Scene int64 `json:"scene"`
+		Combination int64 `json:"combination"`
+		Rules []EligibilityRule `json:"rules"`
+		RequiredFacts []string `json:"requiredFacts"`
+		ExpectedLatestVersion uint64 `json:"expectedLatestVersion"`
+	}
+	CreatePoolReq {
+		RequestId string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
+		Name string `json:"name" validate:"required,min=1,max=64"`
+		TotalTickets int32 `json:"totalTickets" validate:"required,gt=0"`
+		PriceFen int64 `json:"priceFen" validate:"required,gt=0"`
+		BucketCount int32 `json:"bucketCount" validate:"required,eq=10"`
+		ConfigJson string `json:"configJson,optional"`
+		Prizes []PoolPrizeDraft `json:"prizes" validate:"required,min=1,dive"`
+	}
+	CreateProductReq {
+		ProductCode string `json:"productCode"`
+		Title string `json:"title"`
+		Options []CreateOptionReq `json:"options"`
+		Skus []CreateSKUReq `json:"skus"`
+	}
+	CreateRoleReq {
+		TenantId uint64 `json:"tenantId,optional"`
+		Code string `json:"code"`
+		Name string `json:"name"`
+	}
+	CreateSKUReq {
+		SkuCode string `json:"skuCode"`
+		Title string `json:"title"`
+		FulfillmentMode string `json:"fulfillmentMode"`
+		SalePrice MoneyReq `json:"salePrice"`
+		ReferencePrice MoneyReq `json:"referencePrice"`
+		Selections []SelectionReq `json:"selections"`
+		ExternalCode string `json:"externalCode,optional"`
+	}
+	CreateTaskPlanDraftReq {
+		ExpectedLatestVersion string `json:"expectedLatestVersion"`
+		Tasks []TaskPlanTaskReq `json:"tasks"`
+		Passes []TaskPlanPassReq `json:"passes"`
+		MemberTiers []TaskPlanMemberTierReq `json:"memberTiers"`
+	}
+	CreateValueReq {
+		Value string `json:"value"`
+		SortOrder int64 `json:"sortOrder,optional"`
+	}
+	DashboardResp {
+		DashboardId string `json:"dashboardId"`
+		DashboardCode string `json:"dashboardCode"`
+		Title string `json:"title"`
+		Status string `json:"status"`
+		Version string `json:"version"`
+		Widgets []DashboardWidgetResp `json:"widgets"`
+		TenantId string `json:"tenantId"`
+	}
+	DashboardWidgetReq {
+		WidgetId string `json:"widgetId,optional"`
+		WidgetCode string `json:"widgetCode"`
+		Title string `json:"title"`
+		Kind string `json:"kind"`
+		MetricCode string `json:"metricCode"`
+		Grain string `json:"grain"`
+		DimensionCode string `json:"dimensionCode"`
+		GridX uint32 `json:"gridX,optional"`
+		GridY uint32 `json:"gridY,optional"`
+		GridWidth uint32 `json:"gridWidth,optional"`
+		GridHeight uint32 `json:"gridHeight,optional"`
+		DisplayOptionsJson string `json:"displayOptionsJson,optional"`
+	}
+	DashboardWidgetResp {
+		WidgetId string `json:"widgetId"`
+		WidgetCode string `json:"widgetCode"`
+		Title string `json:"title"`
+		Kind string `json:"kind"`
+		MetricCode string `json:"metricCode"`
+		Grain string `json:"grain"`
+		DimensionCode string `json:"dimensionCode"`
+		GridX uint32 `json:"gridX"`
+		GridY uint32 `json:"gridY"`
+		GridWidth uint32 `json:"gridWidth"`
+		GridHeight uint32 `json:"gridHeight"`
+		DisplayOptionsJson string `json:"displayOptionsJson"`
+	}
+	DeleteRiskRuleReq {
+		Id int64 `path:"id"`
+	}
+	DeleteRiskRuleResp {
+		Deleted bool `json:"deleted"`
+	}
+	EligibilityPolicy {
+		PolicyId uint64 `json:"policyId"`
+		TenantId uint64 `json:"tenantId"`
+		Code string `json:"code"`
+		Name string `json:"name"`
+		CurrentVersion uint64 `json:"currentVersion"`
+		LatestVersion uint64 `json:"latestVersion"`
+	}
+	EligibilityPolicyRecord {
+		Policy EligibilityPolicy `json:"policy"`
+		PolicyVersion PolicyVersion `json:"policyVersion"`
+	}
+	EligibilityResp {
+		PolicyId int64 `json:"policyId"`
+	}
+	EligibilityRule {
+		RuleId string `json:"ruleId"`
+		Expression string `json:"expression"`
+		FailureCode string `json:"failureCode"`
+	}
+	Empty {
+	}
+	ExportTaskPathReq {
+		Id int64 `path:"id"`
+	}
+	ExportTaskResp {
+		Id string `json:"id"`
+		TaskType string `json:"taskType"`
+		TaskName string `json:"taskName"`
+		Status string `json:"status"`
+		Progress uint32 `json:"progress"`
+		Filename string `json:"filename"`
+		Params string `json:"params"`
+		FileSize int64 `json:"fileSize"`
+		FailureReason string `json:"failureReason"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+		UpdatedAtUnixMillis string `json:"updatedAtUnixMillis"`
+	}
+	GetCampaignReq {
+		CampaignId int64 `path:"campaignId"`
+	}
+	GetCouponTemplateReq {
+		TenantId int64 `path:"tenantId"`
+		TemplateId int64 `path:"templateId"`
+	}
+	GetDashboardReq {
+		DashboardId int64 `path:"dashboardId"`
+	}
+	GetPaymentRouteReq {
+		Channel int64 `form:"channel,optional"`
+		Scene int64 `form:"scene,optional"`
+	}
+	GetPolicyReq {
+		PolicyId int64 `path:"policyId"`
+		Version int64 `path:"version"`
+	}
+	GetPrincipalRolesReq {
+		TenantId uint64 `form:"tenantId,optional"`
+		PrincipalId uint64 `path:"principalId"`
+	}
+	GetProductReq {
+		ProductId int64 `path:"productId"`
+	}
+	GetProductRevisionReq {
+		ProductId int64 `path:"productId"`
+	}
+	GetRefundAutoConfigResp {
+		Config RefundAutoConfigResp `json:"config"`
+	}
+	GetRoleReq {
+		TenantId uint64 `form:"tenantId,optional"`
+		RoleId uint64 `path:"roleId"`
+	}
+	GetShipmentOrderReq {
+		Id int64 `path:"id"`
+	}
+	GetTaskPlanReq {
+		Version int64 `path:"version"`
+	}
+	GrantCouponsReq {
+		TenantId int64 `path:"tenantId"`
+		RequestId string `json:"requestId,optional"`
+		UserId uint64 `json:"userId"`
+		TemplateId uint64 `json:"templateId"`
+		Count uint32 `json:"count"`
+		CustomAmountMinor int64 `json:"customAmountMinor,optional"`
+		PoolEntryId uint64 `json:"poolEntryId,optional"`
+	}
+	GrantCouponsResp {
+		Coupons []UserCoupon `json:"coupons"`
+	}
+	HealthResp {
+		Status string `json:"status"`
+	}
+	InfiniteBoxDropItem {
+		ItemNo int32 `json:"itemNo" validate:"gte=1"`
+		SkuId int64 `json:"skuId,optional"`
+		Name string `json:"name" validate:"required,max=128"`
+		ImageUrl string `json:"imageUrl,optional,max=512"`
+		Weight int32 `json:"weight" validate:"gte=0"`
+		Quantity int32 `json:"quantity"`
+		Remaining int32 `json:"remaining"`
+	}
+	InfiniteBoxTemplate {
+		Id int64 `json:"id"`
+		Name string `json:"name"`
+		Description string `json:"description"`
+		ImageUrl string `json:"imageUrl"`
+		ExpiresDays int32 `json:"expiresDays"`
+		DailyOpenLimit int32 `json:"dailyOpenLimit"`
+		Status int32 `json:"status"`
+		DropItems []InfiniteBoxDropItem `json:"dropItems"`
+		CreatedAt int64 `json:"createdAt"`
+		UpdatedAt int64 `json:"updatedAt"`
+	}
+	InfiniteBoxTemplateListResp {
+		List []InfiniteBoxTemplate `json:"list"`
+		NextPageToken string `json:"nextPageToken"`
+	}
+	InfiniteBoxTemplateReq {
+		TemplateId int64 `path:"templateId" validate:"gte=1"`
+	}
+	InfinitePoolItem {
+		PoolId int64 `json:"poolId"`
+		Name string `json:"name"`
+		Status string `json:"status"`
+		PriceFen int64 `json:"priceFen"`
+		ConfigJson string `json:"configJson"`
+		Version int32 `json:"version"`
+		PublishedAt int64 `json:"publishedAt"`
+		CreatedAt int64 `json:"createdAt"`
+		UpdatedAt int64 `json:"updatedAt"`
+		Groups []InfinitePrizeGroup `json:"groups"`
+		Prizes []InfinitePrize `json:"prizes"`
+	}
+	InfinitePoolListResp {
+		List []InfinitePoolItem `json:"list"`
+		NextPageToken string `json:"nextPageToken"`
+	}
+	InfinitePoolReq {
+		PoolId int64 `path:"poolId" validate:"gte=1"`
+	}
+	InfinitePrize {
+		PrizeIndex int32 `json:"prizeIndex" validate:"gte=1"`
+		Name string `json:"name" validate:"required,max=128"`
+		Grade string `json:"grade,optional,max=32"`
+		Weight int32 `json:"weight" validate:"gte=0"`
+		StockMode int32 `json:"stockMode" validate:"oneof=1 2"`
+		Quantity int32 `json:"quantity"`
+		Remaining int32 `json:"remaining"`
+		IsPrize bool `json:"isPrize"`
+		PrizeKind int32 `json:"prizeKind" validate:"oneof=0 1 2 3 4 5"`
+		CashFen int64 `json:"cashFen,optional"`
+		PointsAmount int64 `json:"pointsAmount,optional"`
+		CouponTemplateNo string `json:"couponTemplateNo,optional,max=64"`
+		ImageUrl string `json:"imageUrl,optional,max=512"`
+		SkuId int64 `json:"skuId,optional"`
+		BoxTemplateId int64 `json:"boxTemplateId,optional"`
+		GroupCode string `json:"groupCode,optional,max=64"`
+	}
+	InfinitePrizeGroup {
+		GroupCode string `json:"groupCode" validate:"required,max=64"`
+		Name string `json:"name" validate:"required,max=64"`
+		Weight int32 `json:"weight" validate:"gte=0"`
+		SortOrder int32 `json:"sortOrder,optional"`
+	}
+	InviteReportReq {
+		StartDate string `form:"startDate,optional"`
+		EndDate string `form:"endDate,optional"`
+		UserType int32 `form:"userType,optional"`
+		UserId string `form:"userId,optional"`
+		Nickname string `form:"nickname,optional"`
+		Phone string `form:"phone,optional"`
+		Daily bool `form:"daily,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	InviteReportResp {
+		Rows []InviteReportRowResp `json:"rows"`
+		Total string `json:"total"`
+	}
+	InviteReportRowResp {
+		Date string `json:"date"`
+		InviteeUserId string `json:"inviteeUserId"`
+		InviteeNickname string `json:"inviteeNickname"`
+		InviterUserId string `json:"inviterUserId"`
+		InviterNickname string `json:"inviterNickname"`
+		InviteeDrawAmountFen int64 `json:"inviteeDrawAmountFen"`
+	}
+	ItemFlowResp {
+		Id string `json:"id"`
+		UserId string `json:"userId"`
+		Nickname string `json:"nickname"`
+		Project string `json:"project"`
+		ProjectName string `json:"projectName"`
+		ItemName string `json:"itemName"`
+		Quantity int64 `json:"quantity"`
+		PrizeType string `json:"prizeType"`
+		BalanceDeltaFen int64 `json:"balanceDeltaFen"`
+		CostFen int64 `json:"costFen"`
+		Channel string `json:"channel"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+	}
+	ListCouponLedgerReq {
+		TenantId int64 `path:"tenantId"`
+		EntryId uint64 `form:"entryId,optional"`
+		UserCouponId uint64 `form:"userCouponId,optional"`
+		UserId uint64 `form:"userId,optional"`
+		OrderId string `form:"orderId,optional"`
+		Page uint32 `form:"page,optional"`
+		PageSize uint32 `form:"pageSize,optional"`
+	}
+	ListCouponLedgerResp {
+		Entries []CouponLedgerEntry `json:"entries"`
+		Total uint64 `json:"total"`
+	}
+	ListCouponPoolEntriesReq {
+		TenantId int64 `path:"tenantId"`
+		Page uint32 `form:"page,optional"`
+		PageSize uint32 `form:"pageSize,optional"`
+	}
+	ListCouponPoolEntriesResp {
+		Entries []CouponPoolEntry `json:"entries"`
+		Total uint64 `json:"total"`
+	}
+	ListCouponTemplatesReq {
+		TenantId int64 `path:"tenantId"`
+		AfterTemplateId int64 `form:"afterTemplateId,optional"`
+		AfterVersion int64 `form:"afterVersion,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListCouponTemplatesResp {
+		Templates []CouponTemplate `json:"templates"`
+		NextAfterTemplateId uint64 `json:"nextAfterTemplateId"`
+		NextAfterVersion uint64 `json:"nextAfterVersion"`
+	}
+	ListEffectiveGrantsResp {
+		PolicyId uint64 `json:"policyId"`
+		PolicyVersion uint64 `json:"policyVersion"`
+		Grants []PermissionGrant `json:"grants"`
+		Nodes []PermissionNode `json:"nodes"`
+	}
+	ListExportTasksReq {
+		TaskType string `form:"taskType,optional"`
+		Status int64 `form:"status,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListExportTasksResp {
+		Items []ExportTaskResp `json:"items"`
+		Total string `json:"total"`
+	}
+	ListItemFlowsReq {
+		StartAtUnixMillis int64 `form:"startAtUnixMillis,optional"`
+		EndAtUnixMillis int64 `form:"endAtUnixMillis,optional"`
+		UserId string `form:"userId,optional"`
+		Nickname string `form:"nickname,optional"`
+		Phone string `form:"phone,optional"`
+		UserType string `form:"userType,optional"`
+		Channel string `form:"channel,optional"`
+		Projects string `form:"projects,optional"`
+		ProjectName string `form:"projectName,optional"`
+		MinBalanceFen int64 `form:"minBalanceFen,optional"`
+		MaxBalanceFen int64 `form:"maxBalanceFen,optional"`
+		MinCostFen int64 `form:"minCostFen,optional"`
+		MaxCostFen int64 `form:"maxCostFen,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListItemFlowsResp {
+		Items []ItemFlowResp `json:"items"`
+		Total string `json:"total"`
+	}
+	ListMetricDefinitionsResp {
+		Metrics []MetricDefinitionResp `json:"metrics"`
+	}
+	ListPermissionCatalogResp {
+		Resources []PermissionCatalogResource `json:"resources"`
+	}
+	ListPoliciesReq {
+		AfterPolicyId int64 `form:"afterPolicyId,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListPoliciesResp {
+		Policies []EligibilityPolicyRecord `json:"policies"`
+		NextAfterPolicyId uint64 `json:"nextAfterPolicyId"`
+	}
+	ListPoolsReq {
+		Page int `json:"page,default=1" form:"page,default=1"`
+		PageSize int `json:"pageSize,default=20" form:"pageSize,default=20"`
+		Status string `json:"status,optional" form:"status,optional" validate:"omitempty,oneof=DRAFT LIVE SOLD_OUT SETTLED VOID"`
+	}
+	ListProductsReq {
+		AfterProductId int64 `form:"afterProductId,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListProductsResp {
+		Products []string `json:"products"`
+	}
+	ListRechargeOrdersReq {
+		Keyword string `form:"keyword,optional"`
+		Status int32 `form:"status,optional"`
+		RechargeType string `form:"rechargeType,optional"`
+		Platform string `form:"platform,optional"`
+		PayKeyword string `form:"payKeyword,optional"`
+		MinAmountFen int64 `form:"minAmountFen,optional"`
+		MaxAmountFen int64 `form:"maxAmountFen,optional"`
+		TimeField string `form:"timeField,optional"`
+		StartAtUnixMillis int64 `form:"startAtUnixMillis,optional"`
+		EndAtUnixMillis int64 `form:"endAtUnixMillis,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListRechargeOrdersResp {
+		Items []RechargeOrderResp `json:"items"`
+		Total string `json:"total"`
+	}
+	ListRefundOrdersReq {
+		Keyword string `form:"keyword,optional"`
+		AuditRemark string `form:"auditRemark,optional"`
+		Status int32 `form:"status,optional"`
+		MinAmountFen int64 `form:"minAmountFen,optional"`
+		MaxAmountFen int64 `form:"maxAmountFen,optional"`
+		TimeField string `form:"timeField,optional"`
+		StartAtUnixMillis int64 `form:"startAtUnixMillis,optional"`
+		EndAtUnixMillis int64 `form:"endAtUnixMillis,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListRefundOrdersResp {
+		Items []RefundOrderResp `json:"items"`
+		Total string `json:"total"`
+	}
+	ListRiskCasesReq {
+		ActorId int64 `form:"actorId,optional"`
+		Status int64 `form:"status,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+		BeforeCreatedAtUnixMillis int64 `form:"beforeCreatedAtUnixMillis,optional"`
+		BeforeCaseId string `form:"beforeCaseId,optional"`
+	}
+	ListRiskCasesResp {
+		Cases []RiskCaseSummary `json:"cases"`
+		NextBeforeCreatedAtUnixMillis string `json:"nextBeforeCreatedAtUnixMillis"`
+		NextBeforeCaseId string `json:"nextBeforeCaseId"`
+	}
+	ListRiskRulesReq {
+		Scene string `form:"scene,optional"`
+	}
+	ListRiskRulesResp {
+		Rules []RiskRule `json:"rules"`
+	}
+	ListRoleMembersReq {
+		TenantId uint64 `form:"tenantId,optional"`
+		RoleId uint64 `path:"roleId"`
+		PageSize uint32 `form:"pageSize,optional"`
+		AfterPrincipalId uint64 `form:"afterPrincipalId,optional"`
+	}
+	ListRoleMembersResp {
+		Members []RoleMember `json:"members"`
+		NextPrincipalId uint64 `json:"nextPrincipalId"`
+	}
+	ListRolesReq {
+		TenantId uint64 `form:"tenantId,optional"`
+	}
+	ListRolesResp {
+		Roles []Role `json:"roles"`
+	}
+	ListShipmentOrdersReq {
+		Keyword string `form:"keyword,optional"`
+		Status int32 `form:"status,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListShipmentOrdersResp {
+		Items []ShipmentOrderResp `json:"items"`
+		Total string `json:"total"`
+	}
+	ListSmsRecordsReq {
+		Keyword string `form:"keyword,optional"`
+		Status string `form:"status,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListSmsRecordsResp {
+		Items []SmsRecordResp `json:"items"`
+		Total string `json:"total"`
+	}
+	ListStoredValueRefundsReq {
+		CreatedFromMillis int64 `form:"createdFromMillis,optional"`
+		CreatedToMillis int64 `form:"createdToMillis,optional"`
+		RefundedFromMillis int64 `form:"refundedFromMillis,optional"`
+		RefundedToMillis int64 `form:"refundedToMillis,optional"`
+		OrderId string `form:"orderId,optional"`
+		UserId string `form:"userId,optional"`
+		AccountType string `form:"accountType,optional"`
+		Status int32 `form:"status,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListStoredValueRefundsResp {
+		Items []StoredValueRefundResp `json:"items"`
+		Total string `json:"total"`
+	}
+	ListTaskPlansReq {
+		AfterVersion int64 `form:"afterVersion,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListTaskPlansResp {
+		Plans []TaskPlanResp `json:"plans"`
+		NextAfterVersion string `json:"nextAfterVersion"`
+	}
+	ListTasksReq {
+		TenantId int64 `form:"tenantId,optional"`
+		UserId int64 `form:"userId,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+		PageToken string `form:"pageToken,optional"`
+	}
+	ListTasksResp {
+		Tasks []TaskViewResp `json:"tasks"`
+		NextPageToken string `json:"nextPageToken"`
+	}
+	ListUserBagItemsReq {
+		UserId string `form:"userId,optional"`
+		Nickname string `form:"nickname,optional"`
+		Phone string `form:"phone,optional"`
+		UserType string `form:"userType,optional"`
+		Channel string `form:"channel,optional"`
+		ItemName string `form:"itemName,optional"`
+		Status int32 `form:"status,optional"`
+		MinCostFen int64 `form:"minCostFen,optional"`
+		MaxCostFen int64 `form:"maxCostFen,optional"`
+		Sort string `form:"sort,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListUserBagItemsResp {
+		Items []UserBagItemResp `json:"items"`
+		Total string `json:"total"`
+	}
+	LoyaltyDefaultsResp {
+		TenantId uint64 `json:"tenantId"`
+		LoyaltyPointsPerMajor uint64 `json:"loyaltyPointsPerMajor"`
+		MaxGrossBps uint32 `json:"maxGrossBps"`
+	}
+	MarketReportResp {
+		Rows []MarketReportRow `json:"rows"`
+	}
+	MarketReportRow {
+		Date string `json:"date"`
+		Participants int64 `json:"participants"`
+		NewOrders int64 `json:"newOrders"`
+		AmountTotalFen int64 `json:"amountTotalFen"`
+		AmountNormalFen int64 `json:"amountNormalFen"`
+		AmountSampleFen int64 `json:"amountSampleFen"`
+	}
+	MetricDefinitionResp {
+		MetricCode string `json:"metricCode"`
+		Title string `json:"title"`
+		StandardMetric string `json:"standardMetric"`
+		ValueKind string `json:"valueKind"`
+		SupportedGrains []string `json:"supportedGrains"`
+		DimensionCodes []string `json:"dimensionCodes"`
+	}
+	MoneyReq {
+		AmountMinor int64 `json:"amountMinor"`
+		Currency string `json:"currency"`
+	}
+	OpenConsoleAccountReq {
+		TenantId uint64 `json:"tenantId,optional"`
+		Username string `json:"username"`
+		Password string `json:"password"`
+		DisplayName string `json:"displayName"`
+	}
+	OpenConsoleAccountResp {
+		PrincipalId uint64 `json:"principalId"`
+		TenantId uint64 `json:"tenantId"`
+		Username string `json:"username"`
+		RoleCode string `json:"roleCode"`
+	}
+	OperateRefundOrderReq {
+		Id int64 `path:"id"`
+		Action int32 `json:"action"`
+		Remark string `json:"remark,optional"`
+	}
+	OrderReportReq {
+		StartDate string `form:"startDate,optional"`
+		EndDate string `form:"endDate,optional"`
+		UserId string `form:"userId,optional"`
+		Nickname string `form:"nickname,optional"`
+		Phone string `form:"phone,optional"`
+	}
+	OrderReportResp {
+		Rows []OrderReportRow `json:"rows"`
+	}
+	OrderReportRow {
+		Date string `json:"date"`
+		UserId int64 `json:"userId"`
+		Nickname string `json:"nickname"`
+		CostFen int64 `json:"costFen"`
+	}
+	PageReq {
+		Page int `json:"page,default=1" form:"page,default=1"`
+		PageSize int `json:"pageSize,default=10" form:"pageSize,default=10"`
+	}
+	PassRewardReq {
+		Level uint32 `json:"level"`
+		Track string `json:"track"`
+		RewardTemplateId string `json:"rewardTemplateId"`
+		RewardCount uint32 `json:"rewardCount"`
+	}
+	PassRewardResp {
+		Level uint32 `json:"level"`
+		Track string `json:"track"`
+		RewardTemplateId string `json:"rewardTemplateId"`
+		RewardCount uint32 `json:"rewardCount"`
+	}
+	PaymentRouteResp {
+		PolicyId int64 `json:"policyId"`
+		Version int64 `json:"version"`
+	}
+	PermissionCatalogAction {
+		Code string `json:"code"`
+		Name string `json:"name"`
+	}
+	PermissionCatalogResource {
+		Code string `json:"code"`
+		Name string `json:"name"`
+		Actions []PermissionCatalogAction `json:"actions"`
+	}
+	PermissionGrant {
+		Resource string `json:"resource"`
+		Action string `json:"action"`
+		DataScope int64 `json:"dataScope"`
+		RuleId string `json:"ruleId"`
+	}
+	PermissionNode {
+		Resource string `json:"resource"`
+		Actions []string `json:"actions"`
+		DataScope int64 `json:"dataScope"`
+	}
+	PolicyVersion {
+		PolicyId uint64 `json:"policyId"`
+		Version uint64 `json:"version"`
+		Status string `json:"status"`
+		Scene string `json:"scene"`
+		Combination string `json:"combination"`
+		Rules []EligibilityRule `json:"rules"`
+		RequiredFacts []string `json:"requiredFacts"`
+		ConfigHash string `json:"configHash"`
+	}
+	PoolDetail {
+		PoolId int64 `json:"poolId"`
+		Name string `json:"name"`
+		Status string `json:"status"`
+		TotalTickets int32 `json:"totalTickets"`
+		PriceFen int64 `json:"priceFen"`
+		BucketCount int32 `json:"bucketCount"`
+		RemainingTickets int32 `json:"remainingTickets"`
+		Version int32 `json:"version"`
+		PublishedAt int64 `json:"publishedAt"`
+		CreatedAt int64 `json:"createdAt"`
+		UpdatedAt int64 `json:"updatedAt"`
+		ConfigJson string `json:"configJson"`
+		Prizes []PoolPrize `json:"prizes"`
+	}
+	PoolKeyReq {
+		PoolId int64 `path:"poolId" validate:"gte=1"`
+	}
+	PoolListResp {
+		List []PoolDetail `json:"list"`
+		Total int64 `json:"total"`
+	}
+	PoolPrize {
+		PrizeIndex int32 `json:"prizeIndex"`
+		Name string `json:"name"`
+		Grade string `json:"grade"`
+		Weight int32 `json:"weight"`
+		Quantity int32 `json:"quantity"`
+		Remaining int32 `json:"remaining"`
+		IsPrize bool `json:"isPrize"`
+		PrizeKind string `json:"prizeKind"`
+		CashFen int64 `json:"cashFen"`
+		PointsAmount int64 `json:"pointsAmount"`
+		CouponTemplateNo string `json:"couponTemplateNo"`
+		SkuId int64 `json:"skuId"`
+		ImageUrl string `json:"imageUrl"`
+		SpecialKind string `json:"specialKind"`
+		StageOrder int32 `json:"stageOrder"`
+		TargetValue string `json:"targetValue"`
+	}
+	PoolPrizeDraft {
+		PrizeIndex int32 `json:"prizeIndex" validate:"required,gte=1"`
+		Name string `json:"name" validate:"required,min=1,max=128"`
+		Grade string `json:"grade,optional" validate:"omitempty,max=32"`
+		Weight int32 `json:"weight" validate:"gte=0"`
+		Quantity int32 `json:"quantity" validate:"gte=0"`
+		IsPrize bool `json:"isPrize"`
+		PrizeKind string `json:"prizeKind,optional" validate:"omitempty,oneof=NONE CASH POINTS COUPON GOODS"`
+		CashFen int64 `json:"cashFen,optional" validate:"gte=0"`
+		PointsAmount int64 `json:"pointsAmount,optional" validate:"gte=0"`
+		CouponTemplateNo string `json:"couponTemplateNo,optional" validate:"omitempty,max=64"`
+		SkuId int64 `json:"skuId,optional" validate:"gte=0"`
+		ImageUrl string `json:"imageUrl,optional" validate:"omitempty,max=512"`
+		SpecialKind string `json:"specialKind,optional" validate:"omitempty,oneof=NONE LAST LUCKY MVP"`
+		StageOrder int32 `json:"stageOrder,optional" validate:"gte=0"`
+		TargetValue string `json:"targetValue,optional" validate:"omitempty,max=64"`
+	}
+	PrincipalRoles {
+		PrincipalId uint64 `json:"principalId"`
+		TenantId uint64 `json:"tenantId"`
+		Version uint64 `json:"version"`
+		RoleIds []uint64 `json:"roleIds"`
+	}
+	ProductResp {
+		ProductId int64 `json:"productId"`
+	}
+	PromotionResp {
+		TemplateId int64 `json:"templateId"`
+	}
+	PublishCampaignReq {
+		TenantId int64 `json:"tenantId,optional"`
+		CampaignId int64 `path:"campaignId"`
+	}
+	PublishCouponTemplateReq {
+		TenantId int64 `path:"tenantId" json:"tenantId"`
+		RequestId string `json:"requestId,optional"`
+		TemplateId uint64 `json:"templateId"`
+		Kind string `json:"kind"`
+		AmountMinor int64 `json:"amountMinor"`
+		MinGrossMinor int64 `json:"minGrossMinor"`
+		Currency string `json:"currency"`
+		Funder string `json:"funder"`
+		Scene int64 `json:"scene"`
+		PercentBps int32 `json:"percentBps"`
+		MinUnitPriceMinor int64 `json:"minUnitPriceMinor"`
+		MaxUnitPriceMinor int64 `json:"maxUnitPriceMinor"`
+		MinItemCount uint32 `json:"minItemCount"`
+		MaxItemCount uint32 `json:"maxItemCount"`
+		TargetBusinessKey string `json:"targetBusinessKey"`
+		ValidityDays uint32 `json:"validityDays"`
+		Name string `json:"name"`
+		Description string `json:"description"`
+		NaturalDay bool `json:"naturalDay"`
+		Enabled bool `json:"enabled"`
+	}
+	PublishDashboardReq {
+		DashboardId int64 `path:"dashboardId"`
+		ExpectedVersion string `json:"expectedVersion"`
+	}
+	PublishPolicyReq {
+		PolicyId int64 `path:"policyId"`
+		Version int64 `path:"version"`
+		ExpectedConfigHash string `json:"expectedConfigHash,optional"`
+	}
+	PublishProductReq {
+		ProductId int64 `path:"productId"`
+		ExpectedVersion int64 `json:"expectedVersion"`
+	}
+	PublishProductRevisionReq {
+		ProductId int64 `path:"productId"`
+		ExpectedVersion int64 `json:"expectedVersion"`
+	}
+	PutConsoleTabsReq {
+		Tabs []ConsoleTab `json:"tabs"`
+		ActivePath string `json:"activePath"`
+	}
+	PutLoyaltyDefaultsReq {
+		TenantId int64 `path:"tenantId"`
+		LoyaltyPointsPerMajor uint64 `json:"loyaltyPointsPerMajor,optional"`
+		MaxGrossBps uint32 `json:"maxGrossBps,optional"`
+	}
+	PutPaymentRouteReq {
+		Channel int64 `json:"channel,optional"`
+		Scene int64 `json:"scene,optional"`
+		ExpectedVersion int64 `json:"expectedVersion,optional"`
+	}
+	PutPrincipalRolesReq {
+		TenantId uint64 `json:"tenantId,optional"`
+		PrincipalId uint64 `path:"principalId"`
+		ExpectedVersion uint64 `json:"expectedVersion"`
+		RoleIds []uint64 `json:"roleIds"`
+	}
+	PutRolePermissionsReq {
+		TenantId uint64 `json:"tenantId,optional"`
+		RoleId uint64 `path:"roleId"`
+		ExpectedVersion uint64 `json:"expectedVersion"`
+		Permissions []RolePermission `json:"permissions"`
+	}
+	QueryDashboardReq {
+		DashboardId int64 `path:"dashboardId"`
+		ProviderCode string `json:"providerCode"`
+		ExternalAccountId string `json:"externalAccountId"`
+		From string `json:"from"`
+		To string `json:"to"`
+		DimensionValues map[string]string `json:"dimensionValues,optional"`
+		MaxDataPoints uint32 `json:"maxDataPoints,optional"`
+		SkipCache bool `json:"skipCache,optional"`
+	}
+	QueryDashboardResp {
+		Dashboard DashboardResp `json:"dashboard"`
+		Results []WidgetQueryResultResp `json:"results"`
+		CacheHit bool `json:"cacheHit"`
+		GeneratedAt string `json:"generatedAt"`
+	}
+	RealtimeChart {
+		Title string `json:"title"`
+		Series []RealtimeSeries `json:"series"`
+	}
+	RealtimeReportResp {
+		Summary RealtimeSummary `json:"summary"`
+		Labels []string `json:"labels"`
+		Charts []RealtimeChart `json:"charts"`
+	}
+	RealtimeSeries {
+		Name string `json:"name"`
+		Kind string `json:"kind"`
+		Values []int64 `json:"values"`
+	}
+	RealtimeSummary {
+		TotalRegistrations int64 `json:"totalRegistrations"`
+		TotalPayingUsers int64 `json:"totalPayingUsers"`
+		TotalPayFen int64 `json:"totalPayFen"`
+		TotalRechargeUsers int64 `json:"totalRechargeUsers"`
+		TotalRechargeFen int64 `json:"totalRechargeFen"`
+		TotalRefundFen int64 `json:"totalRefundFen"`
+		ArppuFen int64 `json:"arppuFen"`
+		TodayRegistrations int64 `json:"todayRegistrations"`
+		TodayPayFen int64 `json:"todayPayFen"`
+		TodayRechargeFen int64 `json:"todayRechargeFen"`
+	}
+	RechargeOrderResp {
+		DbId string `json:"dbId"`
+		OrderNo string `json:"orderNo"`
+		UserId string `json:"userId"`
+		UserNickname string `json:"userNickname"`
+		AmountFen int64 `json:"amountFen"`
+		CreditedFen int64 `json:"creditedFen"`
+		DiscountFen int64 `json:"discountFen"`
+		Platform string `json:"platform"`
+		Status string `json:"status"`
+		RechargeType string `json:"rechargeType"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+		CompletedAtUnixMillis string `json:"completedAtUnixMillis"`
+		RefundedAtUnixMillis string `json:"refundedAtUnixMillis"`
+		RefundAmountFen int64 `json:"refundAmountFen"`
+		RefundOrderNo string `json:"refundOrderNo"`
+		PayPlatformOrderId string `json:"payPlatformOrderId"`
+		PayPlatformOpenid string `json:"payPlatformOpenid"`
+		ErrorMessage string `json:"errorMessage"`
+	}
+	RecycleUserBagItemsReq {
+		Ids []string `json:"ids"`
+	}
+	RecycleUserBagItemsResp {
+		Recycled uint32 `json:"recycled"`
+	}
+	RefundAutoConfigResp {
+		RemainingAmountFen int64 `json:"remainingAmountFen"`
+		AuditLimitFen int64 `json:"auditLimitFen"`
+		DelaySeconds int64 `json:"delaySeconds"`
+		AlternateCount uint32 `json:"alternateCount"`
+		AlternateAmountFen int64 `json:"alternateAmountFen"`
+	}
+	RefundOrderResp {
+		DbId string `json:"dbId"`
+		OrderNo string `json:"orderNo"`
+		UserId string `json:"userId"`
+		UserNickname string `json:"userNickname"`
+		RealName string `json:"realName"`
+		AlipayAccount string `json:"alipayAccount"`
+		AmountFen int64 `json:"amountFen"`
+		Status string `json:"status"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+		CompletedAtUnixMillis string `json:"completedAtUnixMillis"`
+		ThirdPartyOrderId string `json:"thirdPartyOrderId"`
+		RefundMerchantId string `json:"refundMerchantId"`
+		Auditor string `json:"auditor"`
+		FinanceAuditor string `json:"financeAuditor"`
+		AuditRemark string `json:"auditRemark"`
+		ErrorMessage string `json:"errorMessage"`
+	}
+	RefundRechargeOrdersReq {
+		Ids []string `json:"ids"`
+	}
+	RefundRechargeOrdersResp {
+		Refunded uint32 `json:"refunded"`
+		FailedOrderNos []string `json:"failedOrderNos"`
+	}
+	RemoveWalletResetUserReq {
+		UserId int64 `path:"userId"`
+	}
+	ReportRangeReq {
+		StartDate string `form:"startDate,optional"`
+		EndDate string `form:"endDate,optional"`
+	}
+	ResetConsoleTotpReq {
+		TenantId uint64 `json:"tenantId,optional"`
+		PrincipalId uint64 `path:"principalId"`
+	}
+	ResetConsoleTotpResp {
+		Reset bool `json:"reset"`
+		SessionsRevoked uint32 `json:"sessionsRevoked"`
+	}
+	ResolveRiskCaseReq {
+		CaseId string `path:"caseId"`
+		OperationId string `header:"Idempotency-Key,optional"`
+		Status string `json:"status,optional"`
+		ResolutionCode string `json:"resolutionCode,optional"`
+	}
+	RetentionCell {
+		DayNo int32 `json:"dayNo"`
+		TotalUsers int64 `json:"totalUsers"`
+		RetainedUsers int64 `json:"retainedUsers"`
+		RateBps int64 `json:"rateBps"`
+		Available bool `json:"available"`
+	}
+	RetentionReportReq {
+		Type string `form:"type,optional"`
+		StartDate string `form:"startDate,optional"`
+		EndDate string `form:"endDate,optional"`
+	}
+	RetentionReportResp {
+		Type string `json:"type"`
+		DayNos []int32 `json:"dayNos"`
+		Rows []RetentionRow `json:"rows"`
+		Total RetentionRow `json:"total"`
+	}
+	RetentionRow {
+		CohortDate string `json:"cohortDate"`
+		TotalUsers int64 `json:"totalUsers"`
+		Cells []RetentionCell `json:"cells"`
+	}
+	RevenueReportResp {
+		Rows []RevenueReportRow `json:"rows"`
+	}
+	RevenueReportRow {
+		Date string `json:"date"`
+		Registrations int64 `json:"registrations"`
+		ActiveUsers int64 `json:"activeUsers"`
+		NewActiveUsers int64 `json:"newActiveUsers"`
+		OldActiveUsers int64 `json:"oldActiveUsers"`
+		ActiveUsers7D int64 `json:"activeUsers7d"`
+		ActiveUsers15D int64 `json:"activeUsers15d"`
+		Churn1DBps int64 `json:"churn1dBps"`
+		Churn3DBps int64 `json:"churn3dBps"`
+		PayAmountFen int64 `json:"payAmountFen"`
+		NewPayAmountFen int64 `json:"newPayAmountFen"`
+		OldPayAmountFen int64 `json:"oldPayAmountFen"`
+		RefundAmountFen int64 `json:"refundAmountFen"`
+		RefundUsers int64 `json:"refundUsers"`
+		PayingUsers int64 `json:"payingUsers"`
+		NewPayingUsers int64 `json:"newPayingUsers"`
+		OldPayingUsers int64 `json:"oldPayingUsers"`
+		ArpuFen int64 `json:"arpuFen"`
+		ArppuFen int64 `json:"arppuFen"`
+		PenetrationBps int64 `json:"penetrationBps"`
+		NetRevenueFen int64 `json:"netRevenueFen"`
+		WechatPayFen int64 `json:"wechatPayFen"`
+		AlipayPayFen int64 `json:"alipayPayFen"`
+		HuifuPayFen int64 `json:"huifuPayFen"`
+		WechatGiftFen int64 `json:"wechatGiftFen"`
+		AlipayGiftFen int64 `json:"alipayGiftFen"`
+		HuifuGiftFen int64 `json:"huifuGiftFen"`
+		WechatRefundFen int64 `json:"wechatRefundFen"`
+		AlipayRefundFen int64 `json:"alipayRefundFen"`
+		HuifuRefundFen int64 `json:"huifuRefundFen"`
+		WechatGiftRefundFen int64 `json:"wechatGiftRefundFen"`
+		AlipayGiftRefundFen int64 `json:"alipayGiftRefundFen"`
+		HuifuGiftRefundFen int64 `json:"huifuGiftRefundFen"`
+		TaxFen int64 `json:"taxFen"`
+		NewTaxFen int64 `json:"newTaxFen"`
+		OldTaxFen int64 `json:"oldTaxFen"`
+		WalletBalanceFen int64 `json:"walletBalanceFen"`
+		BonusBalanceFen int64 `json:"bonusBalanceFen"`
+		RedeemPointBalance int64 `json:"redeemPointBalance"`
+		LoyaltyPointBalance int64 `json:"loyaltyPointBalance"`
+		PlatformCurrencyPayFen int64 `json:"platformCurrencyPayFen"`
+		ArpuNewFen int64 `json:"arpuNewFen"`
+		ArpuOldFen int64 `json:"arpuOldFen"`
+		PenetrationNewBps int64 `json:"penetrationNewBps"`
+		PenetrationOldBps int64 `json:"penetrationOldBps"`
+		RefundRateBps int64 `json:"refundRateBps"`
+		RevenueRateBps int64 `json:"revenueRateBps"`
+		RevenueArpuFen int64 `json:"revenueArpuFen"`
+	}
+	ReviseSKUReq {
+		SkuId int64 `json:"skuId"`
+		Title string `json:"title"`
+		ExternalCode string `json:"externalCode,optional"`
+		FulfillmentMode string `json:"fulfillmentMode"`
+		SalePrice MoneyReq `json:"salePrice"`
+		ReferencePrice MoneyReq `json:"referencePrice"`
+	}
+	RiskCaseSummary {
+		CaseId string `json:"caseId"`
+		DecisionId string `json:"decisionId"`
+		SceneCode string `json:"sceneCode"`
+		UserId string `json:"userId"`
+		DeviceId string `json:"deviceId"`
+		Action string `json:"action"`
+		RiskScore int32 `json:"riskScore"`
+		Status string `json:"status"`
+		AssignedActorId string `json:"assignedActorId"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+	}
+	RiskCaseTransition {
+		CaseId string `json:"caseId"`
+		Status string `json:"status"`
+		ActorId string `json:"actorId"`
+		OccurredAtUnixMillis string `json:"occurredAtUnixMillis"`
+	}
+	RiskResp {
+		CaseId string `json:"caseId"`
+	}
+	RiskRule {
+		Id int64 `json:"id"`
+		RuleNo string `json:"ruleNo"`
+		Scene string `json:"scene"`
+		FactKey string `json:"factKey"`
+		Op string `json:"op"`
+		ExpectedValue string `json:"expectedValue"`
+		Severity string `json:"severity"`
+		Enabled bool `json:"enabled"`
+		CreatedAtUnixMillis int64 `json:"createdAtUnixMillis"`
+		UpdatedAtUnixMillis int64 `json:"updatedAtUnixMillis"`
+	}
+	Role {
+		Id uint64 `json:"id"`
+		TenantId uint64 `json:"tenantId"`
+		Code string `json:"code"`
+		Name string `json:"name"`
+		Enabled bool `json:"enabled"`
+		Version uint64 `json:"version"`
+		Permissions []RolePermission `json:"permissions,optional"`
+	}
+	RoleMember {
+		PrincipalId uint64 `json:"principalId"`
+		DisplayName string `json:"displayName"`
+	}
+	RolePermission {
+		Resource string `json:"resource"`
+		Action string `json:"action"`
+		DataScope int64 `json:"dataScope"`
+		AllowedFields []string `json:"allowedFields,optional"`
+		DeniedFields []string `json:"deniedFields,optional"`
+		Condition string `json:"condition,optional"`
+		ApprovalMode int64 `json:"approvalMode"`
+	}
+	SaveDashboardReq {
+		DashboardId string `json:"dashboardId"`
+		ExpectedVersion string `json:"expectedVersion"`
+		DashboardCode string `json:"dashboardCode"`
+		Title string `json:"title"`
+		Widgets []DashboardWidgetReq `json:"widgets"`
+	}
+	SaveProductRevisionReq {
+		ProductId int64 `path:"productId"`
+		ExpectedVersion int64 `json:"expectedVersion"`
+		Title string `json:"title"`
+		Skus []ReviseSKUReq `json:"skus"`
+	}
+	SaveProductVariantRevisionReq {
+		ProductId int64 `path:"productId"`
+		ExpectedVersion int64 `json:"expectedVersion"`
+		Product CreateProductReq `json:"product"`
+	}
+	SaveRiskRuleReq {
+		Id int64 `json:"id,optional"`
+		RuleNo string `json:"ruleNo"`
+		Scene string `json:"scene"`
+		FactKey string `json:"factKey"`
+		Op string `json:"op"`
+		ExpectedValue string `json:"expectedValue"`
+		Severity string `json:"severity"`
+		Enabled bool `json:"enabled,optional"`
+	}
+	SelectionReq {
+		OptionIndex int64 `json:"optionIndex"`
+		ValueIndex int64 `json:"valueIndex"`
+	}
+	ShipmentOrderItemResp {
+		Id string `json:"id"`
+		WarehouseItemId string `json:"warehouseItemId"`
+		BoxId string `json:"boxId"`
+		ItemName string `json:"itemName"`
+		ImageUrl string `json:"imageUrl"`
+		Quantity uint32 `json:"quantity"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+	}
+	ShipmentOrderResp {
+		Id string `json:"id"`
+		OrderNo string `json:"orderNo"`
+		UserId string `json:"userId"`
+		Status string `json:"status"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+		PaidAtUnixMillis string `json:"paidAtUnixMillis"`
+		SubmittedDays int64 `json:"submittedDays"`
+		ShippedAtUnixMillis string `json:"shippedAtUnixMillis"`
+		CompletedAtUnixMillis string `json:"completedAtUnixMillis"`
+		Remark string `json:"remark"`
+		ReceiverName string `json:"receiverName"`
+		ReceiverPhone string `json:"receiverPhone"`
+		ReceiverAddress string `json:"receiverAddress"`
+		LogisticsCompany string `json:"logisticsCompany"`
+		TrackingNo string `json:"trackingNo"`
+		Items []ShipmentOrderItemResp `json:"items"`
+		ItemCount uint32 `json:"itemCount"`
+	}
+	SmsRecordResp {
+		Id string `json:"id"`
+		UserId string `json:"userId"`
+		Phone string `json:"phone"`
+		Scene string `json:"scene"`
+		Content string `json:"content"`
+		Status string `json:"status"`
+		SentAtUnixMillis string `json:"sentAtUnixMillis"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+		ErrorMessage string `json:"errorMessage"`
+	}
+	StoredValueRefundResp {
+		Id string `json:"id"`
+		OrderNo string `json:"orderNo"`
+		UserId string `json:"userId"`
+		Nickname string `json:"nickname"`
+		AmountFen int64 `json:"amountFen"`
+		AccountType string `json:"accountType"`
+		AccountNo string `json:"accountNo"`
+		Status int32 `json:"status"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+		RefundedAtUnixMillis string `json:"refundedAtUnixMillis"`
+		Remark string `json:"remark"`
+	}
+	TaskPlanApprovalResp {
+		Version string `json:"version"`
+		ConfigHash string `json:"configHash"`
+		RequesterId string `json:"requesterId"`
+		ApproverId string `json:"approverId"`
+		Approved bool `json:"approved"`
+		RequestedAtUnixMillis string `json:"requestedAtUnixMillis"`
+		ApprovedAtUnixMillis string `json:"approvedAtUnixMillis"`
+	}
+	TaskPlanMemberTierReq {
+		Level uint32 `json:"level"`
+		SpendMinor string `json:"spendMinor"`
+		RewardTemplateId string `json:"rewardTemplateId"`
+		RewardCount uint32 `json:"rewardCount"`
+	}
+	TaskPlanMemberTierResp {
+		Level uint32 `json:"level"`
+		SpendMinor string `json:"spendMinor"`
+		RewardTemplateId string `json:"rewardTemplateId"`
+		RewardCount uint32 `json:"rewardCount"`
+	}
+	TaskPlanPassReq {
+		PassId string `json:"passId"`
+		Version string `json:"version"`
+		Name string `json:"name"`
+		XpPerLevel string `json:"xpPerLevel"`
+		MaxLevel uint32 `json:"maxLevel"`
+		Rewards []PassRewardReq `json:"rewards"`
+		XpPerSpendMinor string `json:"xpPerSpendMinor"`
+		PremiumLine string `json:"premiumLine,optional"`
+		PremiumMemberLevel uint32 `json:"premiumMemberLevel,optional"`
+	}
+	TaskPlanPassResp {
+		PassId string `json:"passId"`
+		Version string `json:"version"`
+		Name string `json:"name"`
+		XpPerLevel string `json:"xpPerLevel"`
+		MaxLevel uint32 `json:"maxLevel"`
+		Rewards []PassRewardResp `json:"rewards"`
+		XpPerSpendMinor string `json:"xpPerSpendMinor"`
+		PremiumLine string `json:"premiumLine"`
+		PremiumMemberLevel uint32 `json:"premiumMemberLevel"`
+	}
+	TaskPlanPublicationActionReq {
+		Version int64 `path:"version"`
+		ExpectedConfigHash string `json:"expectedConfigHash"`
+	}
+	TaskPlanResp {
+		Version string `json:"version"`
+		Status string `json:"status"`
+		Tasks []TaskPlanTaskResp `json:"tasks"`
+		Passes []TaskPlanPassResp `json:"passes"`
+		MemberTiers []TaskPlanMemberTierResp `json:"memberTiers"`
+		ConfigHash string `json:"configHash"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+		PublishedAtUnixMillis string `json:"publishedAtUnixMillis"`
+	}
+	TaskPlanTaskReq {
+		TaskId string `json:"taskId"`
+		Version string `json:"version"`
+		Name string `json:"name"`
+		Period string `json:"period"`
+		Metric string `json:"metric"`
+		Target string `json:"target"`
+		CycleLimit uint32 `json:"cycleLimit,optional"`
+		RewardTemplateId string `json:"rewardTemplateId,optional"`
+		RewardCount uint32 `json:"rewardCount,optional"`
+	}
+	TaskPlanTaskResp {
+		TaskId string `json:"taskId"`
+		Version string `json:"version"`
+		Name string `json:"name"`
+		Period string `json:"period"`
+		Metric string `json:"metric"`
+		Target string `json:"target"`
+		CycleLimit uint32 `json:"cycleLimit"`
+		RewardTemplateId string `json:"rewardTemplateId"`
+		RewardCount uint32 `json:"rewardCount"`
+	}
+	TaskViewResp {
+		Definition TaskPlanTaskResp `json:"definition"`
+		Progress string `json:"progress"`
+		Claimed uint32 `json:"claimed"`
+		State string `json:"state"`
+	}
+	UpdateCouponPoolEntryReq {
+		TenantId int64 `path:"tenantId"`
+		EntryId uint64 `path:"entryId"`
+		RequestId string `json:"requestId,optional"`
+		TemplateId uint64 `json:"templateId"`
+		Count uint32 `json:"count"`
+		DrawCount uint32 `json:"drawCount"`
+		StartAtUnixMillis int64 `json:"startAtUnixMillis"`
+		Enabled bool `json:"enabled"`
+	}
+	UpdateInfiniteBoxTemplateReq {
+		TemplateId int64 `path:"templateId" validate:"gte=1"`
+		RequestId string `json:"requestId" validate:"required,max=64"`
+		Name string `json:"name" validate:"required,max=128"`
+		Description string `json:"description,optional,max=512"`
+		ImageUrl string `json:"imageUrl,optional,max=512"`
+		ExpiresDays int32 `json:"expiresDays,optional"`
+		DailyOpenLimit int32 `json:"dailyOpenLimit,optional"`
+		Status int32 `json:"status,optional"`
+		DropItems []InfiniteBoxDropItem `json:"dropItems" validate:"required,min=1,dive"`
+	}
+	UpdateInfinitePoolReq {
+		PoolId int64 `path:"poolId" validate:"gte=1"`
+		RequestId string `json:"requestId" validate:"required,max=64"`
+		Name string `json:"name,optional,max=64"`
+		PriceFen int64 `json:"priceFen,optional"`
+		ConfigJson string `json:"configJson,optional"`
+		Groups []InfinitePrizeGroup `json:"groups,optional"`
+		Prizes []InfinitePrize `json:"prizes,optional"`
+	}
+	UpdatePoolReq {
+		PoolId int64 `path:"poolId" validate:"gte=1"`
+		RequestId string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
+		Name string `json:"name,optional" validate:"omitempty,min=1,max=64"`
+		TotalTickets int32 `json:"totalTickets,optional" validate:"omitempty,gt=0"`
+		PriceFen int64 `json:"priceFen,optional" validate:"omitempty,gt=0"`
+		BucketCount int32 `json:"bucketCount,optional" validate:"omitempty,eq=10"`
+		ConfigJson string `json:"configJson,optional"`
+		Prizes []PoolPrizeDraft `json:"prizes,optional" validate:"omitempty,min=1,dive"`
+	}
+	UpdateRefundAutoConfigReq {
+		Config RefundAutoConfigResp `json:"config"`
+	}
+	UpdateRoleReq {
+		TenantId uint64 `json:"tenantId,optional"`
+		RoleId uint64 `path:"roleId"`
+		Name string `json:"name"`
+		Enabled bool `json:"enabled"`
+		ExpectedVersion uint64 `json:"expectedVersion"`
+	}
+	UpdateShipmentOrderReq {
+		Id int64 `path:"id"`
+		Status int32 `json:"status"`
+		Remark string `json:"remark"`
+		ReceiverName string `json:"receiverName"`
+		ReceiverPhone string `json:"receiverPhone"`
+		ReceiverAddress string `json:"receiverAddress"`
+		LogisticsCompany string `json:"logisticsCompany"`
+		TrackingNo string `json:"trackingNo"`
+		ShippedAtUnixMillis int64 `json:"shippedAtUnixMillis"`
+		CompletedAtUnixMillis int64 `json:"completedAtUnixMillis"`
+	}
+	UpdateWalletResetConfigReq {
+		Enabled bool `json:"enabled"`
+		ResetAmountFen int64 `json:"resetAmountFen"`
+	}
+	UploadFileResp {
+		ObjectKey string `json:"objectKey"`
+		Url string `json:"url"`
+		Size int64 `json:"size"`
+	}
+	UploadedFileReq {
+		Name string `path:"name"`
+	}
+	UserBagItemResp {
+		Id string `json:"id"`
+		UserId string `json:"userId"`
+		Nickname string `json:"nickname"`
+		ItemName string `json:"itemName"`
+		Level string `json:"level"`
+		Status int32 `json:"status"`
+		CoverUrl string `json:"coverUrl"`
+		CostFen int64 `json:"costFen"`
+		Channel string `json:"channel"`
+		CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+	}
+	UserCoupon {
+		Id uint64 `json:"id"`
+		TenantId uint64 `json:"tenantId"`
+		UserId uint64 `json:"userId"`
+		TemplateId uint64 `json:"templateId"`
+		TemplateVersion uint64 `json:"templateVersion"`
+		Status string `json:"status"`
+		CustomAmountMinor int64 `json:"customAmountMinor"`
+		ExpiresAtUnixMillis int64 `json:"expiresAtUnixMillis"`
+		SourceId string `json:"sourceId"`
+	}
+	VoidPoolReq {
+		PoolId int64 `path:"poolId" validate:"gte=1"`
+		Reason string `json:"reason,optional" validate:"omitempty,max=255"`
+	}
+	WalletResetTaskResp {
+		Enabled bool `json:"enabled"`
+		ResetAmountFen int64 `json:"resetAmountFen"`
+		Users []WalletResetUserResp `json:"users"`
+	}
+	WalletResetUserResp {
+		UserId string `json:"userId"`
+		Nickname string `json:"nickname"`
+		Avatar string `json:"avatar"`
+		BalanceFen int64 `json:"balanceFen"`
+	}
+	WidgetDataPointResp {
+		BucketStart string `json:"bucketStart"`
+		Currency string `json:"currency"`
+		Value string `json:"value"`
+	}
+	WidgetQueryResultResp {
+		WidgetId string `json:"widgetId"`
+		WidgetCode string `json:"widgetCode"`
+		MetricCode string `json:"metricCode"`
+		Grain string `json:"grain"`
+		DimensionCode string `json:"dimensionCode"`
+		Points []WidgetDataPointResp `json:"points"`
+		Truncated bool `json:"truncated"`
+	}
+)

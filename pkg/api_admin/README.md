@@ -4,16 +4,8 @@
 
 ```text
 gateway.api
-  desc/common.api        公共类型/分页/健康检查
-  desc/session.api       控制台会话
-  desc/authorization.api 角色/权限
-  desc/pool.api          赏池管理
-  desc/catalog.api       商品目录
-  desc/campaign.api      活动
-  desc/eligibility.api   资格策略
-  desc/risk.api          风控案件
-  desc/promotion.api     营销
-  desc/assets.api        支付路由
+  desc/types.api   请求/响应类型
+  desc/routes.api  路由与 handler 声明
 ```
 
 赏池管理：
@@ -40,5 +32,7 @@ operatorId 从会话取
 生成：
 
 ```bash
-FORCE_GATEWAY_REGENERATE=1 bash script/goctl.sh admin-gateway
+bash script/goctl.sh admin-gateway
 ```
+
+`goctl.sh` 只更新 `apps/admin-gateway/internal/handler/routes.go` 和 `apps/admin-gateway/internal/types/types.go`；handler、logic、config 与 main 由业务代码维护。

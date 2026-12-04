@@ -1,15 +1,2 @@
-// ════════════════════════════════════════════════════════════════
-// 管理控制台网关接口聚合：只做 import，各业务模块定义在 pkg/api_admin/desc/*.api
-// syntax/info 只在 desc/common.api。
-// 生成：bash script/goctl.sh admin-gateway
-// ════════════════════════════════════════════════════════════════
-import "desc/common.api"
-import "desc/session.api"
-import "desc/authorization.api"
-import "desc/pool.api"
-import "desc/catalog.api"
-import "desc/campaign.api"
-import "desc/eligibility.api"
-import "desc/risk.api"
-import "desc/promotion.api"
-import "desc/assets.api"
+import "desc/types.api"
+import "desc/routes.api"

@@ -20,19 +20,60 @@ import (
 
 func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.JwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/campaign-boxes",
+					Handler: campaign.ListCampaignBoxesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/campaigns",
+					Handler: campaign.ListCampaignsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/campaigns/:campaignKey/preview",
+					Handler: campaign.PreviewHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/campaigns/participate",
+					Handler: campaign.ParticipateHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.JwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/coupon-templates",
+					Handler: coupon.ListCouponTemplatesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/coupons",
+					Handler: coupon.ListUserCouponsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/coupons/claim",
+					Handler: coupon.ClaimCouponHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
 		[]rest.Route{
-			{
-				// 赏池列表
-				Method:  http.MethodGet,
-				Path:    "/pools",
-				Handler: gacha.PoolListHandler(serverCtx),
-			},
-			{
-				// 赏池详情（含奖品公示）
-				Method:  http.MethodGet,
-				Path:    "/pools/:poolId",
-				Handler: gacha.PoolDetailHandler(serverCtx),
-			},
 			{
 				Method:  http.MethodGet,
 				Path:    "/infinite/pools",
@@ -48,6 +89,145 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/infinite/pools/:poolId/stats",
 				Handler: gacha.InfinitePoolStatsHandler(serverCtx),
 			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/pools",
+				Handler: gacha.PoolListHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/pools/:poolId",
+				Handler: gacha.PoolDetailHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.JwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodPost,
+					Path:    "/buy",
+					Handler: gacha.BuyHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/orders/:requestId",
+					Handler: gacha.OrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/records",
+					Handler: gacha.RecordsHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.JwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/infinite/records",
+					Handler: gacha.InfiniteRecordsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/warehouse",
+					Handler: gacha.WarehouseHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/warehouse/:itemId",
+					Handler: gacha.WarehouseItemHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/warehouse/:itemId/open",
+					Handler: gacha.OpenBoxHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/warehouse/records",
+					Handler: gacha.BoxRecordsHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodPost,
+				Path:    "/auth/phone/code",
+				Handler: identity.PhoneCodeHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/auth/phone/login",
+				Handler: identity.PhoneLoginHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/user/login",
+				Handler: identity.LoginHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/user/register",
+				Handler: identity.RegisterHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.JwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/balance",
+					Handler: identity.BalanceHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/invite",
+					Handler: identity.InviteInfoHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/invite/bind",
+					Handler: identity.BindInviteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/invite/records",
+					Handler: identity.InviteRecordsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/profile",
+					Handler: identity.ProfileHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/recharge",
+					Handler: identity.RechargeHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
 			{
 				Method:  http.MethodGet,
 				Path:    "/memory-match/configs",
@@ -67,162 +247,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.JwtAuth},
 			[]rest.Route{
 				{
-					// 购买抽赏（钱包同步出结果；外部支付返回支付参数）
-					Method:  http.MethodPost,
-					Path:    "/buy",
-					Handler: gacha.BuyHandler(serverCtx),
-				},
-				{
-					// 订单查询（外部支付短轮询）
-					Method:  http.MethodGet,
-					Path:    "/orders/:requestId",
-					Handler: gacha.OrderHandler(serverCtx),
-				},
-				{
-					// 参与记录
-					Method:  http.MethodGet,
-					Path:    "/records",
-					Handler: gacha.RecordsHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/coupons",
-					Handler: coupon.ListUserCouponsHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/coupon-templates",
-					Handler: coupon.ListCouponTemplatesHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/coupons/claim",
-					Handler: coupon.ClaimCouponHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/campaigns",
-					Handler: campaign.ListCampaignsHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodPost,
-					Path:    "/campaigns/participate",
-					Handler: campaign.ParticipateHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/campaigns/:campaignKey/preview",
-					Handler: campaign.PreviewHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/campaign-boxes",
-					Handler: campaign.ListCampaignBoxesHandler(serverCtx),
-				},
-
-				{
-					Method:  http.MethodGet,
-					Path:    "/infinite/records",
-					Handler: gacha.InfiniteRecordsHandler(serverCtx),
-				},
-				{
-					// 吉仓列表
-					Method:  http.MethodGet,
-					Path:    "/warehouse",
-					Handler: gacha.WarehouseHandler(serverCtx),
-				},
-				{
-					// 开箱记录
-					Method:  http.MethodGet,
-					Path:    "/warehouse/records",
-					Handler: gacha.BoxRecordsHandler(serverCtx),
-				},
-				{
-					// 吉仓物品详情（宝箱含掉落列表）
-					Method:  http.MethodGet,
-					Path:    "/warehouse/:itemId",
-					Handler: gacha.WarehouseItemHandler(serverCtx),
-				},
-				{
-					// 开宝箱
-					Method:  http.MethodPost,
-					Path:    "/warehouse/:itemId/open",
-					Handler: gacha.OpenBoxHandler(serverCtx),
-				},
-				{
-					// 对对碰购买报价（余额 + 券/积分抵扣）
-					Method:  http.MethodPost,
-					Path:    "/memory-match/quote",
-					Handler: match.QuoteHandler(serverCtx),
-				},
-				{
-					// 对对碰购买
-					Method:  http.MethodPost,
-					Path:    "/memory-match/purchase",
-					Handler: match.PurchaseHandler(serverCtx),
-				},
-				{
-					// 对对碰外部支付状态（短轮询）
-					Method:  http.MethodGet,
-					Path:    "/memory-match/payments/:requestId",
-					Handler: match.PaymentStatusHandler(serverCtx),
-				},
-				{
-					// 对对碰记录
-					Method:  http.MethodGet,
-					Path:    "/memory-match/records",
-					Handler: match.RecordsHandler(serverCtx),
-				},
-				{
-					// 对对碰会话
-					Method:  http.MethodGet,
-					Path:    "/memory-match/sessions/:sessionId",
-					Handler: match.SessionHandler(serverCtx),
-				},
-				{
-					// 对对碰选择命定图案
-					Method:  http.MethodPost,
-					Path:    "/memory-match/sessions/:sessionId/destiny",
-					Handler: match.DestinyHandler(serverCtx),
-				},
-				{
-					// 对对碰选择第二命定图案
-					Method:  http.MethodPost,
-					Path:    "/memory-match/sessions/:sessionId/second-destiny",
-					Handler: match.SecondDestinyHandler(serverCtx),
-				},
-				{
-					// 对对碰回合详情
-					Method:  http.MethodGet,
-					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo",
-					Handler: match.RoundHandler(serverCtx),
-				},
-				{
-					// 对对碰配对
-					Method:  http.MethodPost,
-					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/pair",
-					Handler: match.PairHandler(serverCtx),
-				},
-				{
-					// 对对碰命定抽牌
-					Method:  http.MethodPost,
-					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/destiny-draw",
-					Handler: match.DestinyDrawHandler(serverCtx),
-				},
-				{
-					// 对对碰完成回合
-					Method:  http.MethodPost,
-					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/complete",
-					Handler: match.CompleteHandler(serverCtx),
-				},
-				{
-					// 对对碰跳过
-					Method:  http.MethodPost,
-					Path:    "/memory-match/sessions/:sessionId/skip",
-					Handler: match.SkipHandler(serverCtx),
-				},
-				{
-					// 对对碰外观
 					Method:  http.MethodGet,
 					Path:    "/memory-match/appearance",
 					Handler: match.GetAppearanceHandler(serverCtx),
@@ -232,77 +256,65 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/memory-match/appearance",
 					Handler: match.SetAppearanceHandler(serverCtx),
 				},
-			}...,
-		),
-		rest.WithPrefix("/gacha/api/v1"),
-	)
-
-	server.AddRoutes(
-		[]rest.Route{
-			{
-				// 登录
-				Method:  http.MethodPost,
-				Path:    "/user/login",
-				Handler: identity.LoginHandler(serverCtx),
-			},
-			{
-				// 注册
-				Method:  http.MethodPost,
-				Path:    "/user/register",
-				Handler: identity.RegisterHandler(serverCtx),
-			},
-			{
-				// 手机号验证码（开发环境固定 888888）
-				Method:  http.MethodPost,
-				Path:    "/auth/phone/code",
-				Handler: identity.PhoneCodeHandler(serverCtx),
-			},
-			{
-				// 手机号验证码登录（开发环境首次登录自动建号）
-				Method:  http.MethodPost,
-				Path:    "/auth/phone/login",
-				Handler: identity.PhoneLoginHandler(serverCtx),
-			},
-		},
-		rest.WithPrefix("/gacha/api/v1"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.JwtAuth},
-			[]rest.Route{
-				{
-					// 余额查询
-					Method:  http.MethodGet,
-					Path:    "/user/balance",
-					Handler: identity.BalanceHandler(serverCtx),
-				},
-				{
-					// 用户资料（含余额）
-					Method:  http.MethodGet,
-					Path:    "/user/profile",
-					Handler: identity.ProfileHandler(serverCtx),
-				},
 				{
 					Method:  http.MethodGet,
-					Path:    "/user/invite",
-					Handler: identity.InviteInfoHandler(serverCtx),
+					Path:    "/memory-match/payments/:requestId",
+					Handler: match.PaymentStatusHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
-					Path:    "/user/invite/bind",
-					Handler: identity.BindInviteHandler(serverCtx),
+					Path:    "/memory-match/purchase",
+					Handler: match.PurchaseHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/quote",
+					Handler: match.QuoteHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
-					Path:    "/user/invite/records",
-					Handler: identity.InviteRecordsHandler(serverCtx),
+					Path:    "/memory-match/records",
+					Handler: match.RecordsHandler(serverCtx),
 				},
 				{
-					// 充值（mock，直接加款）
+					Method:  http.MethodGet,
+					Path:    "/memory-match/sessions/:sessionId",
+					Handler: match.SessionHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodPost,
-					Path:    "/user/recharge",
-					Handler: identity.RechargeHandler(serverCtx),
+					Path:    "/memory-match/sessions/:sessionId/destiny",
+					Handler: match.DestinyHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo",
+					Handler: match.RoundHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/complete",
+					Handler: match.CompleteHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/destiny-draw",
+					Handler: match.DestinyDrawHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/rounds/:roundNo/pair",
+					Handler: match.PairHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/second-destiny",
+					Handler: match.SecondDestinyHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/sessions/:sessionId/skip",
+					Handler: match.SkipHandler(serverCtx),
 				},
 			}...,
 		),
@@ -312,7 +324,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes(
 		[]rest.Route{
 			{
-				// 支付回调
 				Method:  http.MethodPost,
 				Path:    "/payment/callback/:provider",
 				Handler: payment.PaymentCallbackHandler(serverCtx),
@@ -325,11 +336,31 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.JwtAuth},
 			[]rest.Route{
-				{Method: http.MethodGet, Path: "/tasks", Handler: task.ListTasksHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/tasks/:taskId/sign-in", Handler: task.SignInTaskHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/tasks/:taskId/claim", Handler: task.ClaimTaskHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/tasks/passes/:passId/claim", Handler: task.ClaimPassRewardHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/membership/claim", Handler: task.ClaimMemberRewardHandler(serverCtx)},
+				{
+					Method:  http.MethodPost,
+					Path:    "/membership/claim",
+					Handler: task.ClaimMemberRewardHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/tasks",
+					Handler: task.ListTasksHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/tasks/:taskId/claim",
+					Handler: task.ClaimTaskHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/tasks/:taskId/sign-in",
+					Handler: task.SignInTaskHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/tasks/passes/:passId/claim",
+					Handler: task.ClaimPassRewardHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/gacha/api/v1"),

@@ -1,0 +1,243 @@
+// 玩家网关路由声明。
+// 各 handler 自行解析请求并输出响应；这里声明方法、路径和 handler。
+
+@server (
+	prefix: /gacha/api/v1
+	group:  campaign
+	middleware: JwtAuth
+)
+service gateway-api {
+	@handler ListCampaignBoxes
+	get /campaign-boxes (Empty) returns (Empty)
+
+	@handler ListCampaigns
+	get /campaigns (Empty) returns (Empty)
+
+	@handler Preview
+	get /campaigns/:campaignKey/preview (Empty) returns (Empty)
+
+	@handler Participate
+	post /campaigns/participate (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  coupon
+	middleware: JwtAuth
+)
+service gateway-api {
+	@handler ListCouponTemplates
+	get /coupon-templates (Empty) returns (Empty)
+
+	@handler ListUserCoupons
+	get /coupons (Empty) returns (Empty)
+
+	@handler ClaimCoupon
+	post /coupons/claim (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  gacha
+)
+service gateway-api {
+	@handler InfinitePoolList
+	get /infinite/pools (Empty) returns (Empty)
+
+	@handler InfinitePoolDetail
+	get /infinite/pools/:poolId (Empty) returns (Empty)
+
+	@handler InfinitePoolStats
+	get /infinite/pools/:poolId/stats (Empty) returns (Empty)
+
+	@handler PoolList
+	get /pools (Empty) returns (Empty)
+
+	@handler PoolDetail
+	get /pools/:poolId (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  gacha
+	middleware: JwtAuth
+)
+service gateway-api {
+	@handler Buy
+	post /buy (Empty) returns (Empty)
+
+	@handler Order
+	get /orders/:requestId (Empty) returns (Empty)
+
+	@handler Records
+	get /records (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  gacha
+	middleware: JwtAuth
+)
+service gateway-api {
+	@handler InfiniteRecords
+	get /infinite/records (Empty) returns (Empty)
+
+	@handler Warehouse
+	get /warehouse (Empty) returns (Empty)
+
+	@handler WarehouseItem
+	get /warehouse/:itemId (Empty) returns (Empty)
+
+	@handler OpenBox
+	post /warehouse/:itemId/open (Empty) returns (Empty)
+
+	@handler BoxRecords
+	get /warehouse/records (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  identity
+)
+service gateway-api {
+	@handler PhoneCode
+	post /auth/phone/code (Empty) returns (Empty)
+
+	@handler PhoneLogin
+	post /auth/phone/login (Empty) returns (Empty)
+
+	@handler Login
+	post /user/login (Empty) returns (Empty)
+
+	@handler Register
+	post /user/register (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  identity
+	middleware: JwtAuth
+)
+service gateway-api {
+	@handler Balance
+	get /user/balance (Empty) returns (Empty)
+
+	@handler InviteInfo
+	get /user/invite (Empty) returns (Empty)
+
+	@handler BindInvite
+	post /user/invite/bind (Empty) returns (Empty)
+
+	@handler InviteRecords
+	get /user/invite/records (Empty) returns (Empty)
+
+	@handler Profile
+	get /user/profile (Empty) returns (Empty)
+
+	@handler Recharge
+	post /user/recharge (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  match
+)
+service gateway-api {
+	@handler ListConfigs
+	get /memory-match/configs (Empty) returns (Empty)
+
+	@handler GetConfig
+	get /memory-match/configs/:configId (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  match
+	middleware: JwtAuth
+)
+service gateway-api {
+	@handler GetAppearance
+	get /memory-match/appearance (Empty) returns (Empty)
+
+	@handler SetAppearance
+	put /memory-match/appearance (Empty) returns (Empty)
+
+	@handler PaymentStatus
+	get /memory-match/payments/:requestId (Empty) returns (Empty)
+
+	@handler Purchase
+	post /memory-match/purchase (Empty) returns (Empty)
+
+	@handler Quote
+	post /memory-match/quote (Empty) returns (Empty)
+
+	@handler Records
+	get /memory-match/records (Empty) returns (Empty)
+
+	@handler Session
+	get /memory-match/sessions/:sessionId (Empty) returns (Empty)
+
+	@handler Destiny
+	post /memory-match/sessions/:sessionId/destiny (Empty) returns (Empty)
+
+	@handler Round
+	get /memory-match/sessions/:sessionId/rounds/:roundNo (Empty) returns (Empty)
+
+	@handler Complete
+	post /memory-match/sessions/:sessionId/rounds/:roundNo/complete (Empty) returns (Empty)
+
+	@handler DestinyDraw
+	post /memory-match/sessions/:sessionId/rounds/:roundNo/destiny-draw (Empty) returns (Empty)
+
+	@handler Pair
+	post /memory-match/sessions/:sessionId/rounds/:roundNo/pair (Empty) returns (Empty)
+
+	@handler SecondDestiny
+	post /memory-match/sessions/:sessionId/second-destiny (Empty) returns (Empty)
+
+	@handler Skip
+	post /memory-match/sessions/:sessionId/skip (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  payment
+)
+service gateway-api {
+	@handler PaymentCallback
+	post /payment/callback/:provider (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /gacha/api/v1
+	group:  task
+	middleware: JwtAuth
+)
+service gateway-api {
+	@handler ClaimMemberReward
+	post /membership/claim (Empty) returns (Empty)
+
+	@handler ListTasks
+	get /tasks (Empty) returns (Empty)
+
+	@handler ClaimTask
+	post /tasks/:taskId/claim (Empty) returns (Empty)
+
+	@handler SignInTask
+	post /tasks/:taskId/sign-in (Empty) returns (Empty)
+
+	@handler ClaimPassReward
+	post /tasks/passes/:passId/claim (Empty) returns (Empty)
+
+}
+

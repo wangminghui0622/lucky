@@ -7,6 +7,33 @@ type BalanceResp struct {
 	BalanceFen int64 `json:"balanceFen"`
 }
 
+type BoxDropItem struct {
+	ItemNo      int32  `json:"itemNo"`
+	SkuId       int64  `json:"skuId"`
+	Name        string `json:"name"`
+	ImageUrl    string `json:"imageUrl"`
+	Weight      int32  `json:"weight"`
+	Probability string `json:"probability"`
+	Quantity    int32  `json:"quantity"`
+	Remaining   int32  `json:"remaining"`
+}
+
+type BoxOpenRecord struct {
+	Id           int64  `json:"id"`
+	BoxItemId    int64  `json:"boxItemId"`
+	RequestId    string `json:"requestId"`
+	ItemNo       int32  `json:"itemNo"`
+	SkuId        int64  `json:"skuId"`
+	Name         string `json:"name"`
+	CreatedAt    int64  `json:"createdAt"`
+	ResultItemId int64  `json:"resultItemId"`
+}
+
+type BoxOpenRecordsResp struct {
+	List          []BoxOpenRecord `json:"list"`
+	NextPageToken string          `json:"nextPageToken"`
+}
+
 type BuyReq struct {
 	RequestId     string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
 	PoolId        int64  `json:"poolId" validate:"required,gte=1"`
@@ -34,6 +61,166 @@ type BuyResp struct {
 	CreatedAt        int64         `json:"createdAt"`
 }
 
+type ClaimMemberRewardReq struct {
+	Level     uint32 `json:"level"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimMemberRewardResp struct {
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+	Claimed          uint32 `json:"claimed"`
+}
+
+type ClaimPassRewardPathReq struct {
+	PassId    int64  `path:"passId"`
+	Level     uint32 `json:"level"`
+	Track     int32  `json:"track"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimPassRewardReq struct {
+	Level     uint32 `json:"level"`
+	Track     int32  `json:"track"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimPassRewardResp struct {
+	Level            uint32 `json:"level"`
+	Track            int32  `json:"track"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type ClaimTaskPathReq struct {
+	TaskId    int64  `path:"taskId"`
+	Version   int64  `json:"version"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimTaskReq struct {
+	Version   int64  `json:"version"`
+	RequestId string `json:"requestId"`
+}
+
+type ClaimTaskResp struct {
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+	Claimed          uint32 `json:"claimed"`
+}
+
+type Empty struct {
+}
+
+type InfiniteGroupStats struct {
+	GroupCode         string `json:"groupCode"`
+	Name              string `json:"name"`
+	DrawsSinceLastHit int64  `json:"drawsSinceLastHit"`
+	LastHitAt         int64  `json:"lastHitAt"`
+}
+
+type InfinitePoolDetailReq struct {
+	PoolId int64 `path:"poolId" validate:"gte=1"`
+}
+
+type InfinitePoolDetailResp struct {
+	PoolId      int64                `json:"poolId"`
+	Name        string               `json:"name"`
+	Status      string               `json:"status"`
+	PriceFen    int64                `json:"priceFen"`
+	ConfigJson  string               `json:"configJson"`
+	Version     int32                `json:"version"`
+	PublishedAt int64                `json:"publishedAt"`
+	Groups      []InfinitePrizeGroup `json:"groups"`
+	Prizes      []InfinitePrize      `json:"prizes"`
+}
+
+type InfinitePoolItem struct {
+	PoolId      int64  `json:"poolId"`
+	Name        string `json:"name"`
+	Status      string `json:"status"`
+	PriceFen    int64  `json:"priceFen"`
+	ConfigJson  string `json:"configJson"`
+	Version     int32  `json:"version"`
+	PublishedAt int64  `json:"publishedAt"`
+}
+
+type InfinitePoolListResp struct {
+	List          []InfinitePoolItem `json:"list"`
+	NextPageToken string             `json:"nextPageToken"`
+}
+
+type InfinitePoolStatsResp struct {
+	PoolId     int64                `json:"poolId"`
+	TotalDraws int64                `json:"totalDraws"`
+	Groups     []InfiniteGroupStats `json:"groups"`
+}
+
+type InfinitePrize struct {
+	PrizeIndex       int32  `json:"prizeIndex"`
+	Name             string `json:"name"`
+	Grade            string `json:"grade"`
+	Weight           int32  `json:"weight"`
+	StockMode        string `json:"stockMode"`
+	Quantity         int32  `json:"quantity"`
+	Remaining        int32  `json:"remaining"`
+	IsPrize          bool   `json:"isPrize"`
+	PrizeKind        string `json:"prizeKind"`
+	CashFen          int64  `json:"cashFen"`
+	PointsAmount     int64  `json:"pointsAmount"`
+	CouponTemplateNo string `json:"couponTemplateNo"`
+	ImageUrl         string `json:"imageUrl"`
+	SkuId            int64  `json:"skuId"`
+	BoxTemplateId    int64  `json:"boxTemplateId"`
+	GroupCode        string `json:"groupCode"`
+	Probability      string `json:"probability"`
+	GroupProbability string `json:"groupProbability"`
+}
+
+type InfinitePrizeGroup struct {
+	GroupCode   string `json:"groupCode"`
+	Name        string `json:"name"`
+	Weight      int32  `json:"weight"`
+	Probability string `json:"probability"`
+	SortOrder   int32  `json:"sortOrder"`
+}
+
+type InfiniteRecordItem struct {
+	RequestId     string        `json:"requestId"`
+	PoolId        int64         `json:"poolId"`
+	PoolName      string        `json:"poolName"`
+	Count         int32         `json:"count"`
+	AmountFen     int64         `json:"amountFen"`
+	PaymentMethod string        `json:"paymentMethod"`
+	Status        string        `json:"status"`
+	CreatedAt     int64         `json:"createdAt"`
+	Awards        []PrizeResult `json:"awards"`
+}
+
+type InfiniteRecordListResp struct {
+	List          []InfiniteRecordItem `json:"list"`
+	NextPageToken string               `json:"nextPageToken"`
+}
+
+type InfiniteRecordsReq struct {
+	PageReq
+	PoolId    int64  `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
+	RequestId string `json:"requestId,optional" form:"requestId,optional" validate:"omitempty,min=1,max=64"`
+}
+
+type ListTasksReq struct {
+	Period    int32  `form:"period,optional"`
+	PageSize  int64  `form:"pageSize,optional"`
+	PageToken string `form:"pageToken,optional"`
+}
+
+type ListTasksResp struct {
+	Tasks         []TaskItemResp     `json:"tasks"`
+	NextPageToken string             `json:"nextPageToken,optional"`
+	Passes        []PassViewItemResp `json:"passes,optional"`
+	Member        *MemberViewResp    `json:"member,optional"`
+}
+
 type LoginReq struct {
 	Username string `json:"username" validate:"required,min=3,max=32,name"`
 	Password string `json:"password" validate:"required,min=6,max=32,passwordFormat"`
@@ -45,21 +232,27 @@ type LoginResp struct {
 	PublicUserId string `json:"publicUserId,optional"`
 }
 
-type PhoneCodeReq struct {
-	TenantId int64  `json:"tenantId,optional"`
-	Phone    string `json:"phone" validate:"required"`
+type MemberTierItemResp struct {
+	Level            uint32 `json:"level"`
+	SpendMinor       int64  `json:"spendMinor"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
 }
 
-type PhoneCodeResp struct {
-	ExpiresAtUnix int64 `json:"expiresAtUnix"`
+type MemberViewResp struct {
+	SpendMinor int64                `json:"spendMinor"`
+	Level      uint32               `json:"level"`
+	Tiers      []MemberTierItemResp `json:"tiers"`
 }
 
-type PhoneLoginReq struct {
-	TenantId          int64  `json:"tenantId,optional"`
-	Phone             string `json:"phone" validate:"required"`
-	Code              string `json:"code" validate:"required,len=6"`
-	DeviceId          int64  `json:"deviceId,optional"`
-	ClientFingerprint string `json:"clientFingerprint,optional"`
+type OpenBoxReq struct {
+	RequestId string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
+	ItemId    int64  `path:"itemId" validate:"gte=1"`
+}
+
+type OpenBoxResp struct {
+	Box  WarehouseItem `json:"box"`
+	Item WarehouseItem `json:"item"`
 }
 
 type OrderReq struct {
@@ -69,6 +262,28 @@ type OrderReq struct {
 type PageReq struct {
 	Page     int `json:"page,default=1" form:"page,default=1"`
 	PageSize int `json:"pageSize,default=10" form:"pageSize,default=10"`
+}
+
+type PassRewardItemResp struct {
+	Level            uint32 `json:"level"`
+	Track            int32  `json:"track"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+}
+
+type PassViewItemResp struct {
+	PassId             int64                `json:"passId"`
+	Version            int64                `json:"version"`
+	Name               string               `json:"name"`
+	XpPerLevel         int64                `json:"xpPerLevel"`
+	MaxLevel           uint32               `json:"maxLevel"`
+	XpPerSpendMinor    int64                `json:"xpPerSpendMinor"`
+	PremiumLine        int32                `json:"premiumLine"`
+	PremiumMemberLevel uint32               `json:"premiumMemberLevel"`
+	Rewards            []PassRewardItemResp `json:"rewards"`
+	Xp                 int64                `json:"xp"`
+	Level              uint32               `json:"level"`
+	Premium            bool                 `json:"premium"`
 }
 
 type PaymentCallbackReq struct {
@@ -89,6 +304,23 @@ type PaymentInfo struct {
 	Provider string `json:"provider"`
 	PayUrl   string `json:"payUrl"`
 	ExpireAt int64  `json:"expireAt"`
+}
+
+type PhoneCodeReq struct {
+	TenantId int64  `json:"tenantId,optional"`
+	Phone    string `json:"phone" validate:"required"`
+}
+
+type PhoneCodeResp struct {
+	ExpiresAtUnix int64 `json:"expiresAtUnix"`
+}
+
+type PhoneLoginReq struct {
+	TenantId          int64  `json:"tenantId,optional"`
+	Phone             string `json:"phone" validate:"required"`
+	Code              string `json:"code" validate:"required,len=6"`
+	DeviceId          int64  `json:"deviceId,optional"`
+	ClientFingerprint string `json:"clientFingerprint,optional"`
 }
 
 type PoolDetailReq struct {
@@ -202,23 +434,42 @@ type RegisterResp struct {
 	UserId int64 `json:"userId"`
 }
 
+type SignInTaskPathReq struct {
+	TaskId  int64 `path:"taskId"`
+	Version int64 `json:"version"`
+}
+
+type SignInTaskReq struct {
+	Version int64 `json:"version"`
+}
+
+type SignInTaskResp struct {
+	Streak        uint32 `json:"streak"`
+	CalendarDate  string `json:"calendarDate"`
+	AlreadySigned bool   `json:"alreadySigned"`
+}
+
+type TaskItemResp struct {
+	TaskId           int64  `json:"taskId"`
+	Version          int64  `json:"version"`
+	Name             string `json:"name"`
+	Period           int32  `json:"period"`
+	Metric           int32  `json:"metric"`
+	Target           int64  `json:"target"`
+	CycleLimit       uint32 `json:"cycleLimit"`
+	RewardTemplateId string `json:"rewardTemplateId"`
+	RewardCount      uint32 `json:"rewardCount"`
+	Progress         int64  `json:"progress"`
+	Claimed          uint32 `json:"claimed"`
+	State            int32  `json:"state"`
+}
+
 type UserProfile struct {
 	UserId       int64  `json:"userId"`
 	PublicUserId string `json:"publicUserId,omitempty"`
 	Username     string `json:"username"`
 	Nickname     string `json:"nickname"`
 	BalanceFen   int64  `json:"balanceFen"`
-}
-
-type BoxDropItem struct {
-	ItemNo      int32  `json:"itemNo"`
-	SkuId       int64  `json:"skuId"`
-	Name        string `json:"name"`
-	ImageUrl    string `json:"imageUrl"`
-	Weight      int32  `json:"weight"`
-	Probability string `json:"probability"`
-	Quantity    int32  `json:"quantity"`
-	Remaining   int32  `json:"remaining"`
 }
 
 type WarehouseItem struct {
@@ -241,6 +492,14 @@ type WarehouseItem struct {
 	DropItems       []BoxDropItem `json:"dropItems"`
 }
 
+type WarehouseItemReq struct {
+	ItemId int64 `path:"itemId" validate:"gte=1"`
+}
+
+type WarehouseItemResp struct {
+	Item WarehouseItem `json:"item"`
+}
+
 type WarehouseListReq struct {
 	PageReq
 	ItemType int32 `json:"itemType,optional" form:"itemType,optional"`
@@ -250,262 +509,4 @@ type WarehouseListReq struct {
 type WarehouseListResp struct {
 	List          []WarehouseItem `json:"list"`
 	NextPageToken string          `json:"nextPageToken"`
-}
-
-type WarehouseItemReq struct {
-	ItemId int64 `path:"itemId" validate:"gte=1"`
-}
-
-type WarehouseItemResp struct {
-	Item WarehouseItem `json:"item"`
-}
-
-type OpenBoxReq struct {
-	RequestId string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
-	ItemId    int64  `path:"itemId" validate:"gte=1"`
-}
-
-type OpenBoxResp struct {
-	Box  WarehouseItem `json:"box"`
-	Item WarehouseItem `json:"item"`
-}
-
-type BoxOpenRecord struct {
-	Id           int64  `json:"id"`
-	BoxItemId    int64  `json:"boxItemId"`
-	RequestId    string `json:"requestId"`
-	ItemNo       int32  `json:"itemNo"`
-	SkuId        int64  `json:"skuId"`
-	Name         string `json:"name"`
-	CreatedAt    int64  `json:"createdAt"`
-	ResultItemId int64  `json:"resultItemId"`
-}
-
-type BoxOpenRecordsResp struct {
-	List          []BoxOpenRecord `json:"list"`
-	NextPageToken string          `json:"nextPageToken"`
-}
-
-type InfinitePrize struct {
-	PrizeIndex       int32  `json:"prizeIndex"`
-	Name             string `json:"name"`
-	Grade            string `json:"grade"`
-	Weight           int32  `json:"weight"`
-	StockMode        string `json:"stockMode"`
-	Quantity         int32  `json:"quantity"`
-	Remaining        int32  `json:"remaining"`
-	IsPrize          bool   `json:"isPrize"`
-	PrizeKind        string `json:"prizeKind"`
-	CashFen          int64  `json:"cashFen"`
-	PointsAmount     int64  `json:"pointsAmount"`
-	CouponTemplateNo string `json:"couponTemplateNo"`
-	ImageUrl         string `json:"imageUrl"`
-	SkuId            int64  `json:"skuId"`
-	BoxTemplateId    int64  `json:"boxTemplateId"`
-	GroupCode        string `json:"groupCode"`
-	Probability      string `json:"probability"`
-	GroupProbability string `json:"groupProbability"`
-}
-
-type InfinitePrizeGroup struct {
-	GroupCode   string `json:"groupCode"`
-	Name        string `json:"name"`
-	Weight      int32  `json:"weight"`
-	Probability string `json:"probability"`
-	SortOrder   int32  `json:"sortOrder"`
-}
-
-type InfinitePoolItem struct {
-	PoolId      int64  `json:"poolId"`
-	Name        string `json:"name"`
-	Status      string `json:"status"`
-	PriceFen    int64  `json:"priceFen"`
-	ConfigJson  string `json:"configJson"`
-	Version     int32  `json:"version"`
-	PublishedAt int64  `json:"publishedAt"`
-}
-
-type InfinitePoolListResp struct {
-	List          []InfinitePoolItem `json:"list"`
-	NextPageToken string             `json:"nextPageToken"`
-}
-
-type InfinitePoolDetailReq struct {
-	PoolId int64 `path:"poolId" validate:"gte=1"`
-}
-
-type InfinitePoolDetailResp struct {
-	PoolId      int64                `json:"poolId"`
-	Name        string               `json:"name"`
-	Status      string               `json:"status"`
-	PriceFen    int64                `json:"priceFen"`
-	ConfigJson  string               `json:"configJson"`
-	Version     int32                `json:"version"`
-	PublishedAt int64                `json:"publishedAt"`
-	Groups      []InfinitePrizeGroup `json:"groups"`
-	Prizes      []InfinitePrize      `json:"prizes"`
-}
-
-type InfiniteRecordsReq struct {
-	PageReq
-	PoolId    int64  `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
-	RequestId string `json:"requestId,optional" form:"requestId,optional" validate:"omitempty,min=1,max=64"`
-}
-
-type InfiniteRecordItem struct {
-	RequestId     string        `json:"requestId"`
-	PoolId        int64         `json:"poolId"`
-	PoolName      string        `json:"poolName"`
-	Count         int32         `json:"count"`
-	AmountFen     int64         `json:"amountFen"`
-	PaymentMethod string        `json:"paymentMethod"`
-	Status        string        `json:"status"`
-	CreatedAt     int64         `json:"createdAt"`
-	Awards        []PrizeResult `json:"awards"`
-}
-
-type InfiniteRecordListResp struct {
-	List          []InfiniteRecordItem `json:"list"`
-	NextPageToken string               `json:"nextPageToken"`
-}
-
-type InfiniteGroupStats struct {
-	GroupCode         string `json:"groupCode"`
-	Name              string `json:"name"`
-	DrawsSinceLastHit int64  `json:"drawsSinceLastHit"`
-	LastHitAt         int64  `json:"lastHitAt"`
-}
-
-type InfinitePoolStatsResp struct {
-	PoolId     int64                `json:"poolId"`
-	TotalDraws int64                `json:"totalDraws"`
-	Groups     []InfiniteGroupStats `json:"groups"`
-}
-
-// ── 任务 / 通行证 / 会员（玩家端）──
-
-type ListTasksReq struct {
-	Period    int32  `form:"period,optional"`
-	PageSize  int64  `form:"pageSize,optional"`
-	PageToken string `form:"pageToken,optional"`
-}
-
-type TaskItemResp struct {
-	TaskId           int64  `json:"taskId"`
-	Version          int64  `json:"version"`
-	Name             string `json:"name"`
-	Period           int32  `json:"period"`
-	Metric           int32  `json:"metric"`
-	Target           int64  `json:"target"`
-	CycleLimit       uint32 `json:"cycleLimit"`
-	RewardTemplateId string `json:"rewardTemplateId"`
-	RewardCount      uint32 `json:"rewardCount"`
-	Progress         int64  `json:"progress"`
-	Claimed          uint32 `json:"claimed"`
-	State            int32  `json:"state"`
-}
-
-type PassRewardItemResp struct {
-	Level            uint32 `json:"level"`
-	Track            int32  `json:"track"`
-	RewardTemplateId string `json:"rewardTemplateId"`
-	RewardCount      uint32 `json:"rewardCount"`
-}
-
-type PassViewItemResp struct {
-	PassId             int64                `json:"passId"`
-	Version            int64                `json:"version"`
-	Name               string               `json:"name"`
-	XpPerLevel         int64                `json:"xpPerLevel"`
-	MaxLevel           uint32               `json:"maxLevel"`
-	XpPerSpendMinor    int64                `json:"xpPerSpendMinor"`
-	PremiumLine        int32                `json:"premiumLine"`
-	PremiumMemberLevel uint32               `json:"premiumMemberLevel"`
-	Rewards            []PassRewardItemResp `json:"rewards"`
-	Xp                 int64                `json:"xp"`
-	Level              uint32               `json:"level"`
-	Premium            bool                 `json:"premium"`
-}
-
-type MemberTierItemResp struct {
-	Level            uint32 `json:"level"`
-	SpendMinor       int64  `json:"spendMinor"`
-	RewardTemplateId string `json:"rewardTemplateId"`
-	RewardCount      uint32 `json:"rewardCount"`
-}
-
-type MemberViewResp struct {
-	SpendMinor int64                `json:"spendMinor"`
-	Level      uint32               `json:"level"`
-	Tiers      []MemberTierItemResp `json:"tiers"`
-}
-
-type ListTasksResp struct {
-	Tasks         []TaskItemResp     `json:"tasks"`
-	NextPageToken string             `json:"nextPageToken,optional"`
-	Passes        []PassViewItemResp `json:"passes,optional"`
-	Member        *MemberViewResp    `json:"member,optional"`
-}
-
-type SignInTaskReq struct {
-	Version int64 `json:"version"`
-}
-
-type SignInTaskResp struct {
-	Streak        uint32 `json:"streak"`
-	CalendarDate  string `json:"calendarDate"`
-	AlreadySigned bool   `json:"alreadySigned"`
-}
-
-type ClaimTaskReq struct {
-	Version   int64  `json:"version"`
-	RequestId string `json:"requestId"`
-}
-
-type ClaimTaskResp struct {
-	RewardTemplateId string `json:"rewardTemplateId"`
-	RewardCount      uint32 `json:"rewardCount"`
-	Claimed          uint32 `json:"claimed"`
-}
-
-type ClaimPassRewardReq struct {
-	Level     uint32 `json:"level"`
-	Track     int32  `json:"track"`
-	RequestId string `json:"requestId"`
-}
-
-type ClaimPassRewardResp struct {
-	Level            uint32 `json:"level"`
-	Track            int32  `json:"track"`
-	RewardTemplateId string `json:"rewardTemplateId"`
-	RewardCount      uint32 `json:"rewardCount"`
-}
-
-type ClaimMemberRewardReq struct {
-	Level     uint32 `json:"level"`
-	RequestId string `json:"requestId"`
-}
-
-type ClaimMemberRewardResp struct {
-	RewardTemplateId string `json:"rewardTemplateId"`
-	RewardCount      uint32 `json:"rewardCount"`
-	Claimed          uint32 `json:"claimed"`
-}
-
-type SignInTaskPathReq struct {
-	TaskId  int64 `path:"taskId"`
-	Version int64 `json:"version"`
-}
-
-type ClaimTaskPathReq struct {
-	TaskId    int64  `path:"taskId"`
-	Version   int64  `json:"version"`
-	RequestId string `json:"requestId"`
-}
-
-type ClaimPassRewardPathReq struct {
-	PassId    int64  `path:"passId"`
-	Level     uint32 `json:"level"`
-	Track     int32  `json:"track"`
-	RequestId string `json:"requestId"`
 }

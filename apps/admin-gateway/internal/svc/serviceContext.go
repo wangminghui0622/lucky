@@ -24,7 +24,7 @@ type ServiceContext struct {
 	ConsoleAuthorize rest.Middleware
 	IdentityRpc      identityclient.Identity
 	BaseRpc          baseclient.Base
-	GachaRpc         gachaclient.Gacha
+	GachaRpc         gachaclient.GachaWithInfinite
 	MatchRpc         matchpb.MatchClient
 	OpsRpc           opsclient.Ops
 	CatalogRpc       catalogclient.Catalog
@@ -43,7 +43,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		ConsoleAuthorize: middleware.NewConsoleAuthorizeMiddleware(auth).Handle,
 		IdentityRpc:      identityclient.NewIdentity(zrpc.MustNewClient(c.IdentityRpc, interceptor)),
 		BaseRpc:          baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc, interceptor)),
-		GachaRpc:         gachaclient.NewGacha(gachaRpc),
+		GachaRpc:         gachaclient.NewGachaWithInfinite(gachaRpc),
 		MatchRpc:         matchpb.NewMatchClient(gachaRpc.Conn()),
 		OpsRpc:           opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc)),
 		CatalogRpc:       catalogclient.NewCatalog(zrpc.MustNewClient(c.CatalogRpc, interceptor)),

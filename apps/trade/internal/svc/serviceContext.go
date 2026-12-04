@@ -20,7 +20,7 @@ type ServiceContext struct {
 	DB     *gorm.DB
 	Redis  *redis.Client
 	Store  *store.Store
-	Gacha  gachaclient.Gacha
+	Gacha  gachaclient.GachaWithInfinite
 	Assets assetsclient.Assets
 	Base   baseclient.Base
 }
@@ -39,7 +39,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		DB:     db,
 		Redis:  rdb,
 		Store:  store.New(db),
-		Gacha:  gachaclient.NewGacha(zrpc.MustNewClient(c.GachaRpc)),
+		Gacha:  gachaclient.NewGachaWithInfinite(zrpc.MustNewClient(c.GachaRpc)),
 		Assets: assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
 		Base:   baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc)),
 	}

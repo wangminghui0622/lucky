@@ -1,0 +1,721 @@
+// 管理控制台路由声明。
+// 各 handler 自行解析请求并输出响应；这里声明方法、路径和 handler。
+
+@server (
+	prefix: /console/v2/api
+	group:  assets
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler GetPaymentRoute
+	get /payment/routes (Empty) returns (Empty)
+
+	@handler PutPaymentRoute
+	put /payment/routes (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  authorization
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListPermissionCatalog
+	get /authorization/permissions (Empty) returns (Empty)
+
+	@handler GetPrincipalRoles
+	get /authorization/principals/:principalId/roles (Empty) returns (Empty)
+
+	@handler PutPrincipalRoles
+	put /authorization/principals/:principalId/roles (Empty) returns (Empty)
+
+	@handler ListRoles
+	get /authorization/roles (Empty) returns (Empty)
+
+	@handler CreateRole
+	post /authorization/roles (Empty) returns (Empty)
+
+	@handler GetRole
+	get /authorization/roles/:roleId (Empty) returns (Empty)
+
+	@handler UpdateRole
+	put /authorization/roles/:roleId (Empty) returns (Empty)
+
+	@handler ListRoleMembers
+	get /authorization/roles/:roleId/members (Empty) returns (Empty)
+
+	@handler PutRolePermissions
+	put /authorization/roles/:roleId/permissions (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  campaign
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler GetCampaign
+	get /campaigns/:campaignId (Empty) returns (Empty)
+
+	@handler PublishCampaign
+	post /campaigns/:campaignId/publish (Empty) returns (Empty)
+
+	@handler CreateCampaignDraft
+	post /campaigns/drafts (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  catalog
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListAdminProducts
+	get /catalog/admin/products (Empty) returns (Empty)
+
+	@handler CreateAdminProduct
+	post /catalog/admin/products (Empty) returns (Empty)
+
+	@handler GetAdminProduct
+	get /catalog/admin/products/:productId (Empty) returns (Empty)
+
+	@handler UpdateAdminProduct
+	put /catalog/admin/products/:productId (Empty) returns (Empty)
+
+	@handler CopyAdminProduct
+	post /catalog/admin/products/:productId/copy (Empty) returns (Empty)
+
+	@handler ListBrands
+	get /catalog/brands (Empty) returns (Empty)
+
+	@handler CreateBrand
+	post /catalog/brands (Empty) returns (Empty)
+
+	@handler UpdateBrand
+	put /catalog/brands/:brandId (Empty) returns (Empty)
+
+	@handler ListIps
+	get /catalog/ips (Empty) returns (Empty)
+
+	@handler CreateIp
+	post /catalog/ips (Empty) returns (Empty)
+
+	@handler UpdateIp
+	put /catalog/ips/:ipId (Empty) returns (Empty)
+
+	@handler ListProducts
+	get /catalog/products (Empty) returns (Empty)
+
+	@handler CreateProduct
+	post /catalog/products (Empty) returns (Empty)
+
+	@handler GetProduct
+	get /catalog/products/:productId (Empty) returns (Empty)
+
+	@handler PublishProduct
+	post /catalog/products/:productId/publish (Empty) returns (Empty)
+
+	@handler SaveProductRevision
+	post /catalog/products/:productId/revision (Empty) returns (Empty)
+
+	@handler GetProductRevision
+	get /catalog/products/:productId/revision (Empty) returns (Empty)
+
+	@handler PublishProductRevision
+	post /catalog/products/:productId/revision/publish (Empty) returns (Empty)
+
+	@handler SaveProductVariantRevision
+	post /catalog/products/:productId/variant-revision (Empty) returns (Empty)
+
+	@handler ListSeries
+	get /catalog/series (Empty) returns (Empty)
+
+	@handler CreateSeries
+	post /catalog/series (Empty) returns (Empty)
+
+	@handler UpdateSeries
+	put /catalog/series/:seriesId (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  codex
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListCollectionSets
+	get /gacha/collection-sets (Empty) returns (Empty)
+
+	@handler CreateCollectionSet
+	post /gacha/collection-sets (Empty) returns (Empty)
+
+	@handler UpdateCollectionSet
+	put /gacha/collection-sets/:id (Empty) returns (Empty)
+
+	@handler GetCollectionSetData
+	get /gacha/collection-sets/:id/data (Empty) returns (Empty)
+
+	@handler SetCollectionSetStatus
+	put /gacha/collection-sets/:id/status (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  content
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListActivities
+	get /activities (Empty) returns (Empty)
+
+	@handler UpsertActivity
+	post /activities (Empty) returns (Empty)
+
+	@handler GetActivity
+	get /activities/:id (Empty) returns (Empty)
+
+	@handler UpsertActivityPut
+	put /activities/:id (Empty) returns (Empty)
+
+	@handler ListAnnouncements
+	get /announcements (Empty) returns (Empty)
+
+	@handler UpsertAnnouncement
+	post /announcements (Empty) returns (Empty)
+
+	@handler GetAnnouncement
+	get /announcements/:id (Empty) returns (Empty)
+
+	@handler UpsertAnnouncementPut
+	put /announcements/:id (Empty) returns (Empty)
+
+	@handler ListBanners
+	get /banners (Empty) returns (Empty)
+
+	@handler UpsertBanner
+	post /banners (Empty) returns (Empty)
+
+	@handler GetBanner
+	get /banners/:id (Empty) returns (Empty)
+
+	@handler UpsertBannerPut
+	put /banners/:id (Empty) returns (Empty)
+
+	@handler ListPopups
+	get /popups (Empty) returns (Empty)
+
+	@handler UpsertPopup
+	post /popups (Empty) returns (Empty)
+
+	@handler GetPopup
+	get /popups/:id (Empty) returns (Empty)
+
+	@handler UpsertPopupPut
+	put /popups/:id (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  customer
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListItemFlows
+	get /item-flows (Empty) returns (Empty)
+
+	@handler ListStoredValueRefunds
+	get /stored-refunds (Empty) returns (Empty)
+
+	@handler ListUserBagItems
+	get /user-bag-items (Empty) returns (Empty)
+
+	@handler RecycleUserBagItems
+	post /user-bag-items/recycle (Empty) returns (Empty)
+
+	@handler ListUsers
+	get /users (Empty) returns (Empty)
+
+	@handler CreateUser
+	post /users (Empty) returns (Empty)
+
+	@handler GetUser
+	get /users/:userId (Empty) returns (Empty)
+
+	@handler UpdateUser
+	put /users/:userId (Empty) returns (Empty)
+
+	@handler GetBindings
+	get /users/:userId/bindings (Empty) returns (Empty)
+
+	@handler ResetRealname
+	post /users/:userId/bindings/reset-realname (Empty) returns (Empty)
+
+	@handler ResetSms
+	post /users/:userId/bindings/reset-sms (Empty) returns (Empty)
+
+	@handler GetFinance
+	get /users/:userId/finance (Empty) returns (Empty)
+
+	@handler UpdateFinance
+	put /users/:userId/finance (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  customer
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListRechargeOrders
+	get /recharge-orders (Empty) returns (Empty)
+
+	@handler RefundRechargeOrders
+	post /recharge-orders/refund (Empty) returns (Empty)
+
+	@handler GetRefundAutoConfig
+	get /refund-auto-config (Empty) returns (Empty)
+
+	@handler UpdateRefundAutoConfig
+	put /refund-auto-config (Empty) returns (Empty)
+
+	@handler ListRefundOrders
+	get /refund-orders (Empty) returns (Empty)
+
+	@handler OperateRefundOrder
+	post /refund-orders/:id/operate (Empty) returns (Empty)
+
+	@handler ListShipmentOrders
+	get /shipment-orders (Empty) returns (Empty)
+
+	@handler GetShipmentOrder
+	get /shipment-orders/:id (Empty) returns (Empty)
+
+	@handler UpdateShipmentOrder
+	put /shipment-orders/:id (Empty) returns (Empty)
+
+	@handler CloseShipmentOrder
+	post /shipment-orders/:id/close (Empty) returns (Empty)
+
+	@handler ListSmsRecords
+	get /sms-records (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  download
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListExportTasks
+	get /download-tasks (Empty) returns (Empty)
+
+	@handler DownloadExportTask
+	get /download-tasks/:id/download (Empty) returns (Empty)
+
+	@handler RetryExportTask
+	post /download-tasks/:id/retry (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  eligibility
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListPolicies
+	get /eligibility/policies (Empty) returns (Empty)
+
+	@handler CreatePolicy
+	post /eligibility/policies (Empty) returns (Empty)
+
+	@handler CreatePolicyRevision
+	post /eligibility/policies/:policyId/revisions (Empty) returns (Empty)
+
+	@handler GetPolicy
+	get /eligibility/policies/:policyId/versions/:version (Empty) returns (Empty)
+
+	@handler PublishPolicy
+	post /eligibility/policies/:policyId/versions/:version/publish (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  gacha
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler VoidAdminPools
+	post /gacha/admin/pools/void (Empty) returns (Empty)
+
+	@handler CreatePool
+	post /gacha/pools (Empty) returns (Empty)
+
+	@handler ListPools
+	get /gacha/pools (Empty) returns (Empty)
+
+	@handler GetPool
+	get /gacha/pools/:poolId (Empty) returns (Empty)
+
+	@handler UpdatePool
+	put /gacha/pools/:poolId (Empty) returns (Empty)
+
+	@handler ListPoolHistory
+	get /gacha/pools/:poolId/history (Empty) returns (Empty)
+
+	@handler PublishPool
+	post /gacha/pools/:poolId/publish (Empty) returns (Empty)
+
+	@handler RetirePool
+	post /gacha/pools/:poolId/retire (Empty) returns (Empty)
+
+	@handler VoidPool
+	post /gacha/pools/:poolId/void (Empty) returns (Empty)
+
+	@handler ListPrizeGrades
+	get /gacha/prize-grades (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  infinite
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListBoxTemplates
+	get /box-templates (Empty) returns (Empty)
+
+	@handler CreateBoxTemplate
+	post /box-templates (Empty) returns (Empty)
+
+	@handler GetBoxTemplate
+	get /box-templates/:templateId (Empty) returns (Empty)
+
+	@handler UpdateBoxTemplate
+	put /box-templates/:templateId (Empty) returns (Empty)
+
+	@handler ListPools
+	get /infinite/pools (Empty) returns (Empty)
+
+	@handler CreatePool
+	post /infinite/pools (Empty) returns (Empty)
+
+	@handler GetPool
+	get /infinite/pools/:poolId (Empty) returns (Empty)
+
+	@handler UpdatePool
+	put /infinite/pools/:poolId (Empty) returns (Empty)
+
+	@handler OfflinePool
+	post /infinite/pools/:poolId/offline (Empty) returns (Empty)
+
+	@handler PublishPool
+	post /infinite/pools/:poolId/publish (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  match
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListMemoryMatchAppearances
+	get /gacha/match/appearances (Empty) returns (Empty)
+
+	@handler SaveMemoryMatchAppearance
+	post /gacha/match/appearances (Empty) returns (Empty)
+
+	@handler DeleteMemoryMatchAppearance
+	delete /gacha/match/appearances/:id (Empty) returns (Empty)
+
+	@handler ListMemoryMatchDeckTemplates
+	get /gacha/match/deck-templates (Empty) returns (Empty)
+
+	@handler SaveMemoryMatchDeckTemplate
+	post /gacha/match/deck-templates (Empty) returns (Empty)
+
+	@handler DeleteMemoryMatchDeckTemplate
+	delete /gacha/match/deck-templates/:id (Empty) returns (Empty)
+
+	@handler ListPools
+	get /gacha/match/pools (Empty) returns (Empty)
+
+	@handler CreatePool
+	post /gacha/match/pools (Empty) returns (Empty)
+
+	@handler GetPool
+	get /gacha/match/pools/:poolId (Empty) returns (Empty)
+
+	@handler UpdatePool
+	put /gacha/match/pools/:poolId (Empty) returns (Empty)
+
+	@handler OfflinePool
+	post /gacha/match/pools/:poolId/offline (Empty) returns (Empty)
+
+	@handler PublishPool
+	post /gacha/match/pools/:poolId/publish (Empty) returns (Empty)
+
+	@handler GetMemoryMatchGlobalRules
+	get /gacha/match/rules (Empty) returns (Empty)
+
+	@handler SaveMemoryMatchGlobalRules
+	put /gacha/match/rules (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  promotion
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler GrantCoupons
+	post /promotion/tenants/:tenantId/coupon-grants (Empty) returns (Empty)
+
+	@handler BatchGrantCoupons
+	post /promotion/tenants/:tenantId/coupon-grants/batch (Empty) returns (Empty)
+
+	@handler ListCouponLedger
+	get /promotion/tenants/:tenantId/coupon-ledger (Empty) returns (Empty)
+
+	@handler ListCouponPoolEntries
+	get /promotion/tenants/:tenantId/coupon-pool-entries (Empty) returns (Empty)
+
+	@handler CreateCouponPoolEntry
+	post /promotion/tenants/:tenantId/coupon-pool-entries (Empty) returns (Empty)
+
+	@handler UpdateCouponPoolEntry
+	put /promotion/tenants/:tenantId/coupon-pool-entries/:entryId (Empty) returns (Empty)
+
+	@handler AdjustCouponPoolEntry
+	post /promotion/tenants/:tenantId/coupon-pool-entries/:entryId/adjust (Empty) returns (Empty)
+
+	@handler ListCouponTemplates
+	get /promotion/tenants/:tenantId/coupon-templates (Empty) returns (Empty)
+
+	@handler PublishCouponTemplate
+	post /promotion/tenants/:tenantId/coupon-templates (Empty) returns (Empty)
+
+	@handler GetCouponTemplate
+	get /promotion/tenants/:tenantId/coupon-templates/:templateId (Empty) returns (Empty)
+
+	@handler GetLoyaltyDefaults
+	get /promotion/tenants/:tenantId/loyalty-defaults (Empty) returns (Empty)
+
+	@handler PutLoyaltyDefaults
+	put /promotion/tenants/:tenantId/loyalty-defaults (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  reporting
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler GetBusinessDailyReport
+	get /reporting/business-daily (Empty) returns (Empty)
+
+	@handler SaveDashboard
+	post /reporting/dashboards (Empty) returns (Empty)
+
+	@handler GetDashboard
+	get /reporting/dashboards/:dashboardId (Empty) returns (Empty)
+
+	@handler PublishDashboard
+	post /reporting/dashboards/:dashboardId/publish (Empty) returns (Empty)
+
+	@handler QueryDashboard
+	post /reporting/dashboards/:dashboardId/query (Empty) returns (Empty)
+
+	@handler GetInviteReport
+	get /reporting/invite (Empty) returns (Empty)
+
+	@handler GetMarketReport
+	get /reporting/market (Empty) returns (Empty)
+
+	@handler ListMetricDefinitions
+	get /reporting/metrics (Empty) returns (Empty)
+
+	@handler GetOrderReport
+	get /reporting/orders (Empty) returns (Empty)
+
+	@handler GetRealtimeReport
+	get /reporting/realtime (Empty) returns (Empty)
+
+	@handler GetRetentionReport
+	get /reporting/retention (Empty) returns (Empty)
+
+	@handler GetRevenueReport
+	get /reporting/revenue (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  risk
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListRiskCases
+	get /risk/cases (Empty) returns (Empty)
+
+	@handler ClaimRiskCase
+	post /risk/cases/:caseId/claim (Empty) returns (Empty)
+
+	@handler ResolveRiskCase
+	post /risk/cases/:caseId/resolve (Empty) returns (Empty)
+
+	@handler ListRiskRules
+	get /risk/rules (Empty) returns (Empty)
+
+	@handler SaveRiskRule
+	post /risk/rules (Empty) returns (Empty)
+
+	@handler DeleteRiskRule
+	delete /risk/rules/:id (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  session
+	middleware: RequestId
+)
+service gateway-api {
+	@handler ConsoleLogin
+	post /session/login (Empty) returns (Empty)
+
+	@handler ConsoleRefresh
+	post /session/refresh (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  session
+	middleware: ConsoleAuth
+)
+service gateway-api {
+	@handler ConsoleLogout
+	post /session/logout (Empty) returns (Empty)
+
+	@handler ConsolePermissions
+	get /session/permissions (Empty) returns (Empty)
+
+	@handler GetConsoleTabs
+	get /session/tabs (Empty) returns (Empty)
+
+	@handler PutConsoleTabs
+	put /session/tabs (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  session
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler OpenConsoleAccount
+	post /session/accounts (Empty) returns (Empty)
+
+	@handler ResetConsoleTotp
+	post /session/accounts/:principalId/totp-reset (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  system
+)
+service gateway-api {
+	@handler Health
+	get /health (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  system
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler UploadFile
+	post /upload (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  system
+)
+service gateway-api {
+	@handler UploadedFile
+	get /uploads/:name (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  task
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler ListTaskPlans
+	get /task-plans (Empty) returns (Empty)
+
+	@handler GetTaskPlan
+	get /task-plans/:version (Empty) returns (Empty)
+
+	@handler GetTaskPlanPublicationApproval
+	get /task-plans/:version/approval (Empty) returns (Empty)
+
+	@handler ApproveTaskPlanPublication
+	post /task-plans/:version/approval (Empty) returns (Empty)
+
+	@handler RequestTaskPlanPublication
+	post /task-plans/:version/publication-request (Empty) returns (Empty)
+
+	@handler PublishTaskPlan
+	post /task-plans/:version/publish (Empty) returns (Empty)
+
+	@handler CreateTaskPlanDraft
+	post /task-plans/drafts (Empty) returns (Empty)
+
+	@handler ListTasks
+	get /tasks (Empty) returns (Empty)
+
+}
+
+@server (
+	prefix: /console/v2/api
+	group:  walletreset
+	middleware: ConsoleAuthorize
+)
+service gateway-api {
+	@handler GetWalletResetTask
+	get /wallet-reset (Empty) returns (Empty)
+
+	@handler UpdateWalletResetConfig
+	put /wallet-reset/config (Empty) returns (Empty)
+
+	@handler AddWalletResetUsers
+	post /wallet-reset/users (Empty) returns (Empty)
+
+	@handler RemoveWalletResetUser
+	delete /wallet-reset/users/:userId (Empty) returns (Empty)
+
+}
+

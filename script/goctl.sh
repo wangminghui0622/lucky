@@ -29,24 +29,29 @@ ops:ops
 assets:assets
 "
 
+gen_http() {
+    local svc="$1"
+    local api_file="$2"
+    local tmp out mod
+    tmp=$(mktemp -d)
+    out="${tmp}/gen"
+    mkdir -p "${out}"
+    echo "=== 生成 ${svc} HTTP（api: ${api_file}）==="
+    goctl api go -api "${api_file}" -dir "${out}" --style goZero
+    mod=$(basename "${out}")
+    sed -i "s#${mod}/internal/#lucky/apps/${svc}/internal/#g" "${out}/internal/handler/routes.go"
+    cp "${out}/internal/handler/routes.go" "apps/${svc}/internal/handler/routes.go"
+    cp "${out}/internal/types/types.go" "apps/${svc}/internal/types/types.go"
+    rm -rf "${tmp}"
+    echo "完成：apps/${svc}/internal/handler/routes.go + internal/types/types.go"
+}
+
 gen_gateway() {
-    if [ "${FORCE_GATEWAY_REGENERATE:-0}" != "1" ]; then
-        echo "拒绝执行：gateway 路由以 routes.go 为准，重生成会覆盖手写路由。"
-        echo "确需重生成：FORCE_GATEWAY_REGENERATE=1 bash script/goctl.sh gateway"
-        exit 1
-    fi
-    goctl api go -api "${API_FILE}" -dir apps/gateway --style goZero
-    rm -rf apps/gateway/etc
+    gen_http gateway "${API_FILE}"
 }
 
 gen_admin_gateway() {
-    if [ "${FORCE_GATEWAY_REGENERATE:-0}" != "1" ]; then
-        echo "拒绝执行：admin-gateway 路由以 routes.go 为准，重生成会覆盖手写路由。"
-        echo "确需重生成：FORCE_GATEWAY_REGENERATE=1 bash script/goctl.sh admin-gateway"
-        exit 1
-    fi
-    goctl api go -api "${API_ADMIN_FILE}" -dir apps/admin-gateway --style goZero
-    rm -rf apps/admin-gateway/etc
+    gen_http admin-gateway "${API_ADMIN_FILE}"
 }
 
 gen_rpc() {
@@ -71,10 +76,11 @@ gen_rpc() {
 
 case "${1:-}" in
     all)
-        echo "注意：跳过 gateway / admin-gateway，路由以 routes.go 为准。"
         for entry in ${SERVICES}; do
             gen_rpc "${entry%%:*}" "${entry##*:}"
         done
+        gen_gateway
+        gen_admin_gateway
         ;;
     gateway) gen_gateway ;;
     admin-gateway) gen_admin_gateway ;;

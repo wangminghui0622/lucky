@@ -4,10 +4,8 @@
 
 ```text
 gateway.api
-  desc/common.api     公共类型
-  desc/identity.api   注册/登录/资料/余额
-  desc/gacha.api      赏池/购买/订单/记录
-  desc/payment.api    支付回调
+  desc/types.api   请求/响应类型
+  desc/routes.api  路由与 handler 声明
 ```
 
 核心路由：
@@ -34,5 +32,7 @@ count 1..100
 生成：
 
 ```bash
-FORCE_GATEWAY_REGENERATE=1 bash script/goctl.sh gateway
+bash script/goctl.sh gateway
 ```
+
+`goctl.sh` 只更新 `apps/gateway/internal/handler/routes.go` 和 `apps/gateway/internal/types/types.go`；handler、logic、config 与 main 由业务代码维护。

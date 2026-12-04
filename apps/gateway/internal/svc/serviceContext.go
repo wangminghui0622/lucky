@@ -22,7 +22,7 @@ type ServiceContext struct {
 
 	IdentityRpc  identityClient.Identity
 	TradeRpc     tradeClient.Trade
-	GachaRpc     gachaClient.Gacha
+	GachaRpc     gachaClient.GachaWithInfinite
 	MatchRpc     matchpb.MatchClient
 	AssetsRpc    assetsClient.Assets
 	MarketingRpc marketingclient.Marketing
@@ -37,7 +37,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		JwtAuth:      middleware.NewJwtAuthMiddleware(c.JwtSecret).Handle,
 		IdentityRpc:  identityClient.NewIdentity(zrpc.MustNewClient(c.IdentityRpc, interceptor)),
 		TradeRpc:     tradeClient.NewTrade(zrpc.MustNewClient(c.TradeRpc, interceptor)),
-		GachaRpc:     gachaClient.NewGacha(gachaRpc),
+		GachaRpc:     gachaClient.NewGachaWithInfinite(gachaRpc),
 		MatchRpc:     matchpb.NewMatchClient(gachaRpc.Conn()),
 		AssetsRpc:    assetsClient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, interceptor)),
 		MarketingRpc: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),

@@ -36,13 +36,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 读取支付路由（payment.route:read）
 					Method:  http.MethodGet,
 					Path:    "/payment/routes",
 					Handler: assets.GetPaymentRouteHandler(serverCtx),
 				},
 				{
-					// 配置支付路由（payment.route:write；expectedVersion CAS + 审计）
 					Method:  http.MethodPut,
 					Path:    "/payment/routes",
 					Handler: assets.PutPaymentRouteHandler(serverCtx),
@@ -57,55 +55,46 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 查看权限目录（authorization.role:read）
 					Method:  http.MethodGet,
 					Path:    "/authorization/permissions",
 					Handler: authorization.ListPermissionCatalogHandler(serverCtx),
 				},
 				{
-					// 查看主体角色（authorization.role:read）
 					Method:  http.MethodGet,
 					Path:    "/authorization/principals/:principalId/roles",
 					Handler: authorization.GetPrincipalRolesHandler(serverCtx),
 				},
 				{
-					// 配置主体角色（authorization.role:write，乐观锁）
 					Method:  http.MethodPut,
 					Path:    "/authorization/principals/:principalId/roles",
 					Handler: authorization.PutPrincipalRolesHandler(serverCtx),
 				},
 				{
-					// 角色列表（authorization.role:read）
 					Method:  http.MethodGet,
 					Path:    "/authorization/roles",
 					Handler: authorization.ListRolesHandler(serverCtx),
 				},
 				{
-					// 创建角色（authorization.role:write）
 					Method:  http.MethodPost,
 					Path:    "/authorization/roles",
 					Handler: authorization.CreateRoleHandler(serverCtx),
 				},
 				{
-					// 查看角色（authorization.role:read）
 					Method:  http.MethodGet,
 					Path:    "/authorization/roles/:roleId",
 					Handler: authorization.GetRoleHandler(serverCtx),
 				},
 				{
-					// 修改角色（authorization.role:write，乐观锁）
 					Method:  http.MethodPut,
 					Path:    "/authorization/roles/:roleId",
 					Handler: authorization.UpdateRoleHandler(serverCtx),
 				},
 				{
-					// 角色成员（authorization.role:read）
 					Method:  http.MethodGet,
 					Path:    "/authorization/roles/:roleId/members",
 					Handler: authorization.ListRoleMembersHandler(serverCtx),
 				},
 				{
-					// 配置角色权限（authorization.role:write，整表替换）
 					Method:  http.MethodPut,
 					Path:    "/authorization/roles/:roleId/permissions",
 					Handler: authorization.PutRolePermissionsHandler(serverCtx),
@@ -120,19 +109,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 查看活动（campaign.definition:read）
 					Method:  http.MethodGet,
 					Path:    "/campaigns/:campaignId",
 					Handler: campaign.GetCampaignHandler(serverCtx),
 				},
 				{
-					// 发布活动（campaign.definition:publish；发布最新 DRAFT 版本）
 					Method:  http.MethodPost,
 					Path:    "/campaigns/:campaignId/publish",
 					Handler: campaign.PublishCampaignHandler(serverCtx),
 				},
 				{
-					// 创建活动草稿（campaign.definition:write；可追加下一版草稿）
 					Method:  http.MethodPost,
 					Path:    "/campaigns/drafts",
 					Handler: campaign.CreateCampaignDraftHandler(serverCtx),
@@ -147,136 +133,114 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 商品管理列表
 					Method:  http.MethodGet,
 					Path:    "/catalog/admin/products",
 					Handler: catalog.ListAdminProductsHandler(serverCtx),
 				},
 				{
-					// 创建商品（后台商品页）
 					Method:  http.MethodPost,
 					Path:    "/catalog/admin/products",
 					Handler: catalog.CreateAdminProductHandler(serverCtx),
 				},
 				{
-					// 商品详情（后台商品页）
 					Method:  http.MethodGet,
 					Path:    "/catalog/admin/products/:productId",
 					Handler: catalog.GetAdminProductHandler(serverCtx),
 				},
 				{
-					// 编辑商品（后台商品页）
 					Method:  http.MethodPut,
 					Path:    "/catalog/admin/products/:productId",
 					Handler: catalog.UpdateAdminProductHandler(serverCtx),
 				},
 				{
-					// 复制商品
 					Method:  http.MethodPost,
 					Path:    "/catalog/admin/products/:productId/copy",
 					Handler: catalog.CopyAdminProductHandler(serverCtx),
 				},
 				{
-					// IP 列表
-					Method:  http.MethodGet,
-					Path:    "/catalog/ips",
-					Handler: catalog.ListIpsHandler(serverCtx),
-				},
-				{
-					// 创建 IP
-					Method:  http.MethodPost,
-					Path:    "/catalog/ips",
-					Handler: catalog.CreateIpHandler(serverCtx),
-				},
-				{
-					// 编辑 IP
-					Method:  http.MethodPut,
-					Path:    "/catalog/ips/:ipId",
-					Handler: catalog.UpdateIpHandler(serverCtx),
-				},
-				{
-					// 品牌列表
 					Method:  http.MethodGet,
 					Path:    "/catalog/brands",
 					Handler: catalog.ListBrandsHandler(serverCtx),
 				},
 				{
-					// 创建品牌
 					Method:  http.MethodPost,
 					Path:    "/catalog/brands",
 					Handler: catalog.CreateBrandHandler(serverCtx),
 				},
 				{
-					// 编辑品牌
 					Method:  http.MethodPut,
 					Path:    "/catalog/brands/:brandId",
 					Handler: catalog.UpdateBrandHandler(serverCtx),
 				},
 				{
-					// 系列列表
 					Method:  http.MethodGet,
-					Path:    "/catalog/series",
-					Handler: catalog.ListSeriesHandler(serverCtx),
+					Path:    "/catalog/ips",
+					Handler: catalog.ListIpsHandler(serverCtx),
 				},
 				{
-					// 创建系列
 					Method:  http.MethodPost,
-					Path:    "/catalog/series",
-					Handler: catalog.CreateSeriesHandler(serverCtx),
+					Path:    "/catalog/ips",
+					Handler: catalog.CreateIpHandler(serverCtx),
 				},
 				{
-					// 编辑系列
 					Method:  http.MethodPut,
-					Path:    "/catalog/series/:seriesId",
-					Handler: catalog.UpdateSeriesHandler(serverCtx),
+					Path:    "/catalog/ips/:ipId",
+					Handler: catalog.UpdateIpHandler(serverCtx),
 				},
 				{
-					// 商品列表（catalog.product:read；游标分页）
 					Method:  http.MethodGet,
 					Path:    "/catalog/products",
 					Handler: catalog.ListProductsHandler(serverCtx),
 				},
 				{
-					// 创建商品（catalog.product:create；DRAFT）
 					Method:  http.MethodPost,
 					Path:    "/catalog/products",
 					Handler: catalog.CreateProductHandler(serverCtx),
 				},
 				{
-					// 查看商品（catalog.product:read）
 					Method:  http.MethodGet,
 					Path:    "/catalog/products/:productId",
 					Handler: catalog.GetProductHandler(serverCtx),
 				},
 				{
-					// 首次发布商品（catalog.product:publish）
 					Method:  http.MethodPost,
 					Path:    "/catalog/products/:productId/publish",
 					Handler: catalog.PublishProductHandler(serverCtx),
 				},
 				{
-					// 保存商品修订（catalog.product:write；同内容幂等）
 					Method:  http.MethodPost,
 					Path:    "/catalog/products/:productId/revision",
 					Handler: catalog.SaveProductRevisionHandler(serverCtx),
 				},
 				{
-					// 查看商品修订（catalog.product:read）
 					Method:  http.MethodGet,
 					Path:    "/catalog/products/:productId/revision",
 					Handler: catalog.GetProductRevisionHandler(serverCtx),
 				},
 				{
-					// 发布商品修订（catalog.product:publish）
 					Method:  http.MethodPost,
 					Path:    "/catalog/products/:productId/revision/publish",
 					Handler: catalog.PublishProductRevisionHandler(serverCtx),
 				},
 				{
-					// 保存 SKU 变体修订（catalog.product:write）
 					Method:  http.MethodPost,
 					Path:    "/catalog/products/:productId/variant-revision",
 					Handler: catalog.SaveProductVariantRevisionHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/catalog/series",
+					Handler: catalog.ListSeriesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/catalog/series",
+					Handler: catalog.CreateSeriesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/catalog/series/:seriesId",
+					Handler: catalog.UpdateSeriesHandler(serverCtx),
 				},
 			}...,
 		),
@@ -287,22 +251,31 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
-				{Method: http.MethodGet, Path: "/activities", Handler: content.ListActivitiesHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/activities", Handler: content.UpsertActivityHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/activities/:id", Handler: content.GetActivityHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/activities/:id", Handler: content.UpsertActivityHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/announcements", Handler: content.ListAnnouncementsHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/announcements", Handler: content.UpsertAnnouncementHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/announcements/:id", Handler: content.GetAnnouncementHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/announcements/:id", Handler: content.UpsertAnnouncementHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/banners", Handler: content.ListBannersHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/banners", Handler: content.UpsertBannerHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/banners/:id", Handler: content.GetBannerHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/banners/:id", Handler: content.UpsertBannerHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/popups", Handler: content.ListPopupsHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/popups", Handler: content.UpsertPopupHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/popups/:id", Handler: content.GetPopupHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/popups/:id", Handler: content.UpsertPopupHandler(serverCtx)},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/collection-sets",
+					Handler: codex.ListCollectionSetsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/gacha/collection-sets",
+					Handler: codex.CreateCollectionSetHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/gacha/collection-sets/:id",
+					Handler: codex.UpdateCollectionSetHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/collection-sets/:id/data",
+					Handler: codex.GetCollectionSetDataHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/gacha/collection-sets/:id/status",
+					Handler: codex.SetCollectionSetStatusHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),
@@ -313,31 +286,277 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 条件政策列表（eligibility.policy:read；游标分页）
+					Method:  http.MethodGet,
+					Path:    "/activities",
+					Handler: content.ListActivitiesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/activities",
+					Handler: content.UpsertActivityHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/activities/:id",
+					Handler: content.GetActivityHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/activities/:id",
+					Handler: content.UpsertActivityPutHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/announcements",
+					Handler: content.ListAnnouncementsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/announcements",
+					Handler: content.UpsertAnnouncementHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/announcements/:id",
+					Handler: content.GetAnnouncementHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/announcements/:id",
+					Handler: content.UpsertAnnouncementPutHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/banners",
+					Handler: content.ListBannersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/banners",
+					Handler: content.UpsertBannerHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/banners/:id",
+					Handler: content.GetBannerHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/banners/:id",
+					Handler: content.UpsertBannerPutHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/popups",
+					Handler: content.ListPopupsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/popups",
+					Handler: content.UpsertPopupHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/popups/:id",
+					Handler: content.GetPopupHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/popups/:id",
+					Handler: content.UpsertPopupPutHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/item-flows",
+					Handler: customer.ListItemFlowsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/stored-refunds",
+					Handler: customer.ListStoredValueRefundsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user-bag-items",
+					Handler: customer.ListUserBagItemsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user-bag-items/recycle",
+					Handler: customer.RecycleUserBagItemsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/users",
+					Handler: customer.ListUsersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/users",
+					Handler: customer.CreateUserHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/users/:userId",
+					Handler: customer.GetUserHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/users/:userId",
+					Handler: customer.UpdateUserHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/users/:userId/bindings",
+					Handler: customer.GetBindingsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/users/:userId/bindings/reset-realname",
+					Handler: customer.ResetRealnameHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/users/:userId/bindings/reset-sms",
+					Handler: customer.ResetSmsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/users/:userId/finance",
+					Handler: customer.GetFinanceHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/users/:userId/finance",
+					Handler: customer.UpdateFinanceHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/recharge-orders",
+					Handler: customer.ListRechargeOrdersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/recharge-orders/refund",
+					Handler: customer.RefundRechargeOrdersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/refund-auto-config",
+					Handler: customer.GetRefundAutoConfigHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/refund-auto-config",
+					Handler: customer.UpdateRefundAutoConfigHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/refund-orders",
+					Handler: customer.ListRefundOrdersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/refund-orders/:id/operate",
+					Handler: customer.OperateRefundOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/shipment-orders",
+					Handler: customer.ListShipmentOrdersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/shipment-orders/:id",
+					Handler: customer.GetShipmentOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/shipment-orders/:id",
+					Handler: customer.UpdateShipmentOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/shipment-orders/:id/close",
+					Handler: customer.CloseShipmentOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/sms-records",
+					Handler: customer.ListSmsRecordsHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/download-tasks",
+					Handler: download.ListExportTasksHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/download-tasks/:id/download",
+					Handler: download.DownloadExportTaskHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/download-tasks/:id/retry",
+					Handler: download.RetryExportTaskHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
 					Method:  http.MethodGet,
 					Path:    "/eligibility/policies",
 					Handler: eligibility.ListPoliciesHandler(serverCtx),
 				},
 				{
-					// 创建条件政策草稿（eligibility.policy:create）
 					Method:  http.MethodPost,
 					Path:    "/eligibility/policies",
 					Handler: eligibility.CreatePolicyHandler(serverCtx),
 				},
 				{
-					// 创建条件政策修订（eligibility.policy:write；expectedLatestVersion CAS）
 					Method:  http.MethodPost,
 					Path:    "/eligibility/policies/:policyId/revisions",
 					Handler: eligibility.CreatePolicyRevisionHandler(serverCtx),
 				},
 				{
-					// 条件政策详情（eligibility.policy:read；version 0=当前版本）
 					Method:  http.MethodGet,
 					Path:    "/eligibility/policies/:policyId/versions/:version",
 					Handler: eligibility.GetPolicyHandler(serverCtx),
 				},
 				{
-					// 发布条件政策（eligibility.policy:publish；expectedConfigHash CAS）
 					Method:  http.MethodPost,
 					Path:    "/eligibility/policies/:policyId/versions/:version/publish",
 					Handler: eligibility.PublishPolicyHandler(serverCtx),
@@ -352,64 +571,54 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 赏别目录（固定 51 档）
-					Method:  http.MethodGet,
-					Path:    "/gacha/prize-grades",
-					Handler: gacha.ListPrizeGradesHandler(serverCtx),
-				},
-				{
-					// 创建赏池（gacha.pool:create）
-					Method:  http.MethodPost,
-					Path:    "/gacha/pools",
-					Handler: gacha.CreatePoolHandler(serverCtx),
-				},
-				{
-					// 赏池列表（gacha.pool:read）
-					Method:  http.MethodGet,
-					Path:    "/gacha/pools",
-					Handler: gacha.ListPoolsHandler(serverCtx),
-				},
-				{
-					// 作废赏池（gacha.pool:void）
 					Method:  http.MethodPost,
 					Path:    "/gacha/admin/pools/void",
 					Handler: gacha.VoidAdminPoolsHandler(serverCtx),
 				},
 				{
-					// 赏池操作记录（gacha.pool:read）
-					Method:  http.MethodGet,
-					Path:    "/gacha/pools/:poolId/history",
-					Handler: gacha.ListPoolHistoryHandler(serverCtx),
+					Method:  http.MethodPost,
+					Path:    "/gacha/pools",
+					Handler: gacha.CreatePoolHandler(serverCtx),
 				},
 				{
-					// 赏池详情（gacha.pool:read）
+					Method:  http.MethodGet,
+					Path:    "/gacha/pools",
+					Handler: gacha.ListPoolsHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodGet,
 					Path:    "/gacha/pools/:poolId",
 					Handler: gacha.GetPoolHandler(serverCtx),
 				},
 				{
-					// 编辑赏池（gacha.pool:write；仅 DRAFT）
 					Method:  http.MethodPut,
 					Path:    "/gacha/pools/:poolId",
 					Handler: gacha.UpdatePoolHandler(serverCtx),
 				},
 				{
-					// 发布赏池（gacha.pool:publish）
+					Method:  http.MethodGet,
+					Path:    "/gacha/pools/:poolId/history",
+					Handler: gacha.ListPoolHistoryHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodPost,
 					Path:    "/gacha/pools/:poolId/publish",
 					Handler: gacha.PublishPoolHandler(serverCtx),
 				},
 				{
-					// 停售赏池（gacha.pool:publish）
 					Method:  http.MethodPost,
 					Path:    "/gacha/pools/:poolId/retire",
 					Handler: gacha.RetirePoolHandler(serverCtx),
 				},
 				{
-					// 作废赏池（gacha.pool:void）
 					Method:  http.MethodPost,
 					Path:    "/gacha/pools/:poolId/void",
 					Handler: gacha.VoidPoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/prize-grades",
+					Handler: gacha.ListPrizeGradesHandler(serverCtx),
 				},
 			}...,
 		),
@@ -421,47 +630,203 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 发放优惠券（promotion.user_coupon:grant；X-Request-Id 幂等）
+					Method:  http.MethodGet,
+					Path:    "/box-templates",
+					Handler: infinite.ListBoxTemplatesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/box-templates",
+					Handler: infinite.CreateBoxTemplateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/box-templates/:templateId",
+					Handler: infinite.GetBoxTemplateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/box-templates/:templateId",
+					Handler: infinite.UpdateBoxTemplateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/infinite/pools",
+					Handler: infinite.ListPoolsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/infinite/pools",
+					Handler: infinite.CreatePoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/infinite/pools/:poolId",
+					Handler: infinite.GetPoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/infinite/pools/:poolId",
+					Handler: infinite.UpdatePoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/infinite/pools/:poolId/offline",
+					Handler: infinite.OfflinePoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/infinite/pools/:poolId/publish",
+					Handler: infinite.PublishPoolHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/match/appearances",
+					Handler: match.ListMemoryMatchAppearancesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/gacha/match/appearances",
+					Handler: match.SaveMemoryMatchAppearanceHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodDelete,
+					Path:    "/gacha/match/appearances/:id",
+					Handler: match.DeleteMemoryMatchAppearanceHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/match/deck-templates",
+					Handler: match.ListMemoryMatchDeckTemplatesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/gacha/match/deck-templates",
+					Handler: match.SaveMemoryMatchDeckTemplateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodDelete,
+					Path:    "/gacha/match/deck-templates/:id",
+					Handler: match.DeleteMemoryMatchDeckTemplateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/match/pools",
+					Handler: match.ListPoolsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/gacha/match/pools",
+					Handler: match.CreatePoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/match/pools/:poolId",
+					Handler: match.GetPoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/gacha/match/pools/:poolId",
+					Handler: match.UpdatePoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/gacha/match/pools/:poolId/offline",
+					Handler: match.OfflinePoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/gacha/match/pools/:poolId/publish",
+					Handler: match.PublishPoolHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/match/rules",
+					Handler: match.GetMemoryMatchGlobalRulesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/gacha/match/rules",
+					Handler: match.SaveMemoryMatchGlobalRulesHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
 					Method:  http.MethodPost,
 					Path:    "/promotion/tenants/:tenantId/coupon-grants",
 					Handler: promotion.GrantCouponsHandler(serverCtx),
 				},
 				{
-					// 优惠券模板列表（promotion.coupon_template:read；游标分页）
+					Method:  http.MethodPost,
+					Path:    "/promotion/tenants/:tenantId/coupon-grants/batch",
+					Handler: promotion.BatchGrantCouponsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/promotion/tenants/:tenantId/coupon-ledger",
+					Handler: promotion.ListCouponLedgerHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/promotion/tenants/:tenantId/coupon-pool-entries",
+					Handler: promotion.ListCouponPoolEntriesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/promotion/tenants/:tenantId/coupon-pool-entries",
+					Handler: promotion.CreateCouponPoolEntryHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/promotion/tenants/:tenantId/coupon-pool-entries/:entryId",
+					Handler: promotion.UpdateCouponPoolEntryHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/promotion/tenants/:tenantId/coupon-pool-entries/:entryId/adjust",
+					Handler: promotion.AdjustCouponPoolEntryHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodGet,
 					Path:    "/promotion/tenants/:tenantId/coupon-templates",
 					Handler: promotion.ListCouponTemplatesHandler(serverCtx),
 				},
 				{
-					// 发布券模板（promotion.coupon_template:publish；X-Request-Id 幂等）
 					Method:  http.MethodPost,
 					Path:    "/promotion/tenants/:tenantId/coupon-templates",
 					Handler: promotion.PublishCouponTemplateHandler(serverCtx),
 				},
 				{
-					// 查看券模板（promotion.coupon_template:read）
 					Method:  http.MethodGet,
 					Path:    "/promotion/tenants/:tenantId/coupon-templates/:templateId",
 					Handler: promotion.GetCouponTemplateHandler(serverCtx),
 				},
 				{
-					// 查看忠诚度默认值（promotion.tenant_loyalty:read）
 					Method:  http.MethodGet,
 					Path:    "/promotion/tenants/:tenantId/loyalty-defaults",
 					Handler: promotion.GetLoyaltyDefaultsHandler(serverCtx),
 				},
 				{
-					// 配置忠诚度默认值（promotion.tenant_loyalty:write；body=defaults 对象）
 					Method:  http.MethodPut,
 					Path:    "/promotion/tenants/:tenantId/loyalty-defaults",
 					Handler: promotion.PutLoyaltyDefaultsHandler(serverCtx),
 				},
-				{Method: http.MethodPost, Path: "/promotion/tenants/:tenantId/coupon-grants/batch", Handler: promotion.BatchGrantCouponsHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/promotion/tenants/:tenantId/coupon-pool-entries", Handler: promotion.ListCouponPoolEntriesHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/promotion/tenants/:tenantId/coupon-pool-entries", Handler: promotion.CreateCouponPoolEntryHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/promotion/tenants/:tenantId/coupon-pool-entries/:entryId", Handler: promotion.UpdateCouponPoolEntryHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/promotion/tenants/:tenantId/coupon-pool-entries/:entryId/adjust", Handler: promotion.AdjustCouponPoolEntryHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/promotion/tenants/:tenantId/coupon-ledger", Handler: promotion.ListCouponLedgerHandler(serverCtx)},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),
@@ -472,37 +837,100 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 风控案件列表（risk.case:list；游标分页）
+					Method:  http.MethodGet,
+					Path:    "/reporting/business-daily",
+					Handler: reporting.GetBusinessDailyReportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/reporting/dashboards",
+					Handler: reporting.SaveDashboardHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reporting/dashboards/:dashboardId",
+					Handler: reporting.GetDashboardHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/reporting/dashboards/:dashboardId/publish",
+					Handler: reporting.PublishDashboardHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/reporting/dashboards/:dashboardId/query",
+					Handler: reporting.QueryDashboardHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reporting/invite",
+					Handler: reporting.GetInviteReportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reporting/market",
+					Handler: reporting.GetMarketReportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reporting/metrics",
+					Handler: reporting.ListMetricDefinitionsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reporting/orders",
+					Handler: reporting.GetOrderReportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reporting/realtime",
+					Handler: reporting.GetRealtimeReportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reporting/retention",
+					Handler: reporting.GetRetentionReportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reporting/revenue",
+					Handler: reporting.GetRevenueReportHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
 					Method:  http.MethodGet,
 					Path:    "/risk/cases",
 					Handler: risk.ListRiskCasesHandler(serverCtx),
 				},
 				{
-					// 认领风控案件（risk.case:claim；Idempotency-Key 幂等）
 					Method:  http.MethodPost,
 					Path:    "/risk/cases/:caseId/claim",
 					Handler: risk.ClaimRiskCaseHandler(serverCtx),
 				},
 				{
-					// 解决风控案件（risk.case:resolve；Idempotency-Key 幂等）
 					Method:  http.MethodPost,
 					Path:    "/risk/cases/:caseId/resolve",
 					Handler: risk.ResolveRiskCaseHandler(serverCtx),
 				},
 				{
-					// 风控规则列表
 					Method:  http.MethodGet,
 					Path:    "/risk/rules",
 					Handler: risk.ListRiskRulesHandler(serverCtx),
 				},
 				{
-					// 新增/编辑风控规则
 					Method:  http.MethodPost,
 					Path:    "/risk/rules",
 					Handler: risk.SaveRiskRuleHandler(serverCtx),
 				},
 				{
-					// 删除风控规则
 					Method:  http.MethodDelete,
 					Path:    "/risk/rules/:id",
 					Handler: risk.DeleteRiskRuleHandler(serverCtx),
@@ -517,13 +945,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.RequestId},
 			[]rest.Route{
 				{
-					// 控制台登录（TOTP 两步）
 					Method:  http.MethodPost,
 					Path:    "/session/login",
 					Handler: session.ConsoleLoginHandler(serverCtx),
 				},
 				{
-					// 刷新令牌（旋转 + 指纹校验 + 重放家族吊销）
 					Method:  http.MethodPost,
 					Path:    "/session/refresh",
 					Handler: session.ConsoleRefreshHandler(serverCtx),
@@ -538,25 +964,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuth},
 			[]rest.Route{
 				{
-					// 退出登录（吊销指定会话）
 					Method:  http.MethodPost,
 					Path:    "/session/logout",
 					Handler: session.ConsoleLogoutHandler(serverCtx),
 				},
 				{
-					// 当前有效权限
 					Method:  http.MethodGet,
 					Path:    "/session/permissions",
 					Handler: session.ConsolePermissionsHandler(serverCtx),
 				},
 				{
-					// 当前控制台账号页签
 					Method:  http.MethodGet,
 					Path:    "/session/tabs",
 					Handler: session.GetConsoleTabsHandler(serverCtx),
 				},
 				{
-					// 保存当前控制台账号页签
 					Method:  http.MethodPut,
 					Path:    "/session/tabs",
 					Handler: session.PutConsoleTabsHandler(serverCtx),
@@ -571,13 +993,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
-					// 开通控制台账号（identity.console_account:create）
 					Method:  http.MethodPost,
 					Path:    "/session/accounts",
 					Handler: session.OpenConsoleAccountHandler(serverCtx),
 				},
 				{
-					// 重置账号 TOTP（identity.console_account:reset_totp）
 					Method:  http.MethodPost,
 					Path:    "/session/accounts/:principalId/totp-reset",
 					Handler: session.ResetConsoleTotpHandler(serverCtx),
@@ -590,7 +1010,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes(
 		[]rest.Route{
 			{
-				// 健康检查
 				Method:  http.MethodGet,
 				Path:    "/health",
 				Handler: system.HealthHandler(serverCtx),
@@ -601,116 +1020,13 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 
 	server.AddRoutes(
 		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.ConsoleAuth, serverCtx.ConsoleAuthorize},
-			[]rest.Route{
-				{Method: http.MethodGet, Path: "/users", Handler: customer.ListUsersHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/users", Handler: customer.CreateUserHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/users/:userId", Handler: customer.GetUserHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/users/:userId", Handler: customer.UpdateUserHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/users/:userId/finance", Handler: customer.GetFinanceHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/users/:userId/finance", Handler: customer.UpdateFinanceHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/users/:userId/bindings", Handler: customer.GetBindingsHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/users/:userId/bindings/reset-sms", Handler: customer.ResetSmsHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/users/:userId/bindings/reset-realname", Handler: customer.ResetRealnameHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/stored-refunds", Handler: customer.ListStoredValueRefundsHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/item-flows", Handler: customer.ListItemFlowsHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/user-bag-items", Handler: customer.ListUserBagItemsHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/user-bag-items/recycle", Handler: customer.RecycleUserBagItemsHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/infinite/pools", Handler: infinite.ListPoolsHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/infinite/pools/:poolId", Handler: infinite.GetPoolHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/infinite/pools", Handler: infinite.CreatePoolHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/infinite/pools/:poolId", Handler: infinite.UpdatePoolHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/infinite/pools/:poolId/publish", Handler: infinite.PublishPoolHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/infinite/pools/:poolId/offline", Handler: infinite.OfflinePoolHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/box-templates", Handler: infinite.ListBoxTemplatesHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/box-templates/:templateId", Handler: infinite.GetBoxTemplateHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/box-templates", Handler: infinite.CreateBoxTemplateHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/box-templates/:templateId", Handler: infinite.UpdateBoxTemplateHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/gacha/match/pools", Handler: match.ListPoolsHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/gacha/match/pools", Handler: match.CreatePoolHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/gacha/match/pools/:poolId", Handler: match.GetPoolHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/gacha/match/pools/:poolId", Handler: match.UpdatePoolHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/gacha/match/pools/:poolId/publish", Handler: match.PublishPoolHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/gacha/match/pools/:poolId/offline", Handler: match.OfflinePoolHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/gacha/match/rules", Handler: match.GetMemoryMatchGlobalRulesHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/gacha/match/rules", Handler: match.SaveMemoryMatchGlobalRulesHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/gacha/match/deck-templates", Handler: match.ListMemoryMatchDeckTemplatesHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/gacha/match/deck-templates", Handler: match.SaveMemoryMatchDeckTemplateHandler(serverCtx)},
-				{Method: http.MethodDelete, Path: "/gacha/match/deck-templates/:id", Handler: match.DeleteMemoryMatchDeckTemplateHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/gacha/match/appearances", Handler: match.ListMemoryMatchAppearancesHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/gacha/match/appearances", Handler: match.SaveMemoryMatchAppearanceHandler(serverCtx)},
-				{Method: http.MethodDelete, Path: "/gacha/match/appearances/:id", Handler: match.DeleteMemoryMatchAppearanceHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/gacha/collection-sets", Handler: codex.ListCollectionSetsHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/gacha/collection-sets", Handler: codex.CreateCollectionSetHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/gacha/collection-sets/:id", Handler: codex.UpdateCollectionSetHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/gacha/collection-sets/:id/status", Handler: codex.SetCollectionSetStatusHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/gacha/collection-sets/:id/data", Handler: codex.GetCollectionSetDataHandler(serverCtx)},
-			}...,
-		),
-		rest.WithPrefix("/console/v2/api"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
-				{Method: http.MethodGet, Path: "/reporting/business-daily", Handler: reporting.GetBusinessDailyReportHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/reporting/retention", Handler: reporting.GetRetentionReportHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/reporting/revenue", Handler: reporting.GetRevenueReportHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/reporting/realtime", Handler: reporting.GetRealtimeReportHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/reporting/market", Handler: reporting.GetMarketReportHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/reporting/orders", Handler: reporting.GetOrderReportHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/reporting/invite", Handler: reporting.GetInviteReportHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/reporting/metrics", Handler: reporting.ListMetricDefinitionsHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/reporting/dashboards", Handler: reporting.SaveDashboardHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/reporting/dashboards/:dashboardId", Handler: reporting.GetDashboardHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/reporting/dashboards/:dashboardId/publish", Handler: reporting.PublishDashboardHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/reporting/dashboards/:dashboardId/query", Handler: reporting.QueryDashboardHandler(serverCtx)},
-			}...,
-		),
-		rest.WithPrefix("/console/v2/api"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.ConsoleAuthorize},
-			[]rest.Route{
-				{Method: http.MethodGet, Path: "/tasks", Handler: task.ListTasksHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/task-plans", Handler: task.ListTaskPlansHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/task-plans/drafts", Handler: task.CreateTaskPlanDraftHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/task-plans/:version", Handler: task.GetTaskPlanHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/task-plans/:version/publication-request", Handler: task.RequestTaskPlanPublicationHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/task-plans/:version/approval", Handler: task.GetTaskPlanPublicationApprovalHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/task-plans/:version/approval", Handler: task.ApproveTaskPlanPublicationHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/task-plans/:version/publish", Handler: task.PublishTaskPlanHandler(serverCtx)},
-			}...,
-		),
-		rest.WithPrefix("/console/v2/api"),
-	)
-
-	server.AddRoutes(
-		rest.WithMiddlewares(
-			[]rest.Middleware{serverCtx.ConsoleAuthorize},
-			[]rest.Route{
-				{Method: http.MethodPost, Path: "/upload", Handler: system.UploadFileHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/download-tasks", Handler: download.ListExportTasksHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/download-tasks/:id/retry", Handler: download.RetryExportTaskHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/download-tasks/:id/download", Handler: download.DownloadExportTaskHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/wallet-reset", Handler: walletreset.GetWalletResetTaskHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/wallet-reset/config", Handler: walletreset.UpdateWalletResetConfigHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/wallet-reset/users", Handler: walletreset.AddWalletResetUsersHandler(serverCtx)},
-				{Method: http.MethodDelete, Path: "/wallet-reset/users/:userId", Handler: walletreset.RemoveWalletResetUserHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/recharge-orders", Handler: customer.ListRechargeOrdersHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/recharge-orders/refund", Handler: customer.RefundRechargeOrdersHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/refund-orders", Handler: customer.ListRefundOrdersHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/refund-orders/:id/operate", Handler: customer.OperateRefundOrderHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/refund-auto-config", Handler: customer.GetRefundAutoConfigHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/refund-auto-config", Handler: customer.UpdateRefundAutoConfigHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/shipment-orders", Handler: customer.ListShipmentOrdersHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/shipment-orders/:id", Handler: customer.GetShipmentOrderHandler(serverCtx)},
-				{Method: http.MethodPut, Path: "/shipment-orders/:id", Handler: customer.UpdateShipmentOrderHandler(serverCtx)},
-				{Method: http.MethodPost, Path: "/shipment-orders/:id/close", Handler: customer.CloseShipmentOrderHandler(serverCtx)},
-				{Method: http.MethodGet, Path: "/sms-records", Handler: customer.ListSmsRecordsHandler(serverCtx)},
+				{
+					Method:  http.MethodPost,
+					Path:    "/upload",
+					Handler: system.UploadFileHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),
@@ -718,8 +1034,90 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 
 	server.AddRoutes(
 		[]rest.Route{
-			{Method: http.MethodGet, Path: "/uploads/:name", Handler: system.UploadedFileHandler(serverCtx)},
+			{
+				Method:  http.MethodGet,
+				Path:    "/uploads/:name",
+				Handler: system.UploadedFileHandler(serverCtx),
+			},
 		},
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/task-plans",
+					Handler: task.ListTaskPlansHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/task-plans/:version",
+					Handler: task.GetTaskPlanHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/task-plans/:version/approval",
+					Handler: task.GetTaskPlanPublicationApprovalHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/task-plans/:version/approval",
+					Handler: task.ApproveTaskPlanPublicationHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/task-plans/:version/publication-request",
+					Handler: task.RequestTaskPlanPublicationHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/task-plans/:version/publish",
+					Handler: task.PublishTaskPlanHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/task-plans/drafts",
+					Handler: task.CreateTaskPlanDraftHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/tasks",
+					Handler: task.ListTasksHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/wallet-reset",
+					Handler: walletreset.GetWalletResetTaskHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/wallet-reset/config",
+					Handler: walletreset.UpdateWalletResetConfigHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/wallet-reset/users",
+					Handler: walletreset.AddWalletResetUsersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodDelete,
+					Path:    "/wallet-reset/users/:userId",
+					Handler: walletreset.RemoveWalletResetUserHandler(serverCtx),
+				},
+			}...,
+		),
 		rest.WithPrefix("/console/v2/api"),
 	)
 }

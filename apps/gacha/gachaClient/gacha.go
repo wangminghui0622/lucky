@@ -8,7 +8,6 @@ import (
 	"context"
 
 	"lucky/apps/gacha/gacha"
-	infinitepb "lucky/apps/gacha/infinite"
 
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
@@ -25,12 +24,6 @@ type (
 	CreateBoxTemplateRequest      = gacha.CreateBoxTemplateRequest
 	CreateCollectionSetRequest    = gacha.CreateCollectionSetRequest
 	CreatePoolRequest             = gacha.CreatePoolRequest
-	VoidAdminPoolItem             = gacha.VoidAdminPoolItem
-	VoidAdminPoolsRequest         = gacha.VoidAdminPoolsRequest
-	VoidAdminPoolsResponse        = gacha.VoidAdminPoolsResponse
-	PoolHistoryItem               = gacha.PoolHistoryItem
-	ListPoolHistoryRequest        = gacha.ListPoolHistoryRequest
-	ListPoolHistoryResponse       = gacha.ListPoolHistoryResponse
 	DrawRequest                   = gacha.DrawRequest
 	GetBoxTemplateRequest         = gacha.GetBoxTemplateRequest
 	GetCollectionSetDataRequest   = gacha.GetCollectionSetDataRequest
@@ -46,6 +39,8 @@ type (
 	ListBoxTemplatesResponse      = gacha.ListBoxTemplatesResponse
 	ListCollectionSetsRequest     = gacha.ListCollectionSetsRequest
 	ListCollectionSetsResponse    = gacha.ListCollectionSetsResponse
+	ListPoolHistoryRequest        = gacha.ListPoolHistoryRequest
+	ListPoolHistoryResponse       = gacha.ListPoolHistoryResponse
 	ListPoolsRequest              = gacha.ListPoolsRequest
 	ListPoolsResponse             = gacha.ListPoolsResponse
 	ListRecordsRequest            = gacha.ListRecordsRequest
@@ -57,6 +52,7 @@ type (
 	Order                         = gacha.Order
 	OrderResponse                 = gacha.OrderResponse
 	Pool                          = gacha.Pool
+	PoolHistoryItem               = gacha.PoolHistoryItem
 	PoolResponse                  = gacha.PoolResponse
 	Prize                         = gacha.Prize
 	PublishPoolRequest            = gacha.PublishPoolRequest
@@ -68,6 +64,9 @@ type (
 	UpdateBoxTemplateRequest      = gacha.UpdateBoxTemplateRequest
 	UpdateCollectionSetRequest    = gacha.UpdateCollectionSetRequest
 	UpdatePoolRequest             = gacha.UpdatePoolRequest
+	VoidAdminPoolItem             = gacha.VoidAdminPoolItem
+	VoidAdminPoolsRequest         = gacha.VoidAdminPoolsRequest
+	VoidAdminPoolsResponse        = gacha.VoidAdminPoolsResponse
 	VoidPoolRequest               = gacha.VoidPoolRequest
 	WarehouseItem                 = gacha.WarehouseItem
 	WarehouseItemResponse         = gacha.WarehouseItemResponse
@@ -91,7 +90,6 @@ type (
 		GetBoxTemplate(ctx context.Context, in *GetBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
 		CreateBoxTemplate(ctx context.Context, in *CreateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
 		UpdateBoxTemplate(ctx context.Context, in *UpdateBoxTemplateRequest, opts ...grpc.CallOption) (*BoxTemplateResponse, error)
-		Infinite() infinitepb.InfiniteClient
 		// 管理后台
 		CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 		UpdatePool(ctx context.Context, in *UpdatePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
@@ -99,11 +97,13 @@ type (
 		RetirePool(ctx context.Context, in *RetirePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 		VoidPool(ctx context.Context, in *VoidPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 		ListAdminPools(ctx context.Context, in *ListAdminPoolsRequest, opts ...grpc.CallOption) (*ListAdminPoolsResponse, error)
+		// 图鉴集合（管理端）
 		ListCollectionSets(ctx context.Context, in *ListCollectionSetsRequest, opts ...grpc.CallOption) (*ListCollectionSetsResponse, error)
 		CreateCollectionSet(ctx context.Context, in *CreateCollectionSetRequest, opts ...grpc.CallOption) (*CollectionSet, error)
 		UpdateCollectionSet(ctx context.Context, in *UpdateCollectionSetRequest, opts ...grpc.CallOption) (*CollectionSet, error)
 		SetCollectionSetStatus(ctx context.Context, in *SetCollectionSetStatusRequest, opts ...grpc.CallOption) (*CollectionSet, error)
 		GetCollectionSetData(ctx context.Context, in *GetCollectionSetDataRequest, opts ...grpc.CallOption) (*GetCollectionSetDataResponse, error)
+		// 赏池管理：作废赏池
 		VoidAdminPools(ctx context.Context, in *VoidAdminPoolsRequest, opts ...grpc.CallOption) (*VoidAdminPoolsResponse, error)
 		ListPoolHistory(ctx context.Context, in *ListPoolHistoryRequest, opts ...grpc.CallOption) (*ListPoolHistoryResponse, error)
 	}
@@ -117,10 +117,6 @@ func NewGacha(cli zrpc.Client) Gacha {
 	return &defaultGacha{
 		cli: cli,
 	}
-}
-
-func (m *defaultGacha) Infinite() infinitepb.InfiniteClient {
-	return infinitepb.NewInfiniteClient(m.cli.Conn())
 }
 
 // 玩家
@@ -159,6 +155,7 @@ func (m *defaultGacha) ListRecords(ctx context.Context, in *ListRecordsRequest, 
 	return client.ListRecords(ctx, in, opts...)
 }
 
+// 吉仓 / 宝箱
 func (m *defaultGacha) ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ListWarehouse(ctx, in, opts...)
@@ -179,6 +176,7 @@ func (m *defaultGacha) ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRe
 	return client.ListBoxOpenRecords(ctx, in, opts...)
 }
 
+// 宝箱模板管理
 func (m *defaultGacha) ListBoxTemplates(ctx context.Context, in *ListBoxTemplatesRequest, opts ...grpc.CallOption) (*ListBoxTemplatesResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ListBoxTemplates(ctx, in, opts...)
@@ -230,6 +228,7 @@ func (m *defaultGacha) ListAdminPools(ctx context.Context, in *ListAdminPoolsReq
 	return client.ListAdminPools(ctx, in, opts...)
 }
 
+// 图鉴集合（管理端）
 func (m *defaultGacha) ListCollectionSets(ctx context.Context, in *ListCollectionSetsRequest, opts ...grpc.CallOption) (*ListCollectionSetsResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ListCollectionSets(ctx, in, opts...)
@@ -255,6 +254,7 @@ func (m *defaultGacha) GetCollectionSetData(ctx context.Context, in *GetCollecti
 	return client.GetCollectionSetData(ctx, in, opts...)
 }
 
+// 赏池管理：作废赏池
 func (m *defaultGacha) VoidAdminPools(ctx context.Context, in *VoidAdminPoolsRequest, opts ...grpc.CallOption) (*VoidAdminPoolsResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.VoidAdminPools(ctx, in, opts...)
