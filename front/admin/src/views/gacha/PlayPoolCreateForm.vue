@@ -2256,6 +2256,7 @@ function confirmLiveUpdate(): Promise<boolean> {
       content: '当前赏池在上架状态中，是否确认更新？已有销售记录时，仅名称和价格可以修改。',
       okText: '确认更新',
       cancelText: '取消',
+      centered: true,
       okButtonProps: { danger: true },
       onOk: () => resolve(true),
       onCancel: () => resolve(false),
