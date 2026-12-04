@@ -3,10 +3,10 @@ package store
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // KafkaOutboxEvent 是三种玩法共用的 outbox 投递视图。
@@ -43,32 +43,41 @@ func (s *Store) ClaimKafkaOutboxBatch(ctx context.Context, table, eventType stri
 		limit = 20
 	}
 
+	now := time.Now()
 	var events []KafkaOutboxEvent
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// processing 超时回收：消费者崩溃时，5 分钟后重新允许投递。
-		if err := tx.Exec(fmt.Sprintf(`UPDATE %s
-			SET status = 0, next_at = NOW()
-			WHERE event_type = ? AND status = 1
-			  AND updated_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE)`, table), eventType).Error; err != nil {
+		if err := tx.Table(table).
+			Where("event_type = ? AND status = ? AND updated_at < ?", eventType, 1, now.Add(-5*time.Minute)).
+			Updates(map[string]any{
+				"status":     0,
+				"next_at":    now,
+				"updated_at": now,
+			}).Error; err != nil {
 			return err
 		}
-		if err := tx.Raw(fmt.Sprintf(`SELECT id, tenant_id, event_key, aggregate_id, event_type, payload, attempts, publish_attempts
-			FROM %s
-			WHERE event_type = ? AND status = 0 AND next_at <= NOW()
-			ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED`, table), eventType, limit).Scan(&events).Error; err != nil {
+		if err := tx.Table(table).
+			Where("event_type = ? AND status = ? AND next_at <= ?", eventType, 0, now).
+			Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
+			Order("id").
+			Limit(limit).
+			Find(&events).Error; err != nil {
 			return err
 		}
 		if len(events) == 0 {
 			return nil
 		}
-
-		ids := make([]string, 0, len(events))
+		ids := make([]int64, 0, len(events))
 		for _, event := range events {
-			ids = append(ids, itoa(event.ID))
+			ids = append(ids, event.ID)
 		}
-		return tx.Exec(fmt.Sprintf(`UPDATE %s
-			SET status = 1, publish_attempts = publish_attempts + 1, updated_at = NOW()
-			WHERE id IN (%s)`, table, strings.Join(ids, ","))).Error
+		return tx.Table(table).
+			Where("id IN ?", ids).
+			Updates(map[string]any{
+				"status":           1,
+				"publish_attempts": gorm.Expr("publish_attempts + 1"),
+				"updated_at":       now,
+			}).Error
 	})
 	if err != nil {
 		return nil, err
@@ -83,9 +92,14 @@ func (s *Store) MarkKafkaOutboxPublished(ctx context.Context, table string, tena
 	if err := validateOutboxTable(table); err != nil {
 		return err
 	}
-	return s.db.WithContext(ctx).Exec(fmt.Sprintf(`UPDATE %s
-		SET status = 1, publish_attempts = 0, updated_at = NOW()
-		WHERE tenant_id = ? AND id = ? AND status = 1`, table), tenantID, id).Error
+	return s.db.WithContext(ctx).
+		Table(table).
+		Where("tenant_id = ? AND id = ? AND status = ?", tenantID, id, 1).
+		Updates(map[string]any{
+			"status":           1,
+			"publish_attempts": 0,
+			"updated_at":       time.Now(),
+		}).Error
 }
 
 // RetryKafkaOutboxPublish 处理 Kafka 投递失败：只累计 publish_attempts 并退避，
@@ -96,9 +110,16 @@ func (s *Store) RetryKafkaOutboxPublish(ctx context.Context, table string, tenan
 	}
 	errMsg = truncateOutboxError(errMsg)
 	delay := outboxBackoff(attempts)
-	return s.db.WithContext(ctx).Exec(fmt.Sprintf(`UPDATE %s
-		SET status = 0, last_error = ?, next_at = DATE_ADD(NOW(), INTERVAL ? SECOND), updated_at = NOW()
-		WHERE tenant_id = ? AND id = ? AND status = 1`, table), errMsg, int(delay.Seconds()), tenantID, id).Error
+	now := time.Now()
+	return s.db.WithContext(ctx).
+		Table(table).
+		Where("tenant_id = ? AND id = ? AND status = ?", tenantID, id, 1).
+		Updates(map[string]any{
+			"status":     0,
+			"last_error": errMsg,
+			"next_at":    now.Add(delay),
+			"updated_at": now,
+		}).Error
 }
 
 // RetryKafkaOutboxConsume 处理业务消费失败：累计 attempts，并在达到上限时置为死信。
@@ -108,24 +129,43 @@ func (s *Store) RetryKafkaOutboxConsume(ctx context.Context, table string, tenan
 	}
 	errMsg = truncateOutboxError(errMsg)
 	next := attempts + 1
+	now := time.Now()
 	if final {
-		return s.db.WithContext(ctx).Exec(fmt.Sprintf(`UPDATE %s
-			SET status = 3, attempts = ?, last_error = ?, updated_at = NOW()
-			WHERE tenant_id = ? AND id = ? AND status IN (0, 1)`, table), next, errMsg, tenantID, id).Error
+		return s.db.WithContext(ctx).
+			Table(table).
+			Where("tenant_id = ? AND id = ? AND status IN ?", tenantID, id, []int{0, 1}).
+			Updates(map[string]any{
+				"status":     3,
+				"attempts":   next,
+				"last_error": errMsg,
+				"updated_at": now,
+			}).Error
 	}
 	delay := outboxBackoff(next)
-	return s.db.WithContext(ctx).Exec(fmt.Sprintf(`UPDATE %s
-		SET status = 0, attempts = ?, last_error = ?, next_at = DATE_ADD(NOW(), INTERVAL ? SECOND), updated_at = NOW()
-		WHERE tenant_id = ? AND id = ? AND status IN (0, 1)`, table), next, errMsg, int(delay.Seconds()), tenantID, id).Error
+	return s.db.WithContext(ctx).
+		Table(table).
+		Where("tenant_id = ? AND id = ? AND status IN ?", tenantID, id, []int{0, 1}).
+		Updates(map[string]any{
+			"status":     0,
+			"attempts":   next,
+			"last_error": errMsg,
+			"next_at":    now.Add(delay),
+			"updated_at": now,
+		}).Error
 }
 
 func (s *Store) CompleteKafkaOutbox(ctx context.Context, table string, tenantID, id int64) error {
 	if err := validateOutboxTable(table); err != nil {
 		return err
 	}
-	return s.db.WithContext(ctx).Exec(fmt.Sprintf(`UPDATE %s
-		SET status = 2, last_error = '', updated_at = NOW()
-		WHERE tenant_id = ? AND id = ?`, table), tenantID, id).Error
+	return s.db.WithContext(ctx).
+		Table(table).
+		Where("tenant_id = ? AND id = ?", tenantID, id).
+		Updates(map[string]any{
+			"status":     2,
+			"last_error": "",
+			"updated_at": time.Now(),
+		}).Error
 }
 
 func validateOutboxTable(table string) error {

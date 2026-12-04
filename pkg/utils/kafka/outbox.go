@@ -2,17 +2,16 @@ package kafka
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/IBM/sarama"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var outboxTablePattern = regexp.MustCompile(`^[a-zA-Z0-9_]+$`)
@@ -93,39 +92,12 @@ func StartOutboxDispatcher(ctx context.Context, cfg OutboxConfig) error {
 	return nil
 }
 
-func cleanupOutboxLoop(ctx context.Context, cfg OutboxConfig) {
-	cleanup := func() {
-		cutoff := time.Now().Add(-30 * 24 * time.Hour)
-		for i := 0; i < 50; i++ {
-			res := cfg.DB.WithContext(ctx).Exec(fmt.Sprintf(`DELETE FROM %s
-				WHERE created_at < ? AND status IN (2, 3)
-				LIMIT 1000`, cfg.Table), cutoff)
-			if res.Error != nil {
-				logx.Errorf("cleanup outbox source=%s: %v", cfg.Source, res.Error)
-				return
-			}
-			if res.RowsAffected < 1000 {
-				return
-			}
-		}
-	}
-	cleanup()
-	ticker := time.NewTicker(6 * time.Hour)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			cleanup()
-		}
-	}
-}
-
 func validateOutboxSchema(ctx context.Context, db *gorm.DB, table string) error {
-	var probe sql.NullInt64
-	if err := db.WithContext(ctx).Raw(fmt.Sprintf(`SELECT publish_attempts FROM %s LIMIT 1`, table)).
-		Scan(&probe).Error; err != nil {
+	var probe []int64
+	if err := db.WithContext(ctx).
+		Table(table).
+		Limit(1).
+		Pluck("publish_attempts", &probe).Error; err != nil {
 		return fmt.Errorf("validate outbox table %s: %w", table, err)
 	}
 	return nil
@@ -151,29 +123,40 @@ func dispatchOutbox(ctx context.Context, cfg OutboxConfig) {
 
 func claimOutbox(ctx context.Context, cfg OutboxConfig) ([]outboxRow, error) {
 	var rows []outboxRow
+	now := time.Now()
 	err := cfg.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// 超时回收：进程崩溃后 status=1 的行 5 分钟后重新投递。
-		if err := tx.Exec(fmt.Sprintf(`UPDATE %s
-			SET status = 0, next_at = NOW()
-			WHERE status = 1 AND updated_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE)`, cfg.Table)).Error; err != nil {
+		if err := tx.Table(cfg.Table).
+			Where("status = ? AND updated_at < ?", 1, now.Add(-5*time.Minute)).
+			Updates(map[string]any{
+				"status":     0,
+				"next_at":    now,
+				"updated_at": now,
+			}).Error; err != nil {
 			return err
 		}
-		if err := tx.Raw(fmt.Sprintf(`SELECT id, tenant_id, event_key, aggregate_id, event_type, payload, publish_attempts
-			FROM %s
-			WHERE status = 0 AND next_at <= NOW()
-			ORDER BY id LIMIT ? FOR UPDATE SKIP LOCKED`, cfg.Table), cfg.BatchSize).Scan(&rows).Error; err != nil {
+		if err := tx.Table(cfg.Table).
+			Where("status = ? AND next_at <= ?", 0, now).
+			Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
+			Order("id").
+			Limit(cfg.BatchSize).
+			Find(&rows).Error; err != nil {
 			return err
 		}
 		if len(rows) == 0 {
 			return nil
 		}
-		ids := make([]string, 0, len(rows))
+		ids := make([]int64, 0, len(rows))
 		for _, row := range rows {
-			ids = append(ids, strconv.FormatInt(row.ID, 10))
+			ids = append(ids, row.ID)
 		}
-		return tx.Exec(fmt.Sprintf(`UPDATE %s
-			SET status = 1, publish_attempts = publish_attempts + 1, updated_at = NOW()
-			WHERE id IN (%s)`, cfg.Table, strings.Join(ids, ","))).Error
+		return tx.Table(cfg.Table).
+			Where("id IN ?", ids).
+			Updates(map[string]any{
+				"status":           1,
+				"publish_attempts": gorm.Expr("publish_attempts + 1"),
+				"updated_at":       now,
+			}).Error
 	})
 	if err != nil {
 		return nil, err
@@ -215,8 +198,8 @@ func publishOutbox(ctx context.Context, cfg OutboxConfig, row *outboxRow) error 
 		Headers: []sarama.RecordHeader{
 			{Key: []byte("source"), Value: []byte(cfg.Source)},
 			{Key: []byte("event_type"), Value: []byte(row.EventType)},
-			{Key: []byte("tenant_id"), Value: []byte(strconv.FormatInt(row.TenantID, 10))},
-			{Key: []byte("event_id"), Value: []byte(strconv.FormatInt(row.ID, 10))},
+			{Key: []byte("tenant_id"), Value: []byte(fmt.Sprintf("%d", row.TenantID))},
+			{Key: []byte("event_id"), Value: []byte(fmt.Sprintf("%d", row.ID))},
 		},
 	})
 	if err != nil {
@@ -226,22 +209,83 @@ func publishOutbox(ctx context.Context, cfg OutboxConfig, row *outboxRow) error 
 }
 
 func markOutboxDone(ctx context.Context, cfg OutboxConfig, id int64) error {
-	return cfg.DB.WithContext(ctx).Exec(fmt.Sprintf(`UPDATE %s
-		SET status = 2, publish_attempts = 0, last_error = '', updated_at = NOW()
-		WHERE id = ? AND status = 1`, cfg.Table), id).Error
+	return cfg.DB.WithContext(ctx).
+		Table(cfg.Table).
+		Where("id = ? AND status = ?", id, 1).
+		Updates(map[string]any{
+			"status":           2,
+			"publish_attempts": 0,
+			"last_error":       "",
+			"updated_at":       time.Now(),
+		}).Error
 }
 
 func markOutboxFailed(ctx context.Context, cfg OutboxConfig, id int64, reason string) error {
-	return cfg.DB.WithContext(ctx).Exec(fmt.Sprintf(`UPDATE %s
-		SET status = 3, last_error = ?, updated_at = NOW()
-		WHERE id = ? AND status = 1`, cfg.Table), truncateError(reason), id).Error
+	return cfg.DB.WithContext(ctx).
+		Table(cfg.Table).
+		Where("id = ? AND status = ?", id, 1).
+		Updates(map[string]any{
+			"status":     3,
+			"last_error": truncateError(reason),
+			"updated_at": time.Now(),
+		}).Error
 }
 
 func retryOutboxPublish(ctx context.Context, cfg OutboxConfig, row *outboxRow, publishErr error) error {
 	delay := outboxBackoff(row.PublishAttempts + 1)
-	return cfg.DB.WithContext(ctx).Exec(fmt.Sprintf(`UPDATE %s
-		SET status = 0, last_error = ?, next_at = DATE_ADD(NOW(), INTERVAL ? SECOND), updated_at = NOW()
-		WHERE id = ? AND status = 1`, cfg.Table), truncateError(publishErr.Error()), int(delay.Seconds()), row.ID).Error
+	now := time.Now()
+	return cfg.DB.WithContext(ctx).
+		Table(cfg.Table).
+		Where("id = ? AND status = ?", row.ID, 1).
+		Updates(map[string]any{
+			"status":     0,
+			"last_error": truncateError(publishErr.Error()),
+			"next_at":    now.Add(delay),
+			"updated_at": now,
+		}).Error
+}
+
+func cleanupOutboxLoop(ctx context.Context, cfg OutboxConfig) {
+	cleanupOutbox(ctx, cfg)
+	ticker := time.NewTicker(6 * time.Hour)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			cleanupOutbox(ctx, cfg)
+		}
+	}
+}
+
+func cleanupOutbox(ctx context.Context, cfg OutboxConfig) {
+	cutoff := time.Now().Add(-30 * 24 * time.Hour)
+	for i := 0; i < 50; i++ {
+		var ids []int64
+		if err := cfg.DB.WithContext(ctx).
+			Table(cfg.Table).
+			Where("created_at < ? AND status IN ?", cutoff, []int{2, 3}).
+			Order("id").
+			Limit(1000).
+			Pluck("id", &ids).Error; err != nil {
+			logx.Errorf("cleanup outbox source=%s: %v", cfg.Source, err)
+			return
+		}
+		if len(ids) == 0 {
+			return
+		}
+		if err := cfg.DB.WithContext(ctx).
+			Table(cfg.Table).
+			Where("id IN ?", ids).
+			Delete(&outboxRow{}).Error; err != nil {
+			logx.Errorf("cleanup outbox source=%s: %v", cfg.Source, err)
+			return
+		}
+		if len(ids) < 1000 {
+			return
+		}
+	}
 }
 
 func outboxBackoff(attempts int32) time.Duration {

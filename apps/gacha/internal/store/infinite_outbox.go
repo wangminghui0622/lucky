@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"time"
 )
 
 type InfiniteOutboxEvent struct {
@@ -14,7 +15,11 @@ type InfiniteOutboxEvent struct {
 }
 
 func (s *Store) MarkInfiniteAwardGranted(ctx context.Context, tenantID int64, requestID string, unit int32) error {
-	return s.db.WithContext(ctx).Exec(`UPDATE infinite_awards
-		SET grant_status = 1, granted_at = NOW()
-		WHERE tenant_id = ? AND request_id = ? AND unit = ?`, tenantID, requestID, unit).Error
+	return s.db.WithContext(ctx).
+		Table("infinite_awards").
+		Where("tenant_id = ? AND request_id = ? AND unit = ?", tenantID, requestID, unit).
+		Updates(map[string]any{
+			"grant_status": 1,
+			"granted_at":   time.Now(),
+		}).Error
 }
