@@ -171,13 +171,3 @@ docker compose up -d
 ```
 
 gacha / assets / trade 启动时会自动创建各自 topic；`KAFKA_BROKERS` 必填。
-
-## 阶段
-
-```text
-M0 项目骨架 + 目标架构 + 12 个服务骨架
-M1 gacha 单池热路径 POC
-M2 trade + assets 支付状态机
-M3 其他玩法接入
-M4 1000 并发压测与容量验收
-```

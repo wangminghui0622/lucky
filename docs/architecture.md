@@ -175,7 +175,7 @@ ticket_next  = ticket_end + 1
 
 ### 4.3 奖品库存
 
-普通奖品不再直接扣减 `gashapon_prizes.remaining`，而是每个奖品固定拆成 10 个库存分片：
+普通奖品按 10 个库存分片扣减：
 
 ```text
 gashapon_prize_counters
@@ -404,14 +404,4 @@ Idempotency-Key 1~64 字符；同 key 同参数返回已有结果
   故障注入：
     支付成功但抽奖失败
     抽奖成功但发奖失败
-```
-
-## 12. 阶段
-
-```text
-M0 项目骨架 + 目标架构
-M1 gacha 单池热路径 POC
-M2 trade + assets 支付状态机
-M3 其他玩法接入
-M4 1000 并发压测与容量验收
 ```

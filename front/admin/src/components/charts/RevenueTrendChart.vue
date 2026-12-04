@@ -50,29 +50,29 @@ const defs: SeriesDef[] = [
   // 第 1 行：12 个核心指标
   { name: '注册数', axis: 0, kind: 'count', value: (r) => r.registrations },
   { name: '日活', axis: 0, kind: 'count', value: (r) => r.activeUsers },
-  { name: '日活(新)', axis: 0, kind: 'count', value: (r) => r.newActiveUsers },
-  { name: '日活(旧)', axis: 0, kind: 'count', value: (r) => r.oldActiveUsers },
+  { name: '日活(新客)', axis: 0, kind: 'count', value: (r) => r.newActiveUsers },
+  { name: '日活(老客)', axis: 0, kind: 'count', value: (r) => r.oldActiveUsers },
   { name: '有效用户数(7天)', axis: 0, kind: 'count', value: (r) => r.activeUsers7d },
   { name: '有效用户数(15天)', axis: 0, kind: 'count', value: (r) => r.activeUsers15d },
   { name: '前1天流失率', axis: 1, kind: 'rate', value: (r) => r.churn1dBps / 100 },
   { name: '前3天流失率', axis: 1, kind: 'rate', value: (r) => r.churn3dBps / 100 },
   { name: '总付费', axis: 0, kind: 'money', value: (r) => r.payAmountFen / 100 },
-  { name: '总付费(新)', axis: 0, kind: 'money', value: (r) => r.newPayAmountFen / 100 },
-  { name: '总付费(旧)', axis: 0, kind: 'money', value: (r) => r.oldPayAmountFen / 100 },
+  { name: '总付费(新客)', axis: 0, kind: 'money', value: (r) => r.newPayAmountFen / 100 },
+  { name: '总付费(老客)', axis: 0, kind: 'money', value: (r) => r.oldPayAmountFen / 100 },
   { name: '退款金额', axis: 0, kind: 'money', value: (r) => r.refundAmountFen / 100 },
   // 第 2 行：10 个付费/渠道指标
   { name: '退款人数', axis: 0, kind: 'count', value: (r) => r.refundUsers },
   { name: '付费用户数', axis: 0, kind: 'count', value: (r) => r.payingUsers },
-  { name: '付费用户数(新)', axis: 0, kind: 'count', value: (r) => r.newPayingUsers },
-  { name: '付费用户数(旧)', axis: 0, kind: 'count', value: (r) => r.oldPayingUsers },
+  { name: '付费用户数(新客)', axis: 0, kind: 'count', value: (r) => r.newPayingUsers },
+  { name: '付费用户数(老客)', axis: 0, kind: 'count', value: (r) => r.oldPayingUsers },
   { name: 'arpu', axis: 0, kind: 'money', value: (r) => r.arpuFen / 100 },
   { name: 'arppu', axis: 0, kind: 'money', value: (r) => r.arppuFen / 100 },
-  { name: 'arppu(新)', axis: 0, kind: 'money', value: (r) => (r.newPayingUsers > 0 ? r.newPayAmountFen / r.newPayingUsers / 100 : 0) },
-  { name: 'arppu(旧)', axis: 0, kind: 'money', value: (r) => (r.oldPayingUsers > 0 ? r.oldPayAmountFen / r.oldPayingUsers / 100 : 0) },
+  { name: 'arppu(新客)', axis: 0, kind: 'money', value: (r) => (r.newPayingUsers > 0 ? r.newPayAmountFen / r.newPayingUsers / 100 : 0) },
+  { name: 'arppu(老客)', axis: 0, kind: 'money', value: (r) => (r.oldPayingUsers > 0 ? r.oldPayAmountFen / r.oldPayingUsers / 100 : 0) },
   { name: '渗透率', axis: 1, kind: 'rate', value: (r) => r.penetrationBps / 100 },
-  { name: '渗透率(新)', axis: 1, kind: 'rate', value: (r) => r.penetrationNewBps / 100 },
+  { name: '渗透率(新客)', axis: 1, kind: 'rate', value: (r) => r.penetrationNewBps / 100 },
   // 第 3 行：剩余指标
-  { name: '渗透率(旧)', axis: 1, kind: 'rate', value: (r) => r.penetrationOldBps / 100 },
+  { name: '渗透率(老客)', axis: 1, kind: 'rate', value: (r) => r.penetrationOldBps / 100 },
   { name: '微信充值', axis: 0, kind: 'money', value: (r) => r.wechatPayFen / 100 },
   { name: '支付宝充值', axis: 0, kind: 'money', value: (r) => r.alipayPayFen / 100 },
   { name: '汇付充值', axis: 0, kind: 'money', value: (r) => r.huifuPayFen / 100 },
@@ -89,8 +89,8 @@ const defs: SeriesDef[] = [
   { name: '退款(¥)用户数', axis: 0, kind: 'count', value: (r) => r.refundUsers },
   { name: '退款(¥)率', axis: 1, kind: 'rate', value: (r) => r.refundRateBps / 100 },
   { name: '总税收', axis: 0, kind: 'money', value: (r) => r.taxFen / 100 },
-  { name: '税收(新)', axis: 0, kind: 'money', value: (r) => r.newTaxFen / 100 },
-  { name: '税收(旧)', axis: 0, kind: 'money', value: (r) => r.oldTaxFen / 100 },
+  { name: '税收(新客)', axis: 0, kind: 'money', value: (r) => r.newTaxFen / 100 },
+  { name: '税收(老客)', axis: 0, kind: 'money', value: (r) => r.oldTaxFen / 100 },
   { name: '总营收', axis: 0, kind: 'money', value: (r) => r.netRevenueFen / 100 },
   { name: '营收率', axis: 1, kind: 'rate', value: (r) => r.revenueRateBps / 100 },
   { name: '营收ARPU', axis: 0, kind: 'money', value: (r) => r.revenueArpuFen / 100 },
@@ -136,7 +136,7 @@ for (const name of ['注册数', '日活', '总付费', '付费用户数', '渗�
 
 const selectedMap = reactive<Record<string, boolean>>({ ...defaultSelected })
 
-// 第一行固定到“付费用户数(旧)”，第二行从“arpu”开始，逐列与第一行左对齐。
+// 第一行固定到“付费用户数(老客)”，第二行从“arpu”开始，逐列与第一行左对齐。
 // 16 列自动排布：前 16 个为第一行，之后 16 个为第二行，剩余 8 个为第三行。
 // 三行共用同一组列，保证每列左侧竖向对齐。
 const legendItems = computed(() => defs.map((def, index) => ({ name: def.name, index })))

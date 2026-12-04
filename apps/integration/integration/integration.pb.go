@@ -1358,7 +1358,7 @@ type ProviderMetricSample struct {
 	DimensionKey       string                 `protobuf:"bytes,6,opt,name=dimensionKey,proto3" json:"dimensionKey,omitempty"`                                      // 维度键（all 或细分值）
 	Value              int64                  `protobuf:"varint,7,opt,name=value,proto3" json:"value,omitempty"`                                                   // 指标值（>=0）
 	Currency           string                 `protobuf:"bytes,8,opt,name=currency,proto3" json:"currency,omitempty"`                                              // 币种（计数指标空；金额指标 3 位大写）
-	SourceRevision     uint64                 `protobuf:"varint,9,opt,name=sourceRevision,proto3" json:"sourceRevision,omitempty"`                                 // 源修订号（新旧仲裁）
+	SourceRevision     uint64                 `protobuf:"varint,9,opt,name=sourceRevision,proto3" json:"sourceRevision,omitempty"`                                 // 源修订号（修订仲裁）
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1544,7 +1544,7 @@ type IngestProviderMetricsResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	BatchId       uint64                 `protobuf:"varint,1,opt,name=batchId,proto3" json:"batchId,omitempty"`             // 批次ID（重放返回原批次）
 	AcceptedCount uint32                 `protobuf:"varint,2,opt,name=acceptedCount,proto3" json:"acceptedCount,omitempty"` // 接受样本数（新修订）
-	StaleCount    uint32                 `protobuf:"varint,3,opt,name=staleCount,proto3" json:"staleCount,omitempty"`       // 过期样本数（旧修订）
+	StaleCount    uint32                 `protobuf:"varint,3,opt,name=staleCount,proto3" json:"staleCount,omitempty"`       // 过期样本数（过期修订）
 	Replayed      bool                   `protobuf:"varint,4,opt,name=replayed,proto3" json:"replayed,omitempty"`           // 是否幂等重放
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

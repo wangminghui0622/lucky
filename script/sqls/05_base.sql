@@ -82,8 +82,8 @@ CREATE TABLE IF NOT EXISTS `risk_case_events` (
   `event_id` varchar(64) NOT NULL COMMENT '事件ID（=console operation_id，uk 幂等）',
   `case_id` varchar(64) NOT NULL COMMENT '案件单号',
   `event_type` tinyint unsigned NOT NULL COMMENT '事件类型：1 OPENED 2 CLAIMED 3 RESOLVED 4 DISMISSED',
-  `from_status` tinyint unsigned NOT NULL COMMENT '迁移前状态',
-  `to_status` tinyint unsigned NOT NULL COMMENT '迁移后状态',
+  `from_status` tinyint unsigned NOT NULL COMMENT '变更前状态',
+  `to_status` tinyint unsigned NOT NULL COMMENT '变更后状态',
   `actor_id` bigint unsigned NOT NULL COMMENT '操作员ID',
   `resolution_code` varchar(64) NOT NULL DEFAULT '' COMMENT '处置码（RESOLVED/DISMISSED 事件）',
   `occurred_at` datetime NOT NULL COMMENT '发生时间',
@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS `risk_case_events` (
   KEY `idx_tenant` (`tenant_id`),
   PRIMARY KEY (`event_id`),
   KEY `idx_case` (`case_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控案件迁移事件表（幂等重放）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控案件状态事件表（幂等重放）';
 
 CREATE TABLE IF NOT EXISTS `risk_cases` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',

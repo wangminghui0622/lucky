@@ -48,7 +48,7 @@ function progressText(item: TaskItem): string {
   }
 }
 
-// 奖励文案（legacy 字符串奖励，记录不发放）
+// 奖励文案（字符串奖励，记录不发放）
 function rewardText(rewardTemplateId: string, rewardCount: number): string {
   return `${rewardTemplateId} ×${rewardCount}`
 }

@@ -7,7 +7,7 @@ import (
 	"errors"
 )
 
-// 以下洗牌算法与 server_v2 app/service/gacha/internal/biz/games/memory_match 对齐。
+// 以下洗牌算法按确定性种子生成牌堆。
 type deckPlan struct {
 	Strategy     int // 0 uniform, 1 dynamic, 2 exact
 	Weights      [9]uint32

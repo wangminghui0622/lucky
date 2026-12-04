@@ -88,7 +88,7 @@ export const useSessionStore = defineStore('session', {
       this.permissionsLoading = true
       try {
         const tree = await fetchConsolePermissions()
-        // 注销或换账号期间返回的旧请求不得重新恢复权限。
+        // 注销或换账号期间返回的过期请求不得重新恢复权限。
         if (this.accessToken !== token) return
         this.permissionNodes = tree.nodes ?? []
         this.permissionsLoaded = true

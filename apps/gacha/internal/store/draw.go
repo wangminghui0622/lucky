@@ -308,7 +308,7 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 	return awards, nil
 }
 
-// pickPrizeV2 使用 server_v2 的确定性抽奖引擎选择普通奖。
+// pickPrizeV2 使用确定性抽奖引擎选择普通奖。
 // GASHAPON 默认概率策略为 REMAINING_TICKETS，因此 quantityWeighted=true。
 func pickPrizeV2(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, prizes *[]Prize, poolVersion uint64, unit int32) (*Prize, error) {
 	for attempt := 0; attempt <= len(*prizes)+5; attempt++ {
@@ -531,7 +531,7 @@ func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, po
 		return true, nil
 	}
 
-	// 阶段 LUCKY：与 server_v2 stagedGashaponAwards 对齐。
+	// 阶段 LUCKY：按 stage_order 和阶段阈值选择票主。
 	units := make([]specialUnit, 0)
 	for i := range prizes {
 		p := &prizes[i].Prize

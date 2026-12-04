@@ -91,7 +91,7 @@ enum RiskCaseEventType {
 message ClaimRiskCaseRequest {
     string caseId = 1;      // 案例单号
     uint64 actorId = 2;     // 认领操作员ID
-    string operationId = 3; // 操作幂等号（event_id，同号同参重放返回同迁移）
+    string operationId = 3; // 操作幂等号（event_id，同号同参重放返回同状态变更）
     uint64 tenantId = 4;    // 租户（单租户固定 1）
 }
 

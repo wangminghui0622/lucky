@@ -802,7 +802,7 @@ function nextGashaponLuckyStage(): number {
   return (used.length ? Math.max(...used) : 0) + 1
 }
 
-// 吉祥赏表头不再展示“特别赏”列，特别赏类型由赏别自动推导。
+// 吉祥赏表头不展示“特别赏”列，特别赏类型由赏别自动推导。
 function specialKindFromGrade(grade?: string): string {
   switch ((grade || '').trim().toUpperCase()) {
     case 'LUCKY':
@@ -834,7 +834,7 @@ function autoAssignTargets() {
   message.success('已自动填充目标碰数')
 }
 
-// 对对碰不再自动生成 0 碰「谢谢参与」虚拟档；同时清掉历史草稿里残留的该行。
+// 对对碰不自动生成 0 碰「谢谢参与」虚拟档；同时清掉草稿里残留的该行。
 function removeMemoryMatchNoPrizeTier() {
   if (form.mode !== 'memorymatch') return
   const before = prizes.value.length
@@ -1409,7 +1409,7 @@ function deleteSelectedPrizes() {
   reindexPrizes()
 }
 
-// 对对碰同一商品只能配置一个奖档，历史草稿里可能残留同一商品多行，进入编辑时去重；
+// 对对碰同一商品只能配置一个奖档，草稿里可能残留同一商品多行，进入编辑时去重；
 // 数量是库存份数，牌桌按单行展示，不展开成多份。
 function normalizeMemoryMatchQuantities() {
   if (form.mode !== 'memorymatch') return
@@ -1855,7 +1855,7 @@ function setPrizeSpecialKind(record: DisplayPrize, value: string) {
   if (previous === 'LUCKY' && value !== 'LUCKY') prize.targetValue = 0
 }
 
-// 吉祥赏只保留“赏别”一个入口：LUCKY/LAST/MVP 也放在赏别里，不再单独显示特别赏列。
+// 吉祥赏只保留“赏别”一个入口：LUCKY/LAST/MVP 也放在赏别里，不单独显示特别赏列。
 function setPrizeGrade(record: DisplayPrize, value: string) {
   const prize = prizes.value.find((item) => item.prizeIndex === record.prizeIndex)
   if (!prize) return

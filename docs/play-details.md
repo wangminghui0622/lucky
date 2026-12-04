@@ -32,16 +32,13 @@
 - 无限赏是“可无限补货的 KUJI 单层权重奖池 + 宝箱二次开奖”，档位只用于运营展示。
 - 对对碰是“先买回合，再玩配对，最后按总碰数结算”。
 
-### 与 server_v2 的算法对齐
+### 开奖内核
 
-当前 lucky 三玩法的开奖内核已按 server_v2 对齐，但保留 lucky 自己的表结构：
-
-- 公共概率引擎：`apps/gacha/internal/drawengine` 是 server_v2 Rust 引擎的 Go 对齐实现，使用相同的 `sha256(seed || pool || version || request_id || counter)` 取随机数、权重/库存选择和 audit hash 结构。
-- 引擎种子：`engine_seed` 为 32 字节、64 位十六进制字符串，由客户端生成并随购买请求透传；trade 写入 `gacha_trade.orders.engine_seed`，gacha/infinite 写入各自订单表，开奖时使用客户端种子。缺失或非法直接拒绝，不再回退。
-- 吉祥赏：普通奖使用 `REMAINING_TICKETS` 策略；票号使用 `gashapon_pools.ticket_next` 全局连续分配；`gashapon_buckets` 固定 10 个桶，只负责库存预占，尾部按订单跨桶拆单；特殊奖按 server_v2 的 `LAST / MVP / LUCKY`、`stage_order`、阶段阈值和确定性随机用户加权实现。
-- 无限赏：对应 server_v2 `KUJI`（宝箱赏/无限）标准引擎直出，使用 `FIXED_WEIGHT` 单层权重；`infinite_prize_groups` 仅保留为展示/运营分组，不参与开奖。
-- 对对碰：使用 server_v2 的 `memory-match/v1/round` 种子派生、SHA256 RNG、UNIFORM/DYNAMIC/EXACT 发牌策略和相同的命定/补牌规则。
-- 保留差异：lucky 使用独立的 `gashapon_* / infinite_* / match_*` 表；吉祥赏用分桶做库存预占，server_v2 使用账本 CAS；`infinite_prize_groups` 是 lucky 的运营展示层。
+- 公共概率引擎：`apps/gacha/internal/drawengine` 使用 `sha256(seed || pool || version || request_id || counter)` 取随机数、权重/库存选择和 audit hash。
+- 引擎种子：`engine_seed` 为 32 字节、64 位十六进制字符串，由客户端生成并随购买请求透传；trade 写入 `gacha_trade.orders.engine_seed`，gacha/infinite 写入各自订单表，开奖时使用客户端种子。缺失或非法直接拒绝。
+- 吉祥赏：普通奖使用 `REMAINING_TICKETS` 策略；票号使用 `gashapon_pools.ticket_next` 全局连续分配；`gashapon_buckets` 固定 10 个桶，只负责库存预占，尾部按订单跨桶拆单；特殊奖使用 `LAST / MVP / LUCKY`、`stage_order`、阶段阈值和确定性随机用户加权。
+- 无限赏：使用 `KUJI` 单层 `FIXED_WEIGHT` 权重；`infinite_prize_groups` 只用于展示/运营分组，不参与开奖。
+- 对对碰：使用 `memory-match/v1/round` 种子派生、SHA256 RNG、UNIFORM/DYNAMIC/EXACT 发牌策略和命定/补牌规则。
 
 ---
 
@@ -145,7 +142,7 @@ gacha-rpc 内部 worker
   - trade 写入 `gacha_trade.orders.engine_seed`，并在 Reserve/Draw 时传给 gacha
   - 吉祥赏写入 `gashapon_orders.engine_seed`；无限赏写入 `infinite_orders.engine_seed`
 - 幂等：前端同一次购买的重试必须复用同一个 `Idempotency-Key` 和同一个 `engineSeed`；同 key 换 seed 返回 409。
-- 必填：所有购买请求必须携带 64 位十六进制 seed；缺失或非法返回 400，不再从 `request_id` 派生。
+- 必填：所有购买请求必须携带 64 位十六进制 seed；缺失或非法返回 400，不能从 `request_id` 派生。
 - 外部支付：`createPayment` 把 seed 写入 trade 订单，支付回调/查单确认后 Draw 使用同一 seed，不需要前端再次提交。
 
 ### 1.7 outbox 清理
@@ -158,7 +155,7 @@ gacha worker 内置清理定时器：
   - 信息类事件：`draw.completed`、`infinite.draw.completed`、`match.final_settled`，无论状态，超过 30 天直接删除；
   - 履约类事件：仅删除 `status IN (2,3)`（DONE / FAILED）且超过 30 天的记录；
   - `PENDING` / `PROCESSING` 的 `prize.grant` / `infinite.prize.grant` / `match.prize.grant` 永不删除，避免丢失未完成发奖。
-- 三张 outbox 表都增加 `idx_created (created_at)`，迁移脚本：`test/sql/migrate_outbox_cleanup_index.sql`。
+- 三张 outbox 表都有 `idx_created (created_at)`。
 
 ### 1.8 Kafka outbox
 
@@ -177,7 +174,7 @@ gacha 发奖 outbox 走 Kafka：
 - 消息 key：`tenant_id:aggregate_id`
 - 投递失败只增加 `publish_attempts`，不影响业务重试次数 `attempts`
 - 业务消费失败最多 5 次，之后 `status=3` + DLQ
-- 不再保留 DB worker，Kafka 为发奖必填链路
+- Kafka 是发奖唯一传输链路
 
 assets / trade 也通过各自的 `assets.outbox` / `trade.outbox` 发布事件：
 
@@ -240,7 +237,7 @@ trade.outbox
 | `catalog_brands` | `id`、`name`、`logo`、`tenant_id` | 品牌列表 |
 | `catalog_series` | `id`、`name`、`brand_id`、`sort_weight`、`tenant_id` | 系列列表，必须属于某个品牌 |
 
-#### 多 SKU 表（完整商品目录预留）
+#### 多 SKU 表（完整商品目录）
 
 | 表 | 关键字段 | 说明 |
 |---|---|---|
@@ -304,9 +301,9 @@ POST /console/v2/api/catalog/admin/products/:productId/copy
    - 写入 `product_options`、`option_values`、`skus`、`sku_selections`。
 4. 当前后台商品页创建后默认是 DRAFT，不会自动变 ACTIVE；如果玩法只依赖商品名称/封面/成本，DRAFT 商品仍然可以被奖品选择器选中。
 
-### 2.4 重要：`sku_id` 的当前语义
+### 2.4 重要：`sku_id` 的语义
 
-三种玩法的奖品表和吉仓表都有 `sku_id` 字段，但当前实现中：
+三种玩法的奖品表和吉仓表都有 `sku_id` 字段：
 
 ```text
 后台奖品选择器 -> AdminProductItem.productId -> prize.sku_id -> warehouse.sku_id
@@ -320,7 +317,7 @@ POST /console/v2/api/catalog/admin/products/:productId/copy
 - `image_url`
 - `sku_id`
 
-作为快照。这样即使商品后续改名/换图，历史奖品和吉仓记录仍然保持抽奖时的展示。
+作为快照。这样即使商品后续改名/换图，奖品和吉仓记录仍然保持抽奖时的展示。
 
 如果以后切换为真正的多 SKU：
 
@@ -390,7 +387,7 @@ idx_tenant_user_type_status   (tenant_id, user_id, item_type, status)
 | 积分 | 不进吉仓，worker 调 `assets-rpc Credit` 入积分钱包 |
 | 商品 | worker 写入 `user_warehouse_items` |
 | 宝箱 | 无限赏 Draw 事务内直接写入 `user_warehouse_items`，`item_type=2` |
-| 券 | 当前未实现履约，worker 会报错并重试 |
+| 券 | 不发放；outbox 重试后 FAILED |
 
 ### 3.4 宝箱开箱
 
@@ -845,27 +842,27 @@ GET  /gacha/api/v1/records
 
 | 步骤 | 代码 |
 |---|---|
-| 小程序发起购买 | [services/draw.ts:304](front/mini-app/src/services/draw.ts) · [pages/buy/index.vue:128](front/mini-app/src/pages/buy/index.vue) |
-| gateway POST /buy | [routes.go:72](apps/gateway/internal/handler/routes.go) · [buyHandler.go:16](apps/gateway/internal/handler/gacha/buyHandler.go) · [buyLogic.go:30](apps/gateway/internal/logic/gacha/buyLogic.go) |
-| trade-rpc Buy | [buyLogic.go:32](apps/trade/internal/logic/buyLogic.go) |
-| 1. 写/查 gacha_trade.orders | [store.go Get:53](apps/trade/internal/store/store.go) · [store.go Create:71](apps/trade/internal/store/store.go) |
-| 2. base-rpc 资格校验 | [evaluatePolicyLogic.go:29](apps/base/internal/logic/evaluatePolicyLogic.go) · [eligibility_facts.go:14](apps/base/internal/logic/eligibility_facts.go) |
-| 3. gacha-rpc Reserve | [reserveLogic.go:28](apps/gacha/internal/logic/reserveLogic.go) · [store/order.go:27](apps/gacha/internal/store/order.go) |
-| 3a. 选桶、扣桶剩余 | [reserveBucketAt:158](apps/gacha/internal/store/order.go) |
-| 3b. 写 gashapon_orders RESERVED | [order.go:103](apps/gacha/internal/store/order.go) |
-| 4. base-rpc 风控 | [riskEvaluateLogic.go:31](apps/base/internal/logic/riskEvaluateLogic.go) · [命中释放预占:131](apps/trade/internal/logic/buyLogic.go) |
-| 5. assets-rpc Hold | [holdLogic.go:22](apps/assets/internal/logic/holdLogic.go) · [store.go:74](apps/assets/internal/store/store.go) |
-| 5a. wallet_holds HELD / wallet_ledgers HOLD | [wallet_holds:119](apps/assets/internal/store/store.go) · [wallet_ledgers:125](apps/assets/internal/store/store.go) |
-| 6. gacha-rpc Draw | [drawLogic.go:27](apps/gacha/internal/logic/drawLogic.go) · [store/draw.go:27](apps/gacha/internal/store/draw.go) |
-| 6a. 合并分配全局票号 | [ticket_allocator.go](apps/gacha/internal/store/ticket_allocator.go) · [ensureTicketRange](apps/gacha/internal/store/draw.go) |
-| 6b. 权重抽奖 / 占用 prize_counter | [drawRegular:221](apps/gacha/internal/store/draw.go) · [pickPrizeV2:313](apps/gacha/internal/store/draw.go) · [claimPrizeCounter:391](apps/gacha/internal/store/draw.go) |
-| 6c. participations / records / awards | [participations:114](apps/gacha/internal/store/draw.go) · [records:120](apps/gacha/internal/store/draw.go) · [awards:128](apps/gacha/internal/store/draw.go) |
-| 6d. outbox prize.grant / order DRAWN | [outbox:146](apps/gacha/internal/store/draw.go) · [prize.grant:154](apps/gacha/internal/store/draw.go) · [order DRAWN:134](apps/gacha/internal/store/draw.go) |
-| 7. assets-rpc CaptureHold | [captureHoldLogic.go:22](apps/assets/internal/logic/captureHoldLogic.go) · [store.go:199](apps/assets/internal/store/store.go) |
-| 7a. wallet_holds CAPTURED / wallet_ledgers CAPTURE | [wallet_holds:231](apps/assets/internal/store/store.go) · [wallet_ledgers:237](apps/assets/internal/store/store.go) |
-| 8. trade-rpc Grant | [buyLogic.go:178](apps/trade/internal/logic/buyLogic.go) · [store.Grant:96](apps/trade/internal/store/store.go) |
-| 8a. orders GRANTED | [order_status=5:102](apps/trade/internal/store/store.go) |
-| 返回订单、票号、奖品列表 | [trade response:172](apps/trade/internal/logic/buyLogic.go) · [gateway response:49](apps/gateway/internal/logic/gacha/buyLogic.go) |
+| 小程序发起购买 | [services/draw.ts:304](../front/mini-app/src/services/draw.ts) · [pages/buy/index.vue:128](../front/mini-app/src/pages/buy/index.vue) |
+| gateway POST /buy | [routes.go:72](../apps/gateway/internal/handler/routes.go) · [buyHandler.go:16](../apps/gateway/internal/handler/gacha/buyHandler.go) · [buyLogic.go:30](../apps/gateway/internal/logic/gacha/buyLogic.go) |
+| trade-rpc Buy | [buyLogic.go:32](../apps/trade/internal/logic/buyLogic.go) |
+| 1. 写/查 gacha_trade.orders | [store.go Get:53](../apps/trade/internal/store/store.go) · [store.go Create:71](../apps/trade/internal/store/store.go) |
+| 2. base-rpc 资格校验 | [evaluatePolicyLogic.go:29](../apps/base/internal/logic/evaluatePolicyLogic.go) · [eligibility_facts.go:14](../apps/base/internal/logic/eligibility_facts.go) |
+| 3. gacha-rpc Reserve | [reserveLogic.go:28](../apps/gacha/internal/logic/reserveLogic.go) · [store/order.go:27](../apps/gacha/internal/store/order.go) |
+| 3a. 选桶、扣桶剩余 | [reserveBucketAt:158](../apps/gacha/internal/store/order.go) |
+| 3b. 写 gashapon_orders RESERVED | [order.go:103](../apps/gacha/internal/store/order.go) |
+| 4. base-rpc 风控 | [riskEvaluateLogic.go:31](../apps/base/internal/logic/riskEvaluateLogic.go) · [命中释放预占:131](../apps/trade/internal/logic/buyLogic.go) |
+| 5. assets-rpc Hold | [holdLogic.go:22](../apps/assets/internal/logic/holdLogic.go) · [store.go:74](../apps/assets/internal/store/store.go) |
+| 5a. wallet_holds HELD / wallet_ledgers HOLD | [wallet_holds:119](../apps/assets/internal/store/store.go) · [wallet_ledgers:125](../apps/assets/internal/store/store.go) |
+| 6. gacha-rpc Draw | [drawLogic.go:27](../apps/gacha/internal/logic/drawLogic.go) · [store/draw.go:27](../apps/gacha/internal/store/draw.go) |
+| 6a. 合并分配全局票号 | [ticket_allocator.go](../apps/gacha/internal/store/ticket_allocator.go) · [ensureTicketRange](../apps/gacha/internal/store/draw.go) |
+| 6b. 权重抽奖 / 占用 prize_counter | [drawRegular:221](../apps/gacha/internal/store/draw.go) · [pickPrizeV2:313](../apps/gacha/internal/store/draw.go) · [claimPrizeCounter:391](../apps/gacha/internal/store/draw.go) |
+| 6c. participations / records / awards | [participations:114](../apps/gacha/internal/store/draw.go) · [records:120](../apps/gacha/internal/store/draw.go) · [awards:128](../apps/gacha/internal/store/draw.go) |
+| 6d. outbox prize.grant / order DRAWN | [outbox:146](../apps/gacha/internal/store/draw.go) · [prize.grant:154](../apps/gacha/internal/store/draw.go) · [order DRAWN:134](../apps/gacha/internal/store/draw.go) |
+| 7. assets-rpc CaptureHold | [captureHoldLogic.go:22](../apps/assets/internal/logic/captureHoldLogic.go) · [store.go:199](../apps/assets/internal/store/store.go) |
+| 7a. wallet_holds CAPTURED / wallet_ledgers CAPTURE | [wallet_holds:231](../apps/assets/internal/store/store.go) · [wallet_ledgers:237](../apps/assets/internal/store/store.go) |
+| 8. trade-rpc Grant | [buyLogic.go:178](../apps/trade/internal/logic/buyLogic.go) · [store.Grant:96](../apps/trade/internal/store/store.go) |
+| 8a. orders GRANTED | [order_status=5:102](../apps/trade/internal/store/store.go) |
+| 返回订单、票号、奖品列表 | [trade response:172](../apps/trade/internal/logic/buyLogic.go) · [gateway response:49](../apps/gateway/internal/logic/gacha/buyLogic.go) |
 
 关键点：
 
@@ -891,7 +888,7 @@ WHERE tenant_id=? AND pool_id=? AND prize_index=? AND shard_no=? AND remaining >
 ```
 
 - 如果没有可用分片，会跳过该奖品继续抽，直到找到有库存的奖品。
-- 特别赏按 server_v2 实现：
+- 特别赏规则：
   - `LUCKY`：按 `stage_order` 排序，在累计票号跨过阶段阈值时，从该阶段票号区间内用确定性随机选出票主；剩余 LUCKY 在终局按参与数加权随机；
   - `LAST`：赏池最后一张票被抽走时，发给当前抽奖用户；
   - `MVP`：终局时按 `gashapon_participants.count DESC, user_id ASC` 取第一名。
@@ -911,7 +908,7 @@ gacha worker 消费 outbox（Kafka `gacha.outbox`）：
 | 0 NONE | 无动作，标记完成 |
 | 1 CASH | `assets-rpc Credit` 现金钱包 |
 | 2 POINTS | `assets-rpc Credit` 积分钱包 |
-| 3 COUPON | 当前未实现，worker 报错并重试 |
+| 3 COUPON | 不发放；outbox 重试后 FAILED |
 | 4 GOODS | 写 `user_warehouse_items`，`source_type='gashapon'`，图片使用奖品 `image_url` |
 | 5 BOX | 吉祥赏当前运行时未使用 |
 
@@ -1035,7 +1032,7 @@ user_warehouse_items（宝箱/商品）
 UNIQUE KEY uk_pool_group (pool_id, group_code)
 ```
 
-> 与 server_v2 `KUJI` 对齐后，开奖是单层奖品权重，档位权重不参与抽取。档位只用于后台/前台展示分组，组概率按组内奖品权重汇总计算。
+> 开奖是单层奖品权重，档位权重不参与抽取。档位只用于后台/前台展示分组，组概率按组内奖品权重汇总计算。
 
 #### `infinite_prizes` 无限赏奖品
 
@@ -1290,7 +1287,7 @@ worker 发奖：
 | 0 NONE | 无动作 |
 | 1 CASH | 现金入钱包 |
 | 2 POINTS | 积分入钱包 |
-| 3 COUPON | 当前未实现 |
+| 3 COUPON | 不发放 |
 | 4 GOODS | 写 `user_warehouse_items`，`source_type='infinite'`，带 `image_url` |
 | 5 BOX | 已在 Draw 事务内入库，worker 直接返回成功 |
 
@@ -1341,8 +1338,6 @@ match_pools
   └─ 1:N match_outbox_events
 ```
 
-> 旧表 `match_purchase_intents`、`match_champions`、`match_champion_events`、`match_champion_payouts` 已从 schema、数据库和 `pkg/model_nocache/match` 生成文件中删除。
-
 ### 6.2 表字段
 
 #### `match_global_rules` 全局规则
@@ -1377,7 +1372,7 @@ match_pools
 UNIQUE KEY uk_tenant (tenant_id)
 ```
 
-> 注意：`host_mode_enabled`、`host_min_pairs`、`host_share_bps`、`revenue_base`、`ledger_type` 等字段是后台预留配置，不属于当前玩家规则页展示的对对碰规则；当前引擎也没有擂主/分成结算。
+> 注意：`host_mode_enabled`、`host_min_pairs`、`host_share_bps`、`revenue_base`、`ledger_type` 是后台配置字段，不参与牌局，也不产生擂主/分成结算。
 
 #### `match_deck_templates` 牌堆模板
 
@@ -1466,7 +1461,7 @@ PRIMARY KEY (tenant_id, user_id, pool_id, pool_version)
 
 - `0` = 本局不出现 BUFF 互动
 - `10000` = 必出
-- 不配置时默认 `10000`，保持旧行为
+- 不配置时默认 `10000`
 
 #### `match_prizes` 对对碰奖品档位
 
@@ -1604,22 +1599,11 @@ UNIQUE KEY uk_session_round (session_id, round_no)
 
 > `match_awards` 不存名称/图片；查询时 JOIN `match_prizes` 取名称/赏别。
 
-#### 已删除的旧表
-
-以下表已从 `script/sqls/04_gacha.sql` 和数据库删除：
-
-- `match_purchase_intents`
-- `match_champions`
-- `match_champion_events`
-- `match_champion_payouts`
-
-当前购买流程是：
+#### 购买流程
 
 1. `assets-rpc Hold`
 2. `match-rpc StartSession`
 3. `assets-rpc CaptureHold`
-
-不经过任何购买意图表。
 
 #### `match_outbox_events`
 
@@ -1704,10 +1688,10 @@ DELETE /console/v2/api/gacha/match/appearances/:id
 
 - `StartSession` 会把 `match_pools.config_json` 原样快照到 `match_sessions.rules_json`；
 - 发牌固定使用 54 张牌、初始 9 张手牌、2 张成碰；
-- `pair_probability_mode`、`initial_hand_count`、`pair_size`、`replenish_count` 等全局规则字段目前主要作为后台预留，尚未全部参与发牌；
+- `pair_probability_mode`、`initial_hand_count`、`pair_size`、`replenish_count` 等全局规则字段只作为后台配置，不参与发牌；
 - `match_deck_templates` 当前不会按模板 ID 参与 `deckForRound`，牌局引擎直接按种子洗 54 张；
 - 用户选择的卡面/卡背写入 `match_user_appearances`，牌局外观快照写入 `match_sessions.appearance_json`；
-- 擂主/分成相关的旧表 `match_champions` 系列已删除，当前不提供该能力。
+- 当前不提供擂主/分成能力。
 
 ### 6.4 购买与会话
 
@@ -1873,22 +1857,22 @@ cashFen     = grossFen - couponDiscountFen - loyaltyFen
 
 | 步骤 | 代码 |
 |---|---|
-| 对碰报价/购买/支付状态路由 | [routes.go:155](apps/gateway/internal/handler/routes.go) · [routes.go:161](apps/gateway/internal/handler/routes.go) · [routes.go:167](apps/gateway/internal/handler/routes.go) |
-| 对碰报价 | [matchLogic.go:391](apps/gateway/internal/logic/match/matchLogic.go) |
-| 对碰购买 | [matchLogic.go:434](apps/gateway/internal/logic/match/matchLogic.go) |
-| 外部支付创建 | [matchLogic.go:652](apps/gateway/internal/logic/match/matchLogic.go) · [assets/payment.go:42](apps/assets/internal/store/payment.go) |
-| 支付渠道适配 | [provider.go](apps/assets/internal/payment/provider.go) · [alipay.go](apps/assets/internal/payment/alipay.go) · [wechat.go](apps/assets/internal/payment/wechat.go) |
-| 支付单落库 | [createPaymentLogic.go:27](apps/assets/internal/logic/createPaymentLogic.go) |
-| 回调验签/入账 | [handlePaymentCallbackLogic.go:27](apps/assets/internal/logic/handlePaymentCallbackLogic.go) · [paymentCallbackHandler.go](apps/gateway/internal/handler/payment/paymentCallbackHandler.go) |
-| 外部支付状态/确认 | [matchLogic.go:724](apps/gateway/internal/logic/match/matchLogic.go) · [matchLogic.go:804](apps/gateway/internal/logic/match/matchLogic.go) |
-| 支付回调分流 | [paymentCallbackLogic.go:30](apps/gateway/internal/logic/payment/paymentCallbackLogic.go) · [matchLogic.go:843](apps/gateway/internal/logic/match/matchLogic.go) |
-| 报价试算 | [quoteCheckoutLogic.go:34](apps/marketing/internal/logic/quoteCheckoutLogic.go) |
-| 锁定报价/券 | [lockQuoteLogic.go:33](apps/marketing/internal/logic/lockQuoteLogic.go) |
-| 释放报价/券 | [releaseQuoteLogic.go:32](apps/marketing/internal/logic/releaseQuoteLogic.go) |
-| 提交报价/核销券 | [commitQuoteLogic.go:32](apps/marketing/internal/logic/commitQuoteLogic.go) |
-| 小程序报价 | [memoryMatch.ts:29](front/mini-app/src/services/memoryMatch.ts) |
-| 小程序购买 | [memoryMatch.ts:41](front/mini-app/src/services/memoryMatch.ts) |
-| 购买页优惠交互 | [memory-match/index.vue:370](front/mini-app/src/pages/memory-match/index.vue) · [memory-match/index.vue:473](front/mini-app/src/pages/memory-match/index.vue) |
+| 对碰报价/购买/支付状态路由 | [routes.go:155](../apps/gateway/internal/handler/routes.go) · [routes.go:161](../apps/gateway/internal/handler/routes.go) · [routes.go:167](../apps/gateway/internal/handler/routes.go) |
+| 对碰报价 | [matchLogic.go:391](../apps/gateway/internal/logic/match/matchLogic.go) |
+| 对碰购买 | [matchLogic.go:434](../apps/gateway/internal/logic/match/matchLogic.go) |
+| 外部支付创建 | [matchLogic.go:652](../apps/gateway/internal/logic/match/matchLogic.go) · [assets/payment.go:42](../apps/assets/internal/store/payment.go) |
+| 支付渠道适配 | [provider.go](../apps/assets/internal/payment/provider.go) · [alipay.go](../apps/assets/internal/payment/alipay.go) · [wechat.go](../apps/assets/internal/payment/wechat.go) |
+| 支付单落库 | [createPaymentLogic.go:27](../apps/assets/internal/logic/createPaymentLogic.go) |
+| 回调验签/入账 | [handlePaymentCallbackLogic.go:27](../apps/assets/internal/logic/handlePaymentCallbackLogic.go) · [paymentCallbackHandler.go](../apps/gateway/internal/handler/payment/paymentCallbackHandler.go) |
+| 外部支付状态/确认 | [matchLogic.go:724](../apps/gateway/internal/logic/match/matchLogic.go) · [matchLogic.go:804](../apps/gateway/internal/logic/match/matchLogic.go) |
+| 支付回调分流 | [paymentCallbackLogic.go:30](../apps/gateway/internal/logic/payment/paymentCallbackLogic.go) · [matchLogic.go:843](../apps/gateway/internal/logic/match/matchLogic.go) |
+| 报价试算 | [quoteCheckoutLogic.go:34](../apps/marketing/internal/logic/quoteCheckoutLogic.go) |
+| 锁定报价/券 | [lockQuoteLogic.go:33](../apps/marketing/internal/logic/lockQuoteLogic.go) |
+| 释放报价/券 | [releaseQuoteLogic.go:32](../apps/marketing/internal/logic/releaseQuoteLogic.go) |
+| 提交报价/核销券 | [commitQuoteLogic.go:32](../apps/marketing/internal/logic/commitQuoteLogic.go) |
+| 小程序报价 | [memoryMatch.ts:29](../front/mini-app/src/services/memoryMatch.ts) |
+| 小程序购买 | [memoryMatch.ts:41](../front/mini-app/src/services/memoryMatch.ts) |
+| 购买页优惠交互 | [memory-match/index.vue:370](../front/mini-app/src/pages/memory-match/index.vue) · [memory-match/index.vue:473](../front/mini-app/src/pages/memory-match/index.vue) |
 
 ### 6.5 玩家规则（以小程序规则页为准）
 
@@ -1910,33 +1894,19 @@ cashFen     = grossFen - couponDiscountFen - loyaltyFen
 2. 玩家从 9 张卡牌中选择一张，如果所选卡牌与当前“吉祥卡”一致，则激活“超吉 buff”。
 3. 激活后，在对对碰过程中，若选择两张“吉祥卡”完成 1 碰，则 **吉祥数额外 +1**。
 
-> 重要：`match_champions`、`match_champion_events`、`match_champion_payouts`、`match_purchase_intents` 都不是上面这套玩家规则的一部分，且已从 schema 和数据库删除，详见 11.3。
-
-#### 当前代码实现与规则对齐情况
-
-当前 `apps/gacha/internal/match/store.go` 已实现：
+#### 实现要点
 
 - 9 种图案 × 6 张 = 54 张牌；
 - 选择吉祥卡；
 - 初始 9 张；
 - 初始牌中每出现一张吉祥卡，吉祥数 +1；
-- 两张同图案消除，碰数 +1；
+- 两张同图案消除，碰数 +1，并补 1 张；
 - 消除两张吉祥卡时吉祥数 +1；
+- 卡桌已有 9 张且无牌可碰时，不能再用吉祥数补牌，回合结束；
 - 按总碰数精确匹配 `match_prizes.total_pair_count` 结算；
-- 结算后商品进吉仓（worker）。
-
-已按规则页对齐：
-
-1. `ApplyPair` 现在调用 `drawOneCard`，消除两张后只补 **1 张**；
-2. 卡桌已有 9 张且无牌可碰时，`ApplyDestinyDraw` 会拒绝补牌，`terminal` 直接判定回合结束；
-3. `match_sessions` 增加 `buff_active`、`buff_choice`，选择吉祥卡时提交 buff 选择；两张吉祥卡成碰时，buff 激活状态下吉祥数额外 +1；
-4. 起手 9 张且无对子时，`createRound` 会直接标记回合可结算，避免死局。
-
-仍然保留的产品扩展：
-
-- 通过 `rounds_per_purchase` 把一局拆成多个回合，最后按总碰数结算；截图规则描述的是单局持续到无法继续，多回合是当前产品的扩展。
-- 超吉 buff 出现概率由池配置 `config_json.buffChanceBps` 控制：`0=不出`，`10000=必出`，未配置默认 `10000`。
-- `match_global_rules` 里的部分字段（如 `host_*`）仍只是后台预留，不是当前规则。
+- 结算后商品进吉仓；
+- 通过 `rounds_per_purchase` 支持多回合，最后按总碰数结算；
+- 超吉 buff 出现概率由 `config_json.buffChanceBps` 控制：`0=不出`，`10000=必出`，未配置默认 `10000`。
 
 ### 6.6 牌局接口流程
 
@@ -1970,7 +1940,7 @@ POST /memory-match/sessions/:sessionId/rounds/:roundNo/complete
 
 POST /memory-match/sessions/:sessionId/skip
   跳过当前会话
-  当前实现只把 match_sessions.state 置为 4 EXPIRED，不自动结算剩余回合
+  行为：把 match_sessions.state 置为 4 EXPIRED，不自动结算剩余回合
 ```
 
 回合状态：
@@ -2009,7 +1979,7 @@ worker 发奖：
 | 0 NONE | 无动作 |
 | 1 CASH | `assets-rpc Credit` 现金 |
 | 2 POINTS | `assets-rpc Credit` 积分 |
-| 3 COUPON | 当前未实现 |
+| 3 COUPON | 不发放 |
 | 4 GOODS | 写 `user_warehouse_items`，`source_type='match'`，带 `match_prizes.image_url` |
 | 5 BOX | 当前未使用 |
 
@@ -2188,7 +2158,7 @@ UNIQUE KEY uk_tenant_request (tenant_id, request_id)
 - `trade-rpc` 对同一 `request_id` 用 Redis 锁串行发放；重复回调等待后读回已发放订单。
 - 锁等待超时返回 `409 same payment is still syncing, retry`；渠道重试或前端查单会继续完成。
 - 主动查单走 `paymentFlow.sync`：先查 assets 支付单，已支付才执行发放。
-- 支付回调走 `paymentFlow.confirmPaid`：assets 已验签并落库，不再重复查单。
+- 支付回调走 `paymentFlow.confirmPaid`：assets 已验签并落库，不重复查单。
 
 #### 退款
 
@@ -2227,14 +2197,14 @@ Payment:
 
 | 能力 | 代码 |
 |---|---|
-| 渠道接口/密钥解析 | [provider.go](apps/assets/internal/payment/provider.go) |
-| 支付宝下单/查单/验签/退款 | [alipay.go](apps/assets/internal/payment/alipay.go) |
-| 微信下单/查单/验签/解密/退款 | [wechat.go](apps/assets/internal/payment/wechat.go) |
-| 回调入账 | [handlePaymentCallbackLogic.go](apps/assets/internal/logic/handlePaymentCallbackLogic.go) |
-| 退款 | [refundLogic.go](apps/assets/internal/logic/refundLogic.go) · [payment.go](apps/assets/internal/store/payment.go) |
-| 回调入口/渠道 ACK | [paymentCallbackHandler.go](apps/gateway/internal/handler/payment/paymentCallbackHandler.go) |
-| 发放幂等/锁 | [external.go](apps/trade/internal/logic/external.go) · [confirmPaymentLogic.go](apps/trade/internal/logic/confirmPaymentLogic.go) |
-| 签名/解密单测 | [provider_test.go](apps/assets/internal/payment/provider_test.go) |
+| 渠道接口/密钥解析 | [provider.go](../apps/assets/internal/payment/provider.go) |
+| 支付宝下单/查单/验签/退款 | [alipay.go](../apps/assets/internal/payment/alipay.go) |
+| 微信下单/查单/验签/解密/退款 | [wechat.go](../apps/assets/internal/payment/wechat.go) |
+| 回调入账 | [handlePaymentCallbackLogic.go](../apps/assets/internal/logic/handlePaymentCallbackLogic.go) |
+| 退款 | [refundLogic.go](../apps/assets/internal/logic/refundLogic.go) · [payment.go](../apps/assets/internal/store/payment.go) |
+| 回调入口/渠道 ACK | [paymentCallbackHandler.go](../apps/gateway/internal/handler/payment/paymentCallbackHandler.go) |
+| 发放幂等/锁 | [external.go](../apps/trade/internal/logic/external.go) · [confirmPaymentLogic.go](../apps/trade/internal/logic/confirmPaymentLogic.go) |
+| 签名/解密单测 | [provider_test.go](../apps/assets/internal/payment/provider_test.go) |
 
 #### 验证
 
@@ -2344,7 +2314,7 @@ EvaluatePolicy
 | 0 | NONE / 谢谢参与 | 无动作 |
 | 1 | CASH | 钱包现金 |
 | 2 | POINTS | 积分钱包 |
-| 3 | COUPON | 未实现 |
+| 3 | COUPON | 不发放 |
 | 4 | GOODS | 吉仓 |
 | 5 | BOX | 仅无限赏使用，Draw 时直接入吉仓 |
 
@@ -2509,7 +2479,7 @@ ORDER BY id;
 
 ## 10. 种子数据与重置
 
-### 10.1 当前真实样例
+### 10.1 真实样例
 
 `test/sql/seed_catalog_products.sql`：
 
@@ -2521,7 +2491,7 @@ ORDER BY id;
 | 玩法 | ID | 名称 | 价格 | 说明 |
 |---|---|---|---|---|
 | 吉祥赏 | 1000001 | 星黛露的春日花园 | ¥39 | 100 票，10 桶 |
-| 吉祥赏 | 1000002 | 犬夜叉·战国徽章 | ¥19 | 120 票，12 桶 |
+| 吉祥赏 | 1000002 | 犬夜叉·战国徽章 | ¥19 | 120 票，10 桶 |
 | 无限赏 | 2000001 | 毛绒无限赏 | ¥9.90 | 含宝箱模板 9911 |
 | 无限赏 | 2000002 | 徽章无限赏 | ¥5.90 | 无宝箱档 |
 | 对对碰 | 3000001 | 高达·星尘对对碰 | ¥1 | 1 回合，最多 3 对 |
@@ -2559,119 +2529,9 @@ test/sql/seed_demo_pool.sql
 - 优惠券、活动、公告
 - 用户账号
 
-### 10.3 迁移脚本
-
-| 脚本 | 用途 |
-|---|---|
-| `test/sql/migrate_match_table_names.sql` | 对对碰旧表名统一为 `match_*` |
-| `test/sql/migrate_gashapon_prize_image.sql` | 吉祥赏奖品表增加 `image_url` |
-| `test/sql/migrate_gashapon_ticket_next.sql` | 吉祥赏赏池增加全局连续票号 `ticket_next` |
-| `test/sql/migrate_engine_seed.sql` | trade/gashapon/infinite 订单增加 `engine_seed` |
-| `test/sql/migrate_engine_seed_required.sql` | `engine_seed` 改为必填 |
-| `test/sql/migrate_drop_gashapon_legacy.sql` | 删除分桶票号字段和 `gashapon_sequences` |
-| `test/sql/migrate_prize_counters.sql` | 普通奖改为 10 个库存分片计数器，增加订单跨桶明细 |
-| `test/sql/migrate_outbox_cleanup_index.sql` | 三张 outbox 表增加 `created_at` 清理索引 |
-| `test/sql/migrate_match_buff.sql` | 对对碰会话增加 `buff_offered` / `buff_active` / `buff_choice` |
-| `test/sql/migrate_match_prize_image.sql` | 对对碰奖品增加 `image_url` |
-| `test/sql/drop_match_unused_tables.sql` | 删除对对碰未使用的购买意图/擂主分成历史表 |
-
 ---
 
-## 11. 当前边界与已知待办
-
-### 11.1 已实现
-
-- 吉祥赏：创建草稿、奖品、库存分片、分桶库存预占、跨桶拆单、全局连续票号、上架、钱包抽奖、发奖、吉仓、记录、操作历史。
-- 无限赏：创建草稿、奖品、宝箱模板、宝箱掉落、上架、KUJI 单层权重抽奖、发奖、宝箱入仓、开箱、记录。
-- 对对碰：赏池、奖品档位、钱包购买、选择吉祥卡、配对、回合、按总碰数结算、发奖、记录；后台全局规则/牌堆/外观池目前是配置或预留，不是全部已接入引擎。
-- 统一 outbox worker：现金/积分入钱包，商品入吉仓。
-- engine_seed 已由客户端生成并透传到 trade/gacha/infinite 订单；所有购买请求必须携带 seed，缺失或非法直接拒绝。
-- 资格决策日志已改为批量异步落库，避免 1000 并发购买时每笔都在关键路径等待一次独立提交。
-
-### 11.2 当前限制（通用 / 非对对碰规则）
-
-1. **券履约未实现**
-   - `prize_kind=3 COUPON` 是三种玩法通用的奖品类型，不是对对碰规则；
-   - 三个 worker 都会报 `coupon grant not implemented`；
-   - 种子数据没有券奖品；如果配置券，outbox 会重试并最终 FAILED。
-
-2. **吉祥赏后台创建默认桶数为 1**
-   - `PlayPoolCreateForm` 提交时固定 `bucketCount: 1`；
-   - 当前种子池是 10/12 桶；
-   - 如果要创建多桶池，需要改前端表单或直接调 API。
-
-3. **`sku_id` 目前是商品 ID**
-   - 见 2.4；
-   - 如果以后接入真正的多 SKU，需要统一改造奖品选择器和仓库写入。
-
-4. **无限赏 `infinite_prize_groups` 仅展示**
-   - 档位权重不参与开奖；
-   - 开奖统一使用 `infinite_prizes.weight` 单层权重（KUJI）；
-   - 组概率在查询时按组内奖品权重汇总展示。
-
-### 11.3 对对碰：规则、表、字段要分开看
-
-**当前玩家规则**（见 6.5）：
-
-- 9 种图案 × 6 张 = 54 张；
-- 选吉祥卡；
-- 初始 9 张，吉祥卡计吉祥数；
-- 两两消除增加碰数，补牌；
-- 无牌可碰且无法补牌时结束；
-- 按总碰数对应奖档结算；
-- 赏品即时展示并进入吉仓；
-- 超吉 buff：激活后两张吉祥卡完成 1 碰，吉祥数额外 +1。
-
-以下内容**不是对对碰规则**，只是表结构、字段缺口或旧设计：
-
-| 项 | 实际性质 | 当前状态 |
-|---|---|---|
-| `match_champions` / `match_champion_events` / `match_champion_payouts` | 原擂主/分成预留表 | 已从 schema、数据库和生成模型删除 |
-| `match_global_rules.host_mode_enabled` / `host_min_pairs` / `host_share_bps` / `revenue_base` / `ledger_type` | 后台规则字段 | 仍保留；当前引擎没有读取这些字段做擂主/分成 |
-| `match_purchase_intents` | 原购买意图表 | 已从 schema、数据库和生成模型删除 |
-| `match_prizes.image_url` | 已补齐的字段 | 已加入表、后台、小程序；商品入吉仓带图 |
-| `prize_kind=3 COUPON` | 三种玩法通用的奖品类型 | 当前 worker 未实现券履约 |
-
-判断依据（写文档时按代码审计，不是按规则页猜的）：
-
-1. **券履约未实现**
-   - `apps/gacha/internal/worker/worker.go:111-112`：吉祥赏 `case 3` 返回 `coupon grant not implemented`
-   - `apps/gacha/internal/worker/worker.go:234-235`：无限赏 `case 3` 同上
-   - `apps/gacha/internal/worker/match.go:167-168`：对对碰 `case 3` 同上
-
-2. **擂主/分成表已删除**
-   - 删除前表定义在 `script/sqls/04_gacha.sql`
-   - 删除前全仓库 `apps/` 下搜索 `match_champions` / `match_champion_events` / `match_champion_payouts` 没有 Go 引用
-   - 结算只写 `match_awards`、`match_settlements`、`match.prize.grant`（`apps/gacha/internal/match/store.go:592-609`）
-   - worker 只更新 `match_settlements.status`（`apps/gacha/internal/worker/match.go:124-126`）
-   - 删除脚本：`test/sql/drop_match_unused_tables.sql`
-
-3. **`match_purchase_intents` 已删除**
-   - 删除前表定义在 `script/sqls/04_gacha.sql`
-   - 删除前全仓库 `apps/` 下没有对该表的引用
-   - 真实购买流程是：
-     - `apps/gateway/internal/logic/match/matchLogic.go:412` `AssetsRpc.Hold`
-     - `:422` `MatchRpc.StartSession`
-     - `:434` `AssetsRpc.CaptureHold`
-   - 没有任何一步写 `match_purchase_intents`
-   - 删除脚本：`test/sql/drop_match_unused_tables.sql`
-
-**当前引擎与规则页的对齐情况**：
-
-1. 规则页：消除两张后从牌堆再拿 **1 张**；
-   当前引擎：已改为 `drawOneCard`，消 2 补 1。
-2. 规则页：卡桌 9 个位置占满且无牌可碰时，不能再用吉祥数补牌，游戏结束；
-   当前引擎：已改为 9 张时拒绝补牌，`terminal` 直接结束回合。
-3. 规则页：超吉 buff 激活后，两张吉祥卡完成 1 碰，吉祥数额外 +1；
-   当前引擎：已增加 `buff_offered` / `buff_active` / `buff_choice`，按 `config_json.buffChanceBps` 决定是否出现，成碰时额外 +1。
-4. 规则页：一局持续到无法继续；
-   当前引擎：仍通过 `rounds_per_purchase` 包装成多回合，最后按总碰数结算。这是当前产品的扩展，不是规则页原文。
-
-> 多回合是产品层保留项；补牌、9格、buff 和商品图片均已按规则/展示需要补齐。
-
----
-
-## 12. 一页纸链路总结
+## 11. 一页纸链路总结
 
 ```text
 商品
@@ -2712,7 +2572,7 @@ test/sql/seed_demo_pool.sql
 
 ---
 
-## 13. 相关文件索引
+## 12. 相关文件索引
 
 | 内容 | 文件 |
 |---|---|
@@ -2731,7 +2591,8 @@ test/sql/seed_demo_pool.sql
 | 对对碰存储/牌局 | `apps/gacha/internal/match/store.go` |
 | 对对碰后台 | `apps/gacha/internal/match/admin.go` |
 | 吉仓/开箱 | `apps/gacha/internal/store/warehouse.go` |
-| 发奖 worker | `apps/gacha/internal/worker/worker.go`、`match.go` |
+| 发奖 worker | `apps/gacha/internal/worker/worker.go`、`kafka.go`、`match.go` |
+| Kafka outbox | `pkg/utils/kafka/`、`docs/kafka-outbox.md` |
 | 交易购买 | `apps/trade/internal/logic/buyLogic.go`、`infinite.go`、`createPaymentLogic.go` |
 | 种子/重置 | `test/sql/seed_catalog_products.sql`、`seed_showcase_pools.sql`、`seed_real_match.sql`、`reset_pools.sql` |
 

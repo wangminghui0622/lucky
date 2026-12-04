@@ -161,7 +161,7 @@ func validatePrizes(prizes []PrizeInput, totalTickets int64) error {
 			if p.Quantity <= 0 {
 				return fmt.Errorf("%w: special prize quantity must be > 0", ErrInvalid)
 			}
-			// 与 server_v2 一致：只有 LUCKY 允许阶段序号，且阶段序号不能重复。
+			// 只有 LUCKY 允许阶段序号，且阶段序号不能重复。
 			if p.StageOrder > 0 {
 				if p.SpecialKind != specialLucky {
 					return fmt.Errorf("%w: only LUCKY prize accepts stage_order", ErrInvalid)

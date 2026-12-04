@@ -40,7 +40,7 @@ type (
 		ProviderCode      string    `gorm:"column:provider_code"`       // 渠道编码
 		ExternalAccountId string    `gorm:"column:external_account_id"` // 外部账户ID
 		AcceptedCount     uint64    `gorm:"column:accepted_count"`      // 接受样本数（新修订）
-		StaleCount        uint64    `gorm:"column:stale_count"`         // 过期样本数（旧修订）
+		StaleCount        uint64    `gorm:"column:stale_count"`         // 过期样本数（过期修订）
 		CreatedAt         time.Time `gorm:"column:created_at"`
 	}
 )

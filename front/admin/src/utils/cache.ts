@@ -1,7 +1,6 @@
 // 会话令牌本地存储。
-// 与参考实现（server_v2 web/console 用 js-cookie）的刻意差异：本仓管理网关只读
-// Authorization: Bearer 头、不读写 Cookie，令牌存 localStorage 更契合栈；键名保留
-// lb_console_* 前缀便于辨认。localStorage 在私密窗口可能抛异常，全部读写带守卫。
+// 管理网关只读 Authorization: Bearer 头、不读写 Cookie，令牌存 localStorage；
+// 键名保留 lb_console_* 前缀便于辨认。localStorage 在私密窗口可能抛异常，全部读写带守卫。
 const TOKEN_KEY = 'lb_console_access'
 const REFRESH_KEY = 'lb_console_refresh'
 const SESSION_KEY = 'lb_console_session'

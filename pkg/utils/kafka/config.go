@@ -21,7 +21,7 @@ func (b *Brokers) UnmarshalText(text []byte) error {
 	return nil
 }
 
-// Config 是 gacha-rpc 使用 Kafka 的配置。
+// Config 是服务使用 Kafka 的配置。
 type Config struct {
 	Brokers           Brokers `json:",optional"`
 	Topic             string  `json:",optional"`
@@ -40,16 +40,16 @@ func (c Config) BrokerList() []string {
 // Normalize 填充默认值；只修改副本，不影响调用方。
 func (c Config) Normalize() Config {
 	if c.Topic == "" {
-		c.Topic = "gacha.outbox"
+		c.Topic = "outbox"
 	}
 	if c.DLQTopic == "" {
 		c.DLQTopic = c.Topic + ".dlq"
 	}
 	if c.ConsumerGroup == "" {
-		c.ConsumerGroup = "gacha-outbox-worker"
+		c.ConsumerGroup = "outbox-worker"
 	}
 	if c.ClientID == "" {
-		c.ClientID = "lucky-gacha"
+		c.ClientID = "lucky"
 	}
 	if c.Partitions <= 0 {
 		c.Partitions = 6

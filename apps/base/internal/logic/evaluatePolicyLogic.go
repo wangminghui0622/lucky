@@ -89,7 +89,7 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 			}
 		}
 		if missing != "" {
-			// 事实尚未接入时跳过该策略，避免历史/展示策略阻断真实交易。
+			// 事实尚未接入时跳过该策略，避免占位/展示策略阻断真实交易。
 			// 策略真正上线前应补齐对应事实。
 			l.Logger.Infof("eligibility policy skipped: policy=%s missing_fact=%s request_id=%s", policy.Code, missing, requestID)
 			continue

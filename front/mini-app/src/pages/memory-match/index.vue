@@ -271,7 +271,7 @@ function entryProbability(e: { remaining?: number; prize?: { kind?: number } }):
 
 function entryImage(e: { imageUrl?: string }): string {
   const url = (e.imageUrl ?? '').trim()
-  // 只展示可直接访问的绝对地址；旧数据里的 /covers/... 占位图在真机会 404。
+  // 只展示可直接访问的绝对地址；非绝对地址的 /covers/... 占位图在真机会 404。
   return /^https?:\/\//i.test(url) ? url : ''
 }
 
@@ -310,7 +310,7 @@ async function refreshProfile() {
   }
 }
 
-// 中断续玩开关（全局规则 resumeEnabled）；关闭时不落本地断点，也不恢复旧会话。
+// 中断续玩开关（全局规则 resumeEnabled）；关闭时不落本地断点，也不恢复已有会话。
 function resumeAllowed(): boolean {
   return config.value?.config.resumeEnabled !== false
 }

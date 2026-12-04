@@ -37,9 +37,9 @@ type (
 		FamilyId            string     `gorm:"column:family_id"` // refresh 鏃嬭浆瀹舵棌锛屾硠闇叉椂鏁存棌鍚婇攢
 		AccountId           uint64     `gorm:"column:account_id"`
 		TenantId            uint64     `gorm:"column:tenant_id"`
-		RefreshHash         string     `gorm:"column:refresh_hash"`          // SHA256(refresh_token) 鍗佸叚杩涘埗
-		PreviousRefreshHash string     `gorm:"column:previous_refresh_hash"` // 上一枚 refresh 哈希（重放旧令牌 → 家族吊销）
-		FingerprintHash     string     `gorm:"column:fingerprint_hash"`      // SHA256(client_fingerprint) 鍗佸叚杩涘埗
+		RefreshHash         string     `gorm:"column:refresh_hash"`          // SHA256(refresh_token) 十六进制
+		PreviousRefreshHash string     `gorm:"column:previous_refresh_hash"` // 上一枚 refresh 哈希（重放已刷新令牌 → 家族吊销）
+		FingerprintHash     string     `gorm:"column:fingerprint_hash"`      // SHA256(client_fingerprint) 十六进制
 		ExpiresAt           time.Time  `gorm:"column:expires_at"`
 		RevokedAt           *time.Time `gorm:"column:revoked_at"`
 		Compromised         int64      `gorm:"column:compromised"`

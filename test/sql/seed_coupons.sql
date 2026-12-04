@@ -1,15 +1,7 @@
 -- 优惠券控制台展示数据（幂等，tenant_id=1）
--- 将旧版 C 端券模板统一到控制台模板号 CONSOLE-<template_id>，保证发券后可展示/使用。
+-- 控制台券模板号统一为 CONSOLE-<template_id>，保证发券后可展示/使用。
 
 SET NAMES utf8mb4;
-
--- 旧数据迁移（只处理示例券）
-UPDATE gacha_marketing.coupon_templates SET template_no='CONSOLE-1', name='新人立减 5 元', kind=1, value=500, min_gross=0, status=1 WHERE tenant_id=1 AND (template_no='T-NEW-5' OR (id=1 AND template_no='CONSOLE-1'));
-UPDATE gacha_marketing.coupon_templates SET template_no='CONSOLE-2', name='满 100 减 10', kind=1, value=1000, min_gross=10000, status=1 WHERE tenant_id=1 AND (template_no='T-100-10' OR (id=2 AND template_no='CONSOLE-2'));
-UPDATE gacha_marketing.coupon_templates SET template_no='CONSOLE-3', name='全场 9 折券', kind=2, value=9000, min_gross=0, status=1 WHERE tenant_id=1 AND (template_no='T-ALL-90' OR (id=3 AND template_no='CONSOLE-3'));
-UPDATE gacha_marketing.user_coupons SET template_no='CONSOLE-1' WHERE tenant_id=1 AND template_no='T-NEW-5';
-UPDATE gacha_marketing.user_coupons SET template_no='CONSOLE-2' WHERE tenant_id=1 AND template_no='T-100-10';
-UPDATE gacha_marketing.user_coupons SET template_no='CONSOLE-3' WHERE tenant_id=1 AND template_no='T-ALL-90';
 
 UPDATE gacha_marketing.coupon_template_heads h
 JOIN (

@@ -6,8 +6,7 @@ import (
 	"lucky/apps/ops/ops"
 )
 
-// AuthzRule 由 role_permissions 行物化而来。控制台的 allow 规则只做资源/动作匹配；
-// 条件表达式与字段投影暂未纳入最小实现。
+// AuthzRule 由 role_permissions 行物化而来。控制台的 allow 规则只做资源/动作匹配。
 type AuthzRule struct {
 	RuleID    string
 	RoleCodes []string

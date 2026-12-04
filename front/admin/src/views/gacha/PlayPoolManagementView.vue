@@ -847,7 +847,7 @@ async function openPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
       detail?.prizes ?? (prizeSkeleton[mode] as PlayPoolPrize[] | undefined) ?? []
     ).map((prize) => ({
       ...prize,
-      // 旧数据里 LUCKY/LAST/MVP 的赏别可能是空的，进入编辑时统一回填到赏别下拉。
+      // 赏别为空时统一回填到赏别下拉。
       prizeGrade: prize.specialKind ? prize.specialKind : prize.prizeGrade,
     }))
     createInitial.value = {

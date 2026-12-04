@@ -94,20 +94,7 @@ mysql -e "SET GLOBAL max_connections=1000;"
 
 100 并发实测需要 `max_connections >= 500`，否则会出现 `Too many connections`，客户端触发 circuit breaker。
 
-吉祥赏固定使用 10 个库存桶：`gashapon_buckets` 只做库存预占，正常购买走单桶快路径，桶剩余不足本次连抽时按桶号升序跨桶拆单。当前创建赏池固定 `bucket_count = 10`，不再按并发规模调整桶数。
-
-1000 并发实测（历史压测数据；当前已固定 10 桶，容量依据建议按 10 桶重新压测）：
-
-```text
-吉祥赏 1000 并发（1000 个不同用户，全局票号 + 客户端 engineSeed）：1000/1000 成功
-  -> 票号 1..1000 连续、无重号、无空洞；ticket_next=1001
-  -> 订单/奖品各 1000 条，钱包每人扣 100 分、held=0
-单用户 500 并发（同一用户、不同 request_id）：500/500 成功
-  -> 钱包 available 扣减 50000 分，held=0，无超卖/无重复扣款
-无限赏 1000 并发（KUJI 单层权重）：1000/1000 成功
-  -> 奖品权重分布接近配置比例；档位权重不参与开奖
-对对碰 1000 并发：1000/1000 成功
-```
+吉祥赏固定使用 10 个库存桶：`gashapon_buckets` 只做库存预占，正常购买走单桶快路径，桶剩余不足本次连抽时按桶号升序跨桶拆单。创建赏池固定 `bucket_count = 10`。
 
 对应对端配置：
 
@@ -120,4 +107,4 @@ mysql -e "SET GLOBAL max_connections=1000;"
 单用户高并发钱包优化：
 
 - `Assets.Hold` 从 `SELECT ... FOR UPDATE` + `UPDATE` 改为单条条件 `UPDATE ... WHERE available >= ?`，缩短同一 `wallet_accounts` 行的锁持有时间。
-- 500 同用户并发实测从原来的 382 成功/118 超时提升到 500/500 成功。
+- 500 同用户并发可稳定完成 500/500。

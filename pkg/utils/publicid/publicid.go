@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	// UserPrefix 用户对外 ID 前缀，后续可按实体扩展（如 o=订单、p=赏池）。
+	// UserPrefix 用户对外 ID 前缀；订单、赏池等实体使用各自前缀。
 	UserPrefix = "u"
 	// key 与 test/tools/id、productcode 使用的开发密钥保持一致。
 	key = "0123456789abcdef0123456789abcdef"

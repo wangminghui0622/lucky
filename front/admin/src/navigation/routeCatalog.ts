@@ -1,6 +1,5 @@
-// 路由目录：结构与 server_v2 参考控制台一致；title 与菜单分组标题存 i18n KEY
-// （web_admin 双语是刻意差异），渲染处（NavigationMenu/ConsoleLayout/路由守卫/
-// 工作台快捷入口）统一 $t()。
+// 路由目录：title 与菜单分组标题存 i18n KEY（管理后台双语），
+// 渲染处（NavigationMenu/ConsoleLayout/路由守卫/工作台快捷入口）统一 $t()。
 import type { Component } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 import {

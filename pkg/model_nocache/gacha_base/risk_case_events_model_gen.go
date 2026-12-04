@@ -35,8 +35,8 @@ type (
 		EventId        string    `gorm:"column:event_id;primary_key"` // 事件ID（=console operation_id，uk 幂等）
 		CaseId         string    `gorm:"column:case_id"`              // 案件单号
 		EventType      uint64    `gorm:"column:event_type"`           // 事件类型：1 OPENED 2 CLAIMED 3 RESOLVED 4 DISMISSED
-		FromStatus     uint64    `gorm:"column:from_status"`          // 迁移前状态
-		ToStatus       uint64    `gorm:"column:to_status"`            // 迁移后状态
+		FromStatus     uint64    `gorm:"column:from_status"`          // 变更前状态
+		ToStatus       uint64    `gorm:"column:to_status"`            // 变更后状态
 		ActorId        uint64    `gorm:"column:actor_id"`             // 操作员ID
 		ResolutionCode string    `gorm:"column:resolution_code"`      // 处置码（RESOLVED/DISMISSED 事件）
 		OccurredAt     time.Time `gorm:"column:occurred_at"`          // 发生时间

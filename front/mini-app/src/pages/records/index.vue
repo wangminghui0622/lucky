@@ -80,7 +80,7 @@ onLoad((query) => {
   void load(true)
 })
 
-// 上拉加载下一页（已拉完则不再请求）
+// 上拉加载下一页（已拉完则不请求）
 onReachBottom(() => {
   if (loading.value || loadingMore.value || records.value.length >= total.value) return
   page.value += 1

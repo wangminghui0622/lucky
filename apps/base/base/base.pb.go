@@ -624,7 +624,7 @@ type ClaimRiskCaseRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CaseId        string                 `protobuf:"bytes,1,opt,name=caseId,proto3" json:"caseId,omitempty"`           // 案例单号
 	ActorId       uint64                 `protobuf:"varint,2,opt,name=actorId,proto3" json:"actorId,omitempty"`        // 认领操作员ID
-	OperationId   string                 `protobuf:"bytes,3,opt,name=operationId,proto3" json:"operationId,omitempty"` // 操作幂等号（event_id，同号同参重放返回同迁移）
+	OperationId   string                 `protobuf:"bytes,3,opt,name=operationId,proto3" json:"operationId,omitempty"` // 操作幂等号（event_id，同号同参重放返回同状态变更）
 	TenantId      uint64                 `protobuf:"varint,4,opt,name=tenantId,proto3" json:"tenantId,omitempty"`      // 租户（单租户固定 1）
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

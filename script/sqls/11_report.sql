@@ -110,20 +110,20 @@ CREATE TABLE IF NOT EXISTS `revenue_daily` (
   `report_date` date NOT NULL COMMENT '统计日期（东八区）',
   `registrations` bigint NOT NULL DEFAULT '0' COMMENT '注册用户数',
   `active_users` bigint NOT NULL DEFAULT '0' COMMENT '日活',
-  `new_active_users` bigint NOT NULL DEFAULT '0' COMMENT '日活（新）',
-  `old_active_users` bigint NOT NULL DEFAULT '0' COMMENT '日活（旧）',
+  `new_active_users` bigint NOT NULL DEFAULT '0' COMMENT '日活（新客）',
+  `old_active_users` bigint NOT NULL DEFAULT '0' COMMENT '日活（老客）',
   `active_users_7d` bigint NOT NULL DEFAULT '0' COMMENT '有效用户数（近7天）',
   `active_users_15d` bigint NOT NULL DEFAULT '0' COMMENT '有效用户数（近15天）',
   `churn_1d_bps` bigint NOT NULL DEFAULT '0' COMMENT '前1天流失率（万分比）',
   `churn_3d_bps` bigint NOT NULL DEFAULT '0' COMMENT '前3天流失率（万分比）',
   `pay_amount_fen` bigint NOT NULL DEFAULT '0' COMMENT '总付费（分）',
-  `new_pay_amount_fen` bigint NOT NULL DEFAULT '0' COMMENT '总付费（新，分）',
-  `old_pay_amount_fen` bigint NOT NULL DEFAULT '0' COMMENT '总付费（旧，分）',
+  `new_pay_amount_fen` bigint NOT NULL DEFAULT '0' COMMENT '总付费（新客，分）',
+  `old_pay_amount_fen` bigint NOT NULL DEFAULT '0' COMMENT '总付费（老客，分）',
   `refund_amount_fen` bigint NOT NULL DEFAULT '0' COMMENT '退款金额（分）',
   `refund_users` bigint NOT NULL DEFAULT '0' COMMENT '退款人数',
   `paying_users` bigint NOT NULL DEFAULT '0' COMMENT '付费用户数',
-  `new_paying_users` bigint NOT NULL DEFAULT '0' COMMENT '付费用户数（新）',
-  `old_paying_users` bigint NOT NULL DEFAULT '0' COMMENT '付费用户数（旧）',
+  `new_paying_users` bigint NOT NULL DEFAULT '0' COMMENT '付费用户数（新客）',
+  `old_paying_users` bigint NOT NULL DEFAULT '0' COMMENT '付费用户数（老客）',
   `net_revenue_fen` bigint NOT NULL DEFAULT '0' COMMENT '总营收（分，总付费-退款）',
   `wechat_pay_fen` bigint NOT NULL DEFAULT '0' COMMENT '微信充值（分）',
   `alipay_pay_fen` bigint NOT NULL DEFAULT '0' COMMENT '支付宝充值（分）',
@@ -138,8 +138,8 @@ CREATE TABLE IF NOT EXISTS `revenue_daily` (
   `alipay_gift_refund_fen` bigint NOT NULL DEFAULT '0' COMMENT '退支付宝赠送（分）',
   `huifu_gift_refund_fen` bigint NOT NULL DEFAULT '0' COMMENT '退汇付赠送（分）',
   `tax_fen` bigint NOT NULL DEFAULT '0' COMMENT '总税收（分，抽赏毛利）',
-  `new_tax_fen` bigint NOT NULL DEFAULT '0' COMMENT '税收（新，按新付费占比分摊）',
-  `old_tax_fen` bigint NOT NULL DEFAULT '0' COMMENT '税收（旧）',
+  `new_tax_fen` bigint NOT NULL DEFAULT '0' COMMENT '税收（新客，按新客付费占比分摊）',
+  `old_tax_fen` bigint NOT NULL DEFAULT '0' COMMENT '税收（老客）',
   `wallet_balance_fen` bigint NOT NULL DEFAULT '0' COMMENT 'WalletBalance / 余额（分）',
   `bonus_balance_fen` bigint NOT NULL DEFAULT '0' COMMENT '吉豆余额',
   `redeem_point_balance` bigint NOT NULL DEFAULT '0' COMMENT '积分余额',
@@ -151,7 +151,7 @@ CREATE TABLE IF NOT EXISTS `revenue_daily` (
   PRIMARY KEY (`tenant_id`,`report_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='营收报表每日聚合';
 
--- 市场报表每日聚合（当前市场交易模块未接入，表结构先预留；无数据时页面按日期补 0）
+-- 市场报表每日聚合（无数据时页面按日期补 0）
 CREATE TABLE IF NOT EXISTS `market_daily` (
   `report_date` date NOT NULL COMMENT '统计日期（东八区）',
   `participants` bigint NOT NULL DEFAULT '0' COMMENT '参与用户数',

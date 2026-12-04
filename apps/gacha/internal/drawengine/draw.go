@@ -1,5 +1,5 @@
-// Package drawengine 是 server_v2 Rust 抽奖引擎的 Go 对齐实现。
-// 目标：相同 seed、pool_id、pool_version、request_id、entries 下产生完全一致的结果。
+// Package drawengine 实现确定性抽奖引擎。
+// 相同 seed、pool_id、pool_version、request_id、entries 下产生完全一致的结果。
 package drawengine
 
 import (
@@ -34,7 +34,7 @@ type Result struct {
 	AuditHash string
 }
 
-// Draw 与 server_v2 app/engine/draw/src/lib.rs 的 draw() 对齐。
+// Draw 按 request_id、奖池、seed 和 entries 计算确定性抽奖结果。
 func Draw(requestID string, poolID, poolVersion uint64, seed []byte, count uint32, entries []Entry, quantityWeighted bool) (*Result, error) {
 	if requestID == "" || poolID == 0 || poolVersion == 0 || count == 0 {
 		return nil, ErrInvalidRequest

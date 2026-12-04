@@ -72,7 +72,7 @@ func (m *defaultIntegrationMetricCurrentModel) FindOne(ctx context.Context, tx *
 }
 
 // UpsertCurrent 条件 upsert：仅当新 source_revision 严格大于存量才更新值列；
-// source_revision 本身取 GREATEST。返回 RowsAffected：0 ⇒ stale（旧/同修订）。
+// source_revision 本身取 GREATEST。返回 RowsAffected：0 ⇒ stale（过期/同修订）。
 // SQL 与  UpsertCurrent 逐字同款。
 func (m *defaultIntegrationMetricCurrentModel) UpsertCurrent(ctx context.Context, tx *gorm.DB, data *IntegrationMetricCurrent) (int64, error) {
 	db := m.conn

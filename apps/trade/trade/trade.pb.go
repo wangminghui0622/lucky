@@ -573,7 +573,7 @@ type BuyRequest struct {
 	PoolId        int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
 	Count         int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	PaymentMethod PaymentMethod          `protobuf:"varint,5,opt,name=payment_method,json=paymentMethod,proto3,enum=trade.PaymentMethod" json:"payment_method,omitempty"`
-	// engine_seed 为 64 位十六进制字符串，对应 server_v2 的 32 字节 engine_seed。
+	// engine_seed 为 64 位十六进制字符串。
 	EngineSeed    string `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

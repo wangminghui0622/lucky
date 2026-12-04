@@ -279,7 +279,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 			return err
 		}
 		// KUJI 是单层权重奖池；lucky 的 group 只保留为展示/运营分组，不参与开奖。
-		awards, err := drawPrizes(ctx, tx, tenant, prizes, int(in.Count), in.RequestId, in.UserId, in.EngineSeed)
+		awards, err := drawPrizes(ctx, tx, tenant, p.ID, uint64(p.Version), prizes, int(in.Count), in.RequestId, in.UserId, in.EngineSeed)
 		if err != nil {
 			return err
 		}
@@ -723,7 +723,7 @@ func infiniteSeed(seedHex string) ([]byte, error) {
 	return raw, nil
 }
 
-func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRow, count int, requestID string, userID int64, engineSeed string) ([]awardRow, error) {
+func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poolVersion uint64, prizes []prizeRow, count int, requestID string, userID int64, engineSeed string) ([]awardRow, error) {
 	seed, err := infiniteSeed(engineSeed)
 	if err != nil {
 		return nil, err
@@ -751,7 +751,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRo
 	if len(entries) == 0 {
 		return nil, errPrizeExhausted
 	}
-	result, err := drawengine.Draw(requestID, 1, 1, seed, uint32(count), entries, false)
+	result, err := drawengine.Draw(requestID, uint64(poolID), poolVersion, seed, uint32(count), entries, false)
 	if err != nil {
 		return nil, err
 	}
@@ -774,7 +774,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRo
 				return nil, res.Error
 			}
 			if res.RowsAffected == 0 {
-				fallback, ferr := pickPrize(ctx, tx, tenant, &available, fmt.Sprintf("%s:fallback:%d", requestID, unit), seed)
+				fallback, ferr := pickPrize(ctx, tx, tenant, poolID, poolVersion, &available, fmt.Sprintf("%s:fallback:%d", requestID, unit), seed)
 				if ferr != nil {
 					return nil, ferr
 				}
@@ -791,7 +791,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, prizes []prizeRo
 	return awards, nil
 }
 
-func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, prizes *[]prizeRow, drawKey string, seed []byte) (*prizeRow, error) {
+func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poolVersion uint64, prizes *[]prizeRow, drawKey string, seed []byte) (*prizeRow, error) {
 	for attempt := 0; attempt <= len(*prizes)+5; attempt++ {
 		if len(*prizes) == 0 {
 			return nil, errPrizeExhausted
@@ -819,7 +819,7 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, prizes *[]prizeRo
 			return nil, errPrizeExhausted
 		}
 		key := drawKey + ":" + strconv.Itoa(attempt)
-		outcome, err := drawengine.Draw(key, 1, 1, seed, 1, entries, false)
+		outcome, err := drawengine.Draw(key, uint64(poolID), poolVersion, seed, 1, entries, false)
 		if err != nil {
 			return nil, err
 		}

@@ -33,9 +33,9 @@ DB=gacha_play DIR=../../pkg/model_nocache/infinite CACHE=false \
 
 # 对对碰
 DB=gacha_play DIR=../../pkg/model_nocache/match CACHE=false \
-  bash script/model/gen.sh match_pools match_prizes match_purchase_intents \
+  bash script/model/gen.sh match_pools match_prizes \
   match_sessions match_rounds match_records match_awards match_settlements \
-  match_champion_payouts match_outbox_events
+  match_outbox_events
 ```
 
 约定：

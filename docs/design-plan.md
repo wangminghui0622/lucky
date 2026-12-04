@@ -4,7 +4,7 @@
 >
 > 技术栈：go-zero + gorm + go-redis + MySQL 8 + Redis 6+。
 >
-> **当前实现说明（2026-12-04）**：吉祥赏票号使用 `gashapon_pools.ticket_next` 全局连续分配；`gashapon_buckets` 固定 10 个桶，只保留库存预占，尾部跨桶拆单；普通奖使用 `gashapon_prize_counters` 固定 10 个库存分片；无限赏使用 KUJI 单层权重；engine_seed 由客户端强制透传。准确字段以 [play-details.md](../play-details.md) 和 `docs/architecture.md` 为准。
+> **实现要点**：吉祥赏票号使用 `gashapon_pools.ticket_next` 全局连续分配；`gashapon_buckets` 固定 10 个桶，只保留库存预占，尾部跨桶拆单；普通奖使用 `gashapon_prize_counters` 固定 10 个库存分片；无限赏使用 KUJI 单层权重；engine_seed 由客户端强制透传。准确字段以 [play-details.md](play-details.md) 和 [architecture.md](architecture.md) 为准。
 
 ---
 
@@ -134,7 +134,7 @@ WHERE pool_id = ? AND bucket_no = ? AND remaining >= ?
 
 票号只在支付确认/抽奖时分配，不在创建订单时分配。
 
-当前实现使用赏池级全局连续票号：
+使用赏池级全局连续票号：
 
 ```sql
 gashapon_pools (
@@ -746,17 +746,17 @@ Idempotency-Key 64 / 65 字符
 
 ## 10. 并发与容量
 
-### 9.1 目标
+### 10.1 目标
 
 ```text
 单池 1000 并发
-64 bucket
-128 worker
+10 bucket
+worker 独立扩容
 MySQL 连接池 200~300
 Redis 单点/哨兵
 ```
 
-### 9.2 压测场景
+### 10.2 压测场景
 
 ```text
 1. 钱包 count=1，1000 并发
@@ -768,7 +768,7 @@ Redis 单点/哨兵
 7. Redis 主从切换
 ```
 
-### 9.3 指标
+### 10.3 指标
 
 ```text
 p50/p95/p99 延迟
@@ -795,37 +795,3 @@ Redis 命中率
 ```
 
 ---
-
-## 12. 待确认问题
-
-```text
-1. 支付宝/微信/银行卡是否支持预授权或同步确认？
-2. 现金/积分/券是否允许异步到账？
-3. 票号是否必须连续？（当前设计是连续，支付失败不消耗票号）
-4. 是否接受 gacha-rpc 独立实例组，而不是马上物理拆更多服务？
-5. mini/admin API 接口确认？
-6. 其他玩法首期是否接入？
-7. Redis 是否开启 AOF？哨兵切换期间是否允许短暂降级？
-```
-
----
-
-## 13. 里程碑
-
-```text
-M0 设计评审 + 项目骨架
-M1 gacha 单池热路径 POC
-    - 64 bucket
-    - MySQL 序列 + 本地事务
-    - Redis 幂等
-    - 1000 并发钱包压测
-
-M2 trade + assets 支付状态机
-    - 钱包 hold/capture
-    - 支付宝/微信/银行卡
-    - 回调/查单/TTL/退款
-    - outbox
-
-M3 其他玩法接入
-M4 1000 并发验收 + 故障注入
-```

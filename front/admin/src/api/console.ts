@@ -1,7 +1,7 @@
-// 手写 typed services（本仓栈无 protoc-gen-typescript-http，设计文档刻意差异）：
-// 方法名与 server_v2 参考控制台 views 调用点一致，axios 直连本仓管理网关
+// 手写 typed services：
+// 方法名按控制台 views 调用点命名，axios 直连本仓管理网关
 // /console/v2/api 路由；响应形状对齐本仓 protojson（uint64→string、
-// 枚举→名称、bytes→base64），请求体照场景 25-28 实测 wire。
+// 枚举→名称、bytes→base64），请求体按实际 wire 结构编写。
 import { http } from '@/utils/request'
 import { getClientFingerprint, getRefreshToken, getSessionId } from '@/utils/cache'
 import type { PermissionTree } from '@/access/grants'

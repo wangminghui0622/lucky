@@ -79,7 +79,7 @@ func (f *paymentFlow) sync(order *store.Order) (*store.Order, error) {
 	return f.grantPaid(ctx, order)
 }
 
-// confirmPaid 供支付回调使用：调用方已完成渠道验签与支付单落库，不再回查 assets。
+// confirmPaid 供支付回调使用：调用方已完成渠道验签与支付单落库，不重复回查 assets。
 func (f *paymentFlow) confirmPaid(order *store.Order) (*store.Order, error) {
 	if !needsExternalSync(order) {
 		return order, nil

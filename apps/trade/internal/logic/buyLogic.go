@@ -337,15 +337,11 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 // 任意释放步骤遇到不确定错误就直接返回，保留当前订单状态，等待同一个 request_id 重试；
 // 这样不会出现“钱已退但桶没退”或“桶已退但订单仍成功”的不可恢复状态。
 func (l *BuyLogic) abort(ctx context.Context, order *store.Order, reason string) error {
-	if _, err := l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{
-		RequestId: order.RequestID, Reason: reason,
-	}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
+	if _, err := l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: order.RequestID, Reason: reason}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
 		// 释放失败时保持当前状态，等待重试，避免留下冻结资金。
 		return err
 	}
-	if _, err := l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{
-		RequestId: order.RequestID, Reason: reason,
-	}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
+	if _, err := l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: reason}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
 		return err
 	}
 	return l.fail(ctx, order, reason)

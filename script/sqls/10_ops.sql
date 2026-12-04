@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS `console_sessions` (
   `account_id` bigint unsigned NOT NULL COMMENT '控制台账号ID',
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `refresh_hash` char(64) NOT NULL COMMENT 'SHA256(refresh_token) 十六进制',
-  `previous_refresh_hash` char(64) NOT NULL DEFAULT '' COMMENT '上一枚 refresh 哈希（重放旧令牌 → 家族吊销）',
+  `previous_refresh_hash` char(64) NOT NULL DEFAULT '' COMMENT '上一枚 refresh 哈希（重放已刷新令牌 → 家族吊销）',
   `fingerprint_hash` char(64) NOT NULL COMMENT 'SHA256(client_fingerprint) 十六进制',
   `expires_at` datetime NOT NULL COMMENT '过期时间',
   `revoked_at` datetime DEFAULT NULL COMMENT '吊销时间（未吊销 NULL）',
@@ -300,7 +300,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 
 
--- ── 种子：bootstrap 任务计划 v1（PUBLISHED；1 个 legacy 任务「每日登录」。
+-- ── 种子：bootstrap 任务计划 v1（PUBLISHED；1 个任务「每日登录」。
 --    config_hash = SHA256(deterministic canonical plan)，blob 同为 canonical 字节
 --    （version/status 清零，decode 时由行字段回填—— taskPlanPayload 同款）。
 --    由 .smoke_risk/hashgen/main.go 生成）──

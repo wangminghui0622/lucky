@@ -28,16 +28,16 @@ func TestBrokersUnmarshalTextEmpty(t *testing.T) {
 
 func TestConfigNormalize(t *testing.T) {
 	cfg := Config{Brokers: Brokers{"127.0.0.1:9092"}}.Normalize()
-	if cfg.Topic != "gacha.outbox" {
+	if cfg.Topic != "outbox" {
 		t.Fatalf("topic = %q", cfg.Topic)
 	}
-	if cfg.DLQTopic != "gacha.outbox.dlq" {
+	if cfg.DLQTopic != "outbox.dlq" {
 		t.Fatalf("dlq topic = %q", cfg.DLQTopic)
 	}
-	if cfg.ConsumerGroup != "gacha-outbox-worker" {
+	if cfg.ConsumerGroup != "outbox-worker" {
 		t.Fatalf("consumer group = %q", cfg.ConsumerGroup)
 	}
-	if cfg.ClientID != "lucky-gacha" {
+	if cfg.ClientID != "lucky" {
 		t.Fatalf("client id = %q", cfg.ClientID)
 	}
 	if cfg.Partitions != 6 || cfg.ReplicationFactor != 1 {

@@ -45,8 +45,8 @@ type (
 		DimensionKey       string    `gorm:"column:dimension_key"`        // 维度键（all 或细分值）
 		Value              int64     `gorm:"column:value"`                // 指标值
 		Currency           string    `gorm:"column:currency"`             // 币种（计数指标空）
-		SourceRevision     uint64    `gorm:"column:source_revision"`      // 源修订号（新旧仲裁）
-		IsStale            uint64    `gorm:"column:is_stale"`             // 0 接受 / 1 过期（旧修订）
+		SourceRevision     uint64    `gorm:"column:source_revision"`      // 源修订号（修订仲裁）
+		IsStale            uint64    `gorm:"column:is_stale"`             // 0 接受 / 1 过期（过期修订）
 		CreatedAt          time.Time `gorm:"column:created_at"`
 	}
 )

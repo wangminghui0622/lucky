@@ -196,7 +196,7 @@ message ProviderMetricSample {
     string dimensionKey = 6;         // 维度键（all 或细分值）
     int64 value = 7;                 // 指标值（>=0）
     string currency = 8;             // 币种（计数指标空；金额指标 3 位大写）
-    uint64 sourceRevision = 9;       // 源修订号（新旧仲裁）
+    uint64 sourceRevision = 9;       // 源修订号（修订仲裁）
 }
 
 message IngestProviderMetricsReq {
@@ -211,7 +211,7 @@ message IngestProviderMetricsReq {
 message IngestProviderMetricsResp {
     uint64 batchId = 1;      // 批次ID（重放返回原批次）
     uint32 acceptedCount = 2; // 接受样本数（新修订）
-    uint32 staleCount = 3;    // 过期样本数（旧修订）
+    uint32 staleCount = 3;    // 过期样本数（过期修订）
     bool replayed = 4;        // 是否幂等重放
 }
 

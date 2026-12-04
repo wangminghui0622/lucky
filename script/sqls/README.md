@@ -17,8 +17,15 @@
 09_integration.sql
 10_ops.sql
 11_report.sql
-21_kafka_outbox.sql   -- 已有库升级 gacha Kafka outbox（全新库可跳过）
-22_assets_trade_kafka_outbox.sql -- 已有库升级 assets/trade Kafka outbox（全新库可跳过）
+12_export_task.sql
+13_wallet_reset.sql
+14_stored_refunds.sql
+15_customer_admin_orders.sql
+16_item_flows.sql
+17_user_bag.sql
+18_match_admin.sql
+19_codex.sql
+20_pool_history.sql
 ```
 
 核心库：

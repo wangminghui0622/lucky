@@ -33,8 +33,7 @@ Outbox Dispatcher
 | assets-rpc | `outbox_events` | `assets.outbox` | 外部消费者（支付/通知/报表） |
 | trade-rpc | `outbox_events` | `trade.outbox` | 外部消费者（订单/对账） |
 
-**没有 DB worker 回退。**
-Kafka 不可用时，outbox 会保留在 MySQL，Dispatcher 按退避持续重试；Kafka 恢复后继续投递，不会丢事件。
+Kafka 是唯一发奖传输链路；outbox 保留在 MySQL，投递失败按退避重试，不丢事件。
 
 ---
 
@@ -337,33 +336,8 @@ assets / trade 的 `status=3` 消息可按同样方式重置对应 outbox 行。
 
 ---
 
-## 10. 迁移步骤
+## 10. 说明
 
-已有库执行：
-
-```sql
--- gacha_play
-source script/sqls/21_kafka_outbox.sql;
-
--- gacha_assets / gacha_trade
-source script/sqls/22_assets_trade_kafka_outbox.sql;
-```
-
-部署顺序：
-
-```text
-1. 启动 Kafka，确认 topic 可创建
-2. 执行 21 / 22 迁移
-3. 部署新版 gacha-rpc / assets-rpc / trade-rpc
-4. 设置 KAFKA_BROKERS
-5. 观察 outbox 状态、consumer lag、DLQ
-```
-
----
-
-## 11. 说明
-
-- 不再保留 DB worker；回滚方式是回退到旧版本二进制，而不是改环境变量。
 - 当前是单节点 KRaft 开发配置；生产至少 3 broker。
-- gacha 的 `draw.completed`、`infinite.draw.completed`、`match.final_settled` 信息类事件目前仍只做 DB 清理，不发 Kafka。
-- assets / trade 目前只负责发布，不负责消费；下游系统上线后按 `eventId` / `eventKey` 幂等消费。
+- gacha 的 `draw.completed`、`infinite.draw.completed`、`match.final_settled` 信息类事件只做 DB 清理，不发 Kafka。
+- assets / trade 只负责发布，不负责消费；下游系统按 `eventId` / `eventKey` 幂等消费。
