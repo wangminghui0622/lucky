@@ -108,6 +108,7 @@ func registerCustomTranslations(v *validator.Validate, trans ut.Translator) erro
 		"gt":             "{0}必须大于{1}",
 		"lt":             "{0}必须小于{1}",
 		"len":            "{0}长度必须为{1}",
+		"hexadecimal":    "{0}必须是十六进制字符串",
 		"name":           "{0}格式不正确，只能包含中文、字母、数字和特殊字符",
 		"deField":        "两次密码必须相同",
 		"passwordFormat": "{0}格式不正确，只能包含中文、字母、数字和特殊字符",
