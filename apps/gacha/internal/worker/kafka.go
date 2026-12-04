@@ -10,7 +10,7 @@ import (
 
 	"lucky/apps/gacha/internal/store"
 	"lucky/apps/gacha/internal/svc"
-	"lucky/pkg/kafka"
+	"lucky/pkg/utils/kafka"
 
 	"github.com/IBM/sarama"
 	"github.com/zeromicro/go-zero/core/logx"

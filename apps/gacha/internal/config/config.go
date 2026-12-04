@@ -2,7 +2,7 @@ package config
 
 import (
 	"lucky/pkg/config"
-	"lucky/pkg/kafka"
+	"lucky/pkg/utils/kafka"
 
 	"github.com/zeromicro/go-zero/zrpc"
 )

@@ -104,9 +104,9 @@ pkg/
   model_nocache/
   config/
   etcs/
-  kafka/
   utils/
     dbx/
+    kafka/
     redisx/
     errorx/
     validate/

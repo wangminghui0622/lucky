@@ -264,8 +264,8 @@ match：match-grant:<request_id>:<prize_index>
 
 | 文件 | 作用 |
 |---|---|
-| `pkg/kafka/config.go` | Kafka 配置、Brokers 解析 |
-| `pkg/kafka/kafka.go` | Producer / Consumer Group / EnsureTopics |
+| `pkg/utils/kafka/config.go` | Kafka 配置、Brokers 解析 |
+| `pkg/utils/kafka/kafka.go` | Producer / Consumer Group / EnsureTopics |
 | `apps/gacha/internal/store/kafka_outbox.go` | 三张 outbox 表的通用 Claim/重试/完成 |
 | `apps/gacha/internal/worker/kafka.go` | Dispatcher、消息 envelope、消费者 |
 | `apps/gacha/internal/worker/outbox_ops.go` | DB / Kafka 两种 outbox 操作适配 |
@@ -417,4 +417,4 @@ KAFKA_ENABLED=false
 lucky 目前没有把整个购买状态机迁到 Saga 表；本次只把**发奖 outbox** 升级为 Kafka 传输。
 购买主链路仍然是 trade 的本地事务 + 幂等重试。
 
-`assets-rpc` 和 `trade-rpc` 的 outbox 表本次没有接入 Kafka；它们目前不是发奖热路径。后续如果要接支付事件、通知、报表等消费者，可以直接复用 `pkg/kafka`。
+`assets-rpc` 和 `trade-rpc` 的 outbox 表本次没有接入 Kafka；它们目前不是发奖热路径。后续如果要接支付事件、通知、报表等消费者，可以直接复用 `pkg/utils/kafka`。
