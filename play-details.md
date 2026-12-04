@@ -11,6 +11,8 @@
 > 吉祥赏逐步详解（推荐先读）：[吉祥赏购买详细流程.md](吉祥赏购买详细流程.md)
 >
 > 无限赏逐步详解：[无限赏购买详细流程.md](无限赏购买详细流程.md)
+>
+> 对对碰逐步详解：[对对碰购买详细流程.md](对对碰购买详细流程.md)
 
 ---
 
@@ -1664,9 +1666,10 @@ DELETE /console/v2/api/gacha/match/appearances/:id
 - `price_fen>0`
 - `rounds_per_purchase 1..100`
 - `max_pair_count 1..27`
-- 奖品档位 `total_pair_count` 在 `0..rounds_per_purchase*max_pair_count` 内
+- 后端强制 `total_pair_count >= 0`；建议控制在 `0..rounds_per_purchase*max_pair_count` 内
 - 同一赏池 `total_pair_count` 不能重复
-- 同一商品不能重复配置
+- 同一赏池 `prize_index` 不能重复
+- 同一商品 SKU 是否重复由运营规范约束，后端当前不强制去重
 
 #### 当前运行时说明
 
@@ -1939,7 +1942,8 @@ POST /memory-match/sessions/:sessionId/rounds/:roundNo/complete
   -> 否则 settle
 
 POST /memory-match/sessions/:sessionId/skip
-  跳过剩余回合并直接结算
+  跳过当前会话
+  当前实现只把 match_sessions.state 置为 4 EXPIRED，不自动结算剩余回合
 ```
 
 回合状态：
