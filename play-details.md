@@ -762,7 +762,7 @@ rem  = total_tickets % bucket_count
 2. `gashapon_buckets.total` 总和必须等于 `total_tickets`；
 3. 设置 `status=1 LIVE`、`published_at=NOW()`。
 
-> 进行中的赏池如果已有订单，只允许改名称和价格；没有任何订单时允许完整重建一次，后台会先弹警告确认。这是 `UpdatePool` 的明确限制。
+> 进行中/已下架的赏池如果已有订单，只允许改名称和价格；没有任何订单时允许完整重建一次，后台会先弹警告确认。这是 `UpdatePool` 的明确限制。
 
 ### 4.4 抽奖流程
 
