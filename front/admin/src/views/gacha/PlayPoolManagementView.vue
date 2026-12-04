@@ -299,6 +299,7 @@
       :confirm-loading="voidingSelected"
       :ok-text="$t('poolAdmin.voidSelected')"
       :cancel-text="$t('poolAdmin.cancel')"
+      centered
       ok-type="danger"
       @ok="confirmVoid"
     >
@@ -316,6 +317,7 @@
       :title="historyTitle"
       :footer="null"
       width="920px"
+      centered
       :destroy-on-close="true"
     >
       <a-table
@@ -1124,6 +1126,7 @@ function voidPool(record: AdminPlayPool) {
     content: t('poolAdmin.voidOneConfirm', { name: record.name ?? record.poolId }),
     okText: t('poolAdmin.voidAction'),
     cancelText: t('poolAdmin.cancel'),
+    centered: true,
     okType: 'danger',
     onOk: async () => {
       await playPoolClient.VoidAdminPools([{ poolId: record.poolId as string, mode: record.mode ?? '' }])
