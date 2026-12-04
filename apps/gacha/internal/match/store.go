@@ -599,7 +599,11 @@ func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session 
 		return res.Error
 	}
 	reward := map[string]any{"totalPairCount": session.TotalPairCount}
+	// 有奖品时结算先保持 CREATED，等 worker 发奖成功后置为 GRANTED；
+	// 没有命中档位时不存在发奖动作，直接 GRANTED。
+	settlementStatus := int32(1)
 	if res.RowsAffected > 0 {
+		settlementStatus = 0
 		reward["prizeIndex"] = p.PrizeIndex
 		reward["name"] = p.Name
 		if err := tx.Exec(`INSERT INTO match_awards
@@ -619,9 +623,9 @@ func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session 
 	hash := sha256.Sum256(rewardJSON)
 	if err := tx.Exec(`INSERT INTO match_settlements
 		(tenant_id, session_id, total_pair_count, result_hash, reward_json, status, version, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, 1, 1, NOW(), NOW())
+		VALUES (?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE updated_at=NOW()`,
-		tenant, session.ID, session.TotalPairCount, hash[:], string(rewardJSON)).Error; err != nil {
+		tenant, session.ID, session.TotalPairCount, hash[:], string(rewardJSON), settlementStatus).Error; err != nil {
 		return err
 	}
 	if err := tx.Exec(`UPDATE match_records SET total_pair_count=?, status=1 WHERE tenant_id=? AND request_id=?`,

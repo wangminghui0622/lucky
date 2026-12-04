@@ -1966,7 +1966,7 @@ POST /memory-match/sessions/:sessionId/skip
    - `total_pair_count`
    - `result_hash=sha256(reward_json)`
    - `reward_json`
-   - `status=1`
+   - `status=0`（有奖品，等待 worker）或 `status=1`（无奖品）
 4. 更新 `match_records`：
    - `total_pair_count`
    - `status=1 COMPLETED`
@@ -1988,6 +1988,12 @@ worker 发奖：
 - `match_awards.grant_status=1`
 - `match_settlements.status=1`
 - `match_outbox_events.status=2`
+
+业务重试达到上限时：
+
+- `match_awards.grant_status=2`
+- `match_settlements.status=2`
+- `match_outbox_events.status=3`
 
 ### 6.8 关键不变量
 

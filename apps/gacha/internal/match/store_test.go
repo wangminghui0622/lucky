@@ -145,6 +145,18 @@ func TestMatchRoundSettlement(t *testing.T) {
 		t.Fatalf("unexpected total pairs %d", completed.Session.TotalPairCount)
 	}
 
+	var settlementStatus int
+	if err := s.db.WithContext(context.Background()).
+		Table("match_settlements").
+		Select("status").
+		Where("tenant_id=1 AND session_id=?", sessionID).
+		Row().Scan(&settlementStatus); err != nil {
+		t.Fatalf("scan settlement status: %v", err)
+	}
+	if settlementStatus != 0 {
+		t.Fatalf("expected settlement status CREATED before worker grant, got %d", settlementStatus)
+	}
+
 	got, err := s.GetSessionByRequest(matchCtx(), &matchpb.GetSessionByRequestRequest{RequestId: requestID, UserId: 1})
 	if err != nil {
 		t.Fatalf("get session by request: %v", err)

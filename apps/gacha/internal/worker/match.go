@@ -43,6 +43,11 @@ type matchAward struct {
 
 func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, ops outboxOps) error {
 	ctx := context.Background()
+	failFinal := func() {
+		if err := markMatchSettlementFailed(ctx, svcCtx, tenantID, event.AggregateID); err != nil {
+			logx.Errorf("mark match settlement failed request=%s: %v", event.AggregateID, err)
+		}
+	}
 	var awards []matchAward
 	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT a.id, a.request_id, a.user_id, a.pool_id, a.prize_index, a.prize_kind,
 		a.cash_fen, a.points_amount, a.coupon_template_no, a.sku_id, COALESCE(p.name, '') AS name,
@@ -54,6 +59,9 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 		final := event.Attempts+1 >= matchMaxAttempts
 		logx.Errorf("match load awards request=%s: %v (final=%v)", event.AggregateID, err, final)
 		reason := "load match awards: " + err.Error()
+		if final {
+			failFinal()
+		}
 		ops.deadLetterIfFinal(ctx, final, reason)
 		return ops.retry(ctx, tenantID, event.ID, event.Attempts, reason, final)
 	}
@@ -61,6 +69,9 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 		if err := fulfillMatchAward(svcCtx, tenantID, &awards[i]); err != nil {
 			final := event.Attempts+1 >= matchMaxAttempts
 			logx.Errorf("match fulfill request=%s: %v (final=%v)", event.AggregateID, err, final)
+			if final {
+				failFinal()
+			}
 			ops.deadLetterIfFinal(ctx, final, err.Error())
 			return ops.retry(ctx, tenantID, event.ID, event.Attempts, err.Error(), final)
 		}
@@ -69,6 +80,9 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 			final := event.Attempts+1 >= matchMaxAttempts
 			logx.Errorf("mark match award request=%s: %v (final=%v)", event.AggregateID, err, final)
 			reason := "mark match award: " + err.Error()
+			if final {
+				failFinal()
+			}
 			ops.deadLetterIfFinal(ctx, final, reason)
 			return ops.retry(ctx, tenantID, event.ID, event.Attempts, reason, final)
 		}
@@ -79,10 +93,25 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 		final := event.Attempts+1 >= matchMaxAttempts
 		reason := "mark match settlement: " + err.Error()
 		logx.Errorf("mark match settlement request=%s: %v (final=%v)", event.AggregateID, err, final)
+		if final {
+			failFinal()
+		}
 		ops.deadLetterIfFinal(ctx, final, reason)
 		return ops.retry(ctx, tenantID, event.ID, event.Attempts, reason, final)
 	}
 	return ops.complete(ctx, tenantID, event.ID)
+}
+
+// markMatchSettlementFailed 在业务重试达到上限后落最终失败态，
+// 避免 outbox 已经是 FAILED，结算和奖品却一直停留在 CREATED/PENDING。
+func markMatchSettlementFailed(ctx context.Context, svcCtx *svc.ServiceContext, tenantID int64, requestID string) error {
+	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_settlements SET status=2, updated_at=NOW()
+		WHERE tenant_id=? AND session_id=(SELECT id FROM match_sessions WHERE tenant_id=? AND request_id=? LIMIT 1)`,
+		tenantID, tenantID, requestID).Error; err != nil {
+		return err
+	}
+	return svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_awards SET grant_status=2
+		WHERE tenant_id=? AND request_id=? AND grant_status=0`, tenantID, requestID).Error
 }
 
 func fulfillMatchAward(svcCtx *svc.ServiceContext, tenantID int64, award *matchAward) error {
