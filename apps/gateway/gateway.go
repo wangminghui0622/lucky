@@ -9,10 +9,9 @@ import (
 
 	"lucky/apps/gateway/internal/config"
 	"lucky/apps/gateway/internal/handler"
+	"lucky/apps/gateway/internal/httperr"
 	"lucky/apps/gateway/internal/middleware"
 	"lucky/apps/gateway/internal/svc"
-	"lucky/pkg/utils/httperr"
-	"lucky/pkg/utils/validator"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/rest"
@@ -26,7 +25,6 @@ func main() {
 
 	var c config.Config
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
-	httpx.SetValidator(validator.New())
 	httpx.SetErrorHandlerCtx(httperr.Handle)
 
 	server := rest.MustNewServer(c.RestConf)
