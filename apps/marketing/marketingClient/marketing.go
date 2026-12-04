@@ -131,7 +131,7 @@ type (
 		ListUserCoupons(ctx context.Context, in *ListUserCouponsReq, opts ...grpc.CallOption) (*ListUserCouponsResp, error)
 		// ListCouponTemplates 券模板列表（领取页；claimed=该用户是否已领过）
 		ListCouponTemplates(ctx context.Context, in *ListCouponTemplatesReq, opts ...grpc.CallOption) (*ListCouponTemplatesResp, error)
-		// ── 控制台：券模板不可变版本/发券/忠诚度默认值（消息形状 promotion）──
+		// ── 控制台：券模板不可变版本 / 发券 / 忠诚度默认值 ──
 		PublishCouponTemplate(ctx context.Context, in *PublishCouponTemplateRequest, opts ...grpc.CallOption) (*CouponTemplate, error)
 		GetCouponTemplate(ctx context.Context, in *GetCouponTemplateRequest, opts ...grpc.CallOption) (*CouponTemplate, error)
 		ListCouponTemplateVersions(ctx context.Context, in *ListCouponTemplateVersionsRequest, opts ...grpc.CallOption) (*ListCouponTemplateVersionsReply, error)
@@ -177,7 +177,7 @@ type (
 		// ---- 活动宝箱资格 ----
 		ListCampaignBoxEntitlements(ctx context.Context, in *ListCampaignBoxEntitlementsReq, opts ...grpc.CallOption) (*ListCampaignBoxEntitlementsResp, error)
 		GetCampaignBoxEntitlement(ctx context.Context, in *GetCampaignBoxEntitlementReq, opts ...grpc.CallOption) (*GetCampaignBoxEntitlementResp, error)
-		// ── 控制台：活动版本化（消息形状 campaign）──
+		// ── 控制台：活动版本化 ──
 		CreateCampaignDraft(ctx context.Context, in *CreateCampaignDraftRequest, opts ...grpc.CallOption) (*Campaign, error)
 		PublishCampaign(ctx context.Context, in *PublishCampaignRequest, opts ...grpc.CallOption) (*Campaign, error)
 		GetCampaign(ctx context.Context, in *GetCampaignRequest, opts ...grpc.CallOption) (*Campaign, error)
@@ -254,7 +254,7 @@ func (m *defaultMarketing) ListCouponTemplates(ctx context.Context, in *ListCoup
 	return client.ListCouponTemplates(ctx, in, opts...)
 }
 
-// ── 控制台：券模板不可变版本/发券/忠诚度默认值（消息形状 promotion）──
+// ── 控制台：券模板不可变版本 / 发券 / 忠诚度默认值 ──
 func (m *defaultMarketing) PublishCouponTemplate(ctx context.Context, in *PublishCouponTemplateRequest, opts ...grpc.CallOption) (*CouponTemplate, error) {
 	client := marketing.NewMarketingClient(m.cli.Conn())
 	return client.PublishCouponTemplate(ctx, in, opts...)
@@ -424,7 +424,7 @@ func (m *defaultMarketing) GetCampaignBoxEntitlement(ctx context.Context, in *Ge
 	return client.GetCampaignBoxEntitlement(ctx, in, opts...)
 }
 
-// ── 控制台：活动版本化（消息形状 campaign）──
+// ── 控制台：活动版本化 ──
 func (m *defaultMarketing) CreateCampaignDraft(ctx context.Context, in *CreateCampaignDraftRequest, opts ...grpc.CallOption) (*Campaign, error) {
 	client := marketing.NewMarketingClient(m.cli.Conn())
 	return client.CreateCampaignDraft(ctx, in, opts...)

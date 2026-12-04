@@ -17,6 +17,8 @@ type (
 	ClaimRiskCaseRequest        = base.ClaimRiskCaseRequest
 	CreatePolicyDraftRequest    = base.CreatePolicyDraftRequest
 	CreatePolicyRevisionRequest = base.CreatePolicyRevisionRequest
+	DeleteRiskRuleReply         = base.DeleteRiskRuleReply
+	DeleteRiskRuleRequest       = base.DeleteRiskRuleRequest
 	EligibilityPolicy           = base.EligibilityPolicy
 	EligibilityPolicyRecord     = base.EligibilityPolicyRecord
 	EligibilityRule             = base.EligibilityRule
@@ -29,10 +31,6 @@ type (
 	ListRiskCasesRequest        = base.ListRiskCasesRequest
 	ListRiskRulesReply          = base.ListRiskRulesReply
 	ListRiskRulesRequest        = base.ListRiskRulesRequest
-	RiskRule                    = base.RiskRule
-	SaveRiskRuleRequest         = base.SaveRiskRuleRequest
-	DeleteRiskRuleRequest       = base.DeleteRiskRuleRequest
-	DeleteRiskRuleReply         = base.DeleteRiskRuleReply
 	PolicyVersion               = base.PolicyVersion
 	PublishPolicyRequest        = base.PublishPolicyRequest
 	ResolveRiskCaseRequest      = base.ResolveRiskCaseRequest
@@ -40,19 +38,21 @@ type (
 	RiskCaseTransition          = base.RiskCaseTransition
 	RiskEvaluateReq             = base.RiskEvaluateReq
 	RiskEvaluateResp            = base.RiskEvaluateResp
+	RiskRule                    = base.RiskRule
+	SaveRiskRuleRequest         = base.SaveRiskRuleRequest
 
 	Base interface {
 		EvaluatePolicy(ctx context.Context, in *EvaluatePolicyReq, opts ...grpc.CallOption) (*EvaluatePolicyResp, error)
 		EvaluatePolicyRevert(ctx context.Context, in *EvaluatePolicyReq, opts ...grpc.CallOption) (*EvaluatePolicyResp, error)
 		RiskEvaluate(ctx context.Context, in *RiskEvaluateReq, opts ...grpc.CallOption) (*RiskEvaluateResp, error)
 		RiskEvaluateRevert(ctx context.Context, in *RiskEvaluateReq, opts ...grpc.CallOption) (*RiskEvaluateResp, error)
-		// ── 控制台：条件政策（版本化+CEL，消息形状 eligibility）──
+		// ── 控制台：条件政策（版本化 + CEL）──
 		CreatePolicyDraft(ctx context.Context, in *CreatePolicyDraftRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error)
 		CreatePolicyRevision(ctx context.Context, in *CreatePolicyRevisionRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error)
 		GetPolicy(ctx context.Context, in *GetPolicyRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error)
 		ListPolicies(ctx context.Context, in *ListPoliciesRequest, opts ...grpc.CallOption) (*ListPoliciesReply, error)
 		PublishPolicy(ctx context.Context, in *PublishPolicyRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error)
-		// ── 控制台：风控案件状态机（消息形状 risk）──
+		// ── 控制台：风控案件状态机 ──
 		ClaimRiskCase(ctx context.Context, in *ClaimRiskCaseRequest, opts ...grpc.CallOption) (*RiskCaseTransition, error)
 		ResolveRiskCase(ctx context.Context, in *ResolveRiskCaseRequest, opts ...grpc.CallOption) (*RiskCaseTransition, error)
 		ListRiskCases(ctx context.Context, in *ListRiskCasesRequest, opts ...grpc.CallOption) (*ListRiskCasesReply, error)
@@ -92,7 +92,7 @@ func (m *defaultBase) RiskEvaluateRevert(ctx context.Context, in *RiskEvaluateRe
 	return client.RiskEvaluateRevert(ctx, in, opts...)
 }
 
-// ── 控制台：条件政策（版本化+CEL，消息形状 eligibility）──
+// ── 控制台：条件政策（版本化 + CEL）──
 func (m *defaultBase) CreatePolicyDraft(ctx context.Context, in *CreatePolicyDraftRequest, opts ...grpc.CallOption) (*EligibilityPolicyRecord, error) {
 	client := base.NewBaseClient(m.cli.Conn())
 	return client.CreatePolicyDraft(ctx, in, opts...)
@@ -118,7 +118,7 @@ func (m *defaultBase) PublishPolicy(ctx context.Context, in *PublishPolicyReques
 	return client.PublishPolicy(ctx, in, opts...)
 }
 
-// ── 控制台：风控案件状态机（消息形状 risk）──
+// ── 控制台：风控案件状态机 ──
 func (m *defaultBase) ClaimRiskCase(ctx context.Context, in *ClaimRiskCaseRequest, opts ...grpc.CallOption) (*RiskCaseTransition, error) {
 	client := base.NewBaseClient(m.cli.Conn())
 	return client.ClaimRiskCase(ctx, in, opts...)

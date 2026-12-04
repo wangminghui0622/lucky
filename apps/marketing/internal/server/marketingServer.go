@@ -83,7 +83,7 @@ func (s *MarketingServer) ListCouponTemplates(ctx context.Context, in *marketing
 	return l.ListCouponTemplates(in)
 }
 
-// ── 控制台：券模板不可变版本/发券/忠诚度默认值（消息形状 promotion）──
+// ── 控制台：券模板不可变版本 / 发券 / 忠诚度默认值 ──
 func (s *MarketingServer) PublishCouponTemplate(ctx context.Context, in *marketing.PublishCouponTemplateRequest) (*marketing.CouponTemplate, error) {
 	l := logic.NewPublishCouponTemplateLogic(ctx, s.svcCtx)
 	return l.PublishCouponTemplate(in)
@@ -253,7 +253,7 @@ func (s *MarketingServer) GetCampaignBoxEntitlement(ctx context.Context, in *mar
 	return l.GetCampaignBoxEntitlement(in)
 }
 
-// ── 控制台：活动版本化（消息形状 campaign）──
+// ── 控制台：活动版本化 ──
 func (s *MarketingServer) CreateCampaignDraft(ctx context.Context, in *marketing.CreateCampaignDraftRequest) (*marketing.Campaign, error) {
 	l := logic.NewCreateCampaignDraftLogic(ctx, s.svcCtx)
 	return l.CreateCampaignDraft(in)

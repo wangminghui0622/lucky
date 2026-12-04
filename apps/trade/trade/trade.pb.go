@@ -24,11 +24,11 @@ const (
 type PaymentMethod int32
 
 const (
-	PaymentMethod_PAYMENT_METHOD_UNSPECIFIED PaymentMethod = 0
-	PaymentMethod_PAYMENT_METHOD_WALLET      PaymentMethod = 1
-	PaymentMethod_PAYMENT_METHOD_ALIPAY      PaymentMethod = 2
-	PaymentMethod_PAYMENT_METHOD_WECHAT      PaymentMethod = 3
-	PaymentMethod_PAYMENT_METHOD_BANK_CARD   PaymentMethod = 4
+	PaymentMethod_PAYMENT_METHOD_UNSPECIFIED PaymentMethod = 0 // 未指定
+	PaymentMethod_PAYMENT_METHOD_WALLET      PaymentMethod = 1 // 钱包余额
+	PaymentMethod_PAYMENT_METHOD_ALIPAY      PaymentMethod = 2 // 支付宝
+	PaymentMethod_PAYMENT_METHOD_WECHAT      PaymentMethod = 3 // 微信支付
+	PaymentMethod_PAYMENT_METHOD_BANK_CARD   PaymentMethod = 4 // 银行卡
 )
 
 // Enum value maps for PaymentMethod.
@@ -79,13 +79,13 @@ func (PaymentMethod) EnumDescriptor() ([]byte, []int) {
 type PaymentStatus int32
 
 const (
-	PaymentStatus_PAYMENT_STATUS_UNSPECIFIED PaymentStatus = 0
-	PaymentStatus_PAYMENT_STATUS_UNPAID      PaymentStatus = 1
-	PaymentStatus_PAYMENT_STATUS_PAYING      PaymentStatus = 2
-	PaymentStatus_PAYMENT_STATUS_PAID        PaymentStatus = 3
-	PaymentStatus_PAYMENT_STATUS_REFUNDING   PaymentStatus = 4
-	PaymentStatus_PAYMENT_STATUS_REFUNDED    PaymentStatus = 5
-	PaymentStatus_PAYMENT_STATUS_CLOSED      PaymentStatus = 6
+	PaymentStatus_PAYMENT_STATUS_UNSPECIFIED PaymentStatus = 0 // 未指定
+	PaymentStatus_PAYMENT_STATUS_UNPAID      PaymentStatus = 1 // 未支付
+	PaymentStatus_PAYMENT_STATUS_PAYING      PaymentStatus = 2 // 支付中
+	PaymentStatus_PAYMENT_STATUS_PAID        PaymentStatus = 3 // 已支付
+	PaymentStatus_PAYMENT_STATUS_REFUNDING   PaymentStatus = 4 // 退款中
+	PaymentStatus_PAYMENT_STATUS_REFUNDED    PaymentStatus = 5 // 已退款
+	PaymentStatus_PAYMENT_STATUS_CLOSED      PaymentStatus = 6 // 已关闭
 )
 
 // Enum value maps for PaymentStatus.
@@ -140,17 +140,17 @@ func (PaymentStatus) EnumDescriptor() ([]byte, []int) {
 type OrderStatus int32
 
 const (
-	OrderStatus_ORDER_STATUS_UNSPECIFIED OrderStatus = 0
-	OrderStatus_ORDER_STATUS_CREATED     OrderStatus = 1
-	OrderStatus_ORDER_STATUS_RESERVED    OrderStatus = 2
-	OrderStatus_ORDER_STATUS_PAYING      OrderStatus = 3
-	OrderStatus_ORDER_STATUS_PAID        OrderStatus = 4
-	OrderStatus_ORDER_STATUS_DRAWN       OrderStatus = 5
-	OrderStatus_ORDER_STATUS_GRANTED     OrderStatus = 6
-	OrderStatus_ORDER_STATUS_CLOSED      OrderStatus = 7
-	OrderStatus_ORDER_STATUS_EXPIRED     OrderStatus = 8
-	OrderStatus_ORDER_STATUS_REFUNDED    OrderStatus = 9
-	OrderStatus_ORDER_STATUS_FAILED      OrderStatus = 10
+	OrderStatus_ORDER_STATUS_UNSPECIFIED OrderStatus = 0  // 未指定
+	OrderStatus_ORDER_STATUS_CREATED     OrderStatus = 1  // 已创建
+	OrderStatus_ORDER_STATUS_RESERVED    OrderStatus = 2  // 已预占库存
+	OrderStatus_ORDER_STATUS_PAYING      OrderStatus = 3  // 支付处理中
+	OrderStatus_ORDER_STATUS_PAID        OrderStatus = 4  // 已支付
+	OrderStatus_ORDER_STATUS_DRAWN       OrderStatus = 5  // 已开奖
+	OrderStatus_ORDER_STATUS_GRANTED     OrderStatus = 6  // 已履约
+	OrderStatus_ORDER_STATUS_CLOSED      OrderStatus = 7  // 已关闭
+	OrderStatus_ORDER_STATUS_EXPIRED     OrderStatus = 8  // 已过期
+	OrderStatus_ORDER_STATUS_REFUNDED    OrderStatus = 9  // 已退款
+	OrderStatus_ORDER_STATUS_FAILED      OrderStatus = 10 // 失败
 )
 
 // Enum value maps for OrderStatus.

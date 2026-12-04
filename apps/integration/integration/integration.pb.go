@@ -1151,7 +1151,7 @@ func (x *GetAliPayUserInfoReq) GetAccessToken() string {
 	return ""
 }
 
-// 老项目空回复 stub（：RPC 存在、返回空结构）
+// 返回空结构（RPC 存在，字段保留）
 type GetAliPayUserInfoResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OpenId        string                 `protobuf:"bytes,1,opt,name=openId,proto3" json:"openId,omitempty"`
@@ -1218,7 +1218,7 @@ type TxAdClickReq struct {
 	AccountId        string                 `protobuf:"bytes,2,opt,name=accountId,proto3" json:"accountId,omitempty"`               // 广告账户ID
 	Callback         string                 `protobuf:"bytes,3,opt,name=callback,proto3" json:"callback,omitempty"`                 // 回传地址（原样保存语义，本仓不落库）
 	ClickId          string                 `protobuf:"bytes,4,opt,name=clickId,proto3" json:"clickId,omitempty"`                   // 点击ID
-	ClickTime        string                 `protobuf:"bytes,5,opt,name=clickTime,proto3" json:"clickTime,omitempty"`               // 点击时间（unix 秒字符串，老项目字段类型）
+	ClickTime        string                 `protobuf:"bytes,5,opt,name=clickTime,proto3" json:"clickTime,omitempty"`               // 点击时间（unix 秒字符串）
 	PromotedObjectId string                 `protobuf:"bytes,6,opt,name=promotedObjectId,proto3" json:"promotedObjectId,omitempty"` // 推广对象ID（原样保存语义，本仓不落库）
 	WechatOpenId     string                 `protobuf:"bytes,7,opt,name=wechatOpenId,proto3" json:"wechatOpenId,omitempty"`         // 微信 openid（必填，去重键）
 	DeviceOsType     string                 `protobuf:"bytes,8,opt,name=deviceOsType,proto3" json:"deviceOsType,omitempty"`         // 设备系统类型

@@ -21,7 +21,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// 第三方类型（ ThirdPartyKind）
+// 第三方类型（ThirdPartyKind）
 type ThirdPartyKind int32
 
 const (

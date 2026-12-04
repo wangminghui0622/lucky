@@ -158,6 +158,7 @@ func (s *GachaServer) GetCollectionSetData(ctx context.Context, in *gacha.GetCol
 	return l.GetCollectionSetData(in)
 }
 
+// 赏池管理：作废赏池
 func (s *GachaServer) VoidAdminPools(ctx context.Context, in *gacha.VoidAdminPoolsRequest) (*gacha.VoidAdminPoolsResponse, error) {
 	l := logic.NewVoidAdminPoolsLogic(ctx, s.svcCtx)
 	return l.VoidAdminPools(in)

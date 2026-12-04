@@ -43,7 +43,7 @@ func (s *BaseServer) RiskEvaluateRevert(ctx context.Context, in *base.RiskEvalua
 	return l.RiskEvaluateRevert(in)
 }
 
-// ── 控制台：条件政策（版本化+CEL，消息形状 eligibility）──
+// ── 控制台：条件政策（版本化 + CEL）──
 func (s *BaseServer) CreatePolicyDraft(ctx context.Context, in *base.CreatePolicyDraftRequest) (*base.EligibilityPolicyRecord, error) {
 	l := logic.NewCreatePolicyDraftLogic(ctx, s.svcCtx)
 	return l.CreatePolicyDraft(in)
@@ -69,7 +69,7 @@ func (s *BaseServer) PublishPolicy(ctx context.Context, in *base.PublishPolicyRe
 	return l.PublishPolicy(in)
 }
 
-// ── 控制台：风控案件状态机（消息形状 risk）──
+// ── 控制台：风控案件状态机 ──
 func (s *BaseServer) ClaimRiskCase(ctx context.Context, in *base.ClaimRiskCaseRequest) (*base.RiskCaseTransition, error) {
 	l := logic.NewClaimRiskCaseLogic(ctx, s.svcCtx)
 	return l.ClaimRiskCase(in)
@@ -85,7 +85,6 @@ func (s *BaseServer) ListRiskCases(ctx context.Context, in *base.ListRiskCasesRe
 	return l.ListRiskCases(in)
 }
 
-// ── 控制台：风控规则维护 ──
 func (s *BaseServer) ListRiskRules(ctx context.Context, in *base.ListRiskRulesRequest) (*base.ListRiskRulesReply, error) {
 	l := logic.NewListRiskRulesLogic(ctx, s.svcCtx)
 	return l.ListRiskRules(in)
