@@ -30,6 +30,7 @@ export interface PlayPoolPrize {
 export interface PlayPoolCreateInitial {
   poolId?: string
   mode?: string
+  status?: string | number
   name?: string
   priceYuan?: number
   ipId?: string

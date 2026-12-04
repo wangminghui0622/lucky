@@ -524,6 +524,8 @@ const props = defineProps<{ initial?: PlayPoolCreateInitial | null; lockMode?: s
 const emit = defineEmits<{ success: [mode?: string]; cancel: [] }>()
 const saving = ref(false)
 const initialPoolId = ref<string | undefined>(undefined)
+const initialStatus = ref(0)
+const initialPrizeSignature = ref('')
 const initialMode = ref('')
 const initialConfigJson = ref<string | null>(null)
 const initialGroups = ref<InfinitePrizeGroup[]>([])
@@ -658,12 +660,35 @@ function applyMemoryMatchConfig(raw?: string | null) {
   mmConfig.buffChanceBps = buffChanceBps
 }
 
+function prizeInventorySignature(list: PlayPoolPrize[]): string {
+  return JSON.stringify(list.map((prize) => [
+    prize.prizeGrade ?? '',
+    prize.name ?? '',
+    Number(prize.weight ?? 0),
+    Number(prize.quantity ?? 0),
+    prize.isPrize !== false,
+    Number(prize.prizeType ?? 0),
+    Number(prize.skuId ?? 0),
+    prize.imageUrl ?? '',
+    prize.specialKind ?? '',
+    String(prize.targetValue ?? ''),
+    Number(prize.cashFen ?? 0),
+    Number(prize.pointsAmount ?? 0),
+    prize.couponTemplateNo ?? '',
+    Number(prize.boxTemplateId ?? 0),
+    Number(prize.childPoolId ?? 0),
+    Number(prize.parentIndex ?? -1),
+  ]))
+}
+
 function applyInitial(initial?: PlayPoolCreateInitial | null) {
   if (!initial) return
   selectedPrizeKeys.value = []
   initialPoolId.value = initial.poolId
+  initialStatus.value = Number(initial.status ?? 0)
   initialMode.value = initial.mode ?? props.lockMode ?? 'gashapon'
-  initialConfigJson.value = initial.configJson ?? null
+  const rawInitialConfig = initial.configJson ?? ''
+  initialConfigJson.value = rawInitialConfig.trim() ? rawInitialConfig : null
   initialGroups.value = (initial.groups ?? []).map((group) => ({ ...group }))
   form.mode = props.lockMode ?? initialMode.value
   applyMemoryMatchConfig(initial.configJson)
@@ -710,6 +735,7 @@ function applyInitial(initial?: PlayPoolCreateInitial | null) {
       parentIndex: Number(prize.parentIndex ?? -1),
     }))
   }
+  initialPrizeSignature.value = prizeInventorySignature(prizes.value)
   if (initialMode.value === 'memorymatch') {
     removeMemoryMatchNoPrizeTier()
     normalizeMemoryMatchQuantities()
@@ -2223,6 +2249,20 @@ async function submitMatchDraft() {
   }
 }
 
+function confirmLiveUpdate(): Promise<boolean> {
+  return new Promise((resolve) => {
+    Modal.confirm({
+      title: '警告',
+      content: '当前赏池在上架状态中，是否确认更新？已有销售记录时，仅名称和价格可以修改。',
+      okText: '确认更新',
+      cancelText: '取消',
+      okButtonProps: { danger: true },
+      onOk: () => resolve(true),
+      onCancel: () => resolve(false),
+    })
+  })
+}
+
 async function submit() {
   if (!form.name.trim()) {
     message.warning('请输入主题名称')
@@ -2231,6 +2271,11 @@ async function submit() {
   if (prizes.value.length === 0) {
     message.warning('请至少添加一个商品')
     return
+  }
+  const liveEditing = Boolean(initialPoolId.value) && Number(initialStatus.value) === 2
+  if (liveEditing) {
+    const confirmed = await confirmLiveUpdate()
+    if (!confirmed) return
   }
   const tags: string[] = []
   if (form.isNew) tags.push('新品')
@@ -2288,6 +2333,32 @@ async function submit() {
   }
   modeModule?.applyConfig?.(configObject, modeContext)
   const configJson = JSON.stringify(configObject)
+  const editingPoolId = initialPoolId.value
+  if (liveEditing && editingPoolId) {
+    const prizesChanged = prizeInventorySignature(prizes.value) !== initialPrizeSignature.value
+    const configChanged = initialConfigJson.value !== null && configJson !== initialConfigJson.value
+    if (!prizesChanged && !configChanged) {
+      // 上架且已有销售记录时，后端只接受名称/价格；这里直接走元数据更新。
+      saving.value = true
+      try {
+        await playPoolClient.AdminUpdate(editingPoolId, {
+          name: form.name.trim(),
+          ipId: form.ipId ?? '',
+          tags,
+          periods: form.boxCount,
+          weight: form.sortWeight,
+          priceFen: Math.round((form.priceYuan || 0) * 100),
+        })
+        message.success('赏池已更新')
+        emit('success', form.mode)
+      } catch {
+        message.error('更新失败，请检查配置')
+      } finally {
+        saving.value = false
+      }
+      return
+    }
+  }
   saving.value = true
   try {
     await playPoolClient.CreateDraft({

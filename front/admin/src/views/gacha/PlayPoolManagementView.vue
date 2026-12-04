@@ -238,37 +238,6 @@
       </a-form>
     </a-modal>
 
-    <a-modal v-model:open="editOpen" :title="$t('poolAdmin.editTitle')" :confirm-loading="editingSaving" width="620px" @ok="submitEdit">
-      <a-form :label-col="{ span: 6 }" :wrapper-col="{ span: 17 }">
-        <a-form-item :label="$t('poolAdmin.nameLabel')" required>
-          <a-input v-model:value="editForm.name" />
-        </a-form-item>
-        <a-form-item :label="$t('poolAdmin.priceLabel')">
-          <a-input-number v-model:value="editForm.priceYuan" :min="0" :precision="2" style="width: 100%" />
-        </a-form-item>
-        <template v-if="!liveMetaOnly">
-          <a-form-item :label="$t('poolAdmin.ipLabel')">
-            <a-select v-model:value="editForm.ipId" :options="ipOptions" allow-clear show-search option-filter-prop="label" />
-          </a-form-item>
-          <a-form-item :label="$t('poolAdmin.tagsLabel')">
-            <a-select v-model:value="editForm.tags" mode="tags" :token-separators="[',']" />
-          </a-form-item>
-          <a-row :gutter="16">
-            <a-col :span="12">
-              <a-form-item :label="$t('poolAdmin.periodsLabel')" :label-col="{ span: 10 }" :wrapper-col="{ span: 13 }">
-                <a-input-number v-model:value="editForm.periods" :min="0" :precision="0" style="width: 100%" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="12">
-              <a-form-item :label="$t('poolAdmin.weightLabel')" :label-col="{ span: 10 }" :wrapper-col="{ span: 13 }">
-                <a-input-number v-model:value="editForm.weight" :min="0" :precision="0" style="width: 100%" />
-              </a-form-item>
-            </a-col>
-          </a-row>
-        </template>
-      </a-form>
-    </a-modal>
-
     <a-modal
       v-model:open="referenceOpen"
       :title="$t('poolAdmin.referenceTitle')"
@@ -498,19 +467,6 @@ const createForm = reactive({
   weight: 0,
   configJson: '{}',
   prizesJson: '[]',
-})
-
-const editOpen = ref(false)
-const editingSaving = ref(false)
-const editing = ref<AdminPlayPool | null>(null)
-const liveMetaOnly = ref(false)
-const editForm = reactive({
-  name: '',
-  priceYuan: 0,
-  ipId: undefined as string | undefined,
-  tags: [] as string[],
-  periods: 0,
-  weight: 0,
 })
 
 const referenceOpen = ref(false)
@@ -750,6 +706,7 @@ async function openInfinitePoolForm(record: AdminPlayPool, kind: PoolFormKind) {
     createInitial.value = {
       poolId: kind === 'copy' || kind === 'rebuild' ? undefined : record.poolId,
       mode: 'box',
+      status: record.status,
       name: `${pool.name ?? record.name ?? ''}${suffix}`,
       priceYuan: Number(pool.priceFen ?? 0) / 100,
       ipId: asNumber(config.ipId, 0) > 0 ? String(config.ipId) : record.ipId || undefined,
@@ -809,6 +766,7 @@ async function openMatchPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
     createInitial.value = {
       poolId: kind === 'copy' || kind === 'rebuild' ? undefined : record.poolId,
       mode: 'memorymatch',
+      status: record.status,
       name: `${pool.name ?? record.name ?? ''}${suffix}`,
       priceYuan: Number(pool.priceFen ?? 0) / 100,
       periods: 1,
@@ -893,6 +851,7 @@ async function openPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
     createInitial.value = {
       poolId: kind === 'copy' || kind === 'rebuild' ? undefined : record.poolId,
       mode,
+      status: detail?.status ?? record.status,
       name: `${record.name ?? ''}${suffix}`,
       priceYuan: Number(detail?.priceFen ?? record.priceFen ?? 0) / 100,
       ipId: record.ipId || undefined,
@@ -970,47 +929,7 @@ async function submitCreate() {
 }
 
 function openEdit(record: AdminPlayPool) {
-  // 进行中的吉祥赏只允许改名称/价格，避免改动票数、桶和奖品影响已售库存。
-  if (record.mode === 'gashapon' && Number(record.status) === 2) {
-    liveMetaOnly.value = true
-    editing.value = record
-    editForm.name = record.name ?? ''
-    editForm.priceYuan = Number(record.priceFen ?? 0) / 100
-    editForm.ipId = record.ipId || undefined
-    editForm.tags = [...(record.tags ?? [])]
-    editForm.periods = Number(record.periods ?? 0)
-    editForm.weight = Number(record.weight ?? 0)
-    editOpen.value = true
-    return
-  }
-  liveMetaOnly.value = false
   void openPoolForm(record, 'edit')
-}
-
-async function submitEdit() {
-  if (!editing.value?.poolId) return
-  if (!editForm.name.trim()) {
-    message.warning(t('poolAdmin.nameRequired'))
-    return
-  }
-  editingSaving.value = true
-  try {
-    await playPoolClient.AdminUpdate(editing.value.poolId, {
-      name: editForm.name.trim(),
-      ipId: editForm.ipId ?? '',
-      tags: editForm.tags,
-      periods: editForm.periods,
-      weight: editForm.weight,
-      priceFen: Math.round((editForm.priceYuan || 0) * 100),
-    })
-    message.success(t('poolAdmin.updated'))
-    editOpen.value = false
-    await load()
-  } catch {
-    message.error(t('poolAdmin.updateFailed'))
-  } finally {
-    editingSaving.value = false
-  }
 }
 
 async function saveWeights() {

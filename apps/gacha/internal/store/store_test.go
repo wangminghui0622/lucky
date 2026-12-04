@@ -408,6 +408,54 @@ func TestStoreReserveAcrossBuckets(t *testing.T) {
 	}
 }
 
+func TestStoreUpdateLivePoolWithoutOrders(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	pool := newTestPool(t, s, 10, 10, false)
+
+	updated, err := s.UpdatePool(ctx, UpdatePoolInput{
+		ID:           pool.ID,
+		Name:         fmt.Sprintf("live-update-%d", time.Now().UnixNano()),
+		TotalTickets: 20,
+		PriceFen:     200,
+		BucketCount:  10,
+		ConfigJSON:   "{}",
+		Prizes:       testPrizes(20, false),
+	})
+	if err != nil {
+		t.Fatalf("update live pool without orders: %v", err)
+	}
+	if updated.TotalTickets != 20 || updated.PriceFen != 200 {
+		t.Fatalf("unexpected updated pool: %+v", updated)
+	}
+	var bucketTotal int64
+	if err := s.db.Raw(`SELECT COALESCE(SUM(total),0) FROM gashapon_buckets
+		WHERE tenant_id=1 AND pool_id=?`, pool.ID).Scan(&bucketTotal).Error; err != nil {
+		t.Fatal(err)
+	}
+	if bucketTotal != 20 {
+		t.Fatalf("expected rebuilt buckets total 20, got %d", bucketTotal)
+	}
+
+	req := fmt.Sprintf("live-update-%d", time.Now().UnixNano())
+	if _, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req, PoolID: pool.ID, UserID: 7001, Count: 1, PaymentMethod: 1, EngineSeed: testEngineSeed,
+	}); err != nil {
+		t.Fatalf("reserve: %v", err)
+	}
+	if _, err := s.UpdatePool(ctx, UpdatePoolInput{
+		ID:           pool.ID,
+		Name:         "should fail",
+		TotalTickets: 30,
+		PriceFen:     200,
+		BucketCount:  10,
+		ConfigJSON:   "{}",
+		Prizes:       testPrizes(30, false),
+	}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected conflict for live pool with orders, got %v", err)
+	}
+}
+
 func TestStoreOpenBox(t *testing.T) {
 	s := testStore(t)
 	ctx := tenantctx.WithTenant(context.Background(), 1)

@@ -147,26 +147,37 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 		if err != nil {
 			return err
 		}
-		// LIVE / SOLD_OUT 允许修改名称和单价，但不允许改票数、桶数、配置或奖品，
-		// 避免重建库存分片影响已售票。
+		// 已上架赏池默认只允许改名称/价格，避免重建库存影响已售票；
+		// 如果该池还没有任何订单，允许完整重建一次（前端会先弹警告确认）。
 		if pool.Status != poolDraft {
 			if pool.Status != poolLive && pool.Status != poolSoldOut {
 				return fmt.Errorf("%w: pool status does not allow update", ErrConflict)
 			}
-			if in.TotalTickets > 0 || in.BucketCount > 0 || in.ConfigJSON != "" || len(in.Prizes) > 0 {
-				return fmt.Errorf("%w: live pool only allows name/price update", ErrConflict)
-			}
-			if in.Name != "" {
-				pool.Name = strings.TrimSpace(in.Name)
-				if pool.Name == "" || len([]rune(pool.Name)) > 64 {
-					return fmt.Errorf("%w: invalid pool name", ErrInvalid)
+			fullAllowed := false
+			if pool.Status == poolLive {
+				var orderCount int64
+				if err := tx.WithContext(ctx).Raw(`SELECT COUNT(*) FROM gashapon_orders
+					WHERE tenant_id = ? AND pool_id = ?`, tenant, pool.ID).Scan(&orderCount).Error; err != nil {
+					return err
 				}
+				fullAllowed = orderCount == 0
 			}
-			if in.PriceFen > 0 {
-				pool.PriceFen = in.PriceFen
+			if !fullAllowed {
+				if in.TotalTickets > 0 || in.BucketCount > 0 || in.ConfigJSON != "" || len(in.Prizes) > 0 {
+					return fmt.Errorf("%w: live pool only allows name/price update", ErrConflict)
+				}
+				if in.Name != "" {
+					pool.Name = strings.TrimSpace(in.Name)
+					if pool.Name == "" || len([]rune(pool.Name)) > 64 {
+						return fmt.Errorf("%w: invalid pool name", ErrInvalid)
+					}
+				}
+				if in.PriceFen > 0 {
+					pool.PriceFen = in.PriceFen
+				}
+				return tx.Exec(`UPDATE gashapon_pools SET name=?, price_fen=?, version=version+1, updated_at=NOW()
+					WHERE tenant_id=? AND id=?`, pool.Name, pool.PriceFen, tenant, pool.ID).Error
 			}
-			return tx.Exec(`UPDATE gashapon_pools SET name=?, price_fen=?, version=version+1, updated_at=NOW()
-				WHERE tenant_id=? AND id=?`, pool.Name, pool.PriceFen, tenant, pool.ID).Error
 		}
 		if in.Name != "" {
 			pool.Name = strings.TrimSpace(in.Name)
