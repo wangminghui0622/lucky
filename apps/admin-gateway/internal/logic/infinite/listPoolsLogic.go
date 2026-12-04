@@ -7,6 +7,7 @@ import (
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
 	infinitepb "lucky/apps/gacha/infinite"
+	"lucky/pkg/utils/pagination"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -22,17 +23,7 @@ func NewListPoolsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListPoo
 }
 
 func (l *ListPoolsLogic) ListPools(req *types.PageReq) (*types.InfinitePoolListResp, error) {
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	size := req.PageSize
-	if size <= 0 {
-		size = 20
-	}
-	if size > 100 {
-		size = 100
-	}
+	page, size := pagination.NormalizeInt(req.Page, req.PageSize, 20)
 	token := ""
 	if page > 1 {
 		token = strconv.Itoa((page - 1) * size)

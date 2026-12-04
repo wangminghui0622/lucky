@@ -6,6 +6,7 @@ import (
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
 	"lucky/apps/gacha/gacha"
+	"lucky/pkg/utils/pagination"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -21,17 +22,7 @@ func NewListPoolsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListPoo
 }
 
 func (l *ListPoolsLogic) ListPools(req *types.ListPoolsReq) (*types.PoolListResp, error) {
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	size := req.PageSize
-	if size <= 0 {
-		size = 20
-	}
-	if size > 100 {
-		size = 100
-	}
+	page, size := pagination.NormalizeInt(req.Page, req.PageSize, 20)
 	resp, err := l.svcCtx.GachaRpc.ListAdminPools(l.ctx, &gacha.ListAdminPoolsRequest{
 		PageSize: int32(size), PageToken: pageToken(page, size), Status: poolStatusValue(req.Status),
 	})

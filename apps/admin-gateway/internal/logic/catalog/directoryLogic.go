@@ -6,6 +6,7 @@ import (
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
 	catalogpb "lucky/apps/catalog/catalog"
+	"lucky/pkg/utils/pagination"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -208,14 +209,5 @@ func (l *UpdateSeriesLogic) UpdateSeries(req *types.UpdateCatalogSeriesReq) (*ty
 }
 
 func pageParams(page, size int) (int, int) {
-	if page <= 0 {
-		page = 1
-	}
-	if size <= 0 {
-		size = 15
-	}
-	if size > 100 {
-		size = 100
-	}
-	return page, size
+	return pagination.NormalizeInt(page, size, 15)
 }

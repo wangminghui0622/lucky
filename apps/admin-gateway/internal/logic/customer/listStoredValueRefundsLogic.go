@@ -7,6 +7,7 @@ import (
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
 	"lucky/apps/ops/ops"
+	"lucky/pkg/utils/pagination"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -27,14 +28,7 @@ func (l *ListStoredValueRefundsLogic) List(req *types.ListStoredValueRefundsReq)
 	if value, err := tenantctx.FromContext(l.ctx); err == nil && value > 0 {
 		tenant = uint64(value)
 	}
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	pageSize := req.PageSize
-	if pageSize <= 0 {
-		pageSize = 20
-	}
+	page, pageSize := pagination.NormalizeInt(int(req.Page), int(req.PageSize), 20)
 	reply, err := l.svcCtx.OpsRpc.ListStoredValueRefunds(l.ctx, &ops.ListStoredValueRefundsRequest{
 		TenantId: tenant, CreatedFromMillis: req.CreatedFromMillis, CreatedToMillis: req.CreatedToMillis,
 		RefundedFromMillis: req.RefundedFromMillis, RefundedToMillis: req.RefundedToMillis,

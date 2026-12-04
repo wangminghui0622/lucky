@@ -18,6 +18,7 @@ import (
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 	"lucky/apps/marketing/marketing"
+	"lucky/pkg/utils/pagination"
 	"lucky/pkg/utils/tenantctx"
 	"lucky/pkg/utils/userctx"
 )
@@ -1010,21 +1011,14 @@ func (l *MatchLogic) ListRecords(req *types.MatchRecordListReq) (*types.MatchRec
 	if err != nil {
 		return nil, err
 	}
-	pageSize := req.PageSize
-	if pageSize <= 0 {
-		pageSize = 20
-	}
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
+	page, size := pagination.NormalizeInt(int(req.Page), int(req.PageSize), 20)
 	pageToken := ""
 	if page > 1 {
-		pageToken = fmt.Sprintf("%d", int(page-1)*int(pageSize))
+		pageToken = fmt.Sprintf("%d", (page-1)*size)
 	}
 	resp, err := l.svcCtx.MatchRpc.ListRecords(l.ctx, &matchpb.ListRecordsRequest{
 		UserId:    userID,
-		PageSize:  pageSize,
+		PageSize:  int32(size),
 		PageToken: pageToken,
 	})
 	if err != nil {

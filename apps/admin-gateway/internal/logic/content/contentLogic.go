@@ -6,6 +6,7 @@ import (
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
 	marketingpb "lucky/apps/marketing/marketing"
+	"lucky/pkg/utils/pagination"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -21,15 +22,7 @@ func New(ctx context.Context, svcCtx *svc.ServiceContext) *Logic {
 }
 
 func pageParams(page, size int) (uint32, uint32) {
-	if page <= 0 {
-		page = 1
-	}
-	if size <= 0 {
-		size = 15
-	}
-	if size > 100 {
-		size = 100
-	}
+	page, size = pagination.NormalizeInt(page, size, 15)
 	return uint32(page), uint32(size)
 }
 

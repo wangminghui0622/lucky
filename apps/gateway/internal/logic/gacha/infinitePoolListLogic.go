@@ -21,17 +21,7 @@ func NewInfinitePoolListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 }
 
 func (l *InfinitePoolListLogic) InfinitePoolList(req *types.PageReq) (*types.InfinitePoolListResp, error) {
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	size := req.PageSize
-	if size <= 0 {
-		size = 20
-	}
-	if size > 100 {
-		size = 100
-	}
+	page, size := normalizePage(req.Page, req.PageSize, 20)
 	resp, err := l.svcCtx.GachaRpc.Infinite().ListPools(l.ctx, &infinitepb.ListPoolsRequest{
 		PageSize: int32(size), PageToken: pageToken(page, size),
 	})

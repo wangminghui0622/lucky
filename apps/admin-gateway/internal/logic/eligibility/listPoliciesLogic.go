@@ -6,6 +6,7 @@ import (
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
 	"lucky/apps/base/base"
+	"lucky/pkg/utils/pagination"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -21,14 +22,11 @@ func NewListPoliciesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *List
 }
 
 func (l *ListPoliciesLogic) ListPolicies(req *types.ListPoliciesReq) (*types.ListPoliciesResp, error) {
-	pageSize := uint32(req.PageSize)
-	if pageSize == 0 {
-		pageSize = 20
-	}
+	_, pageSize := pagination.NormalizeInt(1, int(req.PageSize), 20)
 	reply, err := l.svcCtx.BaseRpc.ListPolicies(l.ctx, &base.ListPoliciesRequest{
 		TenantId:      eligibilityTenant(l.ctx, 0),
 		AfterPolicyId: uint64(req.AfterPolicyId),
-		PageSize:      pageSize,
+		PageSize:      uint32(pageSize),
 	})
 	if err != nil {
 		return nil, err

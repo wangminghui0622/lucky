@@ -7,6 +7,7 @@ import (
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
 	gachapb "lucky/apps/gacha/gacha"
+	"lucky/pkg/utils/pagination"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -22,17 +23,7 @@ func NewListBoxTemplatesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 }
 
 func (l *ListBoxTemplatesLogic) ListBoxTemplates(req *types.PageReq) (*types.InfiniteBoxTemplateListResp, error) {
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	size := req.PageSize
-	if size <= 0 {
-		size = 20
-	}
-	if size > 100 {
-		size = 100
-	}
+	page, size := pagination.NormalizeInt(req.Page, req.PageSize, 20)
 	token := ""
 	if page > 1 {
 		token = strconv.Itoa((page - 1) * size)

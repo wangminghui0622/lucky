@@ -473,7 +473,7 @@ type PoolPrizeDraft struct {
 	Name             string `json:"name" validate:"required,min=1,max=128"`
 	Grade            string `json:"grade,optional" validate:"omitempty,max=32"`
 	Weight           int32  `json:"weight" validate:"gte=0"`
-	Quantity         int32  `json:"quantity" validate:"required,gte=0"`
+	Quantity         int32  `json:"quantity" validate:"gte=0"`
 	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        string `json:"prizeKind,optional" validate:"omitempty,oneof=NONE CASH POINTS COUPON GOODS"`
 	CashFen          int64  `json:"cashFen,optional" validate:"gte=0"`

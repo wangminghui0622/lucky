@@ -9,6 +9,7 @@ import (
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
 	matchpb "lucky/apps/gacha/match"
+	"lucky/pkg/utils/pagination"
 )
 
 type MatchLogic struct {
@@ -80,12 +81,9 @@ func toPrizes(prizes []types.AdminMatchPrize) []*matchpb.Prize {
 }
 
 func (l *MatchLogic) ListPools(req *types.ListAdminMatchPoolsReq) (*types.ListAdminMatchPoolsResp, error) {
-	pageSize := req.PageSize
-	if pageSize <= 0 || pageSize > 100 {
-		pageSize = 100
-	}
+	_, pageSize := pagination.NormalizeInt(1, int(req.PageSize), 100)
 	resp, err := l.svcCtx.MatchRpc.ListAdminPools(l.ctx, &matchpb.ListAdminPoolsRequest{
-		PageSize:  pageSize,
+		PageSize:  int32(pageSize),
 		PageToken: req.PageToken,
 		Status:    matchpb.PoolStatus(req.Status),
 	})

@@ -42,17 +42,7 @@ func (l *RecordsLogic) Records(req *types.RecordsReq) (*types.RecordListResp, er
 			orders = append(orders, resp.Order)
 		}
 	} else {
-		page := req.Page
-		if page <= 0 {
-			page = 1
-		}
-		size := req.PageSize
-		if size <= 0 {
-			size = 10
-		}
-		if size > 100 {
-			size = 100
-		}
+		page, size := normalizePage(req.Page, req.PageSize, 10)
 		resp, err := l.svcCtx.GachaRpc.ListRecords(l.ctx, &gacha.ListRecordsRequest{
 			PoolId: req.PoolId, UserId: userID, PageSize: int32(size), PageToken: pageToken(page, size),
 		})

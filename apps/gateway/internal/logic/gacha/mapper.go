@@ -10,12 +10,18 @@ import (
 	infinitepb "lucky/apps/gacha/infinite"
 	"lucky/apps/gateway/internal/types"
 	"lucky/apps/trade/trade"
+	"lucky/pkg/utils/pagination"
 	"lucky/pkg/utils/tenantctx"
 	"lucky/pkg/utils/userctx"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+// normalizePage 统一归一化页码/每页条数，负数或 0 使用 fallback。
+func normalizePage(page, size, fallback int) (int, int) {
+	return pagination.NormalizeInt(page, size, fallback)
+}
 
 func pageToken(page, size int) string {
 	if page <= 1 {
