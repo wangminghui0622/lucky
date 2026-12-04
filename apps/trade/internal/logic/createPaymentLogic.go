@@ -33,15 +33,7 @@ func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*tra
 	if _, err := tenantID(l.ctx); err != nil {
 		return nil, err
 	}
-	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > store.MaxPurchaseCount {
-		return nil, status.Error(codes.InvalidArgument, "invalid payment request")
-	}
-	if in.Method < trade.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > trade.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
-		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
-	}
-	if err := validateEngineSeed(in.EngineSeed); err != nil {
-		return nil, err
-	}
+	// 请求参数由 gateway 的 .api 统一校验；trade 只处理业务不变量和幂等。
 	// 统一幂等校验：吉祥赏/无限赏、所有外部支付方式共用，必须在分支前完成。
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
 		if verr := validatePaymentOrder(existing, in); verr != nil {

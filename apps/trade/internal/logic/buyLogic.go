@@ -2,7 +2,6 @@ package logic
 
 import (
 	"context"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
@@ -21,9 +20,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
-
-// engineSeedHexLength 是 engine_seed 的十六进制字符长度：32 字节 = 64 个字符。
-const engineSeedHexLength = 64
 
 type BuyLogic struct {
 	ctx    context.Context
@@ -50,16 +46,8 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	if _, err := tenantID(l.ctx); err != nil {
 		return nil, err
 	}
-	// 基本参数校验：request_id 必填，购买数量限制 1..100。
+	// 请求参数由 gateway 的 .api 统一校验；trade 只处理业务不变量和幂等。
 	// payment_method 已由 gateway 的 oneof 校验，trade 内部不再重复判断。
-	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > store.MaxPurchaseCount {
-		return nil, status.Error(codes.InvalidArgument, "invalid buy request")
-	}
-	if err := validateEngineSeed(in.EngineSeed); err != nil {
-		return nil, err
-	}
-	// 同一个 request_id 的并发请求在 trade 层串行化：
-	// 后到的请求等前一个完成后再读回订单，避免多个 goroutine 同时穿透到 gacha Reserve/Draw。
 	unlock, err := l.lockBuyRequest(in.RequestId)
 	if err != nil {
 		return nil, err
@@ -166,17 +154,6 @@ func validateSeed(order *store.Order, seed string) error {
 	return nil
 }
 
-// validateEngineSeed 校验客户端种子格式：必须是 32 字节十六进制，不支持缺省。
-func validateEngineSeed(seed string) error {
-	if len(seed) != engineSeedHexLength {
-		return status.Error(codes.InvalidArgument, "engine_seed must be 64 hex characters")
-	}
-	if _, err := hex.DecodeString(seed); err != nil {
-		return status.Error(codes.InvalidArgument, "engine_seed must be 64 hex characters")
-	}
-	return nil
-}
-
 // validateOrderParams 校验订单与本次请求是否完全一致。
 // pool_id 同时决定玩法 mode，因此 mode 不一致也视为串单。
 func validateOrderParams(order *store.Order, userID, poolID int64, count int32, method trade.PaymentMethod) error {
@@ -217,7 +194,10 @@ func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
 
 	// 只有这些状态允许继续推进；FAILED/GRANTED/CLOSED 等直接返回已有结果。
 	switch order.OrderStatus {
-	case store.OrderStatusCreated, store.OrderStatusReserved, store.OrderStatusPaying, store.OrderStatusDrawn:
+	case store.OrderStatusCreated,
+		store.OrderStatusReserved,
+		store.OrderStatusPaying,
+		store.OrderStatusDrawn:
 	default:
 		return l.response(order)
 	}
