@@ -6,7 +6,7 @@
     :row-key="(record: DisplayPrize) => record.__rowKey"
     size="small"
     :locale="{ emptyText: '暂无数据' }"
-    :scroll="{ x: showLuckyStage ? 980 : showRecord || showQuantityInput ? 900 : showSpecial ? 880 : 680 }"
+    :scroll="{ x: showLuckyStage ? 1060 : showRecord || showQuantityInput ? 980 : showSpecial ? 960 : 760 }"
     :custom-row="customRow"
   >
     <a-table-column title="序号" width="50" align="center">
@@ -100,6 +100,9 @@
         />
         <PrizeQuantityCell v-else :record="record" :expandable="!showTarget" @toggle="emit('toggle', $event)" />
       </template>
+    </a-table-column>
+    <a-table-column title="剩余量" width="80" align="center">
+      <template #default="{ record }">{{ remainingText(record) }}</template>
     </a-table-column>
     <a-table-column title="概率(%)" width="80" align="center">
       <template #default="{ record }">{{ probability(record) }}</template>
@@ -238,6 +241,11 @@ function rewardText(record: DisplayPrize) {
   if (Number(record.pointsAmount ?? 0) > 0) return `${record.pointsAmount} 积分`
   if (record.couponTemplateNo) return `券 ${record.couponTemplateNo}`
   return '-'
+}
+
+function remainingText(record: DisplayPrize) {
+  const remaining = Number(record.remaining ?? 0)
+  return remaining < 0 ? '不限' : String(remaining)
 }
 </script>
 
