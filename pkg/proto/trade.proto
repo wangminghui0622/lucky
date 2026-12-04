@@ -10,35 +10,35 @@ option go_package = "./trade";
 // 金额统一 int64 分；request_id 全局幂等。
 
 enum PaymentMethod {
-  PAYMENT_METHOD_UNSPECIFIED = 0;
-  PAYMENT_METHOD_WALLET      = 1;
-  PAYMENT_METHOD_ALIPAY      = 2;
-  PAYMENT_METHOD_WECHAT      = 3;
-  PAYMENT_METHOD_BANK_CARD   = 4;
+  PAYMENT_METHOD_UNSPECIFIED = 0; // 未指定
+  PAYMENT_METHOD_WALLET      = 1; // 钱包余额
+  PAYMENT_METHOD_ALIPAY      = 2; // 支付宝
+  PAYMENT_METHOD_WECHAT      = 3; // 微信支付
+  PAYMENT_METHOD_BANK_CARD   = 4; // 银行卡
 }
 
 enum PaymentStatus {
-  PAYMENT_STATUS_UNSPECIFIED = 0;
-  PAYMENT_STATUS_UNPAID      = 1;
-  PAYMENT_STATUS_PAYING      = 2;
-  PAYMENT_STATUS_PAID        = 3;
-  PAYMENT_STATUS_REFUNDING   = 4;
-  PAYMENT_STATUS_REFUNDED    = 5;
-  PAYMENT_STATUS_CLOSED      = 6;
+  PAYMENT_STATUS_UNSPECIFIED = 0; // 未指定
+  PAYMENT_STATUS_UNPAID      = 1; // 未支付
+  PAYMENT_STATUS_PAYING      = 2; // 支付中
+  PAYMENT_STATUS_PAID        = 3; // 已支付
+  PAYMENT_STATUS_REFUNDING   = 4; // 退款中
+  PAYMENT_STATUS_REFUNDED    = 5; // 已退款
+  PAYMENT_STATUS_CLOSED      = 6; // 已关闭
 }
 
 enum OrderStatus {
-  ORDER_STATUS_UNSPECIFIED = 0;
-  ORDER_STATUS_CREATED     = 1;
-  ORDER_STATUS_RESERVED    = 2;
-  ORDER_STATUS_PAYING      = 3;
-  ORDER_STATUS_PAID        = 4;
-  ORDER_STATUS_DRAWN       = 5;
-  ORDER_STATUS_GRANTED     = 6;
-  ORDER_STATUS_CLOSED      = 7;
-  ORDER_STATUS_EXPIRED     = 8;
-  ORDER_STATUS_REFUNDED    = 9;
-  ORDER_STATUS_FAILED      = 10;
+  ORDER_STATUS_UNSPECIFIED = 0;  // 未指定
+  ORDER_STATUS_CREATED     = 1;  // 已创建
+  ORDER_STATUS_RESERVED    = 2;  // 已预占库存
+  ORDER_STATUS_PAYING      = 3;  // 支付处理中
+  ORDER_STATUS_PAID        = 4;  // 已支付
+  ORDER_STATUS_DRAWN       = 5;  // 已开奖
+  ORDER_STATUS_GRANTED     = 6;  // 已履约
+  ORDER_STATUS_CLOSED      = 7;  // 已关闭
+  ORDER_STATUS_EXPIRED     = 8;  // 已过期
+  ORDER_STATUS_REFUNDED    = 9;  // 已退款
+  ORDER_STATUS_FAILED      = 10; // 失败
 }
 
 message PrizeResult {
