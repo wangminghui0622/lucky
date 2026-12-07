@@ -477,6 +477,10 @@ type GetRefundAutoConfigResp struct {
 	Config RefundAutoConfigResp `json:"config"`
 }
 
+type GetRiskPolicyConfigsReq struct {
+	SceneCode string `form:"sceneCode,optional"`
+}
+
 type GetRoleReq struct {
 	TenantId uint64 `form:"tenantId,optional"`
 	RoleId   uint64 `path:"roleId"`
@@ -793,6 +797,25 @@ type ListRiskCasesResp struct {
 	Cases                         []RiskCaseSummary `json:"cases"`
 	NextBeforeCreatedAtUnixMillis string            `json:"nextBeforeCreatedAtUnixMillis"`
 	NextBeforeCaseId              string            `json:"nextBeforeCaseId"`
+}
+
+type ListRiskDecisionsReq struct {
+	PageSize  int32  `form:"pageSize,optional"`
+	BeforeId  uint64 `form:"beforeId,optional"`
+	SceneCode string `form:"sceneCode,optional"`
+	UserId    int64  `form:"userId,optional"`
+}
+
+type ListRiskDecisionsResp struct {
+	Items        []RiskDecisionItem `json:"items"`
+	NextBeforeId uint64             `json:"nextBeforeId"`
+}
+
+type ListRiskPoliciesReq struct {
+}
+
+type ListRiskPoliciesResp struct {
+	Policies []RiskPolicyVersionItem `json:"policies"`
 }
 
 type ListRiskRulesReq struct {
@@ -1162,6 +1185,14 @@ type PublishProductRevisionReq struct {
 	ExpectedVersion int64 `json:"expectedVersion"`
 }
 
+type PublishRiskPolicyReq struct {
+	PolicyId  string               `json:"policyId"`
+	Version   uint32               `json:"version"`
+	SceneCode string               `json:"sceneCode"`
+	Status    string               `json:"status"`
+	Rules     []RiskPolicyRuleItem `json:"rules"`
+}
+
 type PutConsoleTabsReq struct {
 	Tabs       []ConsoleTab `json:"tabs"`
 	ActivePath string       `json:"activePath"`
@@ -1423,6 +1454,17 @@ type ReviseSKUReq struct {
 	ReferencePrice  MoneyReq `json:"referencePrice"`
 }
 
+type RiskCanaryConfigItem struct {
+	SceneCode             string `json:"sceneCode"`
+	PolicyId              string `json:"policyId"`
+	PolicyVersion         uint32 `json:"policyVersion"`
+	PercentageBasisPoints uint32 `json:"percentageBasisPoints"`
+	Salt                  string `json:"salt"`
+	Enabled               bool   `json:"enabled"`
+	Revision              uint64 `json:"revision"`
+	UpdatedAtUnixMillis   int64  `json:"updatedAtUnixMillis"`
+}
+
 type RiskCaseSummary struct {
 	CaseId              string `json:"caseId"`
 	DecisionId          string `json:"decisionId"`
@@ -1443,6 +1485,47 @@ type RiskCaseTransition struct {
 	OccurredAtUnixMillis string `json:"occurredAtUnixMillis"`
 }
 
+type RiskDecisionItem struct {
+	DecisionId          string   `json:"decisionId"`
+	RequestId           string   `json:"requestId"`
+	SceneCode           string   `json:"sceneCode"`
+	UserId              int64    `json:"userId"`
+	DeviceId            int64    `json:"deviceId"`
+	Action              string   `json:"action"`
+	RiskScore           int32    `json:"riskScore"`
+	ReasonCodes         []string `json:"reasonCodes"`
+	PolicyId            string   `json:"policyId"`
+	PolicyVersion       uint32   `json:"policyVersion"`
+	CanaryJson          string   `json:"canaryJson"`
+	ShadowJson          string   `json:"shadowJson"`
+	DecidedAtUnixMillis int64    `json:"decidedAtUnixMillis"`
+}
+
+type RiskPolicyConfigsResp struct {
+	Canary RiskCanaryConfigItem `json:"canary"`
+	Shadow RiskShadowConfigItem `json:"shadow"`
+}
+
+type RiskPolicyRuleItem struct {
+	RuleId       string `json:"ruleId"`
+	FeatureKey   string `json:"featureKey"`
+	MinimumValue int64  `json:"minimumValue"`
+	Action       string `json:"action"`
+	RiskScore    int32  `json:"riskScore"`
+	ReasonCode   string `json:"reasonCode"`
+	SortOrder    int32  `json:"sortOrder"`
+}
+
+type RiskPolicyVersionItem struct {
+	PolicyId              string               `json:"policyId"`
+	Version               uint32               `json:"version"`
+	SceneCode             string               `json:"sceneCode"`
+	Status                string               `json:"status"`
+	Rules                 []RiskPolicyRuleItem `json:"rules"`
+	CreatedAtUnixMillis   int64                `json:"createdAtUnixMillis"`
+	PublishedAtUnixMillis int64                `json:"publishedAtUnixMillis"`
+}
+
 type RiskResp struct {
 	CaseId string `json:"caseId"`
 }
@@ -1458,6 +1541,15 @@ type RiskRule struct {
 	Action              string `json:"action"`
 	Enabled             bool   `json:"enabled"`
 	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
+	UpdatedAtUnixMillis int64  `json:"updatedAtUnixMillis"`
+}
+
+type RiskShadowConfigItem struct {
+	SceneCode           string `json:"sceneCode"`
+	PolicyId            string `json:"policyId"`
+	PolicyVersion       uint32 `json:"policyVersion"`
+	Enabled             bool   `json:"enabled"`
+	Revision            uint64 `json:"revision"`
 	UpdatedAtUnixMillis int64  `json:"updatedAtUnixMillis"`
 }
 
@@ -1522,6 +1614,22 @@ type SaveRiskRuleReq struct {
 type SelectionReq struct {
 	OptionIndex int64 `json:"optionIndex"`
 	ValueIndex  int64 `json:"valueIndex"`
+}
+
+type SetRiskCanaryConfigReq struct {
+	SceneCode             string `json:"sceneCode"`
+	PolicyId              string `json:"policyId"`
+	PolicyVersion         uint32 `json:"policyVersion"`
+	PercentageBasisPoints uint32 `json:"percentageBasisPoints"`
+	Salt                  string `json:"salt"`
+	Enabled               bool   `json:"enabled"`
+}
+
+type SetRiskShadowConfigReq struct {
+	SceneCode     string `json:"sceneCode"`
+	PolicyId      string `json:"policyId"`
+	PolicyVersion uint32 `json:"policyVersion"`
+	Enabled       bool   `json:"enabled"`
 }
 
 type ShipmentOrderItemResp struct {

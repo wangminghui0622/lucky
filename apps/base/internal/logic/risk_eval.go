@@ -1,8 +1,6 @@
 package logic
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"strconv"
 	"strings"
@@ -16,11 +14,6 @@ type riskRuleEvalRow struct {
 	ExpectedValue string `gorm:"column:expected_value"`
 	Severity      string `gorm:"column:severity"`
 	Action        uint32 `gorm:"column:action"`
-}
-
-func riskDecisionID(requestID string) string {
-	sum := sha256.Sum256([]byte(requestID))
-	return "rd_" + hex.EncodeToString(sum[:])[:32]
 }
 
 func riskScore(severity string) int32 {

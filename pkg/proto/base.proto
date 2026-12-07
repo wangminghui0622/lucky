@@ -30,6 +30,13 @@ service Base {
     rpc ListRiskRules(ListRiskRulesRequest) returns (ListRiskRulesReply);
     rpc SaveRiskRule(SaveRiskRuleRequest) returns (RiskRule);
     rpc DeleteRiskRule(DeleteRiskRuleRequest) returns (DeleteRiskRuleReply);
+    // ── 控制台：风控候选策略 / 灰度 / 影子 / 决策流水 ──
+    rpc PublishRiskPolicy(PublishRiskPolicyRequest) returns (RiskPolicyVersion);
+    rpc ListRiskPolicies(ListRiskPoliciesRequest) returns (ListRiskPoliciesReply);
+    rpc SetRiskCanaryConfig(SetRiskCanaryConfigRequest) returns (RiskCanaryConfig);
+    rpc SetRiskShadowConfig(SetRiskShadowConfigRequest) returns (RiskShadowConfig);
+    rpc GetRiskPolicyConfigs(GetRiskPolicyConfigsRequest) returns (RiskPolicyConfigsReply);
+    rpc ListRiskDecisions(ListRiskDecisionsRequest) returns (ListRiskDecisionsReply);
 }
 
 message StringList {
@@ -81,6 +88,9 @@ message RiskEvaluateResp {
     int32 riskScore = 6;           // 风险分
     repeated string reasonCodes = 7; // 原因码
     string decisionId = 8;         // 决策ID
+    string policyId = 9;           // 实际生效策略ID
+    uint32 policyVersion = 10;     // 实际生效策略版本
+    int64 decidedAtUnixMillis = 11; // 决策时间
 }
 
 // ── 控制台：风控案件状态机（risk 形状）──
@@ -93,6 +103,14 @@ enum RiskDecisionAction {
     RISK_DECISION_ACTION_LIMIT = 4;
     RISK_DECISION_ACTION_REVIEW = 5;
     RISK_DECISION_ACTION_DENY = 6;
+}
+
+enum RiskPolicyStatus {
+    RISK_POLICY_STATUS_UNSPECIFIED = 0;
+    RISK_POLICY_STATUS_DRAFT = 1;
+    RISK_POLICY_STATUS_PRIMARY = 2;
+    RISK_POLICY_STATUS_SHADOW = 3;
+    RISK_POLICY_STATUS_CANARY = 4;
 }
 
 enum RiskCaseStatus {
@@ -202,6 +220,113 @@ message DeleteRiskRuleRequest {
 
 message DeleteRiskRuleReply {
     bool deleted = 1;
+}
+
+message RiskPolicyRule {
+    string ruleId = 1;
+    string featureKey = 2;
+    int64 minimumValue = 3;
+    RiskDecisionAction action = 4;
+    int32 riskScore = 5;
+    string reasonCode = 6;
+    int32 sortOrder = 7;
+}
+
+message RiskPolicyVersion {
+    string policyId = 1;
+    uint32 version = 2;
+    string sceneCode = 3;
+    RiskPolicyStatus status = 4;
+    repeated RiskPolicyRule rules = 5;
+    int64 createdAtUnixMillis = 6;
+    int64 publishedAtUnixMillis = 7;
+}
+
+message PublishRiskPolicyRequest {
+    string policyId = 1;
+    uint32 version = 2;
+    string sceneCode = 3;
+    RiskPolicyStatus status = 4; // 只允许 SHADOW / CANARY
+    repeated RiskPolicyRule rules = 5;
+}
+
+message ListRiskPoliciesRequest {}
+
+message ListRiskPoliciesReply {
+    repeated RiskPolicyVersion policies = 1;
+}
+
+message SetRiskCanaryConfigRequest {
+    string sceneCode = 1;
+    string policyId = 2;
+    uint32 policyVersion = 3;
+    uint32 percentageBasisPoints = 4;
+    string salt = 5;
+    bool enabled = 6;
+}
+
+message RiskCanaryConfig {
+    string sceneCode = 1;
+    string policyId = 2;
+    uint32 policyVersion = 3;
+    uint32 percentageBasisPoints = 4;
+    string salt = 5;
+    bool enabled = 6;
+    uint64 revision = 7;
+    int64 updatedAtUnixMillis = 8;
+}
+
+message SetRiskShadowConfigRequest {
+    string sceneCode = 1;
+    string policyId = 2;
+    uint32 policyVersion = 3;
+    bool enabled = 4;
+}
+
+message RiskShadowConfig {
+    string sceneCode = 1;
+    string policyId = 2;
+    uint32 policyVersion = 3;
+    bool enabled = 4;
+    uint64 revision = 5;
+    int64 updatedAtUnixMillis = 6;
+}
+
+message GetRiskPolicyConfigsRequest {
+    string sceneCode = 1;
+}
+
+message RiskPolicyConfigsReply {
+    RiskCanaryConfig canary = 1;
+    RiskShadowConfig shadow = 2;
+}
+
+message ListRiskDecisionsRequest {
+    int32 pageSize = 1;
+    uint64 beforeId = 2;
+    string sceneCode = 3;
+    int64 userId = 4;
+}
+
+message RiskDecisionItem {
+    string decisionId = 1;
+    string requestId = 2;
+    string sceneCode = 3;
+    int64 userId = 4;
+    int64 deviceId = 5;
+    RiskDecisionAction action = 6;
+    int32 riskScore = 7;
+    repeated string reasonCodes = 8;
+    string policyId = 9;
+    uint32 policyVersion = 10;
+    string canaryJson = 11;
+    string shadowJson = 12;
+    int64 decidedAtUnixMillis = 13;
+}
+
+message ListRiskDecisionsReply {
+    repeated RiskDecisionItem items = 1;
+    uint64 nextBeforeId = 2;
 }
 
 // ── 控制台：条件政策（eligibility 形状，版本化 + CEL）──

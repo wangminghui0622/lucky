@@ -99,3 +99,34 @@ func (s *BaseServer) DeleteRiskRule(ctx context.Context, in *base.DeleteRiskRule
 	l := logic.NewDeleteRiskRuleLogic(ctx, s.svcCtx)
 	return l.DeleteRiskRule(in)
 }
+
+// ── 控制台：风控候选策略 / 灰度 / 影子 / 决策流水 ──
+func (s *BaseServer) PublishRiskPolicy(ctx context.Context, in *base.PublishRiskPolicyRequest) (*base.RiskPolicyVersion, error) {
+	l := logic.NewPublishRiskPolicyLogic(ctx, s.svcCtx)
+	return l.PublishRiskPolicy(in)
+}
+
+func (s *BaseServer) ListRiskPolicies(ctx context.Context, in *base.ListRiskPoliciesRequest) (*base.ListRiskPoliciesReply, error) {
+	l := logic.NewListRiskPoliciesLogic(ctx, s.svcCtx)
+	return l.ListRiskPolicies(in)
+}
+
+func (s *BaseServer) SetRiskCanaryConfig(ctx context.Context, in *base.SetRiskCanaryConfigRequest) (*base.RiskCanaryConfig, error) {
+	l := logic.NewSetRiskCanaryConfigLogic(ctx, s.svcCtx)
+	return l.SetRiskCanaryConfig(in)
+}
+
+func (s *BaseServer) SetRiskShadowConfig(ctx context.Context, in *base.SetRiskShadowConfigRequest) (*base.RiskShadowConfig, error) {
+	l := logic.NewSetRiskShadowConfigLogic(ctx, s.svcCtx)
+	return l.SetRiskShadowConfig(in)
+}
+
+func (s *BaseServer) GetRiskPolicyConfigs(ctx context.Context, in *base.GetRiskPolicyConfigsRequest) (*base.RiskPolicyConfigsReply, error) {
+	l := logic.NewGetRiskPolicyConfigsLogic(ctx, s.svcCtx)
+	return l.GetRiskPolicyConfigs(in)
+}
+
+func (s *BaseServer) ListRiskDecisions(ctx context.Context, in *base.ListRiskDecisionsRequest) (*base.ListRiskDecisionsReply, error) {
+	l := logic.NewListRiskDecisionsLogic(ctx, s.svcCtx)
+	return l.ListRiskDecisions(in)
+}

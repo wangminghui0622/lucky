@@ -589,6 +589,24 @@ service gateway-api {
 	@handler DeleteRiskRule
 	delete /risk/rules/:id (Empty) returns (Empty)
 
+	@handler ListRiskPolicies
+	get /risk/policies (Empty) returns (Empty)
+
+	@handler PublishRiskPolicy
+	post /risk/policies (Empty) returns (Empty)
+
+	@handler GetRiskPolicyConfigs
+	get /risk/policy-configs (Empty) returns (Empty)
+
+	@handler SetRiskCanaryConfig
+	post /risk/canary (Empty) returns (Empty)
+
+	@handler SetRiskShadowConfig
+	post /risk/shadow (Empty) returns (Empty)
+
+	@handler ListRiskDecisions
+	get /risk/decisions (Empty) returns (Empty)
+
 }
 
 @server (

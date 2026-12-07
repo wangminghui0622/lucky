@@ -911,6 +911,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Middleware{serverCtx.ConsoleAuthorize},
 			[]rest.Route{
 				{
+					Method:  http.MethodPost,
+					Path:    "/risk/canary",
+					Handler: risk.SetRiskCanaryConfigHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodGet,
 					Path:    "/risk/cases",
 					Handler: risk.ListRiskCasesHandler(serverCtx),
@@ -927,6 +932,26 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/risk/decisions",
+					Handler: risk.ListRiskDecisionsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/risk/policies",
+					Handler: risk.ListRiskPoliciesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/risk/policies",
+					Handler: risk.PublishRiskPolicyHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/risk/policy-configs",
+					Handler: risk.GetRiskPolicyConfigsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/risk/rules",
 					Handler: risk.ListRiskRulesHandler(serverCtx),
 				},
@@ -939,6 +964,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodDelete,
 					Path:    "/risk/rules/:id",
 					Handler: risk.DeleteRiskRuleHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/risk/shadow",
+					Handler: risk.SetRiskShadowConfigHandler(serverCtx),
 				},
 			}...,
 		),

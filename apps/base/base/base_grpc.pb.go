@@ -34,6 +34,12 @@ const (
 	Base_ListRiskRules_FullMethodName        = "/base.Base/ListRiskRules"
 	Base_SaveRiskRule_FullMethodName         = "/base.Base/SaveRiskRule"
 	Base_DeleteRiskRule_FullMethodName       = "/base.Base/DeleteRiskRule"
+	Base_PublishRiskPolicy_FullMethodName    = "/base.Base/PublishRiskPolicy"
+	Base_ListRiskPolicies_FullMethodName     = "/base.Base/ListRiskPolicies"
+	Base_SetRiskCanaryConfig_FullMethodName  = "/base.Base/SetRiskCanaryConfig"
+	Base_SetRiskShadowConfig_FullMethodName  = "/base.Base/SetRiskShadowConfig"
+	Base_GetRiskPolicyConfigs_FullMethodName = "/base.Base/GetRiskPolicyConfigs"
+	Base_ListRiskDecisions_FullMethodName    = "/base.Base/ListRiskDecisions"
 )
 
 // BaseClient is the client API for Base service.
@@ -57,6 +63,13 @@ type BaseClient interface {
 	ListRiskRules(ctx context.Context, in *ListRiskRulesRequest, opts ...grpc.CallOption) (*ListRiskRulesReply, error)
 	SaveRiskRule(ctx context.Context, in *SaveRiskRuleRequest, opts ...grpc.CallOption) (*RiskRule, error)
 	DeleteRiskRule(ctx context.Context, in *DeleteRiskRuleRequest, opts ...grpc.CallOption) (*DeleteRiskRuleReply, error)
+	// ── 控制台：风控候选策略 / 灰度 / 影子 / 决策流水 ──
+	PublishRiskPolicy(ctx context.Context, in *PublishRiskPolicyRequest, opts ...grpc.CallOption) (*RiskPolicyVersion, error)
+	ListRiskPolicies(ctx context.Context, in *ListRiskPoliciesRequest, opts ...grpc.CallOption) (*ListRiskPoliciesReply, error)
+	SetRiskCanaryConfig(ctx context.Context, in *SetRiskCanaryConfigRequest, opts ...grpc.CallOption) (*RiskCanaryConfig, error)
+	SetRiskShadowConfig(ctx context.Context, in *SetRiskShadowConfigRequest, opts ...grpc.CallOption) (*RiskShadowConfig, error)
+	GetRiskPolicyConfigs(ctx context.Context, in *GetRiskPolicyConfigsRequest, opts ...grpc.CallOption) (*RiskPolicyConfigsReply, error)
+	ListRiskDecisions(ctx context.Context, in *ListRiskDecisionsRequest, opts ...grpc.CallOption) (*ListRiskDecisionsReply, error)
 }
 
 type baseClient struct {
@@ -202,6 +215,60 @@ func (c *baseClient) DeleteRiskRule(ctx context.Context, in *DeleteRiskRuleReque
 	return out, nil
 }
 
+func (c *baseClient) PublishRiskPolicy(ctx context.Context, in *PublishRiskPolicyRequest, opts ...grpc.CallOption) (*RiskPolicyVersion, error) {
+	out := new(RiskPolicyVersion)
+	err := c.cc.Invoke(ctx, Base_PublishRiskPolicy_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *baseClient) ListRiskPolicies(ctx context.Context, in *ListRiskPoliciesRequest, opts ...grpc.CallOption) (*ListRiskPoliciesReply, error) {
+	out := new(ListRiskPoliciesReply)
+	err := c.cc.Invoke(ctx, Base_ListRiskPolicies_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *baseClient) SetRiskCanaryConfig(ctx context.Context, in *SetRiskCanaryConfigRequest, opts ...grpc.CallOption) (*RiskCanaryConfig, error) {
+	out := new(RiskCanaryConfig)
+	err := c.cc.Invoke(ctx, Base_SetRiskCanaryConfig_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *baseClient) SetRiskShadowConfig(ctx context.Context, in *SetRiskShadowConfigRequest, opts ...grpc.CallOption) (*RiskShadowConfig, error) {
+	out := new(RiskShadowConfig)
+	err := c.cc.Invoke(ctx, Base_SetRiskShadowConfig_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *baseClient) GetRiskPolicyConfigs(ctx context.Context, in *GetRiskPolicyConfigsRequest, opts ...grpc.CallOption) (*RiskPolicyConfigsReply, error) {
+	out := new(RiskPolicyConfigsReply)
+	err := c.cc.Invoke(ctx, Base_GetRiskPolicyConfigs_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *baseClient) ListRiskDecisions(ctx context.Context, in *ListRiskDecisionsRequest, opts ...grpc.CallOption) (*ListRiskDecisionsReply, error) {
+	out := new(ListRiskDecisionsReply)
+	err := c.cc.Invoke(ctx, Base_ListRiskDecisions_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BaseServer is the server API for Base service.
 // All implementations must embed UnimplementedBaseServer
 // for forward compatibility
@@ -223,6 +290,13 @@ type BaseServer interface {
 	ListRiskRules(context.Context, *ListRiskRulesRequest) (*ListRiskRulesReply, error)
 	SaveRiskRule(context.Context, *SaveRiskRuleRequest) (*RiskRule, error)
 	DeleteRiskRule(context.Context, *DeleteRiskRuleRequest) (*DeleteRiskRuleReply, error)
+	// ── 控制台：风控候选策略 / 灰度 / 影子 / 决策流水 ──
+	PublishRiskPolicy(context.Context, *PublishRiskPolicyRequest) (*RiskPolicyVersion, error)
+	ListRiskPolicies(context.Context, *ListRiskPoliciesRequest) (*ListRiskPoliciesReply, error)
+	SetRiskCanaryConfig(context.Context, *SetRiskCanaryConfigRequest) (*RiskCanaryConfig, error)
+	SetRiskShadowConfig(context.Context, *SetRiskShadowConfigRequest) (*RiskShadowConfig, error)
+	GetRiskPolicyConfigs(context.Context, *GetRiskPolicyConfigsRequest) (*RiskPolicyConfigsReply, error)
+	ListRiskDecisions(context.Context, *ListRiskDecisionsRequest) (*ListRiskDecisionsReply, error)
 	mustEmbedUnimplementedBaseServer()
 }
 
@@ -274,6 +348,24 @@ func (UnimplementedBaseServer) SaveRiskRule(context.Context, *SaveRiskRuleReques
 }
 func (UnimplementedBaseServer) DeleteRiskRule(context.Context, *DeleteRiskRuleRequest) (*DeleteRiskRuleReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteRiskRule not implemented")
+}
+func (UnimplementedBaseServer) PublishRiskPolicy(context.Context, *PublishRiskPolicyRequest) (*RiskPolicyVersion, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PublishRiskPolicy not implemented")
+}
+func (UnimplementedBaseServer) ListRiskPolicies(context.Context, *ListRiskPoliciesRequest) (*ListRiskPoliciesReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRiskPolicies not implemented")
+}
+func (UnimplementedBaseServer) SetRiskCanaryConfig(context.Context, *SetRiskCanaryConfigRequest) (*RiskCanaryConfig, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetRiskCanaryConfig not implemented")
+}
+func (UnimplementedBaseServer) SetRiskShadowConfig(context.Context, *SetRiskShadowConfigRequest) (*RiskShadowConfig, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetRiskShadowConfig not implemented")
+}
+func (UnimplementedBaseServer) GetRiskPolicyConfigs(context.Context, *GetRiskPolicyConfigsRequest) (*RiskPolicyConfigsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetRiskPolicyConfigs not implemented")
+}
+func (UnimplementedBaseServer) ListRiskDecisions(context.Context, *ListRiskDecisionsRequest) (*ListRiskDecisionsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListRiskDecisions not implemented")
 }
 func (UnimplementedBaseServer) mustEmbedUnimplementedBaseServer() {}
 
@@ -558,6 +650,114 @@ func _Base_DeleteRiskRule_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Base_PublishRiskPolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PublishRiskPolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).PublishRiskPolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_PublishRiskPolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).PublishRiskPolicy(ctx, req.(*PublishRiskPolicyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Base_ListRiskPolicies_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRiskPoliciesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).ListRiskPolicies(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_ListRiskPolicies_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).ListRiskPolicies(ctx, req.(*ListRiskPoliciesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Base_SetRiskCanaryConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetRiskCanaryConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).SetRiskCanaryConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_SetRiskCanaryConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).SetRiskCanaryConfig(ctx, req.(*SetRiskCanaryConfigRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Base_SetRiskShadowConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetRiskShadowConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).SetRiskShadowConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_SetRiskShadowConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).SetRiskShadowConfig(ctx, req.(*SetRiskShadowConfigRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Base_GetRiskPolicyConfigs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRiskPolicyConfigsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).GetRiskPolicyConfigs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_GetRiskPolicyConfigs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).GetRiskPolicyConfigs(ctx, req.(*GetRiskPolicyConfigsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Base_ListRiskDecisions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRiskDecisionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BaseServer).ListRiskDecisions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Base_ListRiskDecisions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BaseServer).ListRiskDecisions(ctx, req.(*ListRiskDecisionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Base_ServiceDesc is the grpc.ServiceDesc for Base service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -624,6 +824,30 @@ var Base_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteRiskRule",
 			Handler:    _Base_DeleteRiskRule_Handler,
+		},
+		{
+			MethodName: "PublishRiskPolicy",
+			Handler:    _Base_PublishRiskPolicy_Handler,
+		},
+		{
+			MethodName: "ListRiskPolicies",
+			Handler:    _Base_ListRiskPolicies_Handler,
+		},
+		{
+			MethodName: "SetRiskCanaryConfig",
+			Handler:    _Base_SetRiskCanaryConfig_Handler,
+		},
+		{
+			MethodName: "SetRiskShadowConfig",
+			Handler:    _Base_SetRiskShadowConfig_Handler,
+		},
+		{
+			MethodName: "GetRiskPolicyConfigs",
+			Handler:    _Base_GetRiskPolicyConfigs_Handler,
+		},
+		{
+			MethodName: "ListRiskDecisions",
+			Handler:    _Base_ListRiskDecisions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

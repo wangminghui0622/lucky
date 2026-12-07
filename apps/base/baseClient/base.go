@@ -24,22 +24,38 @@ type (
 	EligibilityRule             = base.EligibilityRule
 	EvaluatePolicyReq           = base.EvaluatePolicyReq
 	EvaluatePolicyResp          = base.EvaluatePolicyResp
+	FactValue                   = base.FactValue
 	GetPolicyRequest            = base.GetPolicyRequest
+	GetRiskPolicyConfigsRequest = base.GetRiskPolicyConfigsRequest
 	ListPoliciesReply           = base.ListPoliciesReply
 	ListPoliciesRequest         = base.ListPoliciesRequest
 	ListRiskCasesReply          = base.ListRiskCasesReply
 	ListRiskCasesRequest        = base.ListRiskCasesRequest
+	ListRiskDecisionsReply      = base.ListRiskDecisionsReply
+	ListRiskDecisionsRequest    = base.ListRiskDecisionsRequest
+	ListRiskPoliciesReply       = base.ListRiskPoliciesReply
+	ListRiskPoliciesRequest     = base.ListRiskPoliciesRequest
 	ListRiskRulesReply          = base.ListRiskRulesReply
 	ListRiskRulesRequest        = base.ListRiskRulesRequest
 	PolicyVersion               = base.PolicyVersion
 	PublishPolicyRequest        = base.PublishPolicyRequest
+	PublishRiskPolicyRequest    = base.PublishRiskPolicyRequest
 	ResolveRiskCaseRequest      = base.ResolveRiskCaseRequest
+	RiskCanaryConfig            = base.RiskCanaryConfig
 	RiskCaseSummary             = base.RiskCaseSummary
 	RiskCaseTransition          = base.RiskCaseTransition
+	RiskDecisionItem            = base.RiskDecisionItem
 	RiskEvaluateReq             = base.RiskEvaluateReq
 	RiskEvaluateResp            = base.RiskEvaluateResp
+	RiskPolicyConfigsReply      = base.RiskPolicyConfigsReply
+	RiskPolicyRule              = base.RiskPolicyRule
+	RiskPolicyVersion           = base.RiskPolicyVersion
 	RiskRule                    = base.RiskRule
+	RiskShadowConfig            = base.RiskShadowConfig
 	SaveRiskRuleRequest         = base.SaveRiskRuleRequest
+	SetRiskCanaryConfigRequest  = base.SetRiskCanaryConfigRequest
+	SetRiskShadowConfigRequest  = base.SetRiskShadowConfigRequest
+	StringList                  = base.StringList
 
 	Base interface {
 		EvaluatePolicy(ctx context.Context, in *EvaluatePolicyReq, opts ...grpc.CallOption) (*EvaluatePolicyResp, error)
@@ -59,6 +75,13 @@ type (
 		ListRiskRules(ctx context.Context, in *ListRiskRulesRequest, opts ...grpc.CallOption) (*ListRiskRulesReply, error)
 		SaveRiskRule(ctx context.Context, in *SaveRiskRuleRequest, opts ...grpc.CallOption) (*RiskRule, error)
 		DeleteRiskRule(ctx context.Context, in *DeleteRiskRuleRequest, opts ...grpc.CallOption) (*DeleteRiskRuleReply, error)
+		// ── 控制台：风控候选策略 / 灰度 / 影子 / 决策流水 ──
+		PublishRiskPolicy(ctx context.Context, in *PublishRiskPolicyRequest, opts ...grpc.CallOption) (*RiskPolicyVersion, error)
+		ListRiskPolicies(ctx context.Context, in *ListRiskPoliciesRequest, opts ...grpc.CallOption) (*ListRiskPoliciesReply, error)
+		SetRiskCanaryConfig(ctx context.Context, in *SetRiskCanaryConfigRequest, opts ...grpc.CallOption) (*RiskCanaryConfig, error)
+		SetRiskShadowConfig(ctx context.Context, in *SetRiskShadowConfigRequest, opts ...grpc.CallOption) (*RiskShadowConfig, error)
+		GetRiskPolicyConfigs(ctx context.Context, in *GetRiskPolicyConfigsRequest, opts ...grpc.CallOption) (*RiskPolicyConfigsReply, error)
+		ListRiskDecisions(ctx context.Context, in *ListRiskDecisionsRequest, opts ...grpc.CallOption) (*ListRiskDecisionsReply, error)
 	}
 
 	defaultBase struct {
@@ -147,4 +170,35 @@ func (m *defaultBase) SaveRiskRule(ctx context.Context, in *SaveRiskRuleRequest,
 func (m *defaultBase) DeleteRiskRule(ctx context.Context, in *DeleteRiskRuleRequest, opts ...grpc.CallOption) (*DeleteRiskRuleReply, error) {
 	client := base.NewBaseClient(m.cli.Conn())
 	return client.DeleteRiskRule(ctx, in, opts...)
+}
+
+// ── 控制台：风控候选策略 / 灰度 / 影子 / 决策流水 ──
+func (m *defaultBase) PublishRiskPolicy(ctx context.Context, in *PublishRiskPolicyRequest, opts ...grpc.CallOption) (*RiskPolicyVersion, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.PublishRiskPolicy(ctx, in, opts...)
+}
+
+func (m *defaultBase) ListRiskPolicies(ctx context.Context, in *ListRiskPoliciesRequest, opts ...grpc.CallOption) (*ListRiskPoliciesReply, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.ListRiskPolicies(ctx, in, opts...)
+}
+
+func (m *defaultBase) SetRiskCanaryConfig(ctx context.Context, in *SetRiskCanaryConfigRequest, opts ...grpc.CallOption) (*RiskCanaryConfig, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.SetRiskCanaryConfig(ctx, in, opts...)
+}
+
+func (m *defaultBase) SetRiskShadowConfig(ctx context.Context, in *SetRiskShadowConfigRequest, opts ...grpc.CallOption) (*RiskShadowConfig, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.SetRiskShadowConfig(ctx, in, opts...)
+}
+
+func (m *defaultBase) GetRiskPolicyConfigs(ctx context.Context, in *GetRiskPolicyConfigsRequest, opts ...grpc.CallOption) (*RiskPolicyConfigsReply, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.GetRiskPolicyConfigs(ctx, in, opts...)
+}
+
+func (m *defaultBase) ListRiskDecisions(ctx context.Context, in *ListRiskDecisionsRequest, opts ...grpc.CallOption) (*ListRiskDecisionsReply, error) {
+	client := base.NewBaseClient(m.cli.Conn())
+	return client.ListRiskDecisions(ctx, in, opts...)
 }

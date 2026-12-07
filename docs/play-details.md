@@ -2273,6 +2273,26 @@ Payment:
   - `device.registration_count_24h >= 5` -> `LIMIT`，75 分
   - `payment.chargeback_count >= 1` -> `REVIEW`，90 分
 - 客户端通过 `riskNumericFeatures` 传同名特征；未传特征时规则自动跳过
+- 只有 `REVIEW` 会生成 `risk_cases` 和 `risk_case_events`；`CHALLENGE/LIMIT/DENY` 直接返回决策，不建案件，与 `server_v2` 一致
+
+#### 风控候选策略 / 灰度 / 影子 / 决策审计
+
+- `risk_policy_versions` + `risk_policy_rules`：候选策略版本，状态支持 `SHADOW/CANARY`，规则按数值特征 `feature_key >= minimum_value` 命中
+- `risk_canary_config`：按场景配置灰度策略、万分比和稳定分桶盐
+  - 分桶使用 `sha256(scene + salt + user_id/device_id)`，跨实例、跨比例调整保持稳定
+  - 命中灰度时用候选策略决策替换主策略决策
+- `risk_shadow_config`：影子策略只评估、不生效
+  - 对比结果写入 `risk_decision_logs.shadow_blob`
+- `risk_decision_logs`：每一笔决策都落审计流水，包含请求哈希、动作、分数、原因码、生效策略、灰度/影子对比
+  - 同一 `decision_id` + 相同请求哈希重放原决策
+  - 同一 `decision_id` 但请求参数不同返回 `FailedPrecondition`
+- 后台接口：
+  - `GET /console/v2/api/risk/policies`
+  - `POST /console/v2/api/risk/policies`
+  - `GET /console/v2/api/risk/policy-configs?sceneCode=DRAW`
+  - `POST /console/v2/api/risk/canary`
+  - `POST /console/v2/api/risk/shadow`
+  - `GET /console/v2/api/risk/decisions`
 
 #### 风险规则后台管理
 

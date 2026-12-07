@@ -1272,6 +1272,100 @@ type (
 		CreatedAtUnixMillis int64 `json:"createdAtUnixMillis"`
 		UpdatedAtUnixMillis int64 `json:"updatedAtUnixMillis"`
 	}
+	RiskPolicyRuleItem {
+		RuleId string `json:"ruleId"`
+		FeatureKey string `json:"featureKey"`
+		MinimumValue int64 `json:"minimumValue"`
+		Action string `json:"action"`
+		RiskScore int32 `json:"riskScore"`
+		ReasonCode string `json:"reasonCode"`
+		SortOrder int32 `json:"sortOrder"`
+	}
+	RiskPolicyVersionItem {
+		PolicyId string `json:"policyId"`
+		Version uint32 `json:"version"`
+		SceneCode string `json:"sceneCode"`
+		Status string `json:"status"`
+		Rules []RiskPolicyRuleItem `json:"rules"`
+		CreatedAtUnixMillis int64 `json:"createdAtUnixMillis"`
+		PublishedAtUnixMillis int64 `json:"publishedAtUnixMillis"`
+	}
+	ListRiskPoliciesReq {
+	}
+	ListRiskPoliciesResp {
+		Policies []RiskPolicyVersionItem `json:"policies"`
+	}
+	PublishRiskPolicyReq {
+		PolicyId string `json:"policyId"`
+		Version uint32 `json:"version"`
+		SceneCode string `json:"sceneCode"`
+		Status string `json:"status"`
+		Rules []RiskPolicyRuleItem `json:"rules"`
+	}
+	RiskCanaryConfigItem {
+		SceneCode string `json:"sceneCode"`
+		PolicyId string `json:"policyId"`
+		PolicyVersion uint32 `json:"policyVersion"`
+		PercentageBasisPoints uint32 `json:"percentageBasisPoints"`
+		Salt string `json:"salt"`
+		Enabled bool `json:"enabled"`
+		Revision uint64 `json:"revision"`
+		UpdatedAtUnixMillis int64 `json:"updatedAtUnixMillis"`
+	}
+	RiskShadowConfigItem {
+		SceneCode string `json:"sceneCode"`
+		PolicyId string `json:"policyId"`
+		PolicyVersion uint32 `json:"policyVersion"`
+		Enabled bool `json:"enabled"`
+		Revision uint64 `json:"revision"`
+		UpdatedAtUnixMillis int64 `json:"updatedAtUnixMillis"`
+	}
+	SetRiskCanaryConfigReq {
+		SceneCode string `json:"sceneCode"`
+		PolicyId string `json:"policyId"`
+		PolicyVersion uint32 `json:"policyVersion"`
+		PercentageBasisPoints uint32 `json:"percentageBasisPoints"`
+		Salt string `json:"salt"`
+		Enabled bool `json:"enabled"`
+	}
+	SetRiskShadowConfigReq {
+		SceneCode string `json:"sceneCode"`
+		PolicyId string `json:"policyId"`
+		PolicyVersion uint32 `json:"policyVersion"`
+		Enabled bool `json:"enabled"`
+	}
+	GetRiskPolicyConfigsReq {
+		SceneCode string `form:"sceneCode,optional"`
+	}
+	RiskPolicyConfigsResp {
+		Canary RiskCanaryConfigItem `json:"canary"`
+		Shadow RiskShadowConfigItem `json:"shadow"`
+	}
+	ListRiskDecisionsReq {
+		PageSize int32 `form:"pageSize,optional"`
+		BeforeId uint64 `form:"beforeId,optional"`
+		SceneCode string `form:"sceneCode,optional"`
+		UserId int64 `form:"userId,optional"`
+	}
+	RiskDecisionItem {
+		DecisionId string `json:"decisionId"`
+		RequestId string `json:"requestId"`
+		SceneCode string `json:"sceneCode"`
+		UserId int64 `json:"userId"`
+		DeviceId int64 `json:"deviceId"`
+		Action string `json:"action"`
+		RiskScore int32 `json:"riskScore"`
+		ReasonCodes []string `json:"reasonCodes"`
+		PolicyId string `json:"policyId"`
+		PolicyVersion uint32 `json:"policyVersion"`
+		CanaryJson string `json:"canaryJson"`
+		ShadowJson string `json:"shadowJson"`
+		DecidedAtUnixMillis int64 `json:"decidedAtUnixMillis"`
+	}
+	ListRiskDecisionsResp {
+		Items []RiskDecisionItem `json:"items"`
+		NextBeforeId uint64 `json:"nextBeforeId"`
+	}
 	Role {
 		Id uint64 `json:"id"`
 		TenantId uint64 `json:"tenantId"`

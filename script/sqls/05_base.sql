@@ -138,6 +138,87 @@ CREATE TABLE IF NOT EXISTS `risk_rules` (
   KEY `idx_scene_enabled` (`scene`,`enabled`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控规则表';
 
+
+CREATE TABLE IF NOT EXISTS `risk_policy_versions` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `policy_id` varchar(64) NOT NULL COMMENT '策略ID',
+  `version` int unsigned NOT NULL COMMENT '策略版本',
+  `scene_code` varchar(64) NOT NULL COMMENT '场景编码，* 表示全局',
+  `status` tinyint unsigned NOT NULL COMMENT '状态：1 DRAFT 2 PRIMARY 3 SHADOW 4 CANARY',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `published_at` datetime DEFAULT NULL COMMENT '发布时间',
+  PRIMARY KEY (`tenant_id`,`policy_id`,`version`),
+  KEY `idx_tenant_scene_status` (`tenant_id`,`scene_code`,`status`,`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控候选策略版本';
+
+
+CREATE TABLE IF NOT EXISTS `risk_policy_rules` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `policy_id` varchar(64) NOT NULL COMMENT '策略ID',
+  `policy_version` int unsigned NOT NULL COMMENT '策略版本',
+  `rule_id` varchar(64) NOT NULL COMMENT '规则ID',
+  `feature_key` varchar(64) NOT NULL COMMENT '数值特征键',
+  `minimum_value` bigint NOT NULL COMMENT '命中阈值（>=）',
+  `action` tinyint unsigned NOT NULL COMMENT '决策动作',
+  `risk_score` int NOT NULL COMMENT '风险分',
+  `reason_code` varchar(64) NOT NULL COMMENT '原因码',
+  `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序',
+  PRIMARY KEY (`tenant_id`,`policy_id`,`policy_version`,`rule_id`),
+  KEY `idx_tenant_policy_order` (`tenant_id`,`policy_id`,`policy_version`,`sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控候选策略规则';
+
+
+CREATE TABLE IF NOT EXISTS `risk_canary_config` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `scene_code` varchar(64) NOT NULL COMMENT '场景编码，* 表示全局',
+  `policy_id` varchar(64) NOT NULL COMMENT '候选策略ID',
+  `policy_version` int unsigned NOT NULL COMMENT '候选策略版本',
+  `percentage_basis_points` smallint unsigned NOT NULL DEFAULT '0' COMMENT '灰度比例（万分比）',
+  `salt` varchar(64) NOT NULL COMMENT '稳定分桶盐',
+  `enabled` tinyint NOT NULL DEFAULT '0' COMMENT '是否启用',
+  `revision` bigint unsigned NOT NULL DEFAULT '1' COMMENT '配置版本',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`tenant_id`,`scene_code`),
+  CONSTRAINT `chk_risk_canary_percentage` CHECK (`percentage_basis_points` <= 10000)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控灰度策略配置';
+
+
+CREATE TABLE IF NOT EXISTS `risk_shadow_config` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `scene_code` varchar(64) NOT NULL COMMENT '场景编码，* 表示全局',
+  `policy_id` varchar(64) NOT NULL COMMENT '影子策略ID',
+  `policy_version` int unsigned NOT NULL COMMENT '影子策略版本',
+  `enabled` tinyint NOT NULL DEFAULT '0' COMMENT '是否启用',
+  `revision` bigint unsigned NOT NULL DEFAULT '1' COMMENT '配置版本',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`tenant_id`,`scene_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控影子策略配置';
+
+
+CREATE TABLE IF NOT EXISTS `risk_decision_logs` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `decision_id` varchar(64) NOT NULL COMMENT '决策ID',
+  `request_id` varchar(64) NOT NULL COMMENT '业务请求ID',
+  `request_hash` char(64) NOT NULL COMMENT '请求参数 SHA-256',
+  `scene_code` varchar(64) NOT NULL COMMENT '场景编码',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `device_id` bigint NOT NULL DEFAULT '0' COMMENT '设备ID',
+  `action` tinyint unsigned NOT NULL COMMENT '决策动作',
+  `risk_score` int NOT NULL COMMENT '风险分',
+  `reason_codes` json NOT NULL COMMENT '原因码列表',
+  `policy_id` varchar(64) NOT NULL COMMENT '实际生效策略ID',
+  `policy_version` int unsigned NOT NULL COMMENT '实际生效策略版本',
+  `decision_blob` json NOT NULL COMMENT '最终决策快照',
+  `canary_blob` json DEFAULT NULL COMMENT '灰度策略对比快照',
+  `shadow_blob` json DEFAULT NULL COMMENT '影子策略对比快照',
+  `decided_at` datetime(3) NOT NULL COMMENT '决策时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tenant_decision` (`tenant_id`,`decision_id`),
+  KEY `idx_tenant_user_time` (`tenant_id`,`user_id`,`decided_at`,`id`),
+  KEY `idx_tenant_device_time` (`tenant_id`,`device_id`,`decided_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控决策流水';
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================

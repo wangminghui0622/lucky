@@ -2,8 +2,10 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"lucky/apps/base/base"
 	"lucky/apps/base/internal/svc"
@@ -37,116 +39,206 @@ func (l *RiskEvaluateLogic) RiskEvaluate(in *base.RiskEvaluateReq) (*base.RiskEv
 	if in.AmountFen < 0 {
 		return nil, status.Error(codes.InvalidArgument, "amount_fen must be >= 0")
 	}
-	caseNo := "rk_" + requestID
-	decisionID := riskDecisionID(requestID)
 	scene := strings.ToUpper(strings.TrimSpace(in.Scene))
-
-	var existing struct {
-		RuleNo    string `gorm:"column:rule_no"`
-		Action    uint32 `gorm:"column:action"`
-		RiskScore int32  `gorm:"column:risk_score"`
+	if scene == "" {
+		return nil, status.Error(codes.InvalidArgument, "scene is required")
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT rule_no, action, risk_score FROM risk_cases
-		WHERE tenant_id=? AND case_no=?`, tenant, caseNo).Scan(&existing)
+	input := riskInput{
+		RequestID: requestID, SceneCode: scene, TenantID: tenant,
+		UserID: uint64(in.UserId), DeviceID: uint64(in.DeviceId),
+		NumericFeatures: normalizeNumericFeatures(in.NumericFeatures),
+		Context:         normalizeRiskContext(in.Context),
+	}
+	decisionID := riskDecisionID(input)
+	requestHash := riskRequestHash(input)
+
+	if response, found, err := l.replayDecision(tenant, decisionID, requestHash); err != nil {
+		return nil, err
+	} else if found {
+		return response, nil
+	}
+
+	primary, err := l.evaluatePrimary(tenant, input, in.BoxId, in.AmountFen)
+	if err != nil {
+		return nil, err
+	}
+	canaryDecision, canaryBlob, err := evaluateRiskCanary(l.ctx, l.svcCtx.DB, tenant, input, primary)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	shadowBlob, err := evaluateRiskShadow(l.ctx, l.svcCtx.DB, tenant, input, canaryDecision)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	if err := l.persistDecision(tenant, in, canaryDecision, requestHash, canaryBlob, shadowBlob); err != nil {
+		if response, found, replayErr := l.replayDecision(tenant, decisionID, requestHash); replayErr == nil && found {
+			return response, nil
+		}
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	return riskResponse(canaryDecision), nil
+}
+
+func (l *RiskEvaluateLogic) replayDecision(tenant uint64, decisionID, requestHash string) (*base.RiskEvaluateResp, bool, error) {
+	var row struct {
+		RequestHash  string `gorm:"column:request_hash"`
+		DecisionBlob []byte `gorm:"column:decision_blob"`
+	}
+	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT request_hash, decision_blob FROM risk_decision_logs
+		WHERE tenant_id=? AND decision_id=?`, tenant, decisionID).Scan(&row)
 	if res.Error != nil {
-		return nil, status.Error(codes.Internal, res.Error.Error())
+		return nil, false, status.Error(codes.Internal, res.Error.Error())
 	}
-	if res.RowsAffected > 0 {
-		action := base.RiskDecisionAction(existing.Action)
-		reason := fmt.Sprintf("风控命中：%s", existing.RuleNo)
-		return &base.RiskEvaluateResp{
-			Passed: action == base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW ||
-				action == base.RiskDecisionAction_RISK_DECISION_ACTION_OBSERVE,
-			CaseNo: caseNo, RuleNo: existing.RuleNo, Reason: reason,
-			Action: action, RiskScore: existing.RiskScore,
-			ReasonCodes: []string{existing.RuleNo}, DecisionId: decisionID,
-		}, nil
+	if res.RowsAffected == 0 {
+		return nil, false, nil
 	}
+	if row.RequestHash != requestHash {
+		return nil, false, status.Error(codes.FailedPrecondition, "risk idempotency conflict")
+	}
+	var decision riskDecision
+	if err := json.Unmarshal(row.DecisionBlob, &decision); err != nil {
+		return nil, false, status.Error(codes.Internal, "risk decision replay failed")
+	}
+	return riskResponse(decision), true, nil
+}
 
+func (l *RiskEvaluateLogic) evaluatePrimary(tenant uint64, in riskInput, boxID, amountFen int64) (riskDecision, error) {
 	var rules []riskRuleEvalRow
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, rule_no, fact_key, op, expected_value, severity, action
 		FROM risk_rules WHERE tenant_id=? AND scene=? AND enabled=? ORDER BY id`,
-		tenant, scene, riskRuleEnabled).Scan(&rules).Error; err != nil {
-		return nil, status.Error(codes.Internal, err.Error())
+		tenant, in.SceneCode, riskRuleEnabled).Scan(&rules).Error; err != nil {
+		return riskDecision{}, status.Error(codes.Internal, err.Error())
 	}
 	facts := map[string]any{
-		"amount_fen": in.AmountFen,
-		"user_id":    in.UserId,
-		"box_id":     in.BoxId,
-		"device_id":  in.DeviceId,
+		"amount_fen": amountFen,
+		"user_id":    int64(in.UserID),
+		"box_id":     boxID,
+		"device_id":  int64(in.DeviceID),
 	}
 	for key, value := range in.NumericFeatures {
-		facts[strings.ToLower(strings.TrimSpace(key))] = value
+		facts[key] = value
 	}
 	for key, value := range in.Context {
-		facts[strings.ToLower(strings.TrimSpace(key))] = value
+		facts[key] = value
 	}
-	action := base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW
-	riskScoreValue := int32(0)
-	var reasonCodes []string
-	caseRule := ""
+	decision := riskDecision{
+		ID: riskDecisionID(in), Action: base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW,
+		PolicyID: "baseline", PolicyVersion: 1, DecidedAt: time.Now().UTC(),
+	}
 	for _, rule := range rules {
 		hit, err := evalRiskRule(rule, facts)
 		if err != nil {
-			// 错误规则不阻断交易，但记录日志，便于后台修正。
-			l.Logger.Errorf("risk rule skipped: rule=%s err=%v request_id=%s", rule.RuleNo, err, requestID)
+			l.Logger.Errorf("risk rule skipped: rule=%s err=%v request_id=%s", rule.RuleNo, err, in.RequestID)
 			continue
 		}
 		if !hit {
 			continue
 		}
 		ruleAction := base.RiskDecisionAction(rule.Action)
-		if ruleAction < base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW ||
-			ruleAction > base.RiskDecisionAction_RISK_DECISION_ACTION_DENY {
+		if ruleAction < base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW || ruleAction > base.RiskDecisionAction_RISK_DECISION_ACTION_DENY {
 			ruleAction = base.RiskDecisionAction_RISK_DECISION_ACTION_CHALLENGE
 		}
-		reasonCodes = append(reasonCodes, rule.RuleNo)
-		score := riskScore(rule.Severity)
-		if score > riskScoreValue {
-			riskScoreValue = score
+		if ruleAction > decision.Action {
+			decision.Action = ruleAction
 		}
-		if ruleAction > action {
-			action = ruleAction
-			caseRule = rule.RuleNo
-		} else if caseRule == "" {
-			caseRule = rule.RuleNo
+		if score := riskScore(rule.Severity); score > decision.Score {
+			decision.Score = score
 		}
+		decision.Reasons = append(decision.Reasons, rule.RuleNo)
 	}
-	if action == base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW {
-		return &base.RiskEvaluateResp{
-			Passed: true, Action: action, RiskScore: 0, DecisionId: decisionID,
-		}, nil
-	}
-	if action == base.RiskDecisionAction_RISK_DECISION_ACTION_OBSERVE {
-		return &base.RiskEvaluateResp{
-			Passed: true, Action: action, RiskScore: riskScoreValue,
-			ReasonCodes: reasonCodes, DecisionId: decisionID,
-			RuleNo: caseRule, Reason: "风控观察",
-		}, nil
-	}
-	reason := fmt.Sprintf("风控命中：%s", caseRule)
-	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+	return decision, nil
+}
+
+func (l *RiskEvaluateLogic) persistDecision(tenant uint64, in *base.RiskEvaluateReq, decision riskDecision, requestHash string, canaryBlob, shadowBlob json.RawMessage) error {
+	reasons, _ := json.Marshal(decision.Reasons)
+	blob, _ := json.Marshal(decision)
+	return l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`INSERT INTO risk_decision_logs
+			(tenant_id, decision_id, request_id, request_hash, scene_code, user_id, device_id,
+			 action, risk_score, reason_codes, policy_id, policy_version, decision_blob, canary_blob, shadow_blob, decided_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			tenant, decision.ID, in.RequestId, requestHash, strings.ToUpper(strings.TrimSpace(in.Scene)),
+			in.UserId, in.DeviceId, uint32(decision.Action), decision.Score, string(reasons),
+			decision.PolicyID, decision.PolicyVersion, string(blob), nullableJSON(canaryBlob), nullableJSON(shadowBlob),
+			decision.DecidedAt).Error; err != nil {
+			return err
+		}
+		if decision.Action != base.RiskDecisionAction_RISK_DECISION_ACTION_REVIEW {
+			return nil
+		}
+		caseID := "case_" + decision.ID
+		ruleNo := ""
+		if len(decision.Reasons) > 0 {
+			ruleNo = decision.Reasons[0]
+		}
 		if err := tx.Exec(`INSERT INTO risk_cases
 			(case_no, decision_id, rule_no, scene, user_id, box_id, amount_fen, risk_score, action, status,
 			 claimant, assigned_actor_id, resolution_code, resolution, created_at, updated_at, tenant_id)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, '', '', NOW(), NOW(), ?)
 			ON DUPLICATE KEY UPDATE id=id`,
-			caseNo, decisionID, caseRule, scene, in.UserId, in.BoxId, in.AmountFen,
-			riskScoreValue, uint32(action), riskCaseStatusOpen, tenant).Error; err != nil {
+			caseID, decision.ID, ruleNo, strings.ToUpper(strings.TrimSpace(in.Scene)), in.UserId, in.BoxId,
+			in.AmountFen, decision.Score, uint32(decision.Action), riskCaseStatusOpen, tenant).Error; err != nil {
 			return err
 		}
 		return tx.Exec(`INSERT INTO risk_case_events
 			(event_id, case_id, event_type, from_status, to_status, actor_id, resolution_code, occurred_at, tenant_id)
 			VALUES (?, ?, ?, ?, ?, 0, '', NOW(), ?)
 			ON DUPLICATE KEY UPDATE event_id=event_id`,
-			caseNo+":opened", caseNo, riskCaseEventTypeOpened,
+			caseID+":opened", caseID, riskCaseEventTypeOpened,
 			riskCaseStatusNone, riskCaseStatusOpen, tenant).Error
 	})
-	if err != nil {
-		return nil, status.Error(codes.Internal, err.Error())
+}
+
+func riskResponse(decision riskDecision) *base.RiskEvaluateResp {
+	passed := decision.Action == base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW ||
+		decision.Action == base.RiskDecisionAction_RISK_DECISION_ACTION_OBSERVE
+	ruleNo := ""
+	reason := ""
+	if len(decision.Reasons) > 0 {
+		ruleNo = decision.Reasons[0]
+	}
+	if !passed {
+		reason = fmt.Sprintf("风控命中：%s", ruleNo)
+	} else if decision.Action == base.RiskDecisionAction_RISK_DECISION_ACTION_OBSERVE {
+		reason = "风控观察"
+	}
+	caseNo := ""
+	if decision.Action == base.RiskDecisionAction_RISK_DECISION_ACTION_REVIEW {
+		caseNo = "case_" + decision.ID
 	}
 	return &base.RiskEvaluateResp{
-		Passed: false, CaseNo: caseNo, RuleNo: caseRule, Reason: reason,
-		Action: action, RiskScore: riskScoreValue, ReasonCodes: reasonCodes, DecisionId: decisionID,
-	}, nil
+		Passed: passed, CaseNo: caseNo, RuleNo: ruleNo, Reason: reason,
+		Action: decision.Action, RiskScore: decision.Score, ReasonCodes: decision.Reasons,
+		DecisionId: decision.ID, PolicyId: decision.PolicyID, PolicyVersion: decision.PolicyVersion,
+		DecidedAtUnixMillis: decision.DecidedAt.UnixMilli(),
+	}
+}
+
+func normalizeNumericFeatures(in map[string]int64) map[string]int64 {
+	out := make(map[string]int64, len(in))
+	for key, value := range in {
+		key = strings.ToLower(strings.TrimSpace(key))
+		if key != "" {
+			out[key] = value
+		}
+	}
+	return out
+}
+
+func normalizeRiskContext(in map[string]string) map[string]string {
+	out := make(map[string]string, len(in))
+	for key, value := range in {
+		key = strings.ToLower(strings.TrimSpace(key))
+		if key != "" {
+			out[key] = value
+		}
+	}
+	return out
+}
+
+func nullableJSON(raw json.RawMessage) any {
+	if len(raw) == 0 {
+		return nil
+	}
+	return string(raw)
 }
