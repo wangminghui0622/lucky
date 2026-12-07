@@ -56,74 +56,82 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 
 	// 统一幂等校验：先读一次订单，参数不一致直接拒绝。
 	// 必须在无限赏/吉祥赏、钱包/外部支付分流之前完成，避免某个分支校验缺失导致串单。
-	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
-		if err := validateBuyRequest(existing, in); err != nil {
-			return nil, err
-		}
-		if err := validateSeed(existing, in.EngineSeed); err != nil {
-			return nil, err
-		}
+	existing, found, err := l.findExistingOrder(in)
+	if err != nil {
+		return nil, err
+	}
+	if found {
 		return l.resumeExisting(existing)
-	} else if !errors.Is(err, store.ErrNotFound) {
-		return nil, mapError(l.ctx, err)
 	}
 
-	// 无限赏：按 pool_id 区间分流。
-	// 无限赏没有“选桶/占库存”，但购买语义仍是 price_fen × count，
-	// 所以复用同一个 Buy 入口，只把后续抽奖换成 Infinite().Draw。
-	if isInfinitePool(in.PoolId) { //无限赏
-		if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET { //非钱包 (支付宝，微信，银行卡)
-			// 无限赏外部支付：创建 trade 订单 + assets 支付单，返回 pay_url。
-			// 支付成功后由 paymentFlow.syncInfinitePaid 推进抽奖。
-			resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).createPayment(&trade.CreatePaymentRequest{
-				RequestId: in.RequestId, UserId: in.UserId, PoolId: in.PoolId,
-				Count: in.Count, Method: in.PaymentMethod, EngineSeed: in.EngineSeed,
-			})
-			if err != nil {
-				return nil, err
-			}
-			return &trade.BuyResponse{Order: resp.Order, Payment: resp.Payment}, nil
-		}
-		// 无限赏钱包同步支付：直接冻结余额并出奖。
+	// 外部支付统一创建 trade 订单 + assets 支付单，返回支付参数。
+	// 支付成功后的推进由各玩法的 paymentFlow 处理。
+	if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET {
+		return l.buyWithExternalPayment(in)
+	}
+	// 无限赏没有“选桶/占库存”，钱包支付直接冻结余额并出奖。
+	if isInfinitePool(in.PoolId) {
 		return l.buyInfinite(in)
 	}
-
-	// 吉祥赏外部支付：同样先落 trade 订单和 assets 支付单，返回支付参数。
-	// 支付成功后由 paymentFlow.sync 调 Gacha.Draw 并完成发奖。
-	if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET { //非钱包 (支付宝，微信，银行卡)
-		resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).createPayment(&trade.CreatePaymentRequest{
-			RequestId:  in.RequestId,
-			UserId:     in.UserId,
-			PoolId:     in.PoolId,
-			Count:      in.Count,
-			Method:     in.PaymentMethod,
-			EngineSeed: in.EngineSeed,
-		})
-		if err != nil {
-			return nil, err
-		}
-		return &trade.BuyResponse{Order: resp.Order, Payment: resp.Payment}, nil
+	// 吉祥赏钱包同步购买：创建 CREATED 订单后进入可重入状态机。
+	order, err := l.createGashaponOrder(in)
+	if err != nil {
+		return nil, err
 	}
+	return l.run(order)
+}
 
-	// 以下为吉祥赏钱包同步购买。
-	// 首次请求：创建 CREATED 订单。amount 先置 0，等 Reserve 拿到服务端定价后再回填。
+// findExistingOrder 按 request_id 读取已有订单并校验参数一致性。
+// found=false 表示订单不存在，可以继续创建新订单。
+func (l *BuyLogic) findExistingOrder(in *trade.BuyRequest) (*store.Order, bool, error) {
+	existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, mapError(l.ctx, err)
+	}
+	if err := validateBuyRequest(existing, in); err != nil {
+		return nil, false, err
+	}
+	if err := validateSeed(existing, in.EngineSeed); err != nil {
+		return nil, false, err
+	}
+	return existing, true, nil
+}
+
+// buyWithExternalPayment 创建外部支付单并返回支付参数。
+func (l *BuyLogic) buyWithExternalPayment(in *trade.BuyRequest) (*trade.BuyResponse, error) {
+	resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).createPayment(&trade.CreatePaymentRequest{
+		RequestId: in.RequestId, UserId: in.UserId, PoolId: in.PoolId,
+		Count: in.Count, Method: in.PaymentMethod, EngineSeed: in.EngineSeed,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &trade.BuyResponse{Order: resp.Order, Payment: resp.Payment}, nil
+}
+
+// createGashaponOrder 创建吉祥赏钱包订单；并发插入同一 request_id 时读回已有订单。
+func (l *BuyLogic) createGashaponOrder(in *trade.BuyRequest) (*store.Order, error) {
 	expireAt := time.Now().Add(5 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod)),
 		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
-	if err != nil {
-		// 并发下同一个 request_id 可能已被另一个请求插入成功；读回后必须重新校验参数。
-		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
-			if verr := validateBuyRequest(existing, in); verr != nil {
-				return nil, verr
-			}
-			if verr := validateSeed(existing, in.EngineSeed); verr != nil {
-				return nil, verr
-			}
-			return l.resumeExisting(existing)
-		}
+	if err == nil {
+		return order, nil
+	}
+	// 并发下同一个 request_id 可能已被另一个请求插入成功；读回后必须重新校验参数。
+	existing, getErr := l.svcCtx.Store.Get(l.ctx, in.RequestId)
+	if getErr != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	return l.run(order)
+	if verr := validateBuyRequest(existing, in); verr != nil {
+		return nil, verr
+	}
+	if verr := validateSeed(existing, in.EngineSeed); verr != nil {
+		return nil, verr
+	}
+	return existing, nil
 }
 
 // resumeExisting 按已有订单的玩法和支付方式继续状态机，避免重复创建订单。
@@ -182,131 +190,188 @@ func validateOrderParams(order *store.Order, userID, poolID int64, count int32, 
 //   - 超时或进程崩溃后，用同一个 request_id 重新调用会从当前订单状态继续；
 //   - 中间状态不逐段落库，只在成功/最终失败时写一次订单状态，减少事务次数。
 func (l *BuyLogic) run(order *store.Order) (*trade.BuyResponse, error) {
-	tenant, err := tenantID(l.ctx)
+	ctx, err := l.detachedContext()
 	if err != nil {
 		return nil, err
 	}
-	// 使用 WithoutCancel：即使客户端断开，后续 Hold/Draw/Grant 也要继续推进，
-	// 避免留下“已扣款但未出奖”的半成品。
-	ctx := tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant)
 	// from 记录进入状态机前的状态，用于 order_state_logs 审计。
 	from := order.OrderStatus
 
 	// 只有这些状态允许继续推进；FAILED/GRANTED/CLOSED 等直接返回已有结果。
-	switch order.OrderStatus {
-	case store.OrderStatusCreated,
-		store.OrderStatusReserved,
-		store.OrderStatusPaying,
-		store.OrderStatusDrawn:
-	default:
+	if !canContinueBuy(order.OrderStatus) {
 		return l.response(order)
 	}
 
 	var gOrder *gacha.Order
-
-	// 阶段 1：订单刚创建，完成资格校验、库存预占和风控。
 	if order.OrderStatus == store.OrderStatusCreated {
-		// 1.1 资格校验：只做准入，不扣库存、不扣钱。
-		// 拒绝时决策日志已落库，订单直接置 FAILED。
-		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
-		}); err != nil {
-			// 网络超时等不确定错误保留 CREATED，重试时继续评估；只有确定拒绝才置失败。
-			if isDefinite(err) {
-				_ = l.fail(ctx, order, "eligibility check failed")
-			}
+		if err := l.prepareOrder(ctx, order); err != nil {
 			return nil, err
 		}
-		// 1.2 预占赏池库存：gacha 内部选桶并扣 remaining，写 gashapon_orders(RESERVED)。
-		// 同一个 request_id 重试会读回已有预占，不会重复扣桶。
-		reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
-			RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID,
-			Count: order.Count, PaymentMethod: gacha.PaymentMethod(order.PaymentMethod),
-			ExpireAt: order.ExpireAt.Unix(), EngineSeed: order.EngineSeed,
-		})
-		if err != nil {
-			// 只有“确定失败”才把订单置失败；网络超时等不确定错误保留 CREATED，
-			// 让同一个 request_id 重试时继续查/继续预占。
-			if isDefinite(err) {
-				_ = l.fail(ctx, order, "reserve failed")
-			}
-			return nil, err
-		}
-		if reserve.Order == nil {
-			_ = l.fail(ctx, order, "reserve returned empty order")
-			return nil, status.Error(codes.Internal, "reserve returned empty order")
-		}
-		// 金额以 gacha 服务端定价为准，避免客户端传参篡改。
-		order.AmountFen = reserve.Order.AmountFen
-		// 1.3 风控：需要订单金额，所以必须放在 Reserve 之后。
-		// 命中后 abort 会释放钱包冻结（如果有）和桶预占，并把订单置 FAILED。
-		if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
-			Scene: "DRAW", AmountFen: order.AmountFen,
-		}); err != nil {
-			// 命中风控是确定失败，需要释放预占；超时等不确定错误保留预占，重试继续评估。
-			if isDefinite(err) {
-				if abortErr := l.abort(ctx, order, "risk check failed"); abortErr != nil {
-					return nil, abortErr
-				}
-			}
-			return nil, err
-		}
-		// 内存状态推进到 RESERVED；不落库，依赖下游幂等和订单最终状态。
-		order.OrderStatus, order.PaymentStatus = store.OrderStatusReserved, store.PaymentStatusPaying
 	}
-
-	// 阶段 2：预占库存成功后，冻结钱包余额。
-	// wallet_holds 的 request_id 与 trade 订单一致，重试不会重复冻结。
 	if order.OrderStatus == store.OrderStatusReserved {
-		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
-			RequestId: order.RequestID, UserId: order.UserID, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
-			AmountFen: order.AmountFen, BizType: "trade", BizId: order.RequestID,
-		}); err != nil {
-			// 余额不足等确定失败：释放桶预占并置订单 FAILED；
-			// 网络超时等不确定错误保留状态，等待重试。
-			if isDefinite(err) {
-				if abortErr := l.abort(ctx, order, "wallet hold failed"); abortErr != nil {
-					return nil, abortErr
-				}
-			}
+		if err := l.holdWallet(ctx, order); err != nil {
 			return nil, err
 		}
-		order.OrderStatus = store.OrderStatusPaying
 	}
-
-	// 阶段 3：正式抽奖。
-	// gacha 内部完成：分配票号、权重抽奖/占 prize_unit、写参与/记录/奖品/outbox，
-	// 并把 gashapon_orders 置为 DRAWN。
 	if order.OrderStatus == store.OrderStatusPaying {
-		drawn, err := l.svcCtx.Gacha.Draw(ctx, &gacha.DrawRequest{RequestId: order.RequestID, UserId: order.UserID})
+		gOrder, err = l.drawOrder(ctx, order)
 		if err != nil {
-			if isDefinite(err) {
-				if abortErr := l.abort(ctx, order, "draw failed"); abortErr != nil {
-					return nil, abortErr
-				}
-			}
 			return nil, err
 		}
-		gOrder = drawn.Order
-		order.OrderStatus = store.OrderStatusDrawn
 	}
-
-	// 阶段 4：奖品已产生，把冻结余额真正扣掉，并把 trade 订单置 GRANTED。
-	// 注意：CaptureHold 失败不能回滚奖品；保持 DRAWN，下一次同 request_id 查询会继续 capture。
 	if order.OrderStatus == store.OrderStatusDrawn {
-		if err := l.capture(ctx, order.RequestID); err != nil {
-			// 奖品已经产生，不能回滚。下一次同 request_id 查询会继续 capture。
-			l.Logger.Errorf("capture failed request_id=%s: %v", order.RequestID, err)
-			return l.responseWith(order, gOrder)
+		if err := l.settleOrder(ctx, order, from); err != nil {
+			return nil, err
 		}
-		// 写订单终态 + order_state_logs；Grant 内部是事务，失败可安全重试。
-		if err := l.svcCtx.Store.Grant(ctx, order.RequestID, order.AmountFen, from); err != nil {
-			return nil, mapError(l.ctx, err)
-		}
-		order.OrderStatus, order.PaymentStatus = store.OrderStatusGranted, store.PaymentStatusPaid
 	}
 	return l.responseWith(order, gOrder)
+}
+
+// canContinueBuy 判断订单状态是否允许继续推进状态机。
+func canContinueBuy(status int32) bool {
+	switch status {
+	case store.OrderStatusCreated,
+		store.OrderStatusReserved,
+		store.OrderStatusPaying,
+		store.OrderStatusDrawn:
+		return true
+	default:
+		return false
+	}
+}
+
+// detachedContext 返回不受客户端取消影响的下游调用上下文。
+func (l *BuyLogic) detachedContext() (context.Context, error) {
+	tenant, err := tenantID(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	return tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant), nil
+}
+
+// prepareOrder 完成订单创建后的资格校验、库存预占和风控。
+// 风控需要服务端定价，因此必须在 Reserve 之后执行。
+func (l *BuyLogic) prepareOrder(ctx context.Context, order *store.Order) error {
+	if err := l.checkEligibility(ctx, order); err != nil {
+		return err
+	}
+	if err := l.reserveStock(ctx, order); err != nil {
+		return err
+	}
+	if err := l.checkRisk(ctx, order); err != nil {
+		return err
+	}
+	// 内存状态推进到 RESERVED；不落库，依赖下游幂等和订单最终状态。
+	order.OrderStatus, order.PaymentStatus = store.OrderStatusReserved, store.PaymentStatusPaying
+	return nil
+}
+
+// checkEligibility 只做准入判断，不扣库存、不扣钱。
+func (l *BuyLogic) checkEligibility(ctx context.Context, order *store.Order) error {
+	if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
+		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
+	}); err != nil {
+		// 网络超时等不确定错误保留 CREATED，重试时继续评估；只有确定拒绝才置失败。
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "eligibility check failed")
+		}
+		return err
+	}
+	return nil
+}
+
+// reserveStock 让 gacha 选桶并预占库存，同时返回服务端权威金额。
+func (l *BuyLogic) reserveStock(ctx context.Context, order *store.Order) error {
+	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
+		RequestId:     order.RequestID,
+		PoolId:        order.PoolID,
+		UserId:        order.UserID,
+		Count:         order.Count,
+		PaymentMethod: gacha.PaymentMethod(order.PaymentMethod),
+		ExpireAt:      order.ExpireAt.Unix(),
+		EngineSeed:    order.EngineSeed,
+	})
+	if err != nil {
+		// 只有“确定失败”才把订单置失败；网络超时等不确定错误保留 CREATED，
+		// 让同一个 request_id 重试时继续查/继续预占。
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "reserve failed")
+		}
+		return err
+	}
+	if reserve.Order == nil {
+		_ = l.fail(ctx, order, "reserve returned empty order")
+		return status.Error(codes.Internal, "reserve returned empty order")
+	}
+	// 金额以 gacha 服务端定价为准，避免客户端传参篡改。
+	order.AmountFen = reserve.Order.AmountFen
+	return nil
+}
+
+// checkRisk 在拿到服务端金额后执行风控；命中时释放库存预占并置失败。
+func (l *BuyLogic) checkRisk(ctx context.Context, order *store.Order) error {
+	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
+		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
+		Scene: "DRAW", AmountFen: order.AmountFen,
+	}); err != nil {
+		// 命中风控是确定失败，需要释放预占；超时等不确定错误保留预占，重试继续评估。
+		if isDefinite(err) {
+			if abortErr := l.abort(ctx, order, "risk check failed"); abortErr != nil {
+				return abortErr
+			}
+		}
+		return err
+	}
+	return nil
+}
+
+// holdWallet 冻结钱包余额。
+func (l *BuyLogic) holdWallet(ctx context.Context, order *store.Order) error {
+	if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
+		RequestId: order.RequestID, UserId: order.UserID, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
+		AmountFen: order.AmountFen, BizType: "trade", BizId: order.RequestID,
+	}); err != nil {
+		// 余额不足等确定失败：释放桶预占并置订单 FAILED；
+		// 网络超时等不确定错误保留状态，等待重试。
+		if isDefinite(err) {
+			if abortErr := l.abort(ctx, order, "wallet hold failed"); abortErr != nil {
+				return abortErr
+			}
+		}
+		return err
+	}
+	order.OrderStatus = store.OrderStatusPaying
+	return nil
+}
+
+// drawOrder 调 gacha 开奖，并由 gacha 落 gashapon_orders(DRAWN)。
+func (l *BuyLogic) drawOrder(ctx context.Context, order *store.Order) (*gacha.Order, error) {
+	drawn, err := l.svcCtx.Gacha.Draw(ctx, &gacha.DrawRequest{RequestId: order.RequestID, UserId: order.UserID})
+	if err != nil {
+		if isDefinite(err) {
+			if abortErr := l.abort(ctx, order, "draw failed"); abortErr != nil {
+				return nil, abortErr
+			}
+		}
+		return nil, err
+	}
+	order.OrderStatus = store.OrderStatusDrawn
+	return drawn.Order, nil
+}
+
+// settleOrder 在开奖后扣款并写 trade 订单终态。
+func (l *BuyLogic) settleOrder(ctx context.Context, order *store.Order, from int32) error {
+	if err := l.capture(ctx, order.RequestID); err != nil {
+		// 奖品已经产生，不能回滚。下一次同 request_id 查询会继续 capture。
+		l.Logger.Errorf("capture failed request_id=%s: %v", order.RequestID, err)
+		return nil
+	}
+	// 写订单终态 + order_state_logs；Grant 内部是事务，失败可安全重试。
+	if err := l.svcCtx.Store.Grant(ctx, order.RequestID, order.AmountFen, from); err != nil {
+		return mapError(l.ctx, err)
+	}
+	order.OrderStatus, order.PaymentStatus = store.OrderStatusGranted, store.PaymentStatusPaid
+	return nil
 }
 
 // abort 是 Draw 之前的业务补偿：
@@ -343,11 +408,10 @@ func (l *BuyLogic) response(order *store.Order) (*trade.BuyResponse, error) {
 	if order == nil {
 		return nil, status.Error(codes.NotFound, "order not found")
 	}
-	tenant, err := tenantID(l.ctx)
+	ctx, err := l.detachedContext()
 	if err != nil {
 		return nil, err
 	}
-	ctx := tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant)
 	g, _ := l.svcCtx.Gacha.GetOrder(ctx, &gacha.GetOrderRequest{RequestId: order.RequestID, UserId: order.UserID})
 	var gOrder *gacha.Order
 	if g != nil {
