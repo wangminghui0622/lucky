@@ -381,6 +381,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/coupon-flows",
+					Handler: customer.ListCouponFlowsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/item-flows",
 					Handler: customer.ListItemFlowsHandler(serverCtx),
 				},

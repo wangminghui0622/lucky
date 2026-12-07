@@ -646,7 +646,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.queryCouponFlow',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/query/CouponFlowView.vue'),
   },
   {
     name: 'query-invite',
@@ -654,7 +654,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.queryInvite',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/reporting/InviteReportView.vue'),
   },
   {
     name: 'query-task-flow',

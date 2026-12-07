@@ -249,6 +249,21 @@ type ConsoleTotpChallenge struct {
 	TotpUri       string `json:"totpUri"`
 }
 
+type CouponFlowItem struct {
+	Id                  string `json:"id"`
+	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
+	UserCouponId        string `json:"userCouponId"`
+	CouponNo            string `json:"couponNo"`
+	CouponKind          int32  `json:"couponKind"`
+	CouponName          string `json:"couponName"`
+	UserId              string `json:"userId"`
+	Nickname            string `json:"nickname"`
+	EventType           string `json:"eventType"`
+	DiscountFen         int64  `json:"discountFen"`
+	OrderId             string `json:"orderId"`
+	Remark              string `json:"remark"`
+}
+
 type CouponLedgerEntry struct {
 	Id                  uint64 `json:"id"`
 	EntryId             uint64 `json:"entryId"`
@@ -729,6 +744,26 @@ type ListBalanceFlowsResp struct {
 	Items          []BalanceFlowItem `json:"items"`
 	Total          string            `json:"total"`
 	TotalAmountFen int64             `json:"totalAmountFen"`
+}
+
+type ListCouponFlowsReq struct {
+	StartAtUnixMillis int64  `form:"startAtUnixMillis,optional"`
+	EndAtUnixMillis   int64  `form:"endAtUnixMillis,optional"`
+	UserId            string `form:"userId,optional"`
+	Nickname          string `form:"nickname,optional"`
+	Phone             string `form:"phone,optional"`
+	UserType          string `form:"userType,optional"`
+	CouponId          string `form:"couponId,optional"`
+	CouponKind        int32  `form:"couponKind,optional"`
+	CouponName        string `form:"couponName,optional"`
+	EventType         string `form:"eventType,optional"`
+	Page              int64  `form:"page,optional"`
+	PageSize          int64  `form:"pageSize,optional"`
+}
+
+type ListCouponFlowsResp struct {
+	Items []CouponFlowItem `json:"items"`
+	Total string           `json:"total"`
 }
 
 type ListCouponLedgerReq struct {

@@ -96,6 +96,7 @@ service Ops {
     // ── 物品流水查询 ──
     rpc ListItemFlows(ListItemFlowsRequest) returns (ListItemFlowsReply);
     rpc ListBalanceFlows(ListBalanceFlowsRequest) returns (ListBalanceFlowsReply);
+    rpc ListCouponFlows(ListCouponFlowsRequest) returns (ListCouponFlowsReply);
     // ── 用户背包 ──
     rpc ListUserBagItems(ListUserBagItemsRequest) returns (ListUserBagItemsReply);
     rpc RecycleUserBagItems(RecycleUserBagItemsRequest) returns (RecycleUserBagItemsReply);
@@ -1322,6 +1323,43 @@ message ListBalanceFlowsReply {
     repeated BalanceFlowItem items = 1;
     uint64 total = 2;
     int64 total_amount_fen = 3;
+}
+
+// ── 优惠券流水查询 ──
+message CouponFlowItem {
+    uint64 id = 1;
+    int64 created_at_unix_millis = 2;
+    uint64 user_coupon_id = 3;
+    string coupon_no = 4;
+    int32 coupon_kind = 5;
+    string coupon_name = 6;
+    uint64 user_id = 7;
+    string nickname = 8;
+    string event_type = 9;
+    int64 discount_fen = 10;
+    string order_id = 11;
+    string remark = 12;
+}
+
+message ListCouponFlowsRequest {
+    uint64 tenant_id = 1;
+    int64 start_at_unix_millis = 2;
+    int64 end_at_unix_millis = 3;
+    string user_id = 4;
+    string nickname = 5;
+    int64 phone_user_id = 6;
+    string user_type = 7;
+    string coupon_id = 8;
+    int32 coupon_kind = 9;
+    string coupon_name = 10;
+    string event_type = 11;
+    uint32 page = 12;
+    uint32 page_size = 13;
+}
+
+message ListCouponFlowsReply {
+    repeated CouponFlowItem items = 1;
+    uint64 total = 2;
 }
 
 // ── 用户背包 ──

@@ -78,6 +78,7 @@ const (
 	Ops_ListSmsRecords_FullMethodName                 = "/ops.Ops/ListSmsRecords"
 	Ops_ListItemFlows_FullMethodName                  = "/ops.Ops/ListItemFlows"
 	Ops_ListBalanceFlows_FullMethodName               = "/ops.Ops/ListBalanceFlows"
+	Ops_ListCouponFlows_FullMethodName                = "/ops.Ops/ListCouponFlows"
 	Ops_ListUserBagItems_FullMethodName               = "/ops.Ops/ListUserBagItems"
 	Ops_RecycleUserBagItems_FullMethodName            = "/ops.Ops/RecycleUserBagItems"
 	Ops_ListExportTasks_FullMethodName                = "/ops.Ops/ListExportTasks"
@@ -167,6 +168,7 @@ type OpsClient interface {
 	// ── 物品流水查询 ──
 	ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error)
 	ListBalanceFlows(ctx context.Context, in *ListBalanceFlowsRequest, opts ...grpc.CallOption) (*ListBalanceFlowsReply, error)
+	ListCouponFlows(ctx context.Context, in *ListCouponFlowsRequest, opts ...grpc.CallOption) (*ListCouponFlowsReply, error)
 	// ── 用户背包 ──
 	ListUserBagItems(ctx context.Context, in *ListUserBagItemsRequest, opts ...grpc.CallOption) (*ListUserBagItemsReply, error)
 	RecycleUserBagItems(ctx context.Context, in *RecycleUserBagItemsRequest, opts ...grpc.CallOption) (*RecycleUserBagItemsReply, error)
@@ -717,6 +719,15 @@ func (c *opsClient) ListBalanceFlows(ctx context.Context, in *ListBalanceFlowsRe
 	return out, nil
 }
 
+func (c *opsClient) ListCouponFlows(ctx context.Context, in *ListCouponFlowsRequest, opts ...grpc.CallOption) (*ListCouponFlowsReply, error) {
+	out := new(ListCouponFlowsReply)
+	err := c.cc.Invoke(ctx, Ops_ListCouponFlows_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) ListUserBagItems(ctx context.Context, in *ListUserBagItemsRequest, opts ...grpc.CallOption) (*ListUserBagItemsReply, error) {
 	out := new(ListUserBagItemsReply)
 	err := c.cc.Invoke(ctx, Ops_ListUserBagItems_FullMethodName, in, out, opts...)
@@ -852,6 +863,7 @@ type OpsServer interface {
 	// ── 物品流水查询 ──
 	ListItemFlows(context.Context, *ListItemFlowsRequest) (*ListItemFlowsReply, error)
 	ListBalanceFlows(context.Context, *ListBalanceFlowsRequest) (*ListBalanceFlowsReply, error)
+	ListCouponFlows(context.Context, *ListCouponFlowsRequest) (*ListCouponFlowsReply, error)
 	// ── 用户背包 ──
 	ListUserBagItems(context.Context, *ListUserBagItemsRequest) (*ListUserBagItemsReply, error)
 	RecycleUserBagItems(context.Context, *RecycleUserBagItemsRequest) (*RecycleUserBagItemsReply, error)
@@ -1044,6 +1056,9 @@ func (UnimplementedOpsServer) ListItemFlows(context.Context, *ListItemFlowsReque
 }
 func (UnimplementedOpsServer) ListBalanceFlows(context.Context, *ListBalanceFlowsRequest) (*ListBalanceFlowsReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListBalanceFlows not implemented")
+}
+func (UnimplementedOpsServer) ListCouponFlows(context.Context, *ListCouponFlowsRequest) (*ListCouponFlowsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListCouponFlows not implemented")
 }
 func (UnimplementedOpsServer) ListUserBagItems(context.Context, *ListUserBagItemsRequest) (*ListUserBagItemsReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListUserBagItems not implemented")
@@ -2138,6 +2153,24 @@ func _Ops_ListBalanceFlows_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_ListCouponFlows_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCouponFlowsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListCouponFlows(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListCouponFlows_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListCouponFlows(ctx, req.(*ListCouponFlowsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_ListUserBagItems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListUserBagItemsRequest)
 	if err := dec(in); err != nil {
@@ -2488,6 +2521,10 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListBalanceFlows",
 			Handler:    _Ops_ListBalanceFlows_Handler,
+		},
+		{
+			MethodName: "ListCouponFlows",
+			Handler:    _Ops_ListCouponFlows_Handler,
 		},
 		{
 			MethodName: "ListUserBagItems",

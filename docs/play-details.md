@@ -2403,6 +2403,30 @@ Gacha.GetPool（服务端定价）
 
 新资产表没有旧后台的独立“充值目标/第三方订单ID”字段：充值目标按钱包类型展示，第三方订单ID取支付单的 `provider_order_id`，没有时为空。
 
+### 7.7 优惠券流水
+
+- 页面：`front/admin/src/views/query/CouponFlowView.vue`
+- 接口：`GET /console/v2/api/coupon-flows`
+- RPC：`ops.ListCouponFlows`
+- 数据源：`gacha_marketing.coupon_ledger`，只展示用户券事件（`user_coupon_id > 0`）
+
+口径：
+
+- 优惠券类型、名称来自 `user_coupons` -> `coupon_templates`
+- 行为：`GRANT/LOCK/USE/RELEASE/EXPIRE/ADMIN_ADD/ADMIN_SUB/INIT`
+- 抵扣金额：优先取 `gacha_trade.orders.coupon_discount_fen`，其次取 `quote_locks.coupon_discount_fen`，没有则为 0
+- 支持按时间、用户ID、昵称、手机号、优惠券ID/券号、优惠券类型、优惠券名称、行为筛选
+
+### 7.8 邀请记录
+
+- 页面：`front/admin/src/views/reporting/InviteReportView.vue`
+- 查询入口：`/query/invite`
+- 接口：`GET /console/v2/api/reporting/invite`
+- RPC：`ops.GetInviteReport`
+- 数据源：`gacha_identity.user_invite_records`
+- 支持按时间、用户类型、用户ID、昵称、手机号筛选
+- 展示日期、被邀请用户ID/昵称、邀请用户ID/昵称，以及被邀请用户抽赏金额
+
 ---
 
 ## 8. 状态字典
