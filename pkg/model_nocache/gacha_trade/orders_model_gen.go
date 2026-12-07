@@ -33,22 +33,36 @@ type (
 	}
 
 	Orders struct {
-		Id            int64     `gorm:"column:id;primary_key"` // 自增主键
-		TenantId      int64     `gorm:"column:tenant_id"`      // 租户ID
-		RequestId     string    `gorm:"column:request_id"`     // 业务请求ID（幂等键）
-		RequestHash   string    `gorm:"column:request_hash"`   // 请求参数摘要
-		UserId        int64     `gorm:"column:user_id"`        // 用户ID
-		PoolId        int64     `gorm:"column:pool_id"`        // 赏池ID
-		Mode          int64     `gorm:"column:mode"`           // 玩法：1 GASHAPON 2 INFINITE 3 MATCH
-		Count         int64     `gorm:"column:count"`          // 购买数量
-		AmountFen     int64     `gorm:"column:amount_fen"`     // 订单金额（分）
-		PaymentMethod int64     `gorm:"column:payment_method"` // 支付方式：1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD
-		PaymentStatus int64     `gorm:"column:payment_status"` // 支付状态：0 UNPAID 1 PAYING 2 PAID 3 REFUNDING 4 REFUNDED 5 CLOSED
-		OrderStatus   int64     `gorm:"column:order_status"`   // 订单状态：0 CREATED 1 RESERVED 2 PAYING 3 PAID 4 DRAWN 5 GRANTED 6 CLOSED 7 EXPIRED 8 REFUNDED 9 FAILED
-		PaymentId     string    `gorm:"column:payment_id"`     // 支付单号
-		ExpireAt      time.Time `gorm:"column:expire_at"`      // 订单过期时间
-		CreatedAt     time.Time `gorm:"column:created_at"`     // 创建时间
-		UpdatedAt     time.Time `gorm:"column:updated_at"`     // 更新时间
+		Id                   int64     `gorm:"column:id;primary_key"`         // 自增主键
+		TenantId             int64     `gorm:"column:tenant_id"`              // 租户ID
+		RequestId            string    `gorm:"column:request_id"`             // 业务请求ID
+		IdempotencyKey       string    `gorm:"column:idempotency_key"`        // 幂等键
+		RequestHash          string    `gorm:"column:request_hash"`           // 请求参数摘要
+		UserId               int64     `gorm:"column:user_id"`                // 用户ID
+		PoolId               int64     `gorm:"column:pool_id"`                // 赏池ID
+		Mode                 int64     `gorm:"column:mode"`                   // 玩法：1 GASHAPON 2 INFINITE 3 MATCH
+		Count                int64     `gorm:"column:count"`                  // 购买数量
+		AmountFen            int64     `gorm:"column:amount_fen"`             // 订单应付金额（分）
+		QuoteToken           string    `gorm:"column:quote_token"`            // 营销报价令牌
+		GrossFen             int64     `gorm:"column:gross_fen"`              // 优惠前金额（分）
+		UserCouponId         int64     `gorm:"column:user_coupon_id"`         // 使用的用户券ID，0=未使用
+		CouponNo             string    `gorm:"column:coupon_no"`              // 使用的券号
+		CouponDiscountFen    int64     `gorm:"column:coupon_discount_fen"`    // 优惠券抵扣（分）
+		UseLoyaltyOffset     int64     `gorm:"column:use_loyalty_offset"`     // 是否使用积分抵扣：1 是 0 否
+		LoyaltyPointsDebit   int64     `gorm:"column:loyalty_points_debit"`   // 实际扣除积分
+		LoyaltyFen           int64     `gorm:"column:loyalty_fen"`            // 积分抵扣金额（分）
+		PayableFen           int64     `gorm:"column:payable_fen"`            // 应付合计（分）= 现金 + 积分抵扣
+		CashFen              int64     `gorm:"column:cash_fen"`               // 现金支付金额（分）
+		EligibilityFactsJson string    `gorm:"column:eligibility_facts_json"` // 资格事实快照（JSON）
+		RiskInputJson        string    `gorm:"column:risk_input_json"`        // 风控输入快照（JSON）
+		PaymentMethod        int64     `gorm:"column:payment_method"`         // 支付方式：1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD
+		PaymentStatus        int64     `gorm:"column:payment_status"`         // 支付状态：0 UNPAID 1 PAYING 2 PAID 3 REFUNDING 4 REFUNDED 5 CLOSED
+		OrderStatus          int64     `gorm:"column:order_status"`           // 订单状态：0 CREATED 1 RESERVED 2 PAYING 3 PAID 4 DRAWN 5 GRANTED 6 CLOSED 7 EXPIRED 8 REFUNDED 9 FAILED
+		PaymentId            string    `gorm:"column:payment_id"`             // 支付单号
+		EngineSeed           string    `gorm:"column:engine_seed"`            // 抽奖引擎种子（64 位十六进制）
+		ExpireAt             time.Time `gorm:"column:expire_at"`              // 订单过期时间
+		CreatedAt            time.Time `gorm:"column:created_at"`             // 创建时间
+		UpdatedAt            time.Time `gorm:"column:updated_at"`             // 更新时间
 	}
 )
 

@@ -39,16 +39,18 @@ type (
 		PrizeIndex       int64     `gorm:"column:prize_index"`        // 奖池内序号
 		Name             string    `gorm:"column:name"`               // 奖品名称
 		Grade            string    `gorm:"column:grade"`              // 奖品等级
-		Weight           int64     `gorm:"column:weight"`             // 抽取权重
-		StockMode        int64     `gorm:"column:stock_mode"`         // 库存模式：1 FINITE 2 UNLIMITED
-		Quantity         int64     `gorm:"column:quantity"`           // 总数量（UNLIMITED=-1）
-		Remaining        int64     `gorm:"column:remaining"`          // 剩余数量（UNLIMITED=-1）
-		IsPrize          int64     `gorm:"column:is_prize"`           // 是否中奖
-		PrizeKind        int64     `gorm:"column:prize_kind"`         // 0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS
+		Weight           int64     `gorm:"column:weight"`             // FIXED_WEIGHT 策略下的抽取权重
+		StockMode        int64     `gorm:"column:stock_mode"`         // 库存模式：1 FINITE
+		Quantity         int64     `gorm:"column:quantity"`           // 总数量（必须 > 0）
+		Remaining        int64     `gorm:"column:remaining"`          // 剩余数量
+		PrizeKind        int64     `gorm:"column:prize_kind"`         // 0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX
 		CashFen          int64     `gorm:"column:cash_fen"`           // 现金（分）
 		PointsAmount     int64     `gorm:"column:points_amount"`      // 积分
 		CouponTemplateNo string    `gorm:"column:coupon_template_no"` // 券模板号
+		ImageUrl         string    `gorm:"column:image_url"`          // 奖品图片 URL
 		SkuId            int64     `gorm:"column:sku_id"`             // 商品SKU
+		BoxTemplateId    int64     `gorm:"column:box_template_id"`    // 宝箱模板ID / box template ID
+		GroupCode        string    `gorm:"column:group_code"`         // 档位编码 / prize group code
 		CreatedAt        time.Time `gorm:"column:created_at"`         // 创建时间
 		UpdatedAt        time.Time `gorm:"column:updated_at"`         // 更新时间
 	}

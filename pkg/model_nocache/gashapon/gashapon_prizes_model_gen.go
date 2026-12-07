@@ -42,12 +42,12 @@ type (
 		Weight           int64     `gorm:"column:weight"`             // 抽取权重
 		Quantity         int64     `gorm:"column:quantity"`           // 总数量
 		Remaining        int64     `gorm:"column:remaining"`          // 剩余数量
-		IsPrize          int64     `gorm:"column:is_prize"`           // 是否中奖：1 是 0 谢谢参与
 		PrizeKind        int64     `gorm:"column:prize_kind"`         // 0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS
 		CashFen          int64     `gorm:"column:cash_fen"`           // 现金金额（分）
 		PointsAmount     int64     `gorm:"column:points_amount"`      // 积分数量
 		CouponTemplateNo string    `gorm:"column:coupon_template_no"` // 券模板号
 		SkuId            int64     `gorm:"column:sku_id"`             // 商品SKU ID
+		ImageUrl         string    `gorm:"column:image_url"`          // 商品图片
 		SpecialKind      int64     `gorm:"column:special_kind"`       // 特别奖：0 NONE 1 LAST 2 LUCKY 3 MVP
 		StageOrder       int64     `gorm:"column:stage_order"`        // 阶段顺序
 		TargetValue      string    `gorm:"column:target_value"`       // 特别奖目标值（LUCKY 票号）

@@ -19,7 +19,7 @@ type (
 		FindOne(ctx context.Context, id int64) (*RiskRules, error)
 		FindPageList(ctx context.Context, page *pagex.ListReq, orderBy pagex.OrderBy,
 			orderKeys map[string]string, whereClause func(db *gorm.DB) *gorm.DB) ([]RiskRules, int64, error)
-		FindOneByRuleNo(ctx context.Context, ruleNo string) (*RiskRules, error)
+		FindOneByTenantIdRuleNo(ctx context.Context, tenantId int64, ruleNo string) (*RiskRules, error)
 		Update(ctx context.Context, tx *gorm.DB, data *RiskRules) error
 		BatchUpdate(ctx context.Context, tx *gorm.DB, olds, news []RiskRules) error
 		BatchDelete(ctx context.Context, tx *gorm.DB, datas []RiskRules) error
@@ -36,13 +36,15 @@ type (
 		Id            int64     `gorm:"column:id;primary_key"` // 自增主键
 		RuleNo        string    `gorm:"column:rule_no"`        // 规则单号
 		Scene         string    `gorm:"column:scene"`          // 适用场景
-		FactKey       string    `gorm:"column:fact_key"`       // 事实键：amount_fen/user_id/box_id
+		FactKey       string    `gorm:"column:fact_key"`       // 事实键：内置事实或调用方特征键
 		Op            string    `gorm:"column:op"`             // 比较符：eq/neq/gte/lte/in
 		ExpectedValue string    `gorm:"column:expected_value"` // 期望值（in 用逗号分隔）
 		Severity      string    `gorm:"column:severity"`       // 严重级别：LOW/MEDIUM/HIGH
+		Action        uint64    `gorm:"column:action"`         // 决策动作：1 ALLOW 2 OBSERVE 3 CHALLENGE 4 LIMIT 5 REVIEW 6 DENY
 		Enabled       int64     `gorm:"column:enabled"`        // 是否启用：1 是 0 否
 		CreatedAt     time.Time `gorm:"column:created_at"`     // 创建时间
 		UpdatedAt     time.Time `gorm:"column:updated_at"`     // 更新时间
+		TenantId      int64     `gorm:"column:tenant_id"`      // 租户ID
 	}
 )
 
@@ -101,9 +103,9 @@ func (m *defaultRiskRulesModel) FindPageList(ctx context.Context, page *pagex.Li
 	return res, total, err
 }
 
-func (m *defaultRiskRulesModel) FindOneByRuleNo(ctx context.Context, ruleNo string) (*RiskRules, error) {
+func (m *defaultRiskRulesModel) FindOneByTenantIdRuleNo(ctx context.Context, tenantId int64, ruleNo string) (*RiskRules, error) {
 	var resp RiskRules
-	err := m.conn.WithContext(ctx).Model(&RiskRules{}).Where("`rule_no` = ?", ruleNo).Take(&resp).Error
+	err := m.conn.WithContext(ctx).Model(&RiskRules{}).Where("`tenant_id` = ? and `rule_no` = ?", tenantId, ruleNo).Take(&resp).Error
 	switch err {
 	case nil:
 		return &resp, nil
