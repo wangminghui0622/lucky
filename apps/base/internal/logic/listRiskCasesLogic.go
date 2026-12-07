@@ -32,26 +32,21 @@ func (l *ListRiskCasesLogic) ListRiskCases(in *base.ListRiskCasesRequest) (*base
 	if pageSize > 100 {
 		pageSize = 100
 	}
-	query := `SELECT id, case_no, decision_id, scene, user_id, risk_score, action, status,
-		assigned_actor_id, created_at FROM risk_cases WHERE tenant_id=?`
-	args := []any{tenant}
+	query := l.svcCtx.DB.WithContext(l.ctx).Table("risk_cases").
+		Select("id, case_no, decision_id, scene, user_id, risk_score, action, status, assigned_actor_id, created_at").
+		Where("tenant_id = ?", tenant)
 	if in.ActorId > 0 {
-		query += ` AND assigned_actor_id=?`
-		args = append(args, in.ActorId)
+		query = query.Where("assigned_actor_id = ?", in.ActorId)
 	}
 	if in.Status != base.RiskCaseStatus_RISK_CASE_STATUS_UNSPECIFIED {
-		query += ` AND status=?`
-		args = append(args, uint32(in.Status))
+		query = query.Where("status = ?", uint32(in.Status))
 	}
 	if in.BeforeCreatedAtUnixMillis > 0 {
 		cursor := time.UnixMilli(in.BeforeCreatedAtUnixMillis)
-		query += ` AND (created_at < ? OR (created_at = ? AND case_no < ?))`
-		args = append(args, cursor, cursor, in.BeforeCaseId)
+		query = query.Where("(created_at < ? OR (created_at = ? AND case_no < ?))", cursor, cursor, in.BeforeCaseId)
 	}
-	query += ` ORDER BY created_at DESC, case_no DESC LIMIT ?`
-	args = append(args, pageSize+1)
 	var rows []riskCaseRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(query, args...).Scan(&rows).Error; err != nil {
+	if err := query.Order("created_at DESC, case_no DESC").Limit(pageSize + 1).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &base.ListRiskCasesReply{Cases: make([]*base.RiskCaseSummary, 0, len(rows))}

@@ -26,13 +26,13 @@ type eligibilityPolicyRow struct {
 }
 
 type eligibilityVersionRow struct {
-	PolicyID      uint64    `gorm:"column:policy_id"`
-	Version       uint64    `gorm:"column:version"`
-	Scene         uint32    `gorm:"column:scene"`
-	Status        uint32    `gorm:"column:status"`
-	Combination   uint32    `gorm:"column:combination"`
-	RequiredFacts string    `gorm:"column:required_facts"`
-	ConfigHash    []byte    `gorm:"column:config_hash"`
+	PolicyID      uint64     `gorm:"column:policy_id"`
+	Version       uint64     `gorm:"column:version"`
+	Scene         uint32     `gorm:"column:scene"`
+	Status        uint32     `gorm:"column:status"`
+	Combination   uint32     `gorm:"column:combination"`
+	RequiredFacts string     `gorm:"column:required_facts"`
+	ConfigHash    []byte     `gorm:"column:config_hash"`
 	PublishedAt   *time.Time `gorm:"column:published_at"`
 }
 
@@ -62,10 +62,11 @@ func hashString(hash []byte) string {
 
 func insertEligibilityRules(tx *gorm.DB, tenant, policyID, version uint64, rules []*base.EligibilityRule) error {
 	for i, rule := range rules {
-		if err := tx.Exec(`INSERT INTO eligibility_policy_rules
-			(policy_id, policy_version, rule_id, expression, failure_code, sort_order, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			policyID, version, rule.RuleId, rule.Expression, rule.FailureCode, i, tenant).Error; err != nil {
+		if err := tx.Table("eligibility_policy_rules").Create(map[string]any{
+			"policy_id": policyID, "policy_version": version, "rule_id": rule.RuleId,
+			"expression": rule.Expression, "failure_code": rule.FailureCode,
+			"sort_order": i, "tenant_id": tenant,
+		}).Error; err != nil {
 			return err
 		}
 	}
@@ -74,11 +75,15 @@ func insertEligibilityRules(tx *gorm.DB, tenant, policyID, version uint64, rules
 
 func loadEligibilityRecord(ctx context.Context, svcCtx *svc.ServiceContext, tenant, policyID, version uint64) (*base.EligibilityPolicyRecord, error) {
 	var policy eligibilityPolicyRow
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, policy_code, name, current_version, latest_version, created_at, updated_at
-		FROM eligibility_policies WHERE tenant_id=? AND id=?`, tenant, policyID).Scan(&policy).Error; err != nil {
-		return nil, err
+	res := svcCtx.DB.WithContext(ctx).Table("eligibility_policies").
+		Select("id, tenant_id, policy_code, name, current_version, latest_version, created_at, updated_at").
+		Where("tenant_id = ? AND id = ?", tenant, policyID).
+		Limit(1).
+		Find(&policy)
+	if res.Error != nil {
+		return nil, res.Error
 	}
-	if policy.ID == 0 {
+	if res.RowsAffected == 0 {
 		return nil, gorm.ErrRecordNotFound
 	}
 	if version == 0 {
@@ -88,14 +93,19 @@ func loadEligibilityRecord(ctx context.Context, svcCtx *svc.ServiceContext, tena
 		version = policy.LatestVersion
 	}
 	var ver eligibilityVersionRow
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT policy_id, version, scene, status, combination, required_facts, config_hash, published_at
-		FROM eligibility_policy_versions WHERE tenant_id=? AND policy_id=? AND version=?`, tenant, policyID, version).
-		Scan(&ver).Error; err != nil {
+	if err := svcCtx.DB.WithContext(ctx).Table("eligibility_policy_versions").
+		Select("policy_id, version, scene, status, combination, required_facts, config_hash, published_at").
+		Where("tenant_id = ? AND policy_id = ? AND version = ?", tenant, policyID, version).
+		Limit(1).
+		Find(&ver).Error; err != nil {
 		return nil, err
 	}
 	var rules []eligibilityRuleRow
-	_ = svcCtx.DB.WithContext(ctx).Raw(`SELECT rule_id, expression, failure_code FROM eligibility_policy_rules
-		WHERE tenant_id=? AND policy_id=? AND policy_version=? ORDER BY sort_order`, tenant, policyID, version).Scan(&rules).Error
+	_ = svcCtx.DB.WithContext(ctx).Table("eligibility_policy_rules").
+		Select("rule_id, expression, failure_code").
+		Where("tenant_id = ? AND policy_id = ? AND policy_version = ?", tenant, policyID, version).
+		Order("sort_order").
+		Scan(&rules).Error
 	record := &base.EligibilityPolicyRecord{
 		Policy: &base.EligibilityPolicy{
 			PolicyId: policy.ID, TenantId: policy.TenantID, Code: policy.Code, Name: policy.Name,

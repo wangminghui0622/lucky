@@ -39,15 +39,15 @@ func startRecovery(ctx context.Context, svcCtx *svc.ServiceContext) {
 // 按同一状态机继续开奖/发奖，过期未开奖则释放冻结资金和库存。
 func recoverWalletOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 	var orders []store.Order
-	err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, request_id, expire_at
-		FROM orders
-		WHERE order_status < ? AND order_status NOT IN (?, ?, ?, ?)
-		  AND updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)
-		  AND (payment_method = ? OR (cash_fen = 0 AND payment_id = ''))
-		ORDER BY id LIMIT 100`,
-		store.OrderStatusDrawn,
-		store.OrderStatusClosed, store.OrderStatusExpired, store.OrderStatusRefunded, store.OrderStatusFailed,
-		int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET)).Scan(&orders).Error
+	err := svcCtx.DB.WithContext(ctx).Table("orders").
+		Select("id, tenant_id, request_id, expire_at").
+		Where("order_status < ? AND order_status NOT IN (?, ?, ?, ?)", store.OrderStatusDrawn,
+			store.OrderStatusClosed, store.OrderStatusExpired, store.OrderStatusRefunded, store.OrderStatusFailed).
+		Where("updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)").
+		Where("(payment_method = ? OR (cash_fen = 0 AND payment_id = ''))", int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET)).
+		Order("id").
+		Limit(100).
+		Scan(&orders).Error
 	if err != nil {
 		logx.WithContext(ctx).Errorf("trade wallet recovery scan failed: %v", err)
 		return
@@ -69,17 +69,17 @@ func recoverWalletOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 
 func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 	var orders []store.Order
-	err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, request_id, idempotency_key, user_id, pool_id, mode, count,
-		amount_fen, quote_token, gross_fen, user_coupon_id, coupon_no, coupon_discount_fen,
-		use_loyalty_offset, loyalty_points_debit, loyalty_fen, payable_fen, cash_fen,
-		eligibility_facts_json, risk_input_json,
-		payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at
-		FROM orders
-		WHERE payment_method >= ? AND order_status < ? AND payment_id <> ''
-		  AND updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)
-		ORDER BY id
-		LIMIT 100`,
-		int32(trade.PaymentMethod_PAYMENT_METHOD_ALIPAY), store.OrderStatusGranted).Scan(&orders).Error
+	err := svcCtx.DB.WithContext(ctx).Table("orders").
+		Select(`id, tenant_id, request_id, idempotency_key, user_id, pool_id, mode, count,
+			amount_fen, quote_token, gross_fen, user_coupon_id, coupon_no, coupon_discount_fen,
+			use_loyalty_offset, loyalty_points_debit, loyalty_fen, payable_fen, cash_fen,
+			eligibility_facts_json, risk_input_json,
+			payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at`).
+		Where("payment_method >= ? AND order_status < ? AND payment_id <> ''", int32(trade.PaymentMethod_PAYMENT_METHOD_ALIPAY), store.OrderStatusGranted).
+		Where("updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)").
+		Order("id").
+		Limit(100).
+		Scan(&orders).Error
 	if err != nil {
 		logx.WithContext(ctx).Errorf("trade recovery scan failed: %v", err)
 		return

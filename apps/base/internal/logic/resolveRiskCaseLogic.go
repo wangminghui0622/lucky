@@ -52,20 +52,24 @@ func (l *ResolveRiskCaseLogic) ResolveRiskCase(in *base.ResolveRiskCaseRequest) 
 		eventType = riskCaseEventTypeDismissed
 	}
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		res := tx.Exec(`UPDATE risk_cases SET status=?, resolution_code=?, updated_at=?
-			WHERE tenant_id=? AND case_no=? AND status=? AND assigned_actor_id=?`,
-			uint32(in.Status), in.ResolutionCode, now, tenant, in.CaseId, riskCaseStatusInReview, in.ActorId)
+		res := tx.Table("risk_cases").
+			Where("tenant_id = ? AND case_no = ? AND status = ? AND assigned_actor_id = ?",
+				tenant, in.CaseId, riskCaseStatusInReview, in.ActorId).
+			Updates(map[string]any{
+				"status": uint32(in.Status), "resolution_code": in.ResolutionCode, "updated_at": now,
+			})
 		if res.Error != nil {
 			return res.Error
 		}
 		if res.RowsAffected == 0 {
 			return status.Error(codes.FailedPrecondition, "risk case is not assigned to this actor")
 		}
-		return tx.Exec(`INSERT INTO risk_case_events
-			(event_id, case_id, event_type, from_status, to_status, actor_id, resolution_code, occurred_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			operationID, in.CaseId, eventType, riskCaseStatusInReview, uint32(in.Status),
-			in.ActorId, in.ResolutionCode, now, tenant).Error
+		return tx.Table("risk_case_events").Create(map[string]any{
+			"event_id": operationID, "case_id": in.CaseId, "event_type": eventType,
+			"from_status": riskCaseStatusInReview, "to_status": uint32(in.Status),
+			"actor_id": in.ActorId, "resolution_code": in.ResolutionCode,
+			"occurred_at": now, "tenant_id": tenant,
+		}).Error
 	})
 	if err != nil {
 		return nil, err

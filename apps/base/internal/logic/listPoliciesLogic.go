@@ -29,9 +29,12 @@ func (l *ListPoliciesLogic) ListPolicies(in *base.ListPoliciesRequest) (*base.Li
 		pageSize = 20
 	}
 	var rows []eligibilityPolicyRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, policy_code, name, current_version, latest_version, created_at, updated_at
-		FROM eligibility_policies WHERE tenant_id=? AND id>? ORDER BY id LIMIT ?`,
-		tenant, in.AfterPolicyId, pageSize).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("eligibility_policies").
+		Select("id, tenant_id, policy_code, name, current_version, latest_version, created_at, updated_at").
+		Where("tenant_id = ? AND id > ?", tenant, in.AfterPolicyId).
+		Order("id").
+		Limit(int(pageSize)).
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &base.ListPoliciesReply{Policies: make([]*base.EligibilityPolicyRecord, 0, len(rows))}

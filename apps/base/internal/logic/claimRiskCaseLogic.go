@@ -45,20 +45,23 @@ func (l *ClaimRiskCaseLogic) ClaimRiskCase(in *base.ClaimRiskCaseRequest) (*base
 	}
 	now := time.Now()
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		res := tx.Exec(`UPDATE risk_cases SET status=?, assigned_actor_id=?, claimant=?, updated_at=?
-			WHERE tenant_id=? AND case_no=? AND status=?`,
-			riskCaseStatusInReview, in.ActorId, strconv.FormatUint(in.ActorId, 10), now, tenant, in.CaseId, riskCaseStatusOpen)
+		res := tx.Table("risk_cases").
+			Where("tenant_id = ? AND case_no = ? AND status = ?", tenant, in.CaseId, riskCaseStatusOpen).
+			Updates(map[string]any{
+				"status": riskCaseStatusInReview, "assigned_actor_id": in.ActorId,
+				"claimant": strconv.FormatUint(in.ActorId, 10), "updated_at": now,
+			})
 		if res.Error != nil {
 			return res.Error
 		}
 		if res.RowsAffected == 0 {
 			return status.Error(codes.FailedPrecondition, "risk case is not open")
 		}
-		return tx.Exec(`INSERT INTO risk_case_events
-			(event_id, case_id, event_type, from_status, to_status, actor_id, resolution_code, occurred_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, '', ?, ?)`,
-			operationID, in.CaseId, riskCaseEventTypeClaimed, riskCaseStatusOpen, riskCaseStatusInReview,
-			in.ActorId, now, tenant).Error
+		return tx.Table("risk_case_events").Create(map[string]any{
+			"event_id": operationID, "case_id": in.CaseId, "event_type": riskCaseEventTypeClaimed,
+			"from_status": riskCaseStatusOpen, "to_status": riskCaseStatusInReview,
+			"actor_id": in.ActorId, "resolution_code": "", "occurred_at": now, "tenant_id": tenant,
+		}).Error
 	})
 	if err != nil {
 		return nil, err
