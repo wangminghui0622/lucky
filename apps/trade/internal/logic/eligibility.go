@@ -121,19 +121,12 @@ func infiniteBindings(pool *infinitepb.Pool) []eligibilityBinding {
 }
 
 // evaluateDrawEligibility 按 server_v2 的绑定语义评估 DRAW 资格。
-// configured=false 表示旧赏池未声明 eligibilityBindings，继续按场景评估已发布策略。
+// configured=false 表示赏池没有声明 eligibilityBindings，按“无绑定即不校验”处理。
 func evaluateDrawEligibility(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order, configured bool, bindings []eligibilityBinding, facts map[string]storedFact) error {
-	protoFacts := storedFactsToProto(facts)
 	if !configured {
-		_, err := svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
-			Scene: "DRAW", Facts: protoFacts,
-		})
-		if err != nil {
-			return err
-		}
 		return nil
 	}
+	protoFacts := storedFactsToProto(facts)
 	for i, binding := range bindings {
 		if strings.ToUpper(strings.TrimSpace(binding.Scene)) != "DRAW" {
 			continue

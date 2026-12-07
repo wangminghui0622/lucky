@@ -26,6 +26,13 @@ GachaRpc:
       - ${ETCD_ENDPOINTS}
     Key: gacha.rpc
 
+BaseRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: base.rpc
+
 AssetsRpc:
   Timeout: 30000
   Etcd:

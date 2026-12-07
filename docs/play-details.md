@@ -2121,7 +2121,7 @@ UNIQUE KEY uk_tenant_request (tenant_id, request_id)
 
 1. 用户选择 ALIPAY/WECHAT/BANK_CARD；
 2. `trade-rpc` 先 GetPool 定价、资格和风控，不预占库存；外部支付不支持积分抵扣，优惠券通过 marketing 报价；
-3. `marketing-rpc QuoteCheckout + LockQuote`，`assets-rpc CreatePayment` 按报价现金腿创建 `payment_orders`；现金应付为 0 时不建支付单，直接进入开奖；
+3. `marketing-rpc QuoteCheckout + LockQuote`，`assets-rpc CreatePayment` 按报价现金腿创建 `payment_orders`；报价快照（gross/discount/payable/cash/loyalty/quoteToken）写入 `payment_orders.metadata_json`，现金应付为 0 时不建支付单，直接进入开奖；
 4. 返回 `pay_url` / 二维码参数；
 5. 渠道回调写 `payment_callbacks`，或前端短轮询查单；
 6. 支付确认后 `trade-rpc ConfirmPayment` -> `Gacha.Reserve`（吉祥赏）-> `Gacha.Draw` / `Infinite.Draw`；外部支付是渠道扣款，不存在钱包 CaptureHold；
@@ -2239,7 +2239,8 @@ Payment:
 
 - 入口：`apps/base/internal/logic/evaluatePolicyLogic.go`
 - 赏池可通过 `config_json.eligibilityBindings` 绑定 `scene + policyId + policyVersion`；每个场景最多一个绑定
-- 有绑定时只评估对应策略版本；未声明 `eligibilityBindings` 的旧赏池继续按场景评估全部已发布策略
+- 有绑定时只评估对应策略版本；未声明 `eligibilityBindings` 视为无资格限制
+- 玩家端赏池列表会按 `DISCOVER` 绑定过滤，详情会按 `VIEW` 绑定拦截；匿名用户命中绑定场景时列表隐藏、详情要求登录
 - 支持表达式子集：
   - `facts.x >= n`、`<=`、`>`、`<`、`==`、`!=`
   - `has(facts.x, "value")`
@@ -2253,7 +2254,7 @@ Payment:
   - `register_days`：`gacha_identity.user_users.created_at` 到当前时间的天数
   - `risk_score`：该用户未结案风控案件的最大风险分（`status IN (1,2)`）
   - `wallet_balance_fen`：`gacha_assets.wallet_accounts.available`
-- 绑定策略要求的事实缺失时直接拒绝，返回原因 `MISSING_REQUIRED_FACT`；旧赏池未绑定策略时仍按“缺事实跳过”兼容
+- 绑定策略要求的事实缺失时直接拒绝，返回原因 `MISSING_REQUIRED_FACT`
 - 决策写入 `eligibility_decision_logs`，幂等键 `decision_no='d_'+request_id`（绑定时追加 `:eligibility:<index>`）
 - 拒绝时返回 gRPC `Aborted`，交易订单标记失败
 
@@ -2266,8 +2267,12 @@ Payment:
 - 每条规则带 `action`：`ALLOW`、`OBSERVE`、`CHALLENGE`、`LIMIT`、`REVIEW`、`DENY`
 - 多条规则命中时取动作等级最高的一条，风险分取最高分，原因码收集全部命中规则
 - `ALLOW/OBSERVE` 放行；`CHALLENGE/LIMIT/REVIEW/DENY` 写 `risk_cases`（`case_no='rk_'+request_id`）和 `risk_case_events`，交易释放预占桶并标记失败
-- `risk_score`：LOW=30、MEDIUM=60、HIGH=90
-- 种子规则：`rule.amount.high`，`amount_fen >= 80000`（¥800）触发
+- `risk_score`：支持 LOW=30、MEDIUM=60、HIGH=90，或直接配置 1-100 的数字分值
+- 种子规则与 `server_v2` 默认风控等价：
+  - `device.integrity_failures >= 1` -> `CHALLENGE`，60 分
+  - `device.registration_count_24h >= 5` -> `LIMIT`，75 分
+  - `payment.chargeback_count >= 1` -> `REVIEW`，90 分
+- 客户端通过 `riskNumericFeatures` 传同名特征；未传特征时规则自动跳过
 
 #### 风险规则后台管理
 

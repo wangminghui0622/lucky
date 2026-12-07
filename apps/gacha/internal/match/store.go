@@ -18,6 +18,8 @@ import (
 
 	matchpb "lucky/apps/gacha/match"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
 )
 
@@ -796,10 +798,13 @@ func (s *Server) GetSessionByRequest(ctx context.Context, in *matchpb.GetSession
 	}
 	session, err := s.loadSessionByRequest(ctx, s.db, tenant, in.RequestId)
 	if err != nil {
+		if errors.Is(err, errNotFound) {
+			return nil, status.Error(codes.NotFound, "session not found")
+		}
 		return nil, err
 	}
 	if in.UserId > 0 && session.UserID != in.UserId {
-		return nil, errConflict
+		return nil, status.Error(codes.FailedPrecondition, "session belongs to another user")
 	}
 	return &matchpb.SessionResponse{Session: toSession(session, session.Awards)}, nil
 }

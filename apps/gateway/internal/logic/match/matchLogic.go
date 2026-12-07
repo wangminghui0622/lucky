@@ -418,16 +418,19 @@ func (l *MatchLogic) Quote(req *types.MatchQuoteReq) (*types.MatchQuoteResp, err
 	if requestID == "" {
 		requestID = uuid.NewString()
 	}
-	quote, err := l.svcCtx.MarketingRpc.QuoteCheckout(l.ctx, &marketing.QuoteCheckoutReq{
-		RequestId:        requestID,
-		UserId:           userID,
-		BoxId:            pool.Id,
-		UserCouponId:     req.UserCouponId,
-		UseLoyaltyOffset: false,
-		GrossFen:         pool.PriceFen,
-	})
-	if err != nil {
-		return nil, err
+	quote := matchFullQuote(pool)
+	if req.UserCouponId > 0 {
+		quote, err = l.svcCtx.MarketingRpc.QuoteCheckout(l.ctx, &marketing.QuoteCheckoutReq{
+			RequestId:        requestID,
+			UserId:           userID,
+			BoxId:            pool.Id,
+			UserCouponId:     req.UserCouponId,
+			UseLoyaltyOffset: false,
+			GrossFen:         pool.PriceFen,
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 	return &types.MatchQuoteResp{
 		RequestId:           requestID,
@@ -472,43 +475,55 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 		requestID = uuid.NewString()
 	}
 
-	quote, err := l.svcCtx.MarketingRpc.QuoteCheckout(l.ctx, &marketing.QuoteCheckoutReq{
-		RequestId:        requestID,
-		UserId:           userID,
-		BoxId:            pool.Id,
-		UserCouponId:     req.UserCouponId,
-		UseLoyaltyOffset: false,
-		GrossFen:         pool.PriceFen,
-	})
-	if err != nil {
-		return nil, err
-	}
-	lock, err := l.svcCtx.MarketingRpc.LockQuote(l.ctx, &marketing.LockQuoteReq{
-		RequestId: requestID, QuoteToken: quote.QuoteToken,
-	})
-	if err != nil {
-		return nil, err
-	}
-	if lock.UserId != userID || lock.BoxId != pool.Id || lock.GrossFen != pool.PriceFen {
-		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-			RequestId: requestID, QuoteToken: quote.QuoteToken,
-		})
-		return nil, status.Error(codes.FailedPrecondition, "quote does not match current user or pool")
-	}
-
-	// 已完成过的购买重试：直接读回已有会话，不重复扣款。
-	if lock.Status == "USED" {
-		sessionResp, err := l.svcCtx.MatchRpc.StartSession(l.ctx, &matchpb.StartSessionRequest{
-			RequestId: requestID, UserId: userID, PoolId: pool.Id, PaymentId: requestID,
-			FacePresetId: req.FacePresetId, BackPresetId: req.BackPresetId,
+	// 无券路径与 server_v2 一致：按发布价直接扣款，不创建营销报价。
+	quote := matchFullQuote(pool)
+	if req.UserCouponId > 0 {
+		quote, err = l.svcCtx.MarketingRpc.QuoteCheckout(l.ctx, &marketing.QuoteCheckoutReq{
+			RequestId:        requestID,
+			UserId:           userID,
+			BoxId:            pool.Id,
+			UserCouponId:     req.UserCouponId,
+			UseLoyaltyOffset: false,
+			GrossFen:         pool.PriceFen,
 		})
 		if err != nil {
 			return nil, err
 		}
-		if sessionResp.Session == nil {
-			return nil, status.Error(codes.Internal, "match session is empty")
+		lock, err := l.svcCtx.MarketingRpc.LockQuote(l.ctx, &marketing.LockQuoteReq{
+			RequestId: requestID, QuoteToken: quote.QuoteToken,
+		})
+		if err != nil {
+			return nil, err
 		}
-		return matchPurchaseResponse(sessionResp.Session, quote, req), nil
+		if lock.UserId != userID || lock.BoxId != pool.Id || lock.GrossFen != pool.PriceFen {
+			l.releaseMatchQuote(requestID, quote.QuoteToken)
+			return nil, status.Error(codes.FailedPrecondition, "quote does not match current user or pool")
+		}
+		// 已完成过的购买重试：直接读回已有会话，不重复扣款。
+		if lock.Status == "USED" {
+			sessionResp, err := l.svcCtx.MatchRpc.StartSession(l.ctx, &matchpb.StartSessionRequest{
+				RequestId: requestID, UserId: userID, PoolId: pool.Id, PaymentId: requestID,
+				FacePresetId: req.FacePresetId, BackPresetId: req.BackPresetId,
+			})
+			if err != nil {
+				return nil, err
+			}
+			if sessionResp.Session == nil {
+				return nil, status.Error(codes.Internal, "match session is empty")
+			}
+			return matchPurchaseResponse(sessionResp.Session, quote, req), nil
+		}
+	} else {
+		// 无券重试：已有会话直接返回，避免重复冻结/扣款。
+		existing, getErr := l.svcCtx.MatchRpc.GetSessionByRequest(l.ctx, &matchpb.GetSessionByRequestRequest{
+			RequestId: requestID, UserId: userID,
+		})
+		if getErr == nil && existing.Session != nil {
+			return matchPurchaseResponse(existing.Session, quote, req), nil
+		}
+		if getErr != nil && status.Code(getErr) != codes.NotFound {
+			return nil, getErr
+		}
 	}
 
 	// 外部支付：先冻结吉祥值，再创建支付宝/微信/银行卡支付单。
@@ -520,16 +535,12 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 
 	cashHoldID, err := matchHoldID(requestID, "c")
 	if err != nil {
-		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-			RequestId: requestID, QuoteToken: quote.QuoteToken,
-		})
+		l.releaseMatchQuote(requestID, quote.QuoteToken)
 		return nil, err
 	}
 	pointsHoldID, err := matchHoldID(requestID, "p")
 	if err != nil {
-		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-			RequestId: requestID, QuoteToken: quote.QuoteToken,
-		})
+		l.releaseMatchQuote(requestID, quote.QuoteToken)
 		return nil, err
 	}
 
@@ -539,9 +550,7 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 			WalletKind: assets.WalletKind_WALLET_KIND_CASH, AmountFen: quote.CashFen,
 			BizType: "match", BizId: strconv.FormatInt(pool.Id, 10),
 		}); err != nil {
-			_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-				RequestId: requestID, QuoteToken: quote.QuoteToken,
-			})
+			l.releaseMatchQuote(requestID, quote.QuoteToken)
 			return nil, err
 		}
 	}
@@ -552,9 +561,7 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 			BizType: "match_loyalty", BizId: strconv.FormatInt(pool.Id, 10),
 		}); err != nil {
 			l.releaseMatchHold(cashHoldID, "match loyalty hold failed")
-			_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-				RequestId: requestID, QuoteToken: quote.QuoteToken,
-			})
+			l.releaseMatchQuote(requestID, quote.QuoteToken)
 			return nil, err
 		}
 	}
@@ -570,9 +577,7 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 	if err != nil {
 		l.releaseMatchHold(cashHoldID, "match start failed")
 		l.releaseMatchHold(pointsHoldID, "match start failed")
-		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-			RequestId: requestID, QuoteToken: quote.QuoteToken,
-		})
+		l.releaseMatchQuote(requestID, quote.QuoteToken)
 		return nil, err
 	}
 
@@ -587,7 +592,7 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 			return nil, err
 		}
 	}
-	if _, err := l.svcCtx.MarketingRpc.CommitQuote(l.ctx, &marketing.CommitQuoteReq{QuoteToken: quote.QuoteToken}); err != nil {
+	if err := l.commitMatchQuote(quote.QuoteToken); err != nil {
 		return nil, err
 	}
 	if sessionResp.Session == nil {
@@ -615,6 +620,29 @@ func matchPurchaseResponse(session *matchpb.Session, quote *marketing.QuoteCheck
 		State:              matchSessionState(session.State),
 		FacePresetId:       req.FacePresetId,
 		BackPresetId:       req.BackPresetId,
+	}
+}
+
+func (l *MatchLogic) releaseMatchQuote(requestID, token string) {
+	if token == "" {
+		return
+	}
+	_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
+		RequestId: requestID, QuoteToken: token,
+	})
+}
+
+func (l *MatchLogic) commitMatchQuote(token string) error {
+	if token == "" {
+		return nil
+	}
+	_, err := l.svcCtx.MarketingRpc.CommitQuote(l.ctx, &marketing.CommitQuoteReq{QuoteToken: token})
+	return err
+}
+
+func matchFullQuote(pool *matchpb.Pool) *marketing.QuoteCheckoutResp {
+	return &marketing.QuoteCheckoutResp{
+		GrossFen: pool.PriceFen, PayableFen: pool.PriceFen, CashFen: pool.PriceFen,
 	}
 }
 
@@ -669,9 +697,7 @@ func matchPaymentMethodValue(method string) assets.PaymentMethod {
 func (l *MatchLogic) createMatchPayment(requestID string, userID int64, pool *matchpb.Pool, quote *marketing.QuoteCheckoutResp, req *types.MatchPurchaseReq, method string) (*types.MatchPurchaseResp, error) {
 	pointsHoldID, err := matchHoldID(requestID, "p")
 	if err != nil {
-		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-			RequestId: requestID, QuoteToken: quote.QuoteToken,
-		})
+		l.releaseMatchQuote(requestID, quote.QuoteToken)
 		return nil, err
 	}
 	// 外部支付只收现金腿；吉祥值仍然走钱包冻结，支付成功后 Capture，失败/过期释放。
@@ -681,9 +707,7 @@ func (l *MatchLogic) createMatchPayment(requestID string, userID int64, pool *ma
 			WalletKind: assets.WalletKind_WALLET_KIND_FORTUNE, AmountFen: quote.LoyaltyPointsDebit,
 			BizType: "match_loyalty", BizId: strconv.FormatInt(pool.Id, 10),
 		}); err != nil {
-			_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-				RequestId: requestID, QuoteToken: quote.QuoteToken,
-			})
+			l.releaseMatchQuote(requestID, quote.QuoteToken)
 			return nil, err
 		}
 	}
@@ -706,9 +730,7 @@ func (l *MatchLogic) createMatchPayment(requestID string, userID int64, pool *ma
 	})
 	if err != nil {
 		l.releaseMatchHold(pointsHoldID, "create match payment failed")
-		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(l.ctx, &marketing.ReleaseQuoteReq{
-			RequestId: requestID, QuoteToken: quote.QuoteToken,
-		})
+		l.releaseMatchQuote(requestID, quote.QuoteToken)
 		return nil, err
 	}
 	return matchPendingResponse(quote, req, method, payment.Payment), nil
@@ -835,8 +857,10 @@ func confirmMatchPayment(ctx context.Context, svcCtx *svc.ServiceContext, paymen
 			return nil, err
 		}
 	}
-	if _, err := svcCtx.MarketingRpc.CommitQuote(ctx, &marketing.CommitQuoteReq{QuoteToken: meta.QuoteToken}); err != nil {
-		return nil, err
+	if meta.QuoteToken != "" {
+		if _, err := svcCtx.MarketingRpc.CommitQuote(ctx, &marketing.CommitQuoteReq{QuoteToken: meta.QuoteToken}); err != nil {
+			return nil, err
+		}
 	}
 	if sessionResp.Session == nil {
 		return nil, status.Error(codes.Internal, "match session is empty")
@@ -850,9 +874,11 @@ func (l *MatchLogic) abortMatchPayment(ctx context.Context, meta *matchPaymentMe
 			_, _ = l.svcCtx.AssetsRpc.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: holdID, Reason: "match payment failed"})
 		}
 	}
-	_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(ctx, &marketing.ReleaseQuoteReq{
-		RequestId: meta.RequestId, QuoteToken: meta.QuoteToken,
-	})
+	if meta.QuoteToken != "" {
+		_, _ = l.svcCtx.MarketingRpc.ReleaseQuote(ctx, &marketing.ReleaseQuoteReq{
+			RequestId: meta.RequestId, QuoteToken: meta.QuoteToken,
+		})
+	}
 }
 
 // ConfirmMatchPayment 供支付回调调用：如果 request_id 属于外部支付的对碰单，则推进会话。

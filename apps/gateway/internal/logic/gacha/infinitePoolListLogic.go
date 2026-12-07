@@ -6,6 +6,7 @@ import (
 	infinitepb "lucky/apps/gacha/infinite"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/pkg/utils/userctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -28,8 +29,16 @@ func (l *InfinitePoolListLogic) InfinitePoolList(req *types.PageReq) (*types.Inf
 	if err != nil {
 		return nil, err
 	}
+	userID, _ := userctx.FromContext(l.ctx)
 	out := &types.InfinitePoolListResp{NextPageToken: resp.NextPageToken}
 	for _, pool := range resp.Pools {
+		allowed, err := evaluatePoolBindings(l.ctx, l.svcCtx, userID, pool.Id, "DISCOVER", infiniteEligibilityChecks(pool.EligibilityBindings))
+		if err != nil {
+			return nil, err
+		}
+		if !allowed {
+			continue
+		}
 		out.List = append(out.List, toInfinitePoolItem(pool))
 	}
 	return out, nil

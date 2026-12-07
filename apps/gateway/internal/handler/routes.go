@@ -73,33 +73,36 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	)
 
 	server.AddRoutes(
-		[]rest.Route{
-			{
-				Method:  http.MethodGet,
-				Path:    "/infinite/pools",
-				Handler: gacha.InfinitePoolListHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/infinite/pools/:poolId",
-				Handler: gacha.InfinitePoolDetailHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/infinite/pools/:poolId/stats",
-				Handler: gacha.InfinitePoolStatsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/pools",
-				Handler: gacha.PoolListHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/pools/:poolId",
-				Handler: gacha.PoolDetailHandler(serverCtx),
-			},
-		},
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.OptionalJwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/infinite/pools",
+					Handler: gacha.InfinitePoolListHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/infinite/pools/:poolId",
+					Handler: gacha.InfinitePoolDetailHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/infinite/pools/:poolId/stats",
+					Handler: gacha.InfinitePoolStatsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/pools",
+					Handler: gacha.PoolListHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/pools/:poolId",
+					Handler: gacha.PoolDetailHandler(serverCtx),
+				},
+			}...,
+		),
 		rest.WithPrefix("/gacha/api/v1"),
 	)
 

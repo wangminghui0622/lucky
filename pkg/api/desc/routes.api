@@ -41,6 +41,7 @@ service gateway-api {
 @server (
 	prefix: /gacha/api/v1
 	group:  gacha
+	middleware: OptionalJwtAuth
 )
 service gateway-api {
 	@handler InfinitePoolList

@@ -24,7 +24,11 @@ func riskDecisionID(requestID string) string {
 }
 
 func riskScore(severity string) int32 {
-	switch strings.ToUpper(strings.TrimSpace(severity)) {
+	value := strings.TrimSpace(severity)
+	if score, err := strconv.ParseInt(value, 10, 32); err == nil && score > 0 && score <= 100 {
+		return int32(score)
+	}
+	switch strings.ToUpper(value) {
 	case "HIGH":
 		return 90
 	case "MEDIUM":

@@ -144,6 +144,15 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- 种子数据（幂等；按里程碑序归并）
 -- ============================================================
 
+-- 种子：与 server_v2 默认风控规则等价的三条规则。
+-- 客户端通过 riskNumericFeatures 传入同名特征；未传特征时规则自动跳过。
+INSERT IGNORE INTO `risk_rules`
+  (`rule_no`, `scene`, `fact_key`, `op`, `expected_value`, `severity`, `action`, `enabled`, `tenant_id`)
+VALUES
+  ('device.integrity_failures', 'DRAW', 'device.integrity_failures', 'gte', '1', '60', 3, 1, 1),
+  ('device.registration_count_24h', 'DRAW', 'device.registration_count_24h', 'gte', '5', '75', 4, 1, 1),
+  ('payment.chargeback_count', 'DRAW', 'payment.chargeback_count', 'gte', '1', '90', 5, 1, 1);
+
 -- 种子：四个场景各一条已发布空规则策略（无条件放行）；空规则列表即放行
 
 

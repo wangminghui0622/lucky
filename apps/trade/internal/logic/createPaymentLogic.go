@@ -157,6 +157,7 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 		Method:    assets.PaymentMethod(order.PaymentMethod),
 		Subject:   "gacha purchase",
 		ExpireAt:  order.ExpireAt.Unix(),
+		Metadata:  paymentMetadata(order, "gacha"),
 	})
 	if err != nil {
 		if isDefinite(err) {
@@ -287,6 +288,7 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 		Method:    assets.PaymentMethod(order.PaymentMethod),
 		Subject:   "infinite gacha purchase",
 		ExpireAt:  order.ExpireAt.Unix(),
+		Metadata:  paymentMetadata(order, "infinite"),
 	})
 	if err != nil {
 		if isDefinite(err) {

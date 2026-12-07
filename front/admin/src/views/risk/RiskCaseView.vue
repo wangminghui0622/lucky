@@ -110,8 +110,11 @@ function actionLabel(value?: string) {
   return key ? t(`risk.actions.${key}`) : '—'
 }
 function severityLabel(value?: string) {
-  const key = String(value ?? '').toUpperCase()
-  return key === 'LOW' || key === 'MEDIUM' || key === 'HIGH' ? t(`risk.severities.${key}`) : '—'
+  const raw = String(value ?? '').trim()
+  const key = raw.toUpperCase()
+  if (key === 'LOW' || key === 'MEDIUM' || key === 'HIGH') return t(`risk.severities.${key}`)
+  const score = Number(raw)
+  return Number.isFinite(score) && score >= 1 && score <= 100 ? raw : '—'
 }
 const ruleSceneOptions = [{ value: 'DRAW', label: 'DRAW' }, { value: 'RECHARGE', label: 'RECHARGE' }]
 const ruleFactOptions = [{ value: 'amount_fen', label: 'amount_fen' }, { value: 'user_id', label: 'user_id' }, { value: 'box_id', label: 'box_id' }]

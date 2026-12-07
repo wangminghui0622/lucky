@@ -2,6 +2,7 @@ package logic
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -51,10 +52,13 @@ func normalizeRiskRule(in *base.SaveRiskRuleRequest) error {
 	if strings.TrimSpace(in.ExpectedValue) == "" || len([]rune(in.ExpectedValue)) > 64 {
 		return fmt.Errorf("期望值不能为空且不能超过64字")
 	}
-	switch strings.ToUpper(strings.TrimSpace(in.Severity)) {
-	case "LOW", "MEDIUM", "HIGH":
-	default:
-		return fmt.Errorf("严重级别只支持 LOW/MEDIUM/HIGH")
+	severity := strings.ToUpper(strings.TrimSpace(in.Severity))
+	if score, err := strconv.Atoi(severity); err != nil || score < 1 || score > 100 {
+		switch severity {
+		case "LOW", "MEDIUM", "HIGH":
+		default:
+			return fmt.Errorf("严重级别只支持 LOW/MEDIUM/HIGH 或 1-100 的数字分值")
+		}
 	}
 	if in.Action == base.RiskDecisionAction_RISK_DECISION_ACTION_UNSPECIFIED {
 		in.Action = base.RiskDecisionAction_RISK_DECISION_ACTION_CHALLENGE
