@@ -18,13 +18,16 @@ type claims struct {
 }
 
 func main() {
-	secret := flag.String("secret", "lucky-dev-secret", "jwt secret")
+	secret := flag.String("secret", os.Getenv("JWT_SECRET"), "jwt secret (or JWT_SECRET)")
 	tenant := flag.Int64("tenant", 1, "tenant id")
 	count := flag.Int("count", 1000, "token count")
 	startUser := flag.Int64("start-user", 2000001, "first user id")
 	prefix := flag.String("prefix", "load", "username prefix")
 	out := flag.String("out", "tokens.txt", "output file")
 	flag.Parse()
+	if *secret == "" {
+		fatal(fmt.Errorf("secret is required (pass -secret or JWT_SECRET)"))
+	}
 	if *count <= 0 {
 		fatal(fmt.Errorf("count must be positive"))
 	}

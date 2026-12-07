@@ -1,0 +1,130 @@
+# 运行与安全配置
+
+## 密钥
+
+服务启动所需环境变量统一放在服务器的 `/home/master/workspace/lucky.env`，文件权限为 `600`，不要提交到仓库。
+
+必需变量：
+
+```text
+MYSQL_HOST
+MYSQL_PORT
+MYSQL_USER
+MYSQL_PASSWORD
+MYSQL_ROOT_PASSWORD
+REDIS_HOST
+REDIS_PORT
+REDIS_PASSWORD
+ETCD_ENDPOINTS
+KAFKA_BROKERS
+JWT_SECRET
+INITIAL_ADMIN_PASSWORD
+ADMIN_TOKEN
+```
+
+网关和管理端不再使用代码内置的 JWT 默认值；`JWT_SECRET` 缺失时服务会直接启动失败。
+
+MySQL 业务连接使用最小权限账号 `lucky_app`，只授予 `gacha_*` 库的 `SELECT/INSERT/UPDATE/DELETE`。
+
+管理端管理员密码单独保存在服务器的 `/home/master/workspace/lucky-admin-credentials.txt`，权限 `600`。
+
+## 启动与重启
+
+全量重启使用：
+
+```bash
+/home/master/workspace/restart_all_secure.sh
+```
+
+脚本会自动加载 `lucky.env`，按依赖顺序启动：
+
+```text
+identity -> assets -> catalog -> base -> gacha -> marketing -> task -> trade -> ops -> gateway -> admin-gateway
+```
+
+历史的单服务重启脚本已归档到 `/home/master/workspace/archive/20261207-pre-security/`，不要继续使用，避免旧密钥覆盖当前配置。
+
+## 健康检查
+
+脚本：
+
+```text
+script/monitor/healthcheck.sh
+```
+
+服务器部署路径：
+
+```text
+/home/master/workspace/monitor/healthcheck.sh
+```
+
+cron 每 2 分钟执行一次，检查：
+
+- 11 个业务进程
+- 管理端健康接口
+- MySQL / Redis 连通性
+- Outbox 投递积压（仅统计需要投递 Kafka 的事件）
+- 超过 10 分钟仍处于中间态的订单
+- 磁盘使用率
+
+日志：
+
+```text
+/home/master/workspace/logs/healthcheck.log
+/home/master/workspace/logs/alerts.log
+```
+
+设置 `ALERT_WEBHOOK` 后，失败时额外发送 JSON webhook。
+
+## 慢查询
+
+MySQL 已开启：
+
+```text
+slow_query_log = ON
+long_query_time = 1
+log_output = FILE
+```
+
+配置通过 `SET PERSIST` 写入，重启后仍然生效。
+
+查看当前日志文件：
+
+```bash
+docker exec gacha-infra_mysql.1.l523be6msqq2up2nxted0k2mv \
+  mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SHOW VARIABLES LIKE 'slow_query_log_file';"
+```
+
+查看最近慢 SQL：
+
+```bash
+docker exec gacha-infra_mysql.1.l523be6msqq2up2nxted0k2mv \
+  sh -c 'tail -n 100 /var/lib/mysql/*-slow.log'
+```
+
+## 索引
+
+已补充：
+
+- `gacha_trade.orders (order_status, updated_at)`
+- `gacha_trade.orders (tenant_id, mode, payment_status, order_status, pool_id, amount_fen)`
+- `gacha_play.gashapon_outbox_events (status, next_at, tenant_id)`
+- `gacha_play.infinite_outbox_events (status, next_at, tenant_id)`
+- `gacha_play.match_outbox_events (status, next_at, tenant_id)`
+- `gacha_play.match_sessions (tenant_id, pool_id, purchased_rounds)`
+- `gacha_ops.admin_item_flows / admin_recharge_orders / admin_refund_orders / admin_shipment_orders (tenant_id, created_at, id)`
+- `gacha_ops.reporting_metric_bucket` 的维度查询索引
+- `gacha_base.risk_decision_logs (tenant_id, id)`
+- `gacha_base.risk_cases (tenant_id, created_at, case_no)`
+- `gacha_marketing.coupon_ledger (tenant_id, id)`
+
+后续根据慢查询日志和真实数据量继续评估，不建议在数据量很小时继续堆索引。
+
+## 仍未基础设施化的部分
+
+- Redis 仍使用容器启动参数中的密码，轮换需要更新 Docker Swarm 服务。
+- MySQL root 密码仍由容器环境变量提供，业务进程已不再使用 root。
+- MySQL/Redis/Kafka/etcd 端口仍由 Docker 暴露在宿主机所有网卡。
+- 服务间 TLS 尚未启用。
+
+以上属于基础设施层改造，需要维护窗口和证书/密钥管理方案。

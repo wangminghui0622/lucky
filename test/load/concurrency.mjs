@@ -22,7 +22,11 @@ const concurrency = Number(arg('concurrency', '10'))
 const userID = Number(arg('user', '1000002'))
 const userStart = Number(arg('user-start', '0'))
 const tenantID = Number(arg('tenant', '1'))
-const secret = arg('secret', 'lucky-dev-secret')
+const secret = arg('secret', process.env.JWT_SECRET || '')
+if (!secret) {
+  console.error('secret is required: pass --secret or set JWT_SECRET')
+  process.exit(1)
+}
 const sameKey = arg('same-key', '')
 const bodySeed = typeof body.engineSeed === 'string' ? body.engineSeed : ''
 const fixedSeed = bodySeed || crypto.randomBytes(32).toString('hex')

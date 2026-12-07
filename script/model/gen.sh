@@ -20,8 +20,12 @@ DIR="${DIR:?DIR is required}"
 CACHE="${CACHE:-false}"
 
 USER="${USER:-root}"
-PASS="${PASS:-we7root}"
+PASS="${PASS:-${MYSQL_ROOT_PASSWORD:-}}"
 HOST="${HOST:-127.0.0.1:3306}"
+if [ -z "$PASS" ]; then
+    echo "PASS or MYSQL_ROOT_PASSWORD is required"
+    exit 1
+fi
 URL="${USER}:${PASS}@tcp(${HOST})/${DB}"
 
 if [ "$#" -eq 0 ]; then
