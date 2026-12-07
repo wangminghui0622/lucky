@@ -29,6 +29,7 @@ func Start(svcCtx *svc.ServiceContext) (func(), error) {
 		_ = producer.Close()
 		return nil, err
 	}
+	go startRecovery(ctx, svcCtx)
 	return func() {
 		cancel()
 		_ = producer.Close()

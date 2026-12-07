@@ -120,14 +120,27 @@ func (f *paymentFlow) grantPaid(ctx context.Context, order *store.Order) (*store
 	if order.OrderStatus >= store.OrderStatusGranted {
 		return order, nil
 	}
+	switch order.OrderStatus {
+	case store.OrderStatusFailed, store.OrderStatusRefunded, store.OrderStatusClosed, store.OrderStatusExpired:
+		return order, nil
+	}
 	if order.Mode == store.ModeInfinite {
 		return f.syncInfinitePaid(ctx, order)
 	}
 
 	if order.OrderStatus < store.OrderStatusDrawn {
+		// server_v2 在支付成功后才扣库存；这里同样在 Draw 前才 Reserve。
+		if err := f.reserveGashaponPaid(ctx, order); err != nil {
+			if isDefinite(err) {
+				f.refundGashaponPaid(ctx, order, "gashapon reserve failed after payment")
+			}
+			return nil, err
+		}
 		if _, err := f.svcCtx.Gacha.Draw(ctx, &gacha.DrawRequest{RequestId: order.RequestID, UserId: order.UserID}); err != nil {
-			_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaying, store.OrderStatusFailed, order.PaymentID)
-			_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, order.OrderStatus, store.OrderStatusFailed, "draw failed after payment")
+			if isDefinite(err) {
+				_, _ = f.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "draw failed after payment"})
+				f.refundGashaponPaid(ctx, order, "gashapon draw failed after payment")
+			}
 			return nil, err
 		}
 		if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusDrawn, order.PaymentID); err != nil {
@@ -144,6 +157,45 @@ func (f *paymentFlow) grantPaid(ctx context.Context, order *store.Order) (*store
 		return nil, mapError(f.ctx, err)
 	}
 	return updated, nil
+}
+
+// reserveGashaponPaid 在外部支付确认后、Draw 之前预占吉祥赏库存。
+// server_v2 不在创建支付单时占库存，只有支付成功后才进入扣库存/开奖阶段。
+func (f *paymentFlow) reserveGashaponPaid(ctx context.Context, order *store.Order) error {
+	reserve, err := f.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
+		RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID,
+		Count: order.Count, PaymentMethod: gacha.PaymentMethod(order.PaymentMethod),
+		ExpireAt: order.ExpireAt.Unix(), EngineSeed: order.EngineSeed,
+	})
+	if err != nil {
+		return err
+	}
+	if reserve.Order == nil {
+		return status.Error(codes.Internal, "reserve returned empty order")
+	}
+	if reserve.Order.AmountFen != order.AmountFen {
+		_, _ = f.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "pool price changed"})
+		return status.Error(codes.FailedPrecondition, "pool price changed after payment")
+	}
+	return nil
+}
+
+// refundGashaponPaid 在支付成功但后续预占/开奖确定失败时退款并释放库存。
+func (f *paymentFlow) refundGashaponPaid(ctx context.Context, order *store.Order, reason string) {
+	from := order.OrderStatus
+	_, _ = f.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: reason})
+	refund, err := f.svcCtx.Assets.Refund(ctx, &assets.RefundRequest{
+		RequestId: order.RequestID, PaymentId: order.PaymentID,
+		AmountFen: order.AmountFen, Reason: reason,
+	})
+	if err == nil && refund.Refund != nil {
+		_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusRefunded, store.OrderStatusRefunded, order.PaymentID)
+		_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusRefunded, reason+", payment refunded")
+		return
+	}
+	_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusFailed, order.PaymentID)
+	_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusFailed, reason)
+	f.Logger.Errorf("gashapon draw failed and refund failed request_id=%s refund=%v", order.RequestID, err)
 }
 
 func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) (*store.Order, error) {

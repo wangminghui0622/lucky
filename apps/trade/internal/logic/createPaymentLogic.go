@@ -80,8 +80,9 @@ func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trad
 	return l.buildResponse(updated)
 }
 
-// prepareGashaponPayment 可重入地推进“定价 -> 资格 -> 风控 -> 库存预占 -> 支付单”。
+// prepareGashaponPayment 可重入地推进“定价 -> 资格 -> 风控 -> 支付单”。
 // 已存在订单（例如进程在创建支付单前崩溃）会从当前状态继续，而不是重新建单。
+// 库存预占在支付确认后、Draw 之前执行，和 server_v2 一致，未支付不占库存。
 func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *store.Order) (*store.Order, error) {
 	if order.OrderStatus >= store.OrderStatusPaying {
 		return order, nil
@@ -113,28 +114,6 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 		}
 		return nil, err
 	}
-	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
-		RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID,
-		Count: order.Count, PaymentMethod: gacha.PaymentMethod(order.PaymentMethod),
-		ExpireAt: order.ExpireAt.Unix(), EngineSeed: order.EngineSeed,
-	})
-	if err != nil {
-		if isDefinite(err) {
-			_ = l.fail(ctx, order, "reserve failed")
-		}
-		return nil, err
-	}
-	if reserve.Order == nil {
-		_ = l.fail(ctx, order, "reserve returned empty order")
-		return nil, status.Error(codes.Internal, "reserve returned empty order")
-	}
-	if reserve.Order.AmountFen != amount {
-		_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "pool price changed"})
-		_ = l.fail(ctx, order, "pool price changed")
-		return nil, status.Error(codes.Aborted, "pool price changed, retry with a new request_id")
-	}
-	amount = reserve.Order.AmountFen
-	order.AmountFen = amount
 
 	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
 		RequestId: order.RequestID,
@@ -146,7 +125,6 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 	})
 	if err != nil {
 		if isDefinite(err) {
-			_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "create payment failed"})
 			_ = l.fail(ctx, order, "create payment failed")
 		}
 		return nil, err
@@ -159,7 +137,7 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 		return nil, mapError(l.ctx, err)
 	}
 	if affected {
-		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, store.OrderStatusReserved, store.OrderStatusPaying, "external payment created")
+		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, store.OrderStatusCreated, store.OrderStatusPaying, "external payment created")
 	}
 	updated, err := l.svcCtx.Store.Get(l.ctx, order.RequestID)
 	if err != nil {

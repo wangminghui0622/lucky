@@ -2116,21 +2116,22 @@ UNIQUE KEY uk_tenant_request (tenant_id, request_id)
 外部支付流程：
 
 1. 用户选择 ALIPAY/WECHAT/BANK_CARD；
-2. `trade-rpc CreatePayment` 先 `gacha Reserve` 预占库存；
+2. `trade-rpc` 先 GetPool 定价、资格和风控，不预占库存；
 3. `assets-rpc CreatePayment` 创建 `payment_orders`；
 4. 返回 `pay_url` / 二维码参数；
 5. 渠道回调写 `payment_callbacks`，或前端短轮询查单；
-6. 支付确认后 `trade-rpc ConfirmPayment` -> `Gacha.Draw`（吉祥赏）/ `Infinite.Draw`（无限赏）；外部支付是渠道扣款，不存在钱包 CaptureHold；
-7. 失败/超时释放库存和钱包冻结。
+6. 支付确认后 `trade-rpc ConfirmPayment` -> `Gacha.Reserve`（吉祥赏）-> `Gacha.Draw` / `Infinite.Draw`；外部支付是渠道扣款，不存在钱包 CaptureHold；
+7. 支付成功后的 Reserve/Draw 确定失败会释放预占并退款；不确定错误保留 PAYING，由同 request_id 重试或恢复 worker 继续。
 
 真实渠道实现：
 
 - 支付宝 `alipay.trade.precreate/query/refund`，RSA2 签名；回调验签校验 `app_id`、`out_trade_no`、`total_amount`。
 - 微信支付 v3 `transactions/native`（默认）/`transactions/jsapi`（传 `OpenID` 时），SHA256-RSA 请求签名；回调按平台公钥验签并用 `ApiV3Key` 解密。
 - 无限赏外部支付订单固定 `mode=2`，确认后走 `paymentFlow.syncInfinitePaid` -> `Infinite.Draw`；不会误走吉祥赏 `Gacha.Draw`。
-- 外部支付创建可恢复：订单处于 `CREATED/RESERVED` 且支付单尚未创建时，同一个 `request_id` 重试会幂等补跑定价/资格/风控/预占/建支付单；只有确定失败才置 `FAILED`，超时等不确定错误保留状态等待重试。
+- 外部支付创建可恢复：订单处于 `CREATED` 且支付单尚未创建时，同一个 `request_id` 重试会幂等补跑定价/资格/风控/建支付单；支付确认后才 Reserve；只有确定失败才置 `FAILED`，超时等不确定错误保留状态等待重试。
 - `POST /gacha/api/v1/payment/callback/:provider` 支持渠道原始表单/JSON，原始 body 与微信验签头透传 assets-rpc。
 - 回调与主动查单都会调用同一套幂等发放逻辑；同一 `request_id` 用 Redis 支付同步锁串行化，重复回调等待后直接读回已发放订单。
+- trade recovery worker 每 30 秒扫描两分钟未更新的外部支付订单：已支付则继续 Reserve/Draw/发奖，支付失败/关闭则释放预占并置 EXPIRED。
 - 重复回调若锁等待超时返回非 2xx，由渠道按自身重试策略再次投递；前端短轮询也会补偿。
 
 #### 渠道映射
