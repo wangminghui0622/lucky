@@ -21,6 +21,7 @@ type (
 	AttributeValue                        = ops.AttributeValue
 	AuthorizationDecision                 = ops.AuthorizationDecision
 	AuthorizeRequest                      = ops.AuthorizeRequest
+	BalanceFlowItem                       = ops.BalanceFlowItem
 	BoxRevenueReportReply                 = ops.BoxRevenueReportReply
 	BoxRevenueReportRequest               = ops.BoxRevenueReportRequest
 	BoxRevenueRow                         = ops.BoxRevenueRow
@@ -60,6 +61,8 @@ type (
 	InviteReportRequest                   = ops.InviteReportRequest
 	InviteReportRow                       = ops.InviteReportRow
 	ItemFlow                              = ops.ItemFlow
+	ListBalanceFlowsReply                 = ops.ListBalanceFlowsReply
+	ListBalanceFlowsRequest               = ops.ListBalanceFlowsRequest
 	ListEffectiveGrantsReply              = ops.ListEffectiveGrantsReply
 	ListEffectiveGrantsRequest            = ops.ListEffectiveGrantsRequest
 	ListExportTasksReply                  = ops.ListExportTasksReply
@@ -245,6 +248,7 @@ type (
 		ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
 		// ── 物品流水查询 ──
 		ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error)
+		ListBalanceFlows(ctx context.Context, in *ListBalanceFlowsRequest, opts ...grpc.CallOption) (*ListBalanceFlowsReply, error)
 		// ── 用户背包 ──
 		ListUserBagItems(ctx context.Context, in *ListUserBagItemsRequest, opts ...grpc.CallOption) (*ListUserBagItemsReply, error)
 		RecycleUserBagItems(ctx context.Context, in *RecycleUserBagItemsRequest, opts ...grpc.CallOption) (*RecycleUserBagItemsReply, error)
@@ -573,6 +577,11 @@ func (m *defaultOps) ListSmsRecords(ctx context.Context, in *ListSmsRecordsReque
 func (m *defaultOps) ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.ListItemFlows(ctx, in, opts...)
+}
+
+func (m *defaultOps) ListBalanceFlows(ctx context.Context, in *ListBalanceFlowsRequest, opts ...grpc.CallOption) (*ListBalanceFlowsReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListBalanceFlows(ctx, in, opts...)
 }
 
 // ── 用户背包 ──

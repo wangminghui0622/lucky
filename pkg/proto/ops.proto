@@ -95,6 +95,7 @@ service Ops {
     rpc ListSmsRecords(ListSmsRecordsRequest) returns (ListSmsRecordsReply);
     // ── 物品流水查询 ──
     rpc ListItemFlows(ListItemFlowsRequest) returns (ListItemFlowsReply);
+    rpc ListBalanceFlows(ListBalanceFlowsRequest) returns (ListBalanceFlowsReply);
     // ── 用户背包 ──
     rpc ListUserBagItems(ListUserBagItemsRequest) returns (ListUserBagItemsReply);
     rpc RecycleUserBagItems(RecycleUserBagItemsRequest) returns (RecycleUserBagItemsReply);
@@ -1269,6 +1270,52 @@ message ListItemFlowsRequest {
     uint32 page_size = 16;
 }
 message ListItemFlowsReply { repeated ItemFlow items = 1; uint64 total = 2; }
+
+// ── 余额流水查询 ──
+message BalanceFlowItem {
+    uint64 id = 1;
+    string ledger_no = 2;
+    int64 created_at_unix_millis = 3;
+    int64 completed_at_unix_millis = 4;
+    uint64 user_id = 5;
+    string nickname = 6;
+    string project = 7;
+    string project_name = 8;
+    string third_party_order_id = 9;
+    string recharge_target = 10;
+    int64 balance_before_fen = 11;
+    int64 balance_after_fen = 12;
+    int64 amount_fen = 13;
+    int32 wallet_kind = 14;
+    int32 direction = 15;
+    string remark = 16;
+}
+
+message ListBalanceFlowsRequest {
+    uint64 tenant_id = 1;
+    int64 start_at_unix_millis = 2;
+    int64 end_at_unix_millis = 3;
+    string user_id = 4;
+    string nickname = 5;
+    int64 phone_user_id = 6;
+    string user_type = 7;
+    int32 wallet_kind = 8;
+    string project = 9;
+    string project_name = 10;
+    int32 direction = 11;
+    int64 min_amount_fen = 12;
+    bool has_min_amount = 13;
+    int64 max_amount_fen = 14;
+    bool has_max_amount = 15;
+    uint32 page = 16;
+    uint32 page_size = 17;
+}
+
+message ListBalanceFlowsReply {
+    repeated BalanceFlowItem items = 1;
+    uint64 total = 2;
+    int64 total_amount_fen = 3;
+}
 
 // ── 用户背包 ──
 message UserBagItem {

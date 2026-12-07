@@ -26,6 +26,25 @@ type AssignLuckyUserResp struct {
 	UserId     int64 `json:"userId"`
 }
 
+type BalanceFlowItem struct {
+	Id                    string `json:"id"`
+	LedgerNo              string `json:"ledgerNo"`
+	CreatedAtUnixMillis   int64  `json:"createdAtUnixMillis"`
+	CompletedAtUnixMillis int64  `json:"completedAtUnixMillis"`
+	UserId                string `json:"userId"`
+	Nickname              string `json:"nickname"`
+	Project               string `json:"project"`
+	ProjectName           string `json:"projectName"`
+	ThirdPartyOrderId     string `json:"thirdPartyOrderId"`
+	RechargeTarget        string `json:"rechargeTarget"`
+	BalanceBeforeFen      int64  `json:"balanceBeforeFen"`
+	BalanceAfterFen       int64  `json:"balanceAfterFen"`
+	AmountFen             int64  `json:"amountFen"`
+	WalletKind            int32  `json:"walletKind"`
+	Direction             int32  `json:"direction"`
+	Remark                string `json:"remark"`
+}
+
 type BatchGrantCouponsReq struct {
 	TenantId          int64  `path:"tenantId"`
 	RequestId         string `json:"requestId,optional"`
@@ -678,6 +697,31 @@ type ItemFlowResp struct {
 	CostFen             int64  `json:"costFen"`
 	Channel             string `json:"channel"`
 	CreatedAtUnixMillis string `json:"createdAtUnixMillis"`
+}
+
+type ListBalanceFlowsReq struct {
+	StartAtUnixMillis int64  `form:"startAtUnixMillis,optional"`
+	EndAtUnixMillis   int64  `form:"endAtUnixMillis,optional"`
+	UserId            string `form:"userId,optional"`
+	Nickname          string `form:"nickname,optional"`
+	Phone             string `form:"phone,optional"`
+	UserType          string `form:"userType,optional"`
+	WalletKind        int32  `form:"walletKind,optional"`
+	Project           string `form:"project,optional"`
+	ProjectName       string `form:"projectName,optional"`
+	Direction         int32  `form:"direction,optional"`
+	MinAmountFen      int64  `form:"minAmountFen,optional"`
+	HasMinAmount      bool   `form:"hasMinAmount,optional"`
+	MaxAmountFen      int64  `form:"maxAmountFen,optional"`
+	HasMaxAmount      bool   `form:"hasMaxAmount,optional"`
+	Page              int64  `form:"page,optional"`
+	PageSize          int64  `form:"pageSize,optional"`
+}
+
+type ListBalanceFlowsResp struct {
+	Items          []BalanceFlowItem `json:"items"`
+	Total          string            `json:"total"`
+	TotalAmountFen int64             `json:"totalAmountFen"`
 }
 
 type ListCouponLedgerReq struct {

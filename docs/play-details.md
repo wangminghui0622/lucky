@@ -2361,6 +2361,35 @@ Gacha.GetPool（服务端定价）
 
 支持按项目、项目名称、已抽取占比、营收、营收率筛选，可过滤福利池并按当前筛选导出 CSV。
 
+### 7.6 余额流水
+
+- 页面：`front/admin/src/views/query/BalanceFlowView.vue`
+- 接口：`GET /console/v2/api/balance-flows`
+- RPC：`ops.ListBalanceFlows`
+- 数据源：`gacha_assets.wallet_ledgers`
+
+流水口径：
+
+- `余额变动`：直接使用 `wallet_ledgers.amount_fen`，正数入账、负数出账
+- `变动前余额`：`balance_after - amount_fen`
+- `变动后余额`：`wallet_ledgers.balance_after`
+- 流水类型：钱包类型，`余额/吉豆/积分/吉祥值/吉祥币`
+- 项目类型按 `biz_type` 推导：
+  - `trade` / `trade_loyalty` / `gacha_prize` -> 扭蛋机
+  - `infinite` / `infinite_loyalty` / `infinite_prize` -> 无限赏
+  - `match` / `match_loyalty` / `match_prize` / `match_champion` -> 对对碰
+  - `campaign_prize` -> 活动
+  - `mock_recharge` -> 充值
+- 项目名称通过业务单号关联对应赏池：
+  - 消费冻结：`gacha_trade.orders` -> 赏池
+  - 奖品发放：`gashapon_awards` / `infinite_awards` / `match_awards` -> 赏池
+  - 对对碰冠军：`match_champion_payouts` -> 赏池
+- 备注按业务类型展示：抽赏奖励、开箱奖励、对对碰奖励、冠军收益、活动奖励、充值、冻结、解冻、扣款
+- 支持按时间、用户ID、昵称、手机号、项目类型、项目名称、钱包类型、方向、余额变动范围筛选
+- 手机号通过 identity 精确查询解析为用户ID
+
+新资产表没有旧后台的独立“充值目标/第三方订单ID”字段：充值目标按钱包类型展示，第三方订单ID取支付单的 `provider_order_id`，没有时为空。
+
 ---
 
 ## 8. 状态字典

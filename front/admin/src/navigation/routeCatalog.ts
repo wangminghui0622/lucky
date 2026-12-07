@@ -638,7 +638,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.queryBalanceFlow',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/query/BalanceFlowView.vue'),
   },
   {
     name: 'query-coupon-flow',

@@ -376,6 +376,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
+					Path:    "/balance-flows",
+					Handler: customer.ListBalanceFlowsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/item-flows",
 					Handler: customer.ListItemFlowsHandler(serverCtx),
 				},
