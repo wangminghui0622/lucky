@@ -15,6 +15,13 @@ export interface BoxRevenueReportRow {
   revenueFen?: number
   revenueRateBps?: number
   welfare?: boolean
+  discountPriceFen?: number
+  issuedBoxUnitFen?: number
+  remainingBoxUnitFen?: number
+  issuedBoxValueFen?: number
+  remainingBoxValueFen?: number
+  remainingRetailFen?: number
+  spRemaining?: number
 }
 
 export interface BoxRevenueSummary {

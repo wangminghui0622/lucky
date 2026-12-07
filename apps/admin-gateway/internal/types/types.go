@@ -99,6 +99,13 @@ type BoxRevenueReportRow struct {
 	RevenueFen            int64  `json:"revenueFen"`
 	RevenueRateBps        int64  `json:"revenueRateBps"`
 	Welfare               bool   `json:"welfare"`
+	DiscountPriceFen      int64  `json:"discountPriceFen"`
+	IssuedBoxUnitFen      int64  `json:"issuedBoxUnitFen"`
+	RemainingBoxUnitFen   int64  `json:"remainingBoxUnitFen"`
+	IssuedBoxValueFen     int64  `json:"issuedBoxValueFen"`
+	RemainingBoxValueFen  int64  `json:"remainingBoxValueFen"`
+	RemainingRetailFen    int64  `json:"remainingRetailFen"`
+	SpRemaining           int64  `json:"spRemaining"`
 }
 
 type BoxRevenueSummary struct {

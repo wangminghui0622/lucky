@@ -7682,6 +7682,13 @@ type BoxRevenueRow struct {
 	RevenueFen            int64                  `protobuf:"varint,12,opt,name=revenue_fen,json=revenueFen,proto3" json:"revenue_fen,omitempty"`
 	RevenueRateBps        int64                  `protobuf:"varint,13,opt,name=revenue_rate_bps,json=revenueRateBps,proto3" json:"revenue_rate_bps,omitempty"`
 	Welfare               bool                   `protobuf:"varint,14,opt,name=welfare,proto3" json:"welfare,omitempty"`
+	DiscountPriceFen      int64                  `protobuf:"varint,15,opt,name=discount_price_fen,json=discountPriceFen,proto3" json:"discount_price_fen,omitempty"`
+	IssuedBoxUnitFen      int64                  `protobuf:"varint,16,opt,name=issued_box_unit_fen,json=issuedBoxUnitFen,proto3" json:"issued_box_unit_fen,omitempty"`
+	RemainingBoxUnitFen   int64                  `protobuf:"varint,17,opt,name=remaining_box_unit_fen,json=remainingBoxUnitFen,proto3" json:"remaining_box_unit_fen,omitempty"`
+	IssuedBoxValueFen     int64                  `protobuf:"varint,18,opt,name=issued_box_value_fen,json=issuedBoxValueFen,proto3" json:"issued_box_value_fen,omitempty"`
+	RemainingBoxValueFen  int64                  `protobuf:"varint,19,opt,name=remaining_box_value_fen,json=remainingBoxValueFen,proto3" json:"remaining_box_value_fen,omitempty"`
+	RemainingRetailFen    int64                  `protobuf:"varint,20,opt,name=remaining_retail_fen,json=remainingRetailFen,proto3" json:"remaining_retail_fen,omitempty"`
+	SpRemaining           int64                  `protobuf:"varint,21,opt,name=sp_remaining,json=spRemaining,proto3" json:"sp_remaining,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -7812,6 +7819,55 @@ func (x *BoxRevenueRow) GetWelfare() bool {
 		return x.Welfare
 	}
 	return false
+}
+
+func (x *BoxRevenueRow) GetDiscountPriceFen() int64 {
+	if x != nil {
+		return x.DiscountPriceFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetIssuedBoxUnitFen() int64 {
+	if x != nil {
+		return x.IssuedBoxUnitFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetRemainingBoxUnitFen() int64 {
+	if x != nil {
+		return x.RemainingBoxUnitFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetIssuedBoxValueFen() int64 {
+	if x != nil {
+		return x.IssuedBoxValueFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetRemainingBoxValueFen() int64 {
+	if x != nil {
+		return x.RemainingBoxValueFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetRemainingRetailFen() int64 {
+	if x != nil {
+		return x.RemainingRetailFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetSpRemaining() int64 {
+	if x != nil {
+		return x.SpRemaining
+	}
+	return 0
 }
 
 type BoxRevenueSummary struct {
@@ -13625,7 +13681,7 @@ const file_ops_proto_rawDesc = "" +
 	"\x0fexclude_welfare\x18\t \x01(\bR\x0eexcludeWelfare\x12\x12\n" +
 	"\x04page\x18\n" +
 	" \x01(\rR\x04page\x12\x1b\n" +
-	"\tpage_size\x18\v \x01(\rR\bpageSize\"\x9c\x04\n" +
+	"\tpage_size\x18\v \x01(\rR\bpageSize\"\xeb\x06\n" +
 	"\rBoxRevenueRow\x12\x17\n" +
 	"\apool_id\x18\x01 \x01(\tR\x06poolId\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12!\n" +
@@ -13643,7 +13699,14 @@ const file_ops_proto_rawDesc = "" +
 	"\vrevenue_fen\x18\f \x01(\x03R\n" +
 	"revenueFen\x12(\n" +
 	"\x10revenue_rate_bps\x18\r \x01(\x03R\x0erevenueRateBps\x12\x18\n" +
-	"\awelfare\x18\x0e \x01(\bR\awelfare\"\xd5\x02\n" +
+	"\awelfare\x18\x0e \x01(\bR\awelfare\x12,\n" +
+	"\x12discount_price_fen\x18\x0f \x01(\x03R\x10discountPriceFen\x12-\n" +
+	"\x13issued_box_unit_fen\x18\x10 \x01(\x03R\x10issuedBoxUnitFen\x123\n" +
+	"\x16remaining_box_unit_fen\x18\x11 \x01(\x03R\x13remainingBoxUnitFen\x12/\n" +
+	"\x14issued_box_value_fen\x18\x12 \x01(\x03R\x11issuedBoxValueFen\x125\n" +
+	"\x17remaining_box_value_fen\x18\x13 \x01(\x03R\x14remainingBoxValueFen\x120\n" +
+	"\x14remaining_retail_fen\x18\x14 \x01(\x03R\x12remainingRetailFen\x12!\n" +
+	"\fsp_remaining\x18\x15 \x01(\x03R\vspRemaining\"\xd5\x02\n" +
 	"\x11BoxRevenueSummary\x12\x1d\n" +
 	"\n" +
 	"draw_count\x18\x01 \x01(\x03R\tdrawCount\x122\n" +

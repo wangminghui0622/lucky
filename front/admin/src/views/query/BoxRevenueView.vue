@@ -52,6 +52,10 @@
         />
         <span class="filter-label">过滤福利池</span>
         <a-switch v-model:checked="excludeWelfare" />
+        <span class="filter-label">是否按箱统计</span>
+        <a-tooltip title="当前版本按赏池统计，暂不支持按箱实例统计">
+          <a-switch disabled />
+        </a-tooltip>
         <a-button type="primary" :loading="loading" @click="search">查询</a-button>
         <a-button :loading="loading" @click="exportAll">导出</a-button>
       </div>
@@ -65,7 +69,7 @@
         :pagination="false"
         row-key="poolId"
         size="middle"
-        :scroll="{ x: 1550 }"
+        :scroll="{ x: 2300 }"
         class="box-revenue-table"
       >
         <template #bodyCell="{ column, record }">
@@ -84,10 +88,21 @@
             </div>
           </template>
           <template v-else-if="column.key === 'unitPrice'">{{ money(record.unitPriceFen) }}</template>
+          <template v-else-if="column.key === 'discount'">
+            {{ Number(record.discountPriceFen) > 0 ? money(record.discountPriceFen) : '-' }}
+          </template>
           <template v-else-if="column.key === 'consumption'">{{ money(record.totalConsumptionFen) }}</template>
           <template v-else-if="column.key === 'pending'">{{ money(record.pendingConsumptionFen) }}</template>
           <template v-else-if="column.key === 'issuedCost'">{{ money(record.issuedCostFen) }}</template>
           <template v-else-if="column.key === 'remainingCost'">{{ money(record.remainingCostFen) }}</template>
+          <template v-else-if="column.key === 'boxUnit'">
+            {{ money(record.issuedBoxUnitFen) }} / {{ money(record.remainingBoxUnitFen) }}
+          </template>
+          <template v-else-if="column.key === 'boxValue'">
+            {{ money(record.issuedBoxValueFen) }} / {{ money(record.remainingBoxValueFen) }}
+          </template>
+          <template v-else-if="column.key === 'remainingRetail'">{{ money(record.remainingRetailFen) }}</template>
+          <template v-else-if="column.key === 'spRemaining'">{{ count(record.spRemaining) }}</template>
           <template v-else-if="column.key === 'revenue'">
             <span :class="Number(record.revenueFen) >= 0 ? 'money-positive' : 'money-negative'">
               {{ money(record.revenueFen) }}
@@ -107,21 +122,26 @@
             <a-table-summary-cell :index="0" :col-span="2">合计</a-table-summary-cell>
             <a-table-summary-cell :index="2">{{ count(summary.drawCount) }}</a-table-summary-cell>
             <a-table-summary-cell :index="3">-</a-table-summary-cell>
-            <a-table-summary-cell :index="4">{{ money(summary.totalConsumptionFen) }}</a-table-summary-cell>
-            <a-table-summary-cell :index="5">{{ money(summary.pendingConsumptionFen) }}</a-table-summary-cell>
-            <a-table-summary-cell :index="6">{{ money(summary.issuedCostFen) }}</a-table-summary-cell>
-            <a-table-summary-cell :index="7">{{ money(summary.remainingCostFen) }}</a-table-summary-cell>
-            <a-table-summary-cell :index="8">
+            <a-table-summary-cell :index="4">-</a-table-summary-cell>
+            <a-table-summary-cell :index="5">{{ money(summary.totalConsumptionFen) }}</a-table-summary-cell>
+            <a-table-summary-cell :index="6">{{ money(summary.pendingConsumptionFen) }}</a-table-summary-cell>
+            <a-table-summary-cell :index="7">{{ money(summary.issuedCostFen) }}</a-table-summary-cell>
+            <a-table-summary-cell :index="8">{{ money(summary.remainingCostFen) }}</a-table-summary-cell>
+            <a-table-summary-cell :index="9">-</a-table-summary-cell>
+            <a-table-summary-cell :index="10">-</a-table-summary-cell>
+            <a-table-summary-cell :index="11">-</a-table-summary-cell>
+            <a-table-summary-cell :index="12">-</a-table-summary-cell>
+            <a-table-summary-cell :index="13">
               <span :class="Number(summary.revenueFen) >= 0 ? 'money-positive' : 'money-negative'">
                 {{ money(summary.revenueFen) }}
               </span>
             </a-table-summary-cell>
-            <a-table-summary-cell :index="9">
+            <a-table-summary-cell :index="14">
               <span :class="Number(summary.revenueRateBps) >= 0 ? 'money-positive' : 'money-negative'">
                 {{ rate(summary.revenueRateBps) }}
               </span>
             </a-table-summary-cell>
-            <a-table-summary-cell :index="10" />
+            <a-table-summary-cell :index="15" />
           </a-table-summary-row>
         </template>
       </a-table>
@@ -184,10 +204,15 @@ const columns = [
   { title: '项目名称', dataIndex: 'projectName', key: 'projectName', width: 280, ellipsis: true },
   { title: '抽取数', key: 'draw', width: 210, align: 'center' as const },
   { title: '单价', key: 'unitPrice', width: 100, align: 'right' as const },
+  { title: '折扣价', key: 'discount', width: 100, align: 'right' as const },
   { title: '总消费', key: 'consumption', width: 130, align: 'right' as const },
   { title: '待消费', key: 'pending', width: 130, align: 'right' as const },
   { title: '成本价(已发放)', key: 'issuedCost', width: 140, align: 'right' as const },
   { title: '成本价(剩余)', key: 'remainingCost', width: 140, align: 'right' as const },
+  { title: '箱子单价(已发/剩余)', key: 'boxUnit', width: 170, align: 'right' as const },
+  { title: '箱子配置品值(已发/剩余)', key: 'boxValue', width: 200, align: 'right' as const },
+  { title: '成本价(剩余)(普遍卖)', key: 'remainingRetail', width: 170, align: 'right' as const },
+  { title: 'SP剩余数值', key: 'spRemaining', width: 110, align: 'right' as const },
   { title: '营收', key: 'revenue', width: 130, align: 'right' as const },
   { title: '营收率', key: 'revenueRate', width: 110, align: 'right' as const },
   { title: '操作', key: 'actions', width: 90, align: 'center' as const, fixed: 'right' as const },
@@ -302,10 +327,17 @@ function exportCsv(exportRows: BoxRevenueReportRow[], filename: string) {
     '总抽取数',
     '已抽取占比(%)',
     '单价(元)',
+    '折扣价(元)',
     '总消费(元)',
     '待消费(元)',
     '成本价(已发放)(元)',
     '成本价(剩余)(元)',
+    '箱子单价已发(元)',
+    '箱子单价剩余(元)',
+    '箱子配置品值已发(元)',
+    '箱子配置品值剩余(元)',
+    '成本价(剩余)(普遍卖)(元)',
+    'SP剩余数值',
     '营收(元)',
     '营收率(%)',
   ]
@@ -316,10 +348,17 @@ function exportCsv(exportRows: BoxRevenueReportRow[], filename: string) {
     count(row.totalTickets),
     rate(row.drawRatioBps),
     money(row.unitPriceFen),
+    Number(row.discountPriceFen) > 0 ? money(row.discountPriceFen) : '-',
     money(row.totalConsumptionFen),
     money(row.pendingConsumptionFen),
     money(row.issuedCostFen),
     money(row.remainingCostFen),
+    money(row.issuedBoxUnitFen),
+    money(row.remainingBoxUnitFen),
+    money(row.issuedBoxValueFen),
+    money(row.remainingBoxValueFen),
+    money(row.remainingRetailFen),
+    count(row.spRemaining),
     money(row.revenueFen),
     rate(row.revenueRateBps),
   ])

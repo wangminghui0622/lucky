@@ -66,6 +66,13 @@ func (l *GetBoxRevenueReportLogic) GetBoxRevenueReport(req *types.BoxRevenueRepo
 			RevenueFen:            row.RevenueFen,
 			RevenueRateBps:        row.RevenueRateBps,
 			Welfare:               row.Welfare,
+			DiscountPriceFen:      row.DiscountPriceFen,
+			IssuedBoxUnitFen:      row.IssuedBoxUnitFen,
+			RemainingBoxUnitFen:   row.RemainingBoxUnitFen,
+			IssuedBoxValueFen:     row.IssuedBoxValueFen,
+			RemainingBoxValueFen:  row.RemainingBoxValueFen,
+			RemainingRetailFen:    row.RemainingRetailFen,
+			SpRemaining:           row.SpRemaining,
 		})
 	}
 	return out, nil

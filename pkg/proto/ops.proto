@@ -854,6 +854,13 @@ message BoxRevenueRow {
     int64 revenue_fen = 12;
     int64 revenue_rate_bps = 13;
     bool welfare = 14;
+    int64 discount_price_fen = 15;
+    int64 issued_box_unit_fen = 16;
+    int64 remaining_box_unit_fen = 17;
+    int64 issued_box_value_fen = 18;
+    int64 remaining_box_value_fen = 19;
+    int64 remaining_retail_fen = 20;
+    int64 sp_remaining = 21;
 }
 
 message BoxRevenueSummary {
