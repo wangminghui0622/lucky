@@ -46,6 +46,53 @@ type BatchGrantCouponsResp struct {
 	RemainingCount uint32   `json:"remainingCount"`
 }
 
+type BoxRevenueReportReq struct {
+	Project           string `form:"project,optional"`
+	Keyword           string `form:"keyword,optional"`
+	DrawRatioMinBps   int64  `form:"drawRatioMinBps,optional"`
+	DrawRatioMaxBps   int64  `form:"drawRatioMaxBps,optional"`
+	RevenueMinFen     int64  `form:"revenueMinFen,optional"`
+	RevenueMaxFen     int64  `form:"revenueMaxFen,optional"`
+	RevenueRateMinBps int64  `form:"revenueRateMinBps,optional"`
+	RevenueRateMaxBps int64  `form:"revenueRateMaxBps,optional"`
+	ExcludeWelfare    bool   `form:"excludeWelfare,optional"`
+	Page              int64  `form:"page,optional"`
+	PageSize          int64  `form:"pageSize,optional"`
+}
+
+type BoxRevenueReportResp struct {
+	Rows    []BoxRevenueReportRow `json:"rows"`
+	Summary BoxRevenueSummary     `json:"summary"`
+}
+
+type BoxRevenueReportRow struct {
+	PoolId                string `json:"poolId"`
+	Project               string `json:"project"`
+	ProjectName           string `json:"projectName"`
+	DrawCount             int64  `json:"drawCount"`
+	TotalTickets          int64  `json:"totalTickets"`
+	DrawRatioBps          int64  `json:"drawRatioBps"`
+	UnitPriceFen          int64  `json:"unitPriceFen"`
+	TotalConsumptionFen   int64  `json:"totalConsumptionFen"`
+	PendingConsumptionFen int64  `json:"pendingConsumptionFen"`
+	IssuedCostFen         int64  `json:"issuedCostFen"`
+	RemainingCostFen      int64  `json:"remainingCostFen"`
+	RevenueFen            int64  `json:"revenueFen"`
+	RevenueRateBps        int64  `json:"revenueRateBps"`
+	Welfare               bool   `json:"welfare"`
+}
+
+type BoxRevenueSummary struct {
+	DrawCount             int64  `json:"drawCount"`
+	TotalConsumptionFen   int64  `json:"totalConsumptionFen"`
+	PendingConsumptionFen int64  `json:"pendingConsumptionFen"`
+	IssuedCostFen         int64  `json:"issuedCostFen"`
+	RemainingCostFen      int64  `json:"remainingCostFen"`
+	RevenueFen            int64  `json:"revenueFen"`
+	RevenueRateBps        int64  `json:"revenueRateBps"`
+	Total                 uint64 `json:"total"`
+}
+
 type BusinessDailyReportResp struct {
 	Summary BusinessDailySummary `json:"summary"`
 	Month   BusinessDailySummary `json:"month"`

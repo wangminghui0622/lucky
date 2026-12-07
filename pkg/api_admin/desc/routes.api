@@ -563,6 +563,9 @@ service gateway-api {
 	@handler GetRevenueReport
 	get /reporting/revenue (Empty) returns (Empty)
 
+	@handler GetBoxRevenueReport
+	get /reporting/box-revenue (Empty) returns (Empty)
+
 }
 
 @server (

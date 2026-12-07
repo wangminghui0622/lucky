@@ -2337,6 +2337,30 @@ Gacha.GetPool（服务端定价）
 
 因此风控在库存预占之前执行；命中时不会占用桶，预占之后的失败才走释放/补偿。
 
+### 7.5 赏箱营收报表
+
+- 页面：`front/admin/src/views/query/BoxRevenueView.vue`
+- 接口：`GET /console/v2/api/reporting/box-revenue`
+- RPC：`ops.GetBoxRevenueReport`
+- 按赏池聚合吉祥赏、无限赏、对对碰，不做箱子实例和 SP 剩余列
+
+指标口径：
+
+- `抽取数`
+  - 吉祥赏：`SUM(gashapon_participations.count)`
+  - 无限赏：`SUM(infinite_records.count)`
+  - 对对碰：`SUM(match_sessions.purchased_rounds)`
+- `总消费`：`gacha_trade.orders` 中 `payment_status=2` 且 `order_status IN (3,4,5)` 的 `amount_fen`，按模式与赏池汇总
+- `待消费`：吉祥赏按 `(total_tickets - 抽取数) × price_fen` 计算；无限赏和对对碰为 0
+- `成本价(已发放)`：已发奖数量 × 单件成本；现金奖按 `cash_fen`，商品奖按 `gacha_catalog.products.cost_amount_minor`
+- `成本价(剩余)`：剩余库存 × 单件成本
+  - 吉祥赏普通奖使用 `gashapon_prize_counters.remaining`，特殊奖使用 `gashapon_prizes.remaining`
+  - 无限赏、对对碰使用各自奖品的 `remaining`
+- `营收`：`总消费 - 成本价(已发放)`
+- `营收率`：`营收 / 总消费`
+
+支持按项目、项目名称、已抽取占比、营收、营收率筛选，可过滤福利池并按当前筛选导出 CSV。
+
 ---
 
 ## 8. 状态字典

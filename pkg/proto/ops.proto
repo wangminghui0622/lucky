@@ -64,6 +64,8 @@ service Ops {
     rpc GetRetentionReport(RetentionReportRequest) returns (RetentionReportReply);
     // 营收报表（读 gacha_report.revenue_daily；ops-rpc 定时聚合）
     rpc GetRevenueReport(RevenueReportRequest) returns (RevenueReportReply);
+    // 赏箱营收（按赏池聚合抽赏、消费、成本、营收）
+    rpc GetBoxRevenueReport(BoxRevenueReportRequest) returns (BoxRevenueReportReply);
     // 实时报表（今天/昨天 10 分钟桶；ops-rpc 直接查询业务库）
     rpc GetRealtimeReport(RealtimeReportRequest) returns (RealtimeReportReply);
     // 市场报表（读 gacha_report.market_daily；无数据日期补 0）
@@ -819,6 +821,54 @@ message RevenueReportRow {
 
 message RevenueReportReply {
     repeated RevenueReportRow rows = 1;
+}
+
+// ── 赏箱营收（按赏池聚合）──
+message BoxRevenueReportRequest {
+    string project = 1;              // gashapon / infinite / match；空=全部
+    string keyword = 2;              // 项目名称模糊匹配
+    int64 draw_ratio_min_bps = 3;    // 已抽取占比下限（万分比）
+    int64 draw_ratio_max_bps = 4;    // 已抽取占比上限（万分比）
+    int64 revenue_min_fen = 5;       // 营收下限（分）
+    int64 revenue_max_fen = 6;       // 营收上限（分）
+    int64 revenue_rate_min_bps = 7;  // 营收率下限（万分比）
+    int64 revenue_rate_max_bps = 8;  // 营收率上限（万分比）
+    bool exclude_welfare = 9;        // 是否过滤福利池
+    uint32 page = 10;
+    uint32 page_size = 11;
+}
+
+message BoxRevenueRow {
+    string pool_id = 1;
+    string project = 2;
+    string project_name = 3;
+    int64 draw_count = 4;
+    int64 total_tickets = 5;
+    int64 draw_ratio_bps = 6;
+    int64 unit_price_fen = 7;
+    int64 total_consumption_fen = 8;
+    int64 pending_consumption_fen = 9;
+    int64 issued_cost_fen = 10;
+    int64 remaining_cost_fen = 11;
+    int64 revenue_fen = 12;
+    int64 revenue_rate_bps = 13;
+    bool welfare = 14;
+}
+
+message BoxRevenueSummary {
+    int64 draw_count = 1;
+    int64 total_consumption_fen = 2;
+    int64 pending_consumption_fen = 3;
+    int64 issued_cost_fen = 4;
+    int64 remaining_cost_fen = 5;
+    int64 revenue_fen = 6;
+    int64 revenue_rate_bps = 7;
+    uint64 total = 8;
+}
+
+message BoxRevenueReportReply {
+    repeated BoxRevenueRow rows = 1;
+    BoxRevenueSummary summary = 2;
 }
 
 // ── 实时报表（今天/昨天 10 分钟桶）──

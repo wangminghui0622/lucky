@@ -21,6 +21,10 @@ type (
 	AttributeValue                        = ops.AttributeValue
 	AuthorizationDecision                 = ops.AuthorizationDecision
 	AuthorizeRequest                      = ops.AuthorizeRequest
+	BoxRevenueReportReply                 = ops.BoxRevenueReportReply
+	BoxRevenueReportRequest               = ops.BoxRevenueReportRequest
+	BoxRevenueRow                         = ops.BoxRevenueRow
+	BoxRevenueSummary                     = ops.BoxRevenueSummary
 	BusinessDailyReportReply              = ops.BusinessDailyReportReply
 	BusinessDailyReportRequest            = ops.BusinessDailyReportRequest
 	BusinessDailyRow                      = ops.BusinessDailyRow
@@ -210,6 +214,8 @@ type (
 		GetRetentionReport(ctx context.Context, in *RetentionReportRequest, opts ...grpc.CallOption) (*RetentionReportReply, error)
 		// 营收报表（读 gacha_report.revenue_daily；ops-rpc 定时聚合）
 		GetRevenueReport(ctx context.Context, in *RevenueReportRequest, opts ...grpc.CallOption) (*RevenueReportReply, error)
+		// 赏箱营收（按赏池聚合抽赏、消费、成本、营收）
+		GetBoxRevenueReport(ctx context.Context, in *BoxRevenueReportRequest, opts ...grpc.CallOption) (*BoxRevenueReportReply, error)
 		// 实时报表（今天/昨天 10 分钟桶；ops-rpc 直接查询业务库）
 		GetRealtimeReport(ctx context.Context, in *RealtimeReportRequest, opts ...grpc.CallOption) (*RealtimeReportReply, error)
 		// 市场报表（读 gacha_report.market_daily；无数据日期补 0）
@@ -448,6 +454,12 @@ func (m *defaultOps) GetRetentionReport(ctx context.Context, in *RetentionReport
 func (m *defaultOps) GetRevenueReport(ctx context.Context, in *RevenueReportRequest, opts ...grpc.CallOption) (*RevenueReportReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.GetRevenueReport(ctx, in, opts...)
+}
+
+// 赏箱营收（按赏池聚合抽赏、消费、成本、营收）
+func (m *defaultOps) GetBoxRevenueReport(ctx context.Context, in *BoxRevenueReportRequest, opts ...grpc.CallOption) (*BoxRevenueReportReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.GetBoxRevenueReport(ctx, in, opts...)
 }
 
 // 实时报表（今天/昨天 10 分钟桶；ops-rpc 直接查询业务库）

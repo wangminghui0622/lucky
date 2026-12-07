@@ -630,7 +630,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.queryBoxRevenue',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/query/BoxRevenueView.vue'),
   },
   {
     name: 'query-balance-flow',

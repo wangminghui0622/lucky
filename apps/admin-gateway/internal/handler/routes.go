@@ -843,6 +843,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
+					Path:    "/reporting/box-revenue",
+					Handler: reporting.GetBoxRevenueReportHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/reporting/business-daily",
 					Handler: reporting.GetBusinessDailyReportHandler(serverCtx),
 				},

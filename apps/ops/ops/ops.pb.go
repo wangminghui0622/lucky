@@ -7541,6 +7541,431 @@ func (x *RevenueReportReply) GetRows() []*RevenueReportRow {
 	return nil
 }
 
+// ── 赏箱营收（按赏池聚合）──
+type BoxRevenueReportRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Project           string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`                                                   // gashapon / infinite / match；空=全部
+	Keyword           string                 `protobuf:"bytes,2,opt,name=keyword,proto3" json:"keyword,omitempty"`                                                   // 项目名称模糊匹配
+	DrawRatioMinBps   int64                  `protobuf:"varint,3,opt,name=draw_ratio_min_bps,json=drawRatioMinBps,proto3" json:"draw_ratio_min_bps,omitempty"`       // 已抽取占比下限（万分比）
+	DrawRatioMaxBps   int64                  `protobuf:"varint,4,opt,name=draw_ratio_max_bps,json=drawRatioMaxBps,proto3" json:"draw_ratio_max_bps,omitempty"`       // 已抽取占比上限（万分比）
+	RevenueMinFen     int64                  `protobuf:"varint,5,opt,name=revenue_min_fen,json=revenueMinFen,proto3" json:"revenue_min_fen,omitempty"`               // 营收下限（分）
+	RevenueMaxFen     int64                  `protobuf:"varint,6,opt,name=revenue_max_fen,json=revenueMaxFen,proto3" json:"revenue_max_fen,omitempty"`               // 营收上限（分）
+	RevenueRateMinBps int64                  `protobuf:"varint,7,opt,name=revenue_rate_min_bps,json=revenueRateMinBps,proto3" json:"revenue_rate_min_bps,omitempty"` // 营收率下限（万分比）
+	RevenueRateMaxBps int64                  `protobuf:"varint,8,opt,name=revenue_rate_max_bps,json=revenueRateMaxBps,proto3" json:"revenue_rate_max_bps,omitempty"` // 营收率上限（万分比）
+	ExcludeWelfare    bool                   `protobuf:"varint,9,opt,name=exclude_welfare,json=excludeWelfare,proto3" json:"exclude_welfare,omitempty"`              // 是否过滤福利池
+	Page              uint32                 `protobuf:"varint,10,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize          uint32                 `protobuf:"varint,11,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *BoxRevenueReportRequest) Reset() {
+	*x = BoxRevenueReportRequest{}
+	mi := &file_ops_proto_msgTypes[91]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoxRevenueReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoxRevenueReportRequest) ProtoMessage() {}
+
+func (x *BoxRevenueReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[91]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoxRevenueReportRequest.ProtoReflect.Descriptor instead.
+func (*BoxRevenueReportRequest) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{91}
+}
+
+func (x *BoxRevenueReportRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *BoxRevenueReportRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *BoxRevenueReportRequest) GetDrawRatioMinBps() int64 {
+	if x != nil {
+		return x.DrawRatioMinBps
+	}
+	return 0
+}
+
+func (x *BoxRevenueReportRequest) GetDrawRatioMaxBps() int64 {
+	if x != nil {
+		return x.DrawRatioMaxBps
+	}
+	return 0
+}
+
+func (x *BoxRevenueReportRequest) GetRevenueMinFen() int64 {
+	if x != nil {
+		return x.RevenueMinFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueReportRequest) GetRevenueMaxFen() int64 {
+	if x != nil {
+		return x.RevenueMaxFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueReportRequest) GetRevenueRateMinBps() int64 {
+	if x != nil {
+		return x.RevenueRateMinBps
+	}
+	return 0
+}
+
+func (x *BoxRevenueReportRequest) GetRevenueRateMaxBps() int64 {
+	if x != nil {
+		return x.RevenueRateMaxBps
+	}
+	return 0
+}
+
+func (x *BoxRevenueReportRequest) GetExcludeWelfare() bool {
+	if x != nil {
+		return x.ExcludeWelfare
+	}
+	return false
+}
+
+func (x *BoxRevenueReportRequest) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *BoxRevenueReportRequest) GetPageSize() uint32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type BoxRevenueRow struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	PoolId                string                 `protobuf:"bytes,1,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	Project               string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	ProjectName           string                 `protobuf:"bytes,3,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
+	DrawCount             int64                  `protobuf:"varint,4,opt,name=draw_count,json=drawCount,proto3" json:"draw_count,omitempty"`
+	TotalTickets          int64                  `protobuf:"varint,5,opt,name=total_tickets,json=totalTickets,proto3" json:"total_tickets,omitempty"`
+	DrawRatioBps          int64                  `protobuf:"varint,6,opt,name=draw_ratio_bps,json=drawRatioBps,proto3" json:"draw_ratio_bps,omitempty"`
+	UnitPriceFen          int64                  `protobuf:"varint,7,opt,name=unit_price_fen,json=unitPriceFen,proto3" json:"unit_price_fen,omitempty"`
+	TotalConsumptionFen   int64                  `protobuf:"varint,8,opt,name=total_consumption_fen,json=totalConsumptionFen,proto3" json:"total_consumption_fen,omitempty"`
+	PendingConsumptionFen int64                  `protobuf:"varint,9,opt,name=pending_consumption_fen,json=pendingConsumptionFen,proto3" json:"pending_consumption_fen,omitempty"`
+	IssuedCostFen         int64                  `protobuf:"varint,10,opt,name=issued_cost_fen,json=issuedCostFen,proto3" json:"issued_cost_fen,omitempty"`
+	RemainingCostFen      int64                  `protobuf:"varint,11,opt,name=remaining_cost_fen,json=remainingCostFen,proto3" json:"remaining_cost_fen,omitempty"`
+	RevenueFen            int64                  `protobuf:"varint,12,opt,name=revenue_fen,json=revenueFen,proto3" json:"revenue_fen,omitempty"`
+	RevenueRateBps        int64                  `protobuf:"varint,13,opt,name=revenue_rate_bps,json=revenueRateBps,proto3" json:"revenue_rate_bps,omitempty"`
+	Welfare               bool                   `protobuf:"varint,14,opt,name=welfare,proto3" json:"welfare,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *BoxRevenueRow) Reset() {
+	*x = BoxRevenueRow{}
+	mi := &file_ops_proto_msgTypes[92]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoxRevenueRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoxRevenueRow) ProtoMessage() {}
+
+func (x *BoxRevenueRow) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[92]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoxRevenueRow.ProtoReflect.Descriptor instead.
+func (*BoxRevenueRow) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{92}
+}
+
+func (x *BoxRevenueRow) GetPoolId() string {
+	if x != nil {
+		return x.PoolId
+	}
+	return ""
+}
+
+func (x *BoxRevenueRow) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *BoxRevenueRow) GetProjectName() string {
+	if x != nil {
+		return x.ProjectName
+	}
+	return ""
+}
+
+func (x *BoxRevenueRow) GetDrawCount() int64 {
+	if x != nil {
+		return x.DrawCount
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetTotalTickets() int64 {
+	if x != nil {
+		return x.TotalTickets
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetDrawRatioBps() int64 {
+	if x != nil {
+		return x.DrawRatioBps
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetUnitPriceFen() int64 {
+	if x != nil {
+		return x.UnitPriceFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetTotalConsumptionFen() int64 {
+	if x != nil {
+		return x.TotalConsumptionFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetPendingConsumptionFen() int64 {
+	if x != nil {
+		return x.PendingConsumptionFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetIssuedCostFen() int64 {
+	if x != nil {
+		return x.IssuedCostFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetRemainingCostFen() int64 {
+	if x != nil {
+		return x.RemainingCostFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetRevenueFen() int64 {
+	if x != nil {
+		return x.RevenueFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetRevenueRateBps() int64 {
+	if x != nil {
+		return x.RevenueRateBps
+	}
+	return 0
+}
+
+func (x *BoxRevenueRow) GetWelfare() bool {
+	if x != nil {
+		return x.Welfare
+	}
+	return false
+}
+
+type BoxRevenueSummary struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	DrawCount             int64                  `protobuf:"varint,1,opt,name=draw_count,json=drawCount,proto3" json:"draw_count,omitempty"`
+	TotalConsumptionFen   int64                  `protobuf:"varint,2,opt,name=total_consumption_fen,json=totalConsumptionFen,proto3" json:"total_consumption_fen,omitempty"`
+	PendingConsumptionFen int64                  `protobuf:"varint,3,opt,name=pending_consumption_fen,json=pendingConsumptionFen,proto3" json:"pending_consumption_fen,omitempty"`
+	IssuedCostFen         int64                  `protobuf:"varint,4,opt,name=issued_cost_fen,json=issuedCostFen,proto3" json:"issued_cost_fen,omitempty"`
+	RemainingCostFen      int64                  `protobuf:"varint,5,opt,name=remaining_cost_fen,json=remainingCostFen,proto3" json:"remaining_cost_fen,omitempty"`
+	RevenueFen            int64                  `protobuf:"varint,6,opt,name=revenue_fen,json=revenueFen,proto3" json:"revenue_fen,omitempty"`
+	RevenueRateBps        int64                  `protobuf:"varint,7,opt,name=revenue_rate_bps,json=revenueRateBps,proto3" json:"revenue_rate_bps,omitempty"`
+	Total                 uint64                 `protobuf:"varint,8,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *BoxRevenueSummary) Reset() {
+	*x = BoxRevenueSummary{}
+	mi := &file_ops_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoxRevenueSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoxRevenueSummary) ProtoMessage() {}
+
+func (x *BoxRevenueSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoxRevenueSummary.ProtoReflect.Descriptor instead.
+func (*BoxRevenueSummary) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *BoxRevenueSummary) GetDrawCount() int64 {
+	if x != nil {
+		return x.DrawCount
+	}
+	return 0
+}
+
+func (x *BoxRevenueSummary) GetTotalConsumptionFen() int64 {
+	if x != nil {
+		return x.TotalConsumptionFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueSummary) GetPendingConsumptionFen() int64 {
+	if x != nil {
+		return x.PendingConsumptionFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueSummary) GetIssuedCostFen() int64 {
+	if x != nil {
+		return x.IssuedCostFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueSummary) GetRemainingCostFen() int64 {
+	if x != nil {
+		return x.RemainingCostFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueSummary) GetRevenueFen() int64 {
+	if x != nil {
+		return x.RevenueFen
+	}
+	return 0
+}
+
+func (x *BoxRevenueSummary) GetRevenueRateBps() int64 {
+	if x != nil {
+		return x.RevenueRateBps
+	}
+	return 0
+}
+
+func (x *BoxRevenueSummary) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type BoxRevenueReportReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rows          []*BoxRevenueRow       `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	Summary       *BoxRevenueSummary     `protobuf:"bytes,2,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BoxRevenueReportReply) Reset() {
+	*x = BoxRevenueReportReply{}
+	mi := &file_ops_proto_msgTypes[94]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BoxRevenueReportReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BoxRevenueReportReply) ProtoMessage() {}
+
+func (x *BoxRevenueReportReply) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[94]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BoxRevenueReportReply.ProtoReflect.Descriptor instead.
+func (*BoxRevenueReportReply) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{94}
+}
+
+func (x *BoxRevenueReportReply) GetRows() []*BoxRevenueRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *BoxRevenueReportReply) GetSummary() *BoxRevenueSummary {
+	if x != nil {
+		return x.Summary
+	}
+	return nil
+}
+
 // ── 实时报表（今天/昨天 10 分钟桶）──
 type RealtimeReportRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -7550,7 +7975,7 @@ type RealtimeReportRequest struct {
 
 func (x *RealtimeReportRequest) Reset() {
 	*x = RealtimeReportRequest{}
-	mi := &file_ops_proto_msgTypes[91]
+	mi := &file_ops_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7562,7 +7987,7 @@ func (x *RealtimeReportRequest) String() string {
 func (*RealtimeReportRequest) ProtoMessage() {}
 
 func (x *RealtimeReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[91]
+	mi := &file_ops_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7575,7 +8000,7 @@ func (x *RealtimeReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealtimeReportRequest.ProtoReflect.Descriptor instead.
 func (*RealtimeReportRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{91}
+	return file_ops_proto_rawDescGZIP(), []int{95}
 }
 
 type RealtimeSummary struct {
@@ -7596,7 +8021,7 @@ type RealtimeSummary struct {
 
 func (x *RealtimeSummary) Reset() {
 	*x = RealtimeSummary{}
-	mi := &file_ops_proto_msgTypes[92]
+	mi := &file_ops_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7608,7 +8033,7 @@ func (x *RealtimeSummary) String() string {
 func (*RealtimeSummary) ProtoMessage() {}
 
 func (x *RealtimeSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[92]
+	mi := &file_ops_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7621,7 +8046,7 @@ func (x *RealtimeSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealtimeSummary.ProtoReflect.Descriptor instead.
 func (*RealtimeSummary) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{92}
+	return file_ops_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *RealtimeSummary) GetTotalRegistrations() int64 {
@@ -7705,7 +8130,7 @@ type RealtimeSeries struct {
 
 func (x *RealtimeSeries) Reset() {
 	*x = RealtimeSeries{}
-	mi := &file_ops_proto_msgTypes[93]
+	mi := &file_ops_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7717,7 +8142,7 @@ func (x *RealtimeSeries) String() string {
 func (*RealtimeSeries) ProtoMessage() {}
 
 func (x *RealtimeSeries) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[93]
+	mi := &file_ops_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7730,7 +8155,7 @@ func (x *RealtimeSeries) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealtimeSeries.ProtoReflect.Descriptor instead.
 func (*RealtimeSeries) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{93}
+	return file_ops_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *RealtimeSeries) GetName() string {
@@ -7764,7 +8189,7 @@ type RealtimeChart struct {
 
 func (x *RealtimeChart) Reset() {
 	*x = RealtimeChart{}
-	mi := &file_ops_proto_msgTypes[94]
+	mi := &file_ops_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7776,7 +8201,7 @@ func (x *RealtimeChart) String() string {
 func (*RealtimeChart) ProtoMessage() {}
 
 func (x *RealtimeChart) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[94]
+	mi := &file_ops_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7789,7 +8214,7 @@ func (x *RealtimeChart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealtimeChart.ProtoReflect.Descriptor instead.
 func (*RealtimeChart) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{94}
+	return file_ops_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *RealtimeChart) GetTitle() string {
@@ -7817,7 +8242,7 @@ type RealtimeReportReply struct {
 
 func (x *RealtimeReportReply) Reset() {
 	*x = RealtimeReportReply{}
-	mi := &file_ops_proto_msgTypes[95]
+	mi := &file_ops_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7829,7 +8254,7 @@ func (x *RealtimeReportReply) String() string {
 func (*RealtimeReportReply) ProtoMessage() {}
 
 func (x *RealtimeReportReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[95]
+	mi := &file_ops_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7842,7 +8267,7 @@ func (x *RealtimeReportReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealtimeReportReply.ProtoReflect.Descriptor instead.
 func (*RealtimeReportReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{95}
+	return file_ops_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *RealtimeReportReply) GetSummary() *RealtimeSummary {
@@ -7877,7 +8302,7 @@ type MarketReportRequest struct {
 
 func (x *MarketReportRequest) Reset() {
 	*x = MarketReportRequest{}
-	mi := &file_ops_proto_msgTypes[96]
+	mi := &file_ops_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7889,7 +8314,7 @@ func (x *MarketReportRequest) String() string {
 func (*MarketReportRequest) ProtoMessage() {}
 
 func (x *MarketReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[96]
+	mi := &file_ops_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7902,7 +8327,7 @@ func (x *MarketReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketReportRequest.ProtoReflect.Descriptor instead.
 func (*MarketReportRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{96}
+	return file_ops_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *MarketReportRequest) GetStartDate() string {
@@ -7933,7 +8358,7 @@ type MarketReportRow struct {
 
 func (x *MarketReportRow) Reset() {
 	*x = MarketReportRow{}
-	mi := &file_ops_proto_msgTypes[97]
+	mi := &file_ops_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7945,7 +8370,7 @@ func (x *MarketReportRow) String() string {
 func (*MarketReportRow) ProtoMessage() {}
 
 func (x *MarketReportRow) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[97]
+	mi := &file_ops_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7958,7 +8383,7 @@ func (x *MarketReportRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketReportRow.ProtoReflect.Descriptor instead.
 func (*MarketReportRow) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{97}
+	return file_ops_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *MarketReportRow) GetDate() string {
@@ -8012,7 +8437,7 @@ type MarketReportReply struct {
 
 func (x *MarketReportReply) Reset() {
 	*x = MarketReportReply{}
-	mi := &file_ops_proto_msgTypes[98]
+	mi := &file_ops_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8024,7 +8449,7 @@ func (x *MarketReportReply) String() string {
 func (*MarketReportReply) ProtoMessage() {}
 
 func (x *MarketReportReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[98]
+	mi := &file_ops_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8037,7 +8462,7 @@ func (x *MarketReportReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarketReportReply.ProtoReflect.Descriptor instead.
 func (*MarketReportReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{98}
+	return file_ops_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *MarketReportReply) GetRows() []*MarketReportRow {
@@ -8064,7 +8489,7 @@ type OrderReportRequest struct {
 
 func (x *OrderReportRequest) Reset() {
 	*x = OrderReportRequest{}
-	mi := &file_ops_proto_msgTypes[99]
+	mi := &file_ops_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8076,7 +8501,7 @@ func (x *OrderReportRequest) String() string {
 func (*OrderReportRequest) ProtoMessage() {}
 
 func (x *OrderReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[99]
+	mi := &file_ops_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8089,7 +8514,7 @@ func (x *OrderReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrderReportRequest.ProtoReflect.Descriptor instead.
 func (*OrderReportRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{99}
+	return file_ops_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *OrderReportRequest) GetStartDate() string {
@@ -8140,7 +8565,7 @@ type OrderReportRow struct {
 
 func (x *OrderReportRow) Reset() {
 	*x = OrderReportRow{}
-	mi := &file_ops_proto_msgTypes[100]
+	mi := &file_ops_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8152,7 +8577,7 @@ func (x *OrderReportRow) String() string {
 func (*OrderReportRow) ProtoMessage() {}
 
 func (x *OrderReportRow) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[100]
+	mi := &file_ops_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8165,7 +8590,7 @@ func (x *OrderReportRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrderReportRow.ProtoReflect.Descriptor instead.
 func (*OrderReportRow) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{100}
+	return file_ops_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *OrderReportRow) GetDate() string {
@@ -8205,7 +8630,7 @@ type OrderReportReply struct {
 
 func (x *OrderReportReply) Reset() {
 	*x = OrderReportReply{}
-	mi := &file_ops_proto_msgTypes[101]
+	mi := &file_ops_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8217,7 +8642,7 @@ func (x *OrderReportReply) String() string {
 func (*OrderReportReply) ProtoMessage() {}
 
 func (x *OrderReportReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[101]
+	mi := &file_ops_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8230,7 +8655,7 @@ func (x *OrderReportReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrderReportReply.ProtoReflect.Descriptor instead.
 func (*OrderReportReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{101}
+	return file_ops_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *OrderReportReply) GetRows() []*OrderReportRow {
@@ -8260,7 +8685,7 @@ type ExportTask struct {
 
 func (x *ExportTask) Reset() {
 	*x = ExportTask{}
-	mi := &file_ops_proto_msgTypes[102]
+	mi := &file_ops_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8272,7 +8697,7 @@ func (x *ExportTask) String() string {
 func (*ExportTask) ProtoMessage() {}
 
 func (x *ExportTask) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[102]
+	mi := &file_ops_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8285,7 +8710,7 @@ func (x *ExportTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportTask.ProtoReflect.Descriptor instead.
 func (*ExportTask) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{102}
+	return file_ops_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *ExportTask) GetId() uint64 {
@@ -8385,7 +8810,7 @@ type ListExportTasksRequest struct {
 
 func (x *ListExportTasksRequest) Reset() {
 	*x = ListExportTasksRequest{}
-	mi := &file_ops_proto_msgTypes[103]
+	mi := &file_ops_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8397,7 +8822,7 @@ func (x *ListExportTasksRequest) String() string {
 func (*ListExportTasksRequest) ProtoMessage() {}
 
 func (x *ListExportTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[103]
+	mi := &file_ops_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8410,7 +8835,7 @@ func (x *ListExportTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListExportTasksRequest.ProtoReflect.Descriptor instead.
 func (*ListExportTasksRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{103}
+	return file_ops_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *ListExportTasksRequest) GetTenantId() uint64 {
@@ -8458,7 +8883,7 @@ type ListExportTasksReply struct {
 
 func (x *ListExportTasksReply) Reset() {
 	*x = ListExportTasksReply{}
-	mi := &file_ops_proto_msgTypes[104]
+	mi := &file_ops_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8470,7 +8895,7 @@ func (x *ListExportTasksReply) String() string {
 func (*ListExportTasksReply) ProtoMessage() {}
 
 func (x *ListExportTasksReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[104]
+	mi := &file_ops_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8483,7 +8908,7 @@ func (x *ListExportTasksReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListExportTasksReply.ProtoReflect.Descriptor instead.
 func (*ListExportTasksReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{104}
+	return file_ops_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *ListExportTasksReply) GetItems() []*ExportTask {
@@ -8510,7 +8935,7 @@ type RetryExportTaskRequest struct {
 
 func (x *RetryExportTaskRequest) Reset() {
 	*x = RetryExportTaskRequest{}
-	mi := &file_ops_proto_msgTypes[105]
+	mi := &file_ops_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8522,7 +8947,7 @@ func (x *RetryExportTaskRequest) String() string {
 func (*RetryExportTaskRequest) ProtoMessage() {}
 
 func (x *RetryExportTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[105]
+	mi := &file_ops_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8535,7 +8960,7 @@ func (x *RetryExportTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryExportTaskRequest.ProtoReflect.Descriptor instead.
 func (*RetryExportTaskRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{105}
+	return file_ops_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *RetryExportTaskRequest) GetTenantId() uint64 {
@@ -8562,7 +8987,7 @@ type GetExportTaskRequest struct {
 
 func (x *GetExportTaskRequest) Reset() {
 	*x = GetExportTaskRequest{}
-	mi := &file_ops_proto_msgTypes[106]
+	mi := &file_ops_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8574,7 +8999,7 @@ func (x *GetExportTaskRequest) String() string {
 func (*GetExportTaskRequest) ProtoMessage() {}
 
 func (x *GetExportTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[106]
+	mi := &file_ops_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8587,7 +9012,7 @@ func (x *GetExportTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetExportTaskRequest.ProtoReflect.Descriptor instead.
 func (*GetExportTaskRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{106}
+	return file_ops_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *GetExportTaskRequest) GetTenantId() uint64 {
@@ -8623,7 +9048,7 @@ type InviteReportRequest struct {
 
 func (x *InviteReportRequest) Reset() {
 	*x = InviteReportRequest{}
-	mi := &file_ops_proto_msgTypes[107]
+	mi := &file_ops_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8635,7 +9060,7 @@ func (x *InviteReportRequest) String() string {
 func (*InviteReportRequest) ProtoMessage() {}
 
 func (x *InviteReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[107]
+	mi := &file_ops_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8648,7 +9073,7 @@ func (x *InviteReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InviteReportRequest.ProtoReflect.Descriptor instead.
 func (*InviteReportRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{107}
+	return file_ops_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *InviteReportRequest) GetStartDate() string {
@@ -8735,7 +9160,7 @@ type InviteReportRow struct {
 
 func (x *InviteReportRow) Reset() {
 	*x = InviteReportRow{}
-	mi := &file_ops_proto_msgTypes[108]
+	mi := &file_ops_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8747,7 +9172,7 @@ func (x *InviteReportRow) String() string {
 func (*InviteReportRow) ProtoMessage() {}
 
 func (x *InviteReportRow) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[108]
+	mi := &file_ops_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8760,7 +9185,7 @@ func (x *InviteReportRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InviteReportRow.ProtoReflect.Descriptor instead.
 func (*InviteReportRow) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{108}
+	return file_ops_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *InviteReportRow) GetDate() string {
@@ -8815,7 +9240,7 @@ type InviteReportReply struct {
 
 func (x *InviteReportReply) Reset() {
 	*x = InviteReportReply{}
-	mi := &file_ops_proto_msgTypes[109]
+	mi := &file_ops_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8827,7 +9252,7 @@ func (x *InviteReportReply) String() string {
 func (*InviteReportReply) ProtoMessage() {}
 
 func (x *InviteReportReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[109]
+	mi := &file_ops_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8840,7 +9265,7 @@ func (x *InviteReportReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InviteReportReply.ProtoReflect.Descriptor instead.
 func (*InviteReportReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{109}
+	return file_ops_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *InviteReportReply) GetRows() []*InviteReportRow {
@@ -8870,7 +9295,7 @@ type WalletResetUser struct {
 
 func (x *WalletResetUser) Reset() {
 	*x = WalletResetUser{}
-	mi := &file_ops_proto_msgTypes[110]
+	mi := &file_ops_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8882,7 +9307,7 @@ func (x *WalletResetUser) String() string {
 func (*WalletResetUser) ProtoMessage() {}
 
 func (x *WalletResetUser) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[110]
+	mi := &file_ops_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8895,7 +9320,7 @@ func (x *WalletResetUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletResetUser.ProtoReflect.Descriptor instead.
 func (*WalletResetUser) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{110}
+	return file_ops_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *WalletResetUser) GetUserId() uint64 {
@@ -8937,7 +9362,7 @@ type WalletResetTask struct {
 
 func (x *WalletResetTask) Reset() {
 	*x = WalletResetTask{}
-	mi := &file_ops_proto_msgTypes[111]
+	mi := &file_ops_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8949,7 +9374,7 @@ func (x *WalletResetTask) String() string {
 func (*WalletResetTask) ProtoMessage() {}
 
 func (x *WalletResetTask) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[111]
+	mi := &file_ops_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8962,7 +9387,7 @@ func (x *WalletResetTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletResetTask.ProtoReflect.Descriptor instead.
 func (*WalletResetTask) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{111}
+	return file_ops_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *WalletResetTask) GetEnabled() bool {
@@ -8995,7 +9420,7 @@ type GetWalletResetTaskRequest struct {
 
 func (x *GetWalletResetTaskRequest) Reset() {
 	*x = GetWalletResetTaskRequest{}
-	mi := &file_ops_proto_msgTypes[112]
+	mi := &file_ops_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9007,7 +9432,7 @@ func (x *GetWalletResetTaskRequest) String() string {
 func (*GetWalletResetTaskRequest) ProtoMessage() {}
 
 func (x *GetWalletResetTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[112]
+	mi := &file_ops_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9020,7 +9445,7 @@ func (x *GetWalletResetTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWalletResetTaskRequest.ProtoReflect.Descriptor instead.
 func (*GetWalletResetTaskRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{112}
+	return file_ops_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *GetWalletResetTaskRequest) GetTenantId() uint64 {
@@ -9041,7 +9466,7 @@ type UpdateWalletResetConfigRequest struct {
 
 func (x *UpdateWalletResetConfigRequest) Reset() {
 	*x = UpdateWalletResetConfigRequest{}
-	mi := &file_ops_proto_msgTypes[113]
+	mi := &file_ops_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9053,7 +9478,7 @@ func (x *UpdateWalletResetConfigRequest) String() string {
 func (*UpdateWalletResetConfigRequest) ProtoMessage() {}
 
 func (x *UpdateWalletResetConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[113]
+	mi := &file_ops_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9066,7 +9491,7 @@ func (x *UpdateWalletResetConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateWalletResetConfigRequest.ProtoReflect.Descriptor instead.
 func (*UpdateWalletResetConfigRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{113}
+	return file_ops_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *UpdateWalletResetConfigRequest) GetTenantId() uint64 {
@@ -9100,7 +9525,7 @@ type AddWalletResetUsersRequest struct {
 
 func (x *AddWalletResetUsersRequest) Reset() {
 	*x = AddWalletResetUsersRequest{}
-	mi := &file_ops_proto_msgTypes[114]
+	mi := &file_ops_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9112,7 +9537,7 @@ func (x *AddWalletResetUsersRequest) String() string {
 func (*AddWalletResetUsersRequest) ProtoMessage() {}
 
 func (x *AddWalletResetUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[114]
+	mi := &file_ops_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9125,7 +9550,7 @@ func (x *AddWalletResetUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddWalletResetUsersRequest.ProtoReflect.Descriptor instead.
 func (*AddWalletResetUsersRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{114}
+	return file_ops_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *AddWalletResetUsersRequest) GetTenantId() uint64 {
@@ -9152,7 +9577,7 @@ type RemoveWalletResetUserRequest struct {
 
 func (x *RemoveWalletResetUserRequest) Reset() {
 	*x = RemoveWalletResetUserRequest{}
-	mi := &file_ops_proto_msgTypes[115]
+	mi := &file_ops_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9164,7 +9589,7 @@ func (x *RemoveWalletResetUserRequest) String() string {
 func (*RemoveWalletResetUserRequest) ProtoMessage() {}
 
 func (x *RemoveWalletResetUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[115]
+	mi := &file_ops_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9177,7 +9602,7 @@ func (x *RemoveWalletResetUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveWalletResetUserRequest.ProtoReflect.Descriptor instead.
 func (*RemoveWalletResetUserRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{115}
+	return file_ops_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *RemoveWalletResetUserRequest) GetTenantId() uint64 {
@@ -9215,7 +9640,7 @@ type StoredValueRefund struct {
 
 func (x *StoredValueRefund) Reset() {
 	*x = StoredValueRefund{}
-	mi := &file_ops_proto_msgTypes[116]
+	mi := &file_ops_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9227,7 +9652,7 @@ func (x *StoredValueRefund) String() string {
 func (*StoredValueRefund) ProtoMessage() {}
 
 func (x *StoredValueRefund) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[116]
+	mi := &file_ops_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9240,7 +9665,7 @@ func (x *StoredValueRefund) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredValueRefund.ProtoReflect.Descriptor instead.
 func (*StoredValueRefund) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{116}
+	return file_ops_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *StoredValueRefund) GetId() uint64 {
@@ -9346,7 +9771,7 @@ type ListStoredValueRefundsRequest struct {
 
 func (x *ListStoredValueRefundsRequest) Reset() {
 	*x = ListStoredValueRefundsRequest{}
-	mi := &file_ops_proto_msgTypes[117]
+	mi := &file_ops_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9358,7 +9783,7 @@ func (x *ListStoredValueRefundsRequest) String() string {
 func (*ListStoredValueRefundsRequest) ProtoMessage() {}
 
 func (x *ListStoredValueRefundsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[117]
+	mi := &file_ops_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9371,7 +9796,7 @@ func (x *ListStoredValueRefundsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListStoredValueRefundsRequest.ProtoReflect.Descriptor instead.
 func (*ListStoredValueRefundsRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{117}
+	return file_ops_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *ListStoredValueRefundsRequest) GetTenantId() uint64 {
@@ -9461,7 +9886,7 @@ type ListStoredValueRefundsReply struct {
 
 func (x *ListStoredValueRefundsReply) Reset() {
 	*x = ListStoredValueRefundsReply{}
-	mi := &file_ops_proto_msgTypes[118]
+	mi := &file_ops_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9473,7 +9898,7 @@ func (x *ListStoredValueRefundsReply) String() string {
 func (*ListStoredValueRefundsReply) ProtoMessage() {}
 
 func (x *ListStoredValueRefundsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[118]
+	mi := &file_ops_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9486,7 +9911,7 @@ func (x *ListStoredValueRefundsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListStoredValueRefundsReply.ProtoReflect.Descriptor instead.
 func (*ListStoredValueRefundsReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{118}
+	return file_ops_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *ListStoredValueRefundsReply) GetItems() []*StoredValueRefund {
@@ -9530,7 +9955,7 @@ type RechargeOrder struct {
 
 func (x *RechargeOrder) Reset() {
 	*x = RechargeOrder{}
-	mi := &file_ops_proto_msgTypes[119]
+	mi := &file_ops_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9542,7 +9967,7 @@ func (x *RechargeOrder) String() string {
 func (*RechargeOrder) ProtoMessage() {}
 
 func (x *RechargeOrder) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[119]
+	mi := &file_ops_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9555,7 +9980,7 @@ func (x *RechargeOrder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RechargeOrder.ProtoReflect.Descriptor instead.
 func (*RechargeOrder) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{119}
+	return file_ops_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *RechargeOrder) GetId() uint64 {
@@ -9705,7 +10130,7 @@ type ListRechargeOrdersRequest struct {
 
 func (x *ListRechargeOrdersRequest) Reset() {
 	*x = ListRechargeOrdersRequest{}
-	mi := &file_ops_proto_msgTypes[120]
+	mi := &file_ops_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9717,7 +10142,7 @@ func (x *ListRechargeOrdersRequest) String() string {
 func (*ListRechargeOrdersRequest) ProtoMessage() {}
 
 func (x *ListRechargeOrdersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[120]
+	mi := &file_ops_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9730,7 +10155,7 @@ func (x *ListRechargeOrdersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRechargeOrdersRequest.ProtoReflect.Descriptor instead.
 func (*ListRechargeOrdersRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{120}
+	return file_ops_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *ListRechargeOrdersRequest) GetTenantId() uint64 {
@@ -9834,7 +10259,7 @@ type ListRechargeOrdersReply struct {
 
 func (x *ListRechargeOrdersReply) Reset() {
 	*x = ListRechargeOrdersReply{}
-	mi := &file_ops_proto_msgTypes[121]
+	mi := &file_ops_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9846,7 +10271,7 @@ func (x *ListRechargeOrdersReply) String() string {
 func (*ListRechargeOrdersReply) ProtoMessage() {}
 
 func (x *ListRechargeOrdersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[121]
+	mi := &file_ops_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9859,7 +10284,7 @@ func (x *ListRechargeOrdersReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRechargeOrdersReply.ProtoReflect.Descriptor instead.
 func (*ListRechargeOrdersReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{121}
+	return file_ops_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *ListRechargeOrdersReply) GetItems() []*RechargeOrder {
@@ -9886,7 +10311,7 @@ type RefundRechargeOrdersRequest struct {
 
 func (x *RefundRechargeOrdersRequest) Reset() {
 	*x = RefundRechargeOrdersRequest{}
-	mi := &file_ops_proto_msgTypes[122]
+	mi := &file_ops_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9898,7 +10323,7 @@ func (x *RefundRechargeOrdersRequest) String() string {
 func (*RefundRechargeOrdersRequest) ProtoMessage() {}
 
 func (x *RefundRechargeOrdersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[122]
+	mi := &file_ops_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9911,7 +10336,7 @@ func (x *RefundRechargeOrdersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundRechargeOrdersRequest.ProtoReflect.Descriptor instead.
 func (*RefundRechargeOrdersRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{122}
+	return file_ops_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *RefundRechargeOrdersRequest) GetTenantId() uint64 {
@@ -9938,7 +10363,7 @@ type RefundRechargeOrdersReply struct {
 
 func (x *RefundRechargeOrdersReply) Reset() {
 	*x = RefundRechargeOrdersReply{}
-	mi := &file_ops_proto_msgTypes[123]
+	mi := &file_ops_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9950,7 +10375,7 @@ func (x *RefundRechargeOrdersReply) String() string {
 func (*RefundRechargeOrdersReply) ProtoMessage() {}
 
 func (x *RefundRechargeOrdersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[123]
+	mi := &file_ops_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9963,7 +10388,7 @@ func (x *RefundRechargeOrdersReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundRechargeOrdersReply.ProtoReflect.Descriptor instead.
 func (*RefundRechargeOrdersReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{123}
+	return file_ops_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *RefundRechargeOrdersReply) GetRefunded() uint32 {
@@ -10005,7 +10430,7 @@ type RefundOrder struct {
 
 func (x *RefundOrder) Reset() {
 	*x = RefundOrder{}
-	mi := &file_ops_proto_msgTypes[124]
+	mi := &file_ops_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10017,7 +10442,7 @@ func (x *RefundOrder) String() string {
 func (*RefundOrder) ProtoMessage() {}
 
 func (x *RefundOrder) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[124]
+	mi := &file_ops_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10030,7 +10455,7 @@ func (x *RefundOrder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundOrder.ProtoReflect.Descriptor instead.
 func (*RefundOrder) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{124}
+	return file_ops_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *RefundOrder) GetId() uint64 {
@@ -10164,7 +10589,7 @@ type ListRefundOrdersRequest struct {
 
 func (x *ListRefundOrdersRequest) Reset() {
 	*x = ListRefundOrdersRequest{}
-	mi := &file_ops_proto_msgTypes[125]
+	mi := &file_ops_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10176,7 +10601,7 @@ func (x *ListRefundOrdersRequest) String() string {
 func (*ListRefundOrdersRequest) ProtoMessage() {}
 
 func (x *ListRefundOrdersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[125]
+	mi := &file_ops_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10189,7 +10614,7 @@ func (x *ListRefundOrdersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRefundOrdersRequest.ProtoReflect.Descriptor instead.
 func (*ListRefundOrdersRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{125}
+	return file_ops_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *ListRefundOrdersRequest) GetTenantId() uint64 {
@@ -10279,7 +10704,7 @@ type ListRefundOrdersReply struct {
 
 func (x *ListRefundOrdersReply) Reset() {
 	*x = ListRefundOrdersReply{}
-	mi := &file_ops_proto_msgTypes[126]
+	mi := &file_ops_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10291,7 +10716,7 @@ func (x *ListRefundOrdersReply) String() string {
 func (*ListRefundOrdersReply) ProtoMessage() {}
 
 func (x *ListRefundOrdersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[126]
+	mi := &file_ops_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10304,7 +10729,7 @@ func (x *ListRefundOrdersReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRefundOrdersReply.ProtoReflect.Descriptor instead.
 func (*ListRefundOrdersReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{126}
+	return file_ops_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *ListRefundOrdersReply) GetItems() []*RefundOrder {
@@ -10333,7 +10758,7 @@ type OperateRefundOrderRequest struct {
 
 func (x *OperateRefundOrderRequest) Reset() {
 	*x = OperateRefundOrderRequest{}
-	mi := &file_ops_proto_msgTypes[127]
+	mi := &file_ops_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10345,7 +10770,7 @@ func (x *OperateRefundOrderRequest) String() string {
 func (*OperateRefundOrderRequest) ProtoMessage() {}
 
 func (x *OperateRefundOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[127]
+	mi := &file_ops_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10358,7 +10783,7 @@ func (x *OperateRefundOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperateRefundOrderRequest.ProtoReflect.Descriptor instead.
 func (*OperateRefundOrderRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{127}
+	return file_ops_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *OperateRefundOrderRequest) GetTenantId() uint64 {
@@ -10403,7 +10828,7 @@ type RefundAutoConfig struct {
 
 func (x *RefundAutoConfig) Reset() {
 	*x = RefundAutoConfig{}
-	mi := &file_ops_proto_msgTypes[128]
+	mi := &file_ops_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10415,7 +10840,7 @@ func (x *RefundAutoConfig) String() string {
 func (*RefundAutoConfig) ProtoMessage() {}
 
 func (x *RefundAutoConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[128]
+	mi := &file_ops_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10428,7 +10853,7 @@ func (x *RefundAutoConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefundAutoConfig.ProtoReflect.Descriptor instead.
 func (*RefundAutoConfig) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{128}
+	return file_ops_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *RefundAutoConfig) GetTenantId() uint64 {
@@ -10482,7 +10907,7 @@ type GetRefundAutoConfigRequest struct {
 
 func (x *GetRefundAutoConfigRequest) Reset() {
 	*x = GetRefundAutoConfigRequest{}
-	mi := &file_ops_proto_msgTypes[129]
+	mi := &file_ops_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10494,7 +10919,7 @@ func (x *GetRefundAutoConfigRequest) String() string {
 func (*GetRefundAutoConfigRequest) ProtoMessage() {}
 
 func (x *GetRefundAutoConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[129]
+	mi := &file_ops_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10507,7 +10932,7 @@ func (x *GetRefundAutoConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRefundAutoConfigRequest.ProtoReflect.Descriptor instead.
 func (*GetRefundAutoConfigRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{129}
+	return file_ops_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *GetRefundAutoConfigRequest) GetTenantId() uint64 {
@@ -10526,7 +10951,7 @@ type UpdateRefundAutoConfigRequest struct {
 
 func (x *UpdateRefundAutoConfigRequest) Reset() {
 	*x = UpdateRefundAutoConfigRequest{}
-	mi := &file_ops_proto_msgTypes[130]
+	mi := &file_ops_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10538,7 +10963,7 @@ func (x *UpdateRefundAutoConfigRequest) String() string {
 func (*UpdateRefundAutoConfigRequest) ProtoMessage() {}
 
 func (x *UpdateRefundAutoConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[130]
+	mi := &file_ops_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10551,7 +10976,7 @@ func (x *UpdateRefundAutoConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRefundAutoConfigRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRefundAutoConfigRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{130}
+	return file_ops_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *UpdateRefundAutoConfigRequest) GetConfig() *RefundAutoConfig {
@@ -10577,7 +11002,7 @@ type ShipmentOrderItem struct {
 
 func (x *ShipmentOrderItem) Reset() {
 	*x = ShipmentOrderItem{}
-	mi := &file_ops_proto_msgTypes[131]
+	mi := &file_ops_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10589,7 +11014,7 @@ func (x *ShipmentOrderItem) String() string {
 func (*ShipmentOrderItem) ProtoMessage() {}
 
 func (x *ShipmentOrderItem) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[131]
+	mi := &file_ops_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10602,7 +11027,7 @@ func (x *ShipmentOrderItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentOrderItem.ProtoReflect.Descriptor instead.
 func (*ShipmentOrderItem) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{131}
+	return file_ops_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *ShipmentOrderItem) GetId() uint64 {
@@ -10679,7 +11104,7 @@ type ShipmentOrder struct {
 
 func (x *ShipmentOrder) Reset() {
 	*x = ShipmentOrder{}
-	mi := &file_ops_proto_msgTypes[132]
+	mi := &file_ops_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10691,7 +11116,7 @@ func (x *ShipmentOrder) String() string {
 func (*ShipmentOrder) ProtoMessage() {}
 
 func (x *ShipmentOrder) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[132]
+	mi := &file_ops_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10704,7 +11129,7 @@ func (x *ShipmentOrder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentOrder.ProtoReflect.Descriptor instead.
 func (*ShipmentOrder) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{132}
+	return file_ops_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *ShipmentOrder) GetId() uint64 {
@@ -10839,7 +11264,7 @@ type ListShipmentOrdersRequest struct {
 
 func (x *ListShipmentOrdersRequest) Reset() {
 	*x = ListShipmentOrdersRequest{}
-	mi := &file_ops_proto_msgTypes[133]
+	mi := &file_ops_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10851,7 +11276,7 @@ func (x *ListShipmentOrdersRequest) String() string {
 func (*ListShipmentOrdersRequest) ProtoMessage() {}
 
 func (x *ListShipmentOrdersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[133]
+	mi := &file_ops_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10864,7 +11289,7 @@ func (x *ListShipmentOrdersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListShipmentOrdersRequest.ProtoReflect.Descriptor instead.
 func (*ListShipmentOrdersRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{133}
+	return file_ops_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *ListShipmentOrdersRequest) GetTenantId() uint64 {
@@ -10912,7 +11337,7 @@ type ListShipmentOrdersReply struct {
 
 func (x *ListShipmentOrdersReply) Reset() {
 	*x = ListShipmentOrdersReply{}
-	mi := &file_ops_proto_msgTypes[134]
+	mi := &file_ops_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10924,7 +11349,7 @@ func (x *ListShipmentOrdersReply) String() string {
 func (*ListShipmentOrdersReply) ProtoMessage() {}
 
 func (x *ListShipmentOrdersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[134]
+	mi := &file_ops_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10937,7 +11362,7 @@ func (x *ListShipmentOrdersReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListShipmentOrdersReply.ProtoReflect.Descriptor instead.
 func (*ListShipmentOrdersReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{134}
+	return file_ops_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *ListShipmentOrdersReply) GetItems() []*ShipmentOrder {
@@ -10964,7 +11389,7 @@ type GetShipmentOrderRequest struct {
 
 func (x *GetShipmentOrderRequest) Reset() {
 	*x = GetShipmentOrderRequest{}
-	mi := &file_ops_proto_msgTypes[135]
+	mi := &file_ops_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10976,7 +11401,7 @@ func (x *GetShipmentOrderRequest) String() string {
 func (*GetShipmentOrderRequest) ProtoMessage() {}
 
 func (x *GetShipmentOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[135]
+	mi := &file_ops_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10989,7 +11414,7 @@ func (x *GetShipmentOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentOrderRequest.ProtoReflect.Descriptor instead.
 func (*GetShipmentOrderRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{135}
+	return file_ops_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *GetShipmentOrderRequest) GetTenantId() uint64 {
@@ -11025,7 +11450,7 @@ type UpdateShipmentOrderRequest struct {
 
 func (x *UpdateShipmentOrderRequest) Reset() {
 	*x = UpdateShipmentOrderRequest{}
-	mi := &file_ops_proto_msgTypes[136]
+	mi := &file_ops_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11037,7 +11462,7 @@ func (x *UpdateShipmentOrderRequest) String() string {
 func (*UpdateShipmentOrderRequest) ProtoMessage() {}
 
 func (x *UpdateShipmentOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[136]
+	mi := &file_ops_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11050,7 +11475,7 @@ func (x *UpdateShipmentOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateShipmentOrderRequest.ProtoReflect.Descriptor instead.
 func (*UpdateShipmentOrderRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{136}
+	return file_ops_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *UpdateShipmentOrderRequest) GetTenantId() uint64 {
@@ -11141,7 +11566,7 @@ type CloseShipmentOrderRequest struct {
 
 func (x *CloseShipmentOrderRequest) Reset() {
 	*x = CloseShipmentOrderRequest{}
-	mi := &file_ops_proto_msgTypes[137]
+	mi := &file_ops_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11153,7 +11578,7 @@ func (x *CloseShipmentOrderRequest) String() string {
 func (*CloseShipmentOrderRequest) ProtoMessage() {}
 
 func (x *CloseShipmentOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[137]
+	mi := &file_ops_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11166,7 +11591,7 @@ func (x *CloseShipmentOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseShipmentOrderRequest.ProtoReflect.Descriptor instead.
 func (*CloseShipmentOrderRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{137}
+	return file_ops_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *CloseShipmentOrderRequest) GetTenantId() uint64 {
@@ -11208,7 +11633,7 @@ type SmsRecord struct {
 
 func (x *SmsRecord) Reset() {
 	*x = SmsRecord{}
-	mi := &file_ops_proto_msgTypes[138]
+	mi := &file_ops_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11220,7 +11645,7 @@ func (x *SmsRecord) String() string {
 func (*SmsRecord) ProtoMessage() {}
 
 func (x *SmsRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[138]
+	mi := &file_ops_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11233,7 +11658,7 @@ func (x *SmsRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SmsRecord.ProtoReflect.Descriptor instead.
 func (*SmsRecord) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{138}
+	return file_ops_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *SmsRecord) GetId() uint64 {
@@ -11312,7 +11737,7 @@ type ListSmsRecordsRequest struct {
 
 func (x *ListSmsRecordsRequest) Reset() {
 	*x = ListSmsRecordsRequest{}
-	mi := &file_ops_proto_msgTypes[139]
+	mi := &file_ops_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11324,7 +11749,7 @@ func (x *ListSmsRecordsRequest) String() string {
 func (*ListSmsRecordsRequest) ProtoMessage() {}
 
 func (x *ListSmsRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[139]
+	mi := &file_ops_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11337,7 +11762,7 @@ func (x *ListSmsRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSmsRecordsRequest.ProtoReflect.Descriptor instead.
 func (*ListSmsRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{139}
+	return file_ops_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *ListSmsRecordsRequest) GetTenantId() uint64 {
@@ -11385,7 +11810,7 @@ type ListSmsRecordsReply struct {
 
 func (x *ListSmsRecordsReply) Reset() {
 	*x = ListSmsRecordsReply{}
-	mi := &file_ops_proto_msgTypes[140]
+	mi := &file_ops_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11397,7 +11822,7 @@ func (x *ListSmsRecordsReply) String() string {
 func (*ListSmsRecordsReply) ProtoMessage() {}
 
 func (x *ListSmsRecordsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[140]
+	mi := &file_ops_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11410,7 +11835,7 @@ func (x *ListSmsRecordsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSmsRecordsReply.ProtoReflect.Descriptor instead.
 func (*ListSmsRecordsReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{140}
+	return file_ops_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *ListSmsRecordsReply) GetItems() []*SmsRecord {
@@ -11448,7 +11873,7 @@ type ItemFlow struct {
 
 func (x *ItemFlow) Reset() {
 	*x = ItemFlow{}
-	mi := &file_ops_proto_msgTypes[141]
+	mi := &file_ops_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11460,7 +11885,7 @@ func (x *ItemFlow) String() string {
 func (*ItemFlow) ProtoMessage() {}
 
 func (x *ItemFlow) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[141]
+	mi := &file_ops_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11473,7 +11898,7 @@ func (x *ItemFlow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemFlow.ProtoReflect.Descriptor instead.
 func (*ItemFlow) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{141}
+	return file_ops_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *ItemFlow) GetId() uint64 {
@@ -11584,7 +12009,7 @@ type ListItemFlowsRequest struct {
 
 func (x *ListItemFlowsRequest) Reset() {
 	*x = ListItemFlowsRequest{}
-	mi := &file_ops_proto_msgTypes[142]
+	mi := &file_ops_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11596,7 +12021,7 @@ func (x *ListItemFlowsRequest) String() string {
 func (*ListItemFlowsRequest) ProtoMessage() {}
 
 func (x *ListItemFlowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[142]
+	mi := &file_ops_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11609,7 +12034,7 @@ func (x *ListItemFlowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListItemFlowsRequest.ProtoReflect.Descriptor instead.
 func (*ListItemFlowsRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{142}
+	return file_ops_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *ListItemFlowsRequest) GetTenantId() uint64 {
@@ -11734,7 +12159,7 @@ type ListItemFlowsReply struct {
 
 func (x *ListItemFlowsReply) Reset() {
 	*x = ListItemFlowsReply{}
-	mi := &file_ops_proto_msgTypes[143]
+	mi := &file_ops_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11746,7 +12171,7 @@ func (x *ListItemFlowsReply) String() string {
 func (*ListItemFlowsReply) ProtoMessage() {}
 
 func (x *ListItemFlowsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[143]
+	mi := &file_ops_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11759,7 +12184,7 @@ func (x *ListItemFlowsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListItemFlowsReply.ProtoReflect.Descriptor instead.
 func (*ListItemFlowsReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{143}
+	return file_ops_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *ListItemFlowsReply) GetItems() []*ItemFlow {
@@ -11795,7 +12220,7 @@ type UserBagItem struct {
 
 func (x *UserBagItem) Reset() {
 	*x = UserBagItem{}
-	mi := &file_ops_proto_msgTypes[144]
+	mi := &file_ops_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11807,7 +12232,7 @@ func (x *UserBagItem) String() string {
 func (*UserBagItem) ProtoMessage() {}
 
 func (x *UserBagItem) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[144]
+	mi := &file_ops_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11820,7 +12245,7 @@ func (x *UserBagItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserBagItem.ProtoReflect.Descriptor instead.
 func (*UserBagItem) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{144}
+	return file_ops_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *UserBagItem) GetId() uint64 {
@@ -11914,7 +12339,7 @@ type ListUserBagItemsRequest struct {
 
 func (x *ListUserBagItemsRequest) Reset() {
 	*x = ListUserBagItemsRequest{}
-	mi := &file_ops_proto_msgTypes[145]
+	mi := &file_ops_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11926,7 +12351,7 @@ func (x *ListUserBagItemsRequest) String() string {
 func (*ListUserBagItemsRequest) ProtoMessage() {}
 
 func (x *ListUserBagItemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[145]
+	mi := &file_ops_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11939,7 +12364,7 @@ func (x *ListUserBagItemsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserBagItemsRequest.ProtoReflect.Descriptor instead.
 func (*ListUserBagItemsRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{145}
+	return file_ops_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *ListUserBagItemsRequest) GetTenantId() uint64 {
@@ -12043,7 +12468,7 @@ type ListUserBagItemsReply struct {
 
 func (x *ListUserBagItemsReply) Reset() {
 	*x = ListUserBagItemsReply{}
-	mi := &file_ops_proto_msgTypes[146]
+	mi := &file_ops_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12055,7 +12480,7 @@ func (x *ListUserBagItemsReply) String() string {
 func (*ListUserBagItemsReply) ProtoMessage() {}
 
 func (x *ListUserBagItemsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[146]
+	mi := &file_ops_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12068,7 +12493,7 @@ func (x *ListUserBagItemsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserBagItemsReply.ProtoReflect.Descriptor instead.
 func (*ListUserBagItemsReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{146}
+	return file_ops_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *ListUserBagItemsReply) GetItems() []*UserBagItem {
@@ -12095,7 +12520,7 @@ type RecycleUserBagItemsRequest struct {
 
 func (x *RecycleUserBagItemsRequest) Reset() {
 	*x = RecycleUserBagItemsRequest{}
-	mi := &file_ops_proto_msgTypes[147]
+	mi := &file_ops_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12107,7 +12532,7 @@ func (x *RecycleUserBagItemsRequest) String() string {
 func (*RecycleUserBagItemsRequest) ProtoMessage() {}
 
 func (x *RecycleUserBagItemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[147]
+	mi := &file_ops_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12120,7 +12545,7 @@ func (x *RecycleUserBagItemsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecycleUserBagItemsRequest.ProtoReflect.Descriptor instead.
 func (*RecycleUserBagItemsRequest) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{147}
+	return file_ops_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *RecycleUserBagItemsRequest) GetTenantId() uint64 {
@@ -12146,7 +12571,7 @@ type RecycleUserBagItemsReply struct {
 
 func (x *RecycleUserBagItemsReply) Reset() {
 	*x = RecycleUserBagItemsReply{}
-	mi := &file_ops_proto_msgTypes[148]
+	mi := &file_ops_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12158,7 +12583,7 @@ func (x *RecycleUserBagItemsReply) String() string {
 func (*RecycleUserBagItemsReply) ProtoMessage() {}
 
 func (x *RecycleUserBagItemsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_ops_proto_msgTypes[148]
+	mi := &file_ops_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12171,7 +12596,7 @@ func (x *RecycleUserBagItemsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecycleUserBagItemsReply.ProtoReflect.Descriptor instead.
 func (*RecycleUserBagItemsReply) Descriptor() ([]byte, []int) {
-	return file_ops_proto_rawDescGZIP(), []int{148}
+	return file_ops_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *RecycleUserBagItemsReply) GetRecycled() uint32 {
@@ -12790,7 +13215,52 @@ const file_ops_proto_rawDesc = "" +
 	"\x10revenue_rate_bps\x18/ \x01(\x03R\x0erevenueRateBps\x12(\n" +
 	"\x10revenue_arpu_fen\x180 \x01(\x03R\x0erevenueArpuFen\"?\n" +
 	"\x12RevenueReportReply\x12)\n" +
-	"\x04rows\x18\x01 \x03(\v2\x15.ops.RevenueReportRowR\x04rows\"\x17\n" +
+	"\x04rows\x18\x01 \x03(\v2\x15.ops.RevenueReportRowR\x04rows\"\xb3\x03\n" +
+	"\x17BoxRevenueReportRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x18\n" +
+	"\akeyword\x18\x02 \x01(\tR\akeyword\x12+\n" +
+	"\x12draw_ratio_min_bps\x18\x03 \x01(\x03R\x0fdrawRatioMinBps\x12+\n" +
+	"\x12draw_ratio_max_bps\x18\x04 \x01(\x03R\x0fdrawRatioMaxBps\x12&\n" +
+	"\x0frevenue_min_fen\x18\x05 \x01(\x03R\rrevenueMinFen\x12&\n" +
+	"\x0frevenue_max_fen\x18\x06 \x01(\x03R\rrevenueMaxFen\x12/\n" +
+	"\x14revenue_rate_min_bps\x18\a \x01(\x03R\x11revenueRateMinBps\x12/\n" +
+	"\x14revenue_rate_max_bps\x18\b \x01(\x03R\x11revenueRateMaxBps\x12'\n" +
+	"\x0fexclude_welfare\x18\t \x01(\bR\x0eexcludeWelfare\x12\x12\n" +
+	"\x04page\x18\n" +
+	" \x01(\rR\x04page\x12\x1b\n" +
+	"\tpage_size\x18\v \x01(\rR\bpageSize\"\x9c\x04\n" +
+	"\rBoxRevenueRow\x12\x17\n" +
+	"\apool_id\x18\x01 \x01(\tR\x06poolId\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12!\n" +
+	"\fproject_name\x18\x03 \x01(\tR\vprojectName\x12\x1d\n" +
+	"\n" +
+	"draw_count\x18\x04 \x01(\x03R\tdrawCount\x12#\n" +
+	"\rtotal_tickets\x18\x05 \x01(\x03R\ftotalTickets\x12$\n" +
+	"\x0edraw_ratio_bps\x18\x06 \x01(\x03R\fdrawRatioBps\x12$\n" +
+	"\x0eunit_price_fen\x18\a \x01(\x03R\funitPriceFen\x122\n" +
+	"\x15total_consumption_fen\x18\b \x01(\x03R\x13totalConsumptionFen\x126\n" +
+	"\x17pending_consumption_fen\x18\t \x01(\x03R\x15pendingConsumptionFen\x12&\n" +
+	"\x0fissued_cost_fen\x18\n" +
+	" \x01(\x03R\rissuedCostFen\x12,\n" +
+	"\x12remaining_cost_fen\x18\v \x01(\x03R\x10remainingCostFen\x12\x1f\n" +
+	"\vrevenue_fen\x18\f \x01(\x03R\n" +
+	"revenueFen\x12(\n" +
+	"\x10revenue_rate_bps\x18\r \x01(\x03R\x0erevenueRateBps\x12\x18\n" +
+	"\awelfare\x18\x0e \x01(\bR\awelfare\"\xd5\x02\n" +
+	"\x11BoxRevenueSummary\x12\x1d\n" +
+	"\n" +
+	"draw_count\x18\x01 \x01(\x03R\tdrawCount\x122\n" +
+	"\x15total_consumption_fen\x18\x02 \x01(\x03R\x13totalConsumptionFen\x126\n" +
+	"\x17pending_consumption_fen\x18\x03 \x01(\x03R\x15pendingConsumptionFen\x12&\n" +
+	"\x0fissued_cost_fen\x18\x04 \x01(\x03R\rissuedCostFen\x12,\n" +
+	"\x12remaining_cost_fen\x18\x05 \x01(\x03R\x10remainingCostFen\x12\x1f\n" +
+	"\vrevenue_fen\x18\x06 \x01(\x03R\n" +
+	"revenueFen\x12(\n" +
+	"\x10revenue_rate_bps\x18\a \x01(\x03R\x0erevenueRateBps\x12\x14\n" +
+	"\x05total\x18\b \x01(\x04R\x05total\"q\n" +
+	"\x15BoxRevenueReportReply\x12&\n" +
+	"\x04rows\x18\x01 \x03(\v2\x12.ops.BoxRevenueRowR\x04rows\x120\n" +
+	"\asummary\x18\x02 \x01(\v2\x16.ops.BoxRevenueSummaryR\asummary\"\x17\n" +
 	"\x15RealtimeReportRequest\"\xbe\x03\n" +
 	"\x0fRealtimeSummary\x12/\n" +
 	"\x13total_registrations\x18\x01 \x01(\x03R\x12totalRegistrations\x12,\n" +
@@ -13281,7 +13751,7 @@ const file_ops_proto_rawDesc = "" +
 	"\x1aEXPORT_TASK_STATUS_RUNNING\x10\x02\x12\x1e\n" +
 	"\x1aEXPORT_TASK_STATUS_SUCCESS\x10\x03\x12\x1d\n" +
 	"\x19EXPORT_TASK_STATUS_FAILED\x10\x04\x12\x1e\n" +
-	"\x1aEXPORT_TASK_STATUS_EXPIRED\x10\x052\xc7$\n" +
+	"\x1aEXPORT_TASK_STATUS_EXPIRED\x10\x052\x98%\n" +
 	"\x03Ops\x12@\n" +
 	"\fConsoleLogin\x12\x18.ops.ConsoleLoginRequest\x1a\x16.ops.ConsoleLoginReply\x12G\n" +
 	"\x0eConsoleRefresh\x12\x1a.ops.ConsoleRefreshRequest\x1a\x19.ops.ConsoleSessionTokens\x12C\n" +
@@ -13321,7 +13791,8 @@ const file_ops_proto_rawDesc = "" +
 	"\x14QueryUserProfitCurve\x12 .ops.QueryUserProfitCurveRequest\x1a\x1e.ops.QueryUserProfitCurveReply\x12X\n" +
 	"\x16GetBusinessDailyReport\x12\x1f.ops.BusinessDailyReportRequest\x1a\x1d.ops.BusinessDailyReportReply\x12L\n" +
 	"\x12GetRetentionReport\x12\x1b.ops.RetentionReportRequest\x1a\x19.ops.RetentionReportReply\x12F\n" +
-	"\x10GetRevenueReport\x12\x19.ops.RevenueReportRequest\x1a\x17.ops.RevenueReportReply\x12I\n" +
+	"\x10GetRevenueReport\x12\x19.ops.RevenueReportRequest\x1a\x17.ops.RevenueReportReply\x12O\n" +
+	"\x13GetBoxRevenueReport\x12\x1c.ops.BoxRevenueReportRequest\x1a\x1a.ops.BoxRevenueReportReply\x12I\n" +
 	"\x11GetRealtimeReport\x12\x1a.ops.RealtimeReportRequest\x1a\x18.ops.RealtimeReportReply\x12C\n" +
 	"\x0fGetMarketReport\x12\x18.ops.MarketReportRequest\x1a\x16.ops.MarketReportReply\x12@\n" +
 	"\x0eGetOrderReport\x12\x17.ops.OrderReportRequest\x1a\x15.ops.OrderReportReply\x12C\n" +
@@ -13363,7 +13834,7 @@ func file_ops_proto_rawDescGZIP() []byte {
 }
 
 var file_ops_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
-var file_ops_proto_msgTypes = make([]protoimpl.MessageInfo, 153)
+var file_ops_proto_msgTypes = make([]protoimpl.MessageInfo, 157)
 var file_ops_proto_goTypes = []any{
 	(DataScope)(0),                                // 0: ops.DataScope
 	(ApprovalMode)(0),                             // 1: ops.ApprovalMode
@@ -13470,69 +13941,73 @@ var file_ops_proto_goTypes = []any{
 	(*RevenueReportRequest)(nil),                  // 102: ops.RevenueReportRequest
 	(*RevenueReportRow)(nil),                      // 103: ops.RevenueReportRow
 	(*RevenueReportReply)(nil),                    // 104: ops.RevenueReportReply
-	(*RealtimeReportRequest)(nil),                 // 105: ops.RealtimeReportRequest
-	(*RealtimeSummary)(nil),                       // 106: ops.RealtimeSummary
-	(*RealtimeSeries)(nil),                        // 107: ops.RealtimeSeries
-	(*RealtimeChart)(nil),                         // 108: ops.RealtimeChart
-	(*RealtimeReportReply)(nil),                   // 109: ops.RealtimeReportReply
-	(*MarketReportRequest)(nil),                   // 110: ops.MarketReportRequest
-	(*MarketReportRow)(nil),                       // 111: ops.MarketReportRow
-	(*MarketReportReply)(nil),                     // 112: ops.MarketReportReply
-	(*OrderReportRequest)(nil),                    // 113: ops.OrderReportRequest
-	(*OrderReportRow)(nil),                        // 114: ops.OrderReportRow
-	(*OrderReportReply)(nil),                      // 115: ops.OrderReportReply
-	(*ExportTask)(nil),                            // 116: ops.ExportTask
-	(*ListExportTasksRequest)(nil),                // 117: ops.ListExportTasksRequest
-	(*ListExportTasksReply)(nil),                  // 118: ops.ListExportTasksReply
-	(*RetryExportTaskRequest)(nil),                // 119: ops.RetryExportTaskRequest
-	(*GetExportTaskRequest)(nil),                  // 120: ops.GetExportTaskRequest
-	(*InviteReportRequest)(nil),                   // 121: ops.InviteReportRequest
-	(*InviteReportRow)(nil),                       // 122: ops.InviteReportRow
-	(*InviteReportReply)(nil),                     // 123: ops.InviteReportReply
-	(*WalletResetUser)(nil),                       // 124: ops.WalletResetUser
-	(*WalletResetTask)(nil),                       // 125: ops.WalletResetTask
-	(*GetWalletResetTaskRequest)(nil),             // 126: ops.GetWalletResetTaskRequest
-	(*UpdateWalletResetConfigRequest)(nil),        // 127: ops.UpdateWalletResetConfigRequest
-	(*AddWalletResetUsersRequest)(nil),            // 128: ops.AddWalletResetUsersRequest
-	(*RemoveWalletResetUserRequest)(nil),          // 129: ops.RemoveWalletResetUserRequest
-	(*StoredValueRefund)(nil),                     // 130: ops.StoredValueRefund
-	(*ListStoredValueRefundsRequest)(nil),         // 131: ops.ListStoredValueRefundsRequest
-	(*ListStoredValueRefundsReply)(nil),           // 132: ops.ListStoredValueRefundsReply
-	(*RechargeOrder)(nil),                         // 133: ops.RechargeOrder
-	(*ListRechargeOrdersRequest)(nil),             // 134: ops.ListRechargeOrdersRequest
-	(*ListRechargeOrdersReply)(nil),               // 135: ops.ListRechargeOrdersReply
-	(*RefundRechargeOrdersRequest)(nil),           // 136: ops.RefundRechargeOrdersRequest
-	(*RefundRechargeOrdersReply)(nil),             // 137: ops.RefundRechargeOrdersReply
-	(*RefundOrder)(nil),                           // 138: ops.RefundOrder
-	(*ListRefundOrdersRequest)(nil),               // 139: ops.ListRefundOrdersRequest
-	(*ListRefundOrdersReply)(nil),                 // 140: ops.ListRefundOrdersReply
-	(*OperateRefundOrderRequest)(nil),             // 141: ops.OperateRefundOrderRequest
-	(*RefundAutoConfig)(nil),                      // 142: ops.RefundAutoConfig
-	(*GetRefundAutoConfigRequest)(nil),            // 143: ops.GetRefundAutoConfigRequest
-	(*UpdateRefundAutoConfigRequest)(nil),         // 144: ops.UpdateRefundAutoConfigRequest
-	(*ShipmentOrderItem)(nil),                     // 145: ops.ShipmentOrderItem
-	(*ShipmentOrder)(nil),                         // 146: ops.ShipmentOrder
-	(*ListShipmentOrdersRequest)(nil),             // 147: ops.ListShipmentOrdersRequest
-	(*ListShipmentOrdersReply)(nil),               // 148: ops.ListShipmentOrdersReply
-	(*GetShipmentOrderRequest)(nil),               // 149: ops.GetShipmentOrderRequest
-	(*UpdateShipmentOrderRequest)(nil),            // 150: ops.UpdateShipmentOrderRequest
-	(*CloseShipmentOrderRequest)(nil),             // 151: ops.CloseShipmentOrderRequest
-	(*SmsRecord)(nil),                             // 152: ops.SmsRecord
-	(*ListSmsRecordsRequest)(nil),                 // 153: ops.ListSmsRecordsRequest
-	(*ListSmsRecordsReply)(nil),                   // 154: ops.ListSmsRecordsReply
-	(*ItemFlow)(nil),                              // 155: ops.ItemFlow
-	(*ListItemFlowsRequest)(nil),                  // 156: ops.ListItemFlowsRequest
-	(*ListItemFlowsReply)(nil),                    // 157: ops.ListItemFlowsReply
-	(*UserBagItem)(nil),                           // 158: ops.UserBagItem
-	(*ListUserBagItemsRequest)(nil),               // 159: ops.ListUserBagItemsRequest
-	(*ListUserBagItemsReply)(nil),                 // 160: ops.ListUserBagItemsReply
-	(*RecycleUserBagItemsRequest)(nil),            // 161: ops.RecycleUserBagItemsRequest
-	(*RecycleUserBagItemsReply)(nil),              // 162: ops.RecycleUserBagItemsReply
-	nil,                                           // 163: ops.AuthorizeRequest.SubjectEntry
-	nil,                                           // 164: ops.AuthorizeRequest.ResourceAttributesEntry
-	nil,                                           // 165: ops.AuthorizeRequest.ContextEntry
-	nil,                                           // 166: ops.QueryDashboardRequest.DimensionValuesEntry
-	(*timestamppb.Timestamp)(nil),                 // 167: google.protobuf.Timestamp
+	(*BoxRevenueReportRequest)(nil),               // 105: ops.BoxRevenueReportRequest
+	(*BoxRevenueRow)(nil),                         // 106: ops.BoxRevenueRow
+	(*BoxRevenueSummary)(nil),                     // 107: ops.BoxRevenueSummary
+	(*BoxRevenueReportReply)(nil),                 // 108: ops.BoxRevenueReportReply
+	(*RealtimeReportRequest)(nil),                 // 109: ops.RealtimeReportRequest
+	(*RealtimeSummary)(nil),                       // 110: ops.RealtimeSummary
+	(*RealtimeSeries)(nil),                        // 111: ops.RealtimeSeries
+	(*RealtimeChart)(nil),                         // 112: ops.RealtimeChart
+	(*RealtimeReportReply)(nil),                   // 113: ops.RealtimeReportReply
+	(*MarketReportRequest)(nil),                   // 114: ops.MarketReportRequest
+	(*MarketReportRow)(nil),                       // 115: ops.MarketReportRow
+	(*MarketReportReply)(nil),                     // 116: ops.MarketReportReply
+	(*OrderReportRequest)(nil),                    // 117: ops.OrderReportRequest
+	(*OrderReportRow)(nil),                        // 118: ops.OrderReportRow
+	(*OrderReportReply)(nil),                      // 119: ops.OrderReportReply
+	(*ExportTask)(nil),                            // 120: ops.ExportTask
+	(*ListExportTasksRequest)(nil),                // 121: ops.ListExportTasksRequest
+	(*ListExportTasksReply)(nil),                  // 122: ops.ListExportTasksReply
+	(*RetryExportTaskRequest)(nil),                // 123: ops.RetryExportTaskRequest
+	(*GetExportTaskRequest)(nil),                  // 124: ops.GetExportTaskRequest
+	(*InviteReportRequest)(nil),                   // 125: ops.InviteReportRequest
+	(*InviteReportRow)(nil),                       // 126: ops.InviteReportRow
+	(*InviteReportReply)(nil),                     // 127: ops.InviteReportReply
+	(*WalletResetUser)(nil),                       // 128: ops.WalletResetUser
+	(*WalletResetTask)(nil),                       // 129: ops.WalletResetTask
+	(*GetWalletResetTaskRequest)(nil),             // 130: ops.GetWalletResetTaskRequest
+	(*UpdateWalletResetConfigRequest)(nil),        // 131: ops.UpdateWalletResetConfigRequest
+	(*AddWalletResetUsersRequest)(nil),            // 132: ops.AddWalletResetUsersRequest
+	(*RemoveWalletResetUserRequest)(nil),          // 133: ops.RemoveWalletResetUserRequest
+	(*StoredValueRefund)(nil),                     // 134: ops.StoredValueRefund
+	(*ListStoredValueRefundsRequest)(nil),         // 135: ops.ListStoredValueRefundsRequest
+	(*ListStoredValueRefundsReply)(nil),           // 136: ops.ListStoredValueRefundsReply
+	(*RechargeOrder)(nil),                         // 137: ops.RechargeOrder
+	(*ListRechargeOrdersRequest)(nil),             // 138: ops.ListRechargeOrdersRequest
+	(*ListRechargeOrdersReply)(nil),               // 139: ops.ListRechargeOrdersReply
+	(*RefundRechargeOrdersRequest)(nil),           // 140: ops.RefundRechargeOrdersRequest
+	(*RefundRechargeOrdersReply)(nil),             // 141: ops.RefundRechargeOrdersReply
+	(*RefundOrder)(nil),                           // 142: ops.RefundOrder
+	(*ListRefundOrdersRequest)(nil),               // 143: ops.ListRefundOrdersRequest
+	(*ListRefundOrdersReply)(nil),                 // 144: ops.ListRefundOrdersReply
+	(*OperateRefundOrderRequest)(nil),             // 145: ops.OperateRefundOrderRequest
+	(*RefundAutoConfig)(nil),                      // 146: ops.RefundAutoConfig
+	(*GetRefundAutoConfigRequest)(nil),            // 147: ops.GetRefundAutoConfigRequest
+	(*UpdateRefundAutoConfigRequest)(nil),         // 148: ops.UpdateRefundAutoConfigRequest
+	(*ShipmentOrderItem)(nil),                     // 149: ops.ShipmentOrderItem
+	(*ShipmentOrder)(nil),                         // 150: ops.ShipmentOrder
+	(*ListShipmentOrdersRequest)(nil),             // 151: ops.ListShipmentOrdersRequest
+	(*ListShipmentOrdersReply)(nil),               // 152: ops.ListShipmentOrdersReply
+	(*GetShipmentOrderRequest)(nil),               // 153: ops.GetShipmentOrderRequest
+	(*UpdateShipmentOrderRequest)(nil),            // 154: ops.UpdateShipmentOrderRequest
+	(*CloseShipmentOrderRequest)(nil),             // 155: ops.CloseShipmentOrderRequest
+	(*SmsRecord)(nil),                             // 156: ops.SmsRecord
+	(*ListSmsRecordsRequest)(nil),                 // 157: ops.ListSmsRecordsRequest
+	(*ListSmsRecordsReply)(nil),                   // 158: ops.ListSmsRecordsReply
+	(*ItemFlow)(nil),                              // 159: ops.ItemFlow
+	(*ListItemFlowsRequest)(nil),                  // 160: ops.ListItemFlowsRequest
+	(*ListItemFlowsReply)(nil),                    // 161: ops.ListItemFlowsReply
+	(*UserBagItem)(nil),                           // 162: ops.UserBagItem
+	(*ListUserBagItemsRequest)(nil),               // 163: ops.ListUserBagItemsRequest
+	(*ListUserBagItemsReply)(nil),                 // 164: ops.ListUserBagItemsReply
+	(*RecycleUserBagItemsRequest)(nil),            // 165: ops.RecycleUserBagItemsRequest
+	(*RecycleUserBagItemsReply)(nil),              // 166: ops.RecycleUserBagItemsReply
+	nil,                                           // 167: ops.AuthorizeRequest.SubjectEntry
+	nil,                                           // 168: ops.AuthorizeRequest.ResourceAttributesEntry
+	nil,                                           // 169: ops.AuthorizeRequest.ContextEntry
+	nil,                                           // 170: ops.QueryDashboardRequest.DimensionValuesEntry
+	(*timestamppb.Timestamp)(nil),                 // 171: google.protobuf.Timestamp
 }
 var file_ops_proto_depIdxs = []int32{
 	16,  // 0: ops.ConsoleLoginReply.session:type_name -> ops.ConsoleSessionTokens
@@ -13540,9 +14015,9 @@ var file_ops_proto_depIdxs = []int32{
 	25,  // 2: ops.ConsoleTabs.tabs:type_name -> ops.ConsoleTab
 	25,  // 3: ops.PutConsoleTabsRequest.tabs:type_name -> ops.ConsoleTab
 	29,  // 4: ops.AttributeValue.string_list:type_name -> ops.StringList
-	163, // 5: ops.AuthorizeRequest.subject:type_name -> ops.AuthorizeRequest.SubjectEntry
-	164, // 6: ops.AuthorizeRequest.resource_attributes:type_name -> ops.AuthorizeRequest.ResourceAttributesEntry
-	165, // 7: ops.AuthorizeRequest.context:type_name -> ops.AuthorizeRequest.ContextEntry
+	167, // 5: ops.AuthorizeRequest.subject:type_name -> ops.AuthorizeRequest.SubjectEntry
+	168, // 6: ops.AuthorizeRequest.resource_attributes:type_name -> ops.AuthorizeRequest.ResourceAttributesEntry
+	169, // 7: ops.AuthorizeRequest.context:type_name -> ops.AuthorizeRequest.ContextEntry
 	0,   // 8: ops.AuthorizationDecision.data_scope:type_name -> ops.DataScope
 	1,   // 9: ops.AuthorizationDecision.approval_mode:type_name -> ops.ApprovalMode
 	0,   // 10: ops.PermissionGrant.data_scope:type_name -> ops.DataScope
@@ -13588,21 +14063,21 @@ var file_ops_proto_depIdxs = []int32{
 	78,  // 50: ops.Dashboard.widgets:type_name -> ops.DashboardWidget
 	77,  // 51: ops.ListMetricDefinitionsReply.metrics:type_name -> ops.MetricDefinition
 	78,  // 52: ops.SaveDashboardRequest.widgets:type_name -> ops.DashboardWidget
-	167, // 53: ops.QueryDashboardRequest.from:type_name -> google.protobuf.Timestamp
-	167, // 54: ops.QueryDashboardRequest.to:type_name -> google.protobuf.Timestamp
-	166, // 55: ops.QueryDashboardRequest.dimension_values:type_name -> ops.QueryDashboardRequest.DimensionValuesEntry
-	167, // 56: ops.WidgetDataPoint.bucket_start:type_name -> google.protobuf.Timestamp
+	171, // 53: ops.QueryDashboardRequest.from:type_name -> google.protobuf.Timestamp
+	171, // 54: ops.QueryDashboardRequest.to:type_name -> google.protobuf.Timestamp
+	170, // 55: ops.QueryDashboardRequest.dimension_values:type_name -> ops.QueryDashboardRequest.DimensionValuesEntry
+	171, // 56: ops.WidgetDataPoint.bucket_start:type_name -> google.protobuf.Timestamp
 	12,  // 57: ops.WidgetQueryResult.grain:type_name -> ops.TimeGrain
 	86,  // 58: ops.WidgetQueryResult.points:type_name -> ops.WidgetDataPoint
 	79,  // 59: ops.QueryDashboardReply.dashboard:type_name -> ops.Dashboard
 	87,  // 60: ops.QueryDashboardReply.results:type_name -> ops.WidgetQueryResult
-	167, // 61: ops.QueryDashboardReply.generated_at:type_name -> google.protobuf.Timestamp
+	171, // 61: ops.QueryDashboardReply.generated_at:type_name -> google.protobuf.Timestamp
 	8,   // 62: ops.ApplyMetricEventRequest.standard_metric:type_name -> ops.StandardMetric
-	167, // 63: ops.ApplyMetricEventRequest.bucket_start:type_name -> google.protobuf.Timestamp
-	167, // 64: ops.UserProfitCurvePoint.bucket_start:type_name -> google.protobuf.Timestamp
+	171, // 63: ops.ApplyMetricEventRequest.bucket_start:type_name -> google.protobuf.Timestamp
+	171, // 64: ops.UserProfitCurvePoint.bucket_start:type_name -> google.protobuf.Timestamp
 	12,  // 65: ops.QueryUserProfitCurveRequest.grain:type_name -> ops.TimeGrain
-	167, // 66: ops.QueryUserProfitCurveRequest.from:type_name -> google.protobuf.Timestamp
-	167, // 67: ops.QueryUserProfitCurveRequest.to:type_name -> google.protobuf.Timestamp
+	171, // 66: ops.QueryUserProfitCurveRequest.from:type_name -> google.protobuf.Timestamp
+	171, // 67: ops.QueryUserProfitCurveRequest.to:type_name -> google.protobuf.Timestamp
 	91,  // 68: ops.QueryUserProfitCurveReply.points:type_name -> ops.UserProfitCurvePoint
 	95,  // 69: ops.BusinessDailyReportReply.summary:type_name -> ops.BusinessDailySummary
 	95,  // 70: ops.BusinessDailyReportReply.month:type_name -> ops.BusinessDailySummary
@@ -13611,159 +14086,163 @@ var file_ops_proto_depIdxs = []int32{
 	100, // 73: ops.RetentionReportReply.rows:type_name -> ops.RetentionRow
 	100, // 74: ops.RetentionReportReply.total:type_name -> ops.RetentionRow
 	103, // 75: ops.RevenueReportReply.rows:type_name -> ops.RevenueReportRow
-	107, // 76: ops.RealtimeChart.series:type_name -> ops.RealtimeSeries
-	106, // 77: ops.RealtimeReportReply.summary:type_name -> ops.RealtimeSummary
-	108, // 78: ops.RealtimeReportReply.charts:type_name -> ops.RealtimeChart
-	111, // 79: ops.MarketReportReply.rows:type_name -> ops.MarketReportRow
-	114, // 80: ops.OrderReportReply.rows:type_name -> ops.OrderReportRow
-	13,  // 81: ops.ExportTask.status:type_name -> ops.ExportTaskStatus
-	13,  // 82: ops.ListExportTasksRequest.status:type_name -> ops.ExportTaskStatus
-	116, // 83: ops.ListExportTasksReply.items:type_name -> ops.ExportTask
-	122, // 84: ops.InviteReportReply.rows:type_name -> ops.InviteReportRow
-	124, // 85: ops.WalletResetTask.users:type_name -> ops.WalletResetUser
-	130, // 86: ops.ListStoredValueRefundsReply.items:type_name -> ops.StoredValueRefund
-	133, // 87: ops.ListRechargeOrdersReply.items:type_name -> ops.RechargeOrder
-	138, // 88: ops.ListRefundOrdersReply.items:type_name -> ops.RefundOrder
-	142, // 89: ops.UpdateRefundAutoConfigRequest.config:type_name -> ops.RefundAutoConfig
-	145, // 90: ops.ShipmentOrder.items:type_name -> ops.ShipmentOrderItem
-	146, // 91: ops.ListShipmentOrdersReply.items:type_name -> ops.ShipmentOrder
-	152, // 92: ops.ListSmsRecordsReply.items:type_name -> ops.SmsRecord
-	155, // 93: ops.ListItemFlowsReply.items:type_name -> ops.ItemFlow
-	158, // 94: ops.ListUserBagItemsReply.items:type_name -> ops.UserBagItem
-	30,  // 95: ops.AuthorizeRequest.SubjectEntry.value:type_name -> ops.AttributeValue
-	30,  // 96: ops.AuthorizeRequest.ResourceAttributesEntry.value:type_name -> ops.AttributeValue
-	30,  // 97: ops.AuthorizeRequest.ContextEntry.value:type_name -> ops.AttributeValue
-	14,  // 98: ops.Ops.ConsoleLogin:input_type -> ops.ConsoleLoginRequest
-	18,  // 99: ops.Ops.ConsoleRefresh:input_type -> ops.ConsoleRefreshRequest
-	19,  // 100: ops.Ops.ConsoleLogout:input_type -> ops.ConsoleLogoutRequest
-	21,  // 101: ops.Ops.OpenConsoleAccount:input_type -> ops.OpenConsoleAccountRequest
-	23,  // 102: ops.Ops.ResetConsoleTotp:input_type -> ops.ResetConsoleTotpRequest
-	27,  // 103: ops.Ops.GetConsoleTabs:input_type -> ops.GetConsoleTabsRequest
-	28,  // 104: ops.Ops.PutConsoleTabs:input_type -> ops.PutConsoleTabsRequest
-	31,  // 105: ops.Ops.Authorize:input_type -> ops.AuthorizeRequest
-	33,  // 106: ops.Ops.ListEffectiveGrants:input_type -> ops.ListEffectiveGrantsRequest
-	37,  // 107: ops.Ops.ListPermissionCatalog:input_type -> ops.ListPermissionCatalogRequest
-	43,  // 108: ops.Ops.ListRoles:input_type -> ops.ListRolesRequest
-	45,  // 109: ops.Ops.GetRole:input_type -> ops.GetRoleRequest
-	46,  // 110: ops.Ops.CreateRole:input_type -> ops.CreateRoleRequest
-	47,  // 111: ops.Ops.UpdateRole:input_type -> ops.UpdateRoleRequest
-	48,  // 112: ops.Ops.PutRolePermissions:input_type -> ops.PutRolePermissionsRequest
-	50,  // 113: ops.Ops.ListRoleMembers:input_type -> ops.ListRoleMembersRequest
-	53,  // 114: ops.Ops.GetPrincipalRoles:input_type -> ops.GetPrincipalRolesRequest
-	54,  // 115: ops.Ops.PutPrincipalRoles:input_type -> ops.PutPrincipalRolesRequest
-	55,  // 116: ops.Ops.WriteAudit:input_type -> ops.WriteAuditRequest
-	61,  // 117: ops.Ops.ListTasks:input_type -> ops.ListTasksRequest
-	68,  // 118: ops.Ops.CreateTaskPlanDraft:input_type -> ops.CreateTaskPlanDraftRequest
-	69,  // 119: ops.Ops.GetTaskPlan:input_type -> ops.GetTaskPlanRequest
-	70,  // 120: ops.Ops.ListTaskPlans:input_type -> ops.ListTaskPlansRequest
-	73,  // 121: ops.Ops.RequestTaskPlanPublication:input_type -> ops.RequestTaskPlanPublicationRequest
-	74,  // 122: ops.Ops.ApproveTaskPlanPublication:input_type -> ops.ApproveTaskPlanPublicationRequest
-	75,  // 123: ops.Ops.GetTaskPlanPublicationApproval:input_type -> ops.GetTaskPlanPublicationApprovalRequest
-	72,  // 124: ops.Ops.PublishTaskPlan:input_type -> ops.PublishTaskPlanRequest
-	80,  // 125: ops.Ops.ListMetricDefinitions:input_type -> ops.ListMetricDefinitionsRequest
-	82,  // 126: ops.Ops.SaveDashboard:input_type -> ops.SaveDashboardRequest
-	83,  // 127: ops.Ops.PublishDashboard:input_type -> ops.PublishDashboardRequest
-	84,  // 128: ops.Ops.GetDashboard:input_type -> ops.GetDashboardRequest
-	85,  // 129: ops.Ops.QueryDashboard:input_type -> ops.QueryDashboardRequest
-	92,  // 130: ops.Ops.QueryUserProfitCurve:input_type -> ops.QueryUserProfitCurveRequest
-	94,  // 131: ops.Ops.GetBusinessDailyReport:input_type -> ops.BusinessDailyReportRequest
-	98,  // 132: ops.Ops.GetRetentionReport:input_type -> ops.RetentionReportRequest
-	102, // 133: ops.Ops.GetRevenueReport:input_type -> ops.RevenueReportRequest
-	105, // 134: ops.Ops.GetRealtimeReport:input_type -> ops.RealtimeReportRequest
-	110, // 135: ops.Ops.GetMarketReport:input_type -> ops.MarketReportRequest
-	113, // 136: ops.Ops.GetOrderReport:input_type -> ops.OrderReportRequest
-	121, // 137: ops.Ops.GetInviteReport:input_type -> ops.InviteReportRequest
-	126, // 138: ops.Ops.GetWalletResetTask:input_type -> ops.GetWalletResetTaskRequest
-	127, // 139: ops.Ops.UpdateWalletResetConfig:input_type -> ops.UpdateWalletResetConfigRequest
-	128, // 140: ops.Ops.AddWalletResetUsers:input_type -> ops.AddWalletResetUsersRequest
-	129, // 141: ops.Ops.RemoveWalletResetUser:input_type -> ops.RemoveWalletResetUserRequest
-	131, // 142: ops.Ops.ListStoredValueRefunds:input_type -> ops.ListStoredValueRefundsRequest
-	134, // 143: ops.Ops.ListRechargeOrders:input_type -> ops.ListRechargeOrdersRequest
-	136, // 144: ops.Ops.RefundRechargeOrders:input_type -> ops.RefundRechargeOrdersRequest
-	139, // 145: ops.Ops.ListRefundOrders:input_type -> ops.ListRefundOrdersRequest
-	141, // 146: ops.Ops.OperateRefundOrder:input_type -> ops.OperateRefundOrderRequest
-	143, // 147: ops.Ops.GetRefundAutoConfig:input_type -> ops.GetRefundAutoConfigRequest
-	144, // 148: ops.Ops.UpdateRefundAutoConfig:input_type -> ops.UpdateRefundAutoConfigRequest
-	147, // 149: ops.Ops.ListShipmentOrders:input_type -> ops.ListShipmentOrdersRequest
-	149, // 150: ops.Ops.GetShipmentOrder:input_type -> ops.GetShipmentOrderRequest
-	150, // 151: ops.Ops.UpdateShipmentOrder:input_type -> ops.UpdateShipmentOrderRequest
-	151, // 152: ops.Ops.CloseShipmentOrder:input_type -> ops.CloseShipmentOrderRequest
-	153, // 153: ops.Ops.ListSmsRecords:input_type -> ops.ListSmsRecordsRequest
-	156, // 154: ops.Ops.ListItemFlows:input_type -> ops.ListItemFlowsRequest
-	159, // 155: ops.Ops.ListUserBagItems:input_type -> ops.ListUserBagItemsRequest
-	161, // 156: ops.Ops.RecycleUserBagItems:input_type -> ops.RecycleUserBagItemsRequest
-	117, // 157: ops.Ops.ListExportTasks:input_type -> ops.ListExportTasksRequest
-	119, // 158: ops.Ops.RetryExportTask:input_type -> ops.RetryExportTaskRequest
-	120, // 159: ops.Ops.GetExportTask:input_type -> ops.GetExportTaskRequest
-	89,  // 160: ops.Ops.ApplyMetricEvent:input_type -> ops.ApplyMetricEventRequest
-	17,  // 161: ops.Ops.ConsoleLogin:output_type -> ops.ConsoleLoginReply
-	16,  // 162: ops.Ops.ConsoleRefresh:output_type -> ops.ConsoleSessionTokens
-	20,  // 163: ops.Ops.ConsoleLogout:output_type -> ops.ConsoleLogoutReply
-	22,  // 164: ops.Ops.OpenConsoleAccount:output_type -> ops.OpenConsoleAccountReply
-	24,  // 165: ops.Ops.ResetConsoleTotp:output_type -> ops.ResetConsoleTotpReply
-	26,  // 166: ops.Ops.GetConsoleTabs:output_type -> ops.ConsoleTabs
-	26,  // 167: ops.Ops.PutConsoleTabs:output_type -> ops.ConsoleTabs
-	32,  // 168: ops.Ops.Authorize:output_type -> ops.AuthorizationDecision
-	36,  // 169: ops.Ops.ListEffectiveGrants:output_type -> ops.ListEffectiveGrantsReply
-	40,  // 170: ops.Ops.ListPermissionCatalog:output_type -> ops.ListPermissionCatalogReply
-	44,  // 171: ops.Ops.ListRoles:output_type -> ops.ListRolesReply
-	42,  // 172: ops.Ops.GetRole:output_type -> ops.Role
-	42,  // 173: ops.Ops.CreateRole:output_type -> ops.Role
-	42,  // 174: ops.Ops.UpdateRole:output_type -> ops.Role
-	42,  // 175: ops.Ops.PutRolePermissions:output_type -> ops.Role
-	51,  // 176: ops.Ops.ListRoleMembers:output_type -> ops.ListRoleMembersReply
-	52,  // 177: ops.Ops.GetPrincipalRoles:output_type -> ops.PrincipalRoles
-	52,  // 178: ops.Ops.PutPrincipalRoles:output_type -> ops.PrincipalRoles
-	56,  // 179: ops.Ops.WriteAudit:output_type -> ops.WriteAuditReply
-	63,  // 180: ops.Ops.ListTasks:output_type -> ops.ListTasksReply
-	64,  // 181: ops.Ops.CreateTaskPlanDraft:output_type -> ops.TaskPlan
-	64,  // 182: ops.Ops.GetTaskPlan:output_type -> ops.TaskPlan
-	71,  // 183: ops.Ops.ListTaskPlans:output_type -> ops.ListTaskPlansReply
-	76,  // 184: ops.Ops.RequestTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
-	76,  // 185: ops.Ops.ApproveTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
-	76,  // 186: ops.Ops.GetTaskPlanPublicationApproval:output_type -> ops.TaskPlanPublicationApproval
-	64,  // 187: ops.Ops.PublishTaskPlan:output_type -> ops.TaskPlan
-	81,  // 188: ops.Ops.ListMetricDefinitions:output_type -> ops.ListMetricDefinitionsReply
-	79,  // 189: ops.Ops.SaveDashboard:output_type -> ops.Dashboard
-	79,  // 190: ops.Ops.PublishDashboard:output_type -> ops.Dashboard
-	79,  // 191: ops.Ops.GetDashboard:output_type -> ops.Dashboard
-	88,  // 192: ops.Ops.QueryDashboard:output_type -> ops.QueryDashboardReply
-	93,  // 193: ops.Ops.QueryUserProfitCurve:output_type -> ops.QueryUserProfitCurveReply
-	97,  // 194: ops.Ops.GetBusinessDailyReport:output_type -> ops.BusinessDailyReportReply
-	101, // 195: ops.Ops.GetRetentionReport:output_type -> ops.RetentionReportReply
-	104, // 196: ops.Ops.GetRevenueReport:output_type -> ops.RevenueReportReply
-	109, // 197: ops.Ops.GetRealtimeReport:output_type -> ops.RealtimeReportReply
-	112, // 198: ops.Ops.GetMarketReport:output_type -> ops.MarketReportReply
-	115, // 199: ops.Ops.GetOrderReport:output_type -> ops.OrderReportReply
-	123, // 200: ops.Ops.GetInviteReport:output_type -> ops.InviteReportReply
-	125, // 201: ops.Ops.GetWalletResetTask:output_type -> ops.WalletResetTask
-	125, // 202: ops.Ops.UpdateWalletResetConfig:output_type -> ops.WalletResetTask
-	125, // 203: ops.Ops.AddWalletResetUsers:output_type -> ops.WalletResetTask
-	125, // 204: ops.Ops.RemoveWalletResetUser:output_type -> ops.WalletResetTask
-	132, // 205: ops.Ops.ListStoredValueRefunds:output_type -> ops.ListStoredValueRefundsReply
-	135, // 206: ops.Ops.ListRechargeOrders:output_type -> ops.ListRechargeOrdersReply
-	137, // 207: ops.Ops.RefundRechargeOrders:output_type -> ops.RefundRechargeOrdersReply
-	140, // 208: ops.Ops.ListRefundOrders:output_type -> ops.ListRefundOrdersReply
-	138, // 209: ops.Ops.OperateRefundOrder:output_type -> ops.RefundOrder
-	142, // 210: ops.Ops.GetRefundAutoConfig:output_type -> ops.RefundAutoConfig
-	142, // 211: ops.Ops.UpdateRefundAutoConfig:output_type -> ops.RefundAutoConfig
-	148, // 212: ops.Ops.ListShipmentOrders:output_type -> ops.ListShipmentOrdersReply
-	146, // 213: ops.Ops.GetShipmentOrder:output_type -> ops.ShipmentOrder
-	146, // 214: ops.Ops.UpdateShipmentOrder:output_type -> ops.ShipmentOrder
-	146, // 215: ops.Ops.CloseShipmentOrder:output_type -> ops.ShipmentOrder
-	154, // 216: ops.Ops.ListSmsRecords:output_type -> ops.ListSmsRecordsReply
-	157, // 217: ops.Ops.ListItemFlows:output_type -> ops.ListItemFlowsReply
-	160, // 218: ops.Ops.ListUserBagItems:output_type -> ops.ListUserBagItemsReply
-	162, // 219: ops.Ops.RecycleUserBagItems:output_type -> ops.RecycleUserBagItemsReply
-	118, // 220: ops.Ops.ListExportTasks:output_type -> ops.ListExportTasksReply
-	116, // 221: ops.Ops.RetryExportTask:output_type -> ops.ExportTask
-	116, // 222: ops.Ops.GetExportTask:output_type -> ops.ExportTask
-	90,  // 223: ops.Ops.ApplyMetricEvent:output_type -> ops.ApplyMetricEventReply
-	161, // [161:224] is the sub-list for method output_type
-	98,  // [98:161] is the sub-list for method input_type
-	98,  // [98:98] is the sub-list for extension type_name
-	98,  // [98:98] is the sub-list for extension extendee
-	0,   // [0:98] is the sub-list for field type_name
+	106, // 76: ops.BoxRevenueReportReply.rows:type_name -> ops.BoxRevenueRow
+	107, // 77: ops.BoxRevenueReportReply.summary:type_name -> ops.BoxRevenueSummary
+	111, // 78: ops.RealtimeChart.series:type_name -> ops.RealtimeSeries
+	110, // 79: ops.RealtimeReportReply.summary:type_name -> ops.RealtimeSummary
+	112, // 80: ops.RealtimeReportReply.charts:type_name -> ops.RealtimeChart
+	115, // 81: ops.MarketReportReply.rows:type_name -> ops.MarketReportRow
+	118, // 82: ops.OrderReportReply.rows:type_name -> ops.OrderReportRow
+	13,  // 83: ops.ExportTask.status:type_name -> ops.ExportTaskStatus
+	13,  // 84: ops.ListExportTasksRequest.status:type_name -> ops.ExportTaskStatus
+	120, // 85: ops.ListExportTasksReply.items:type_name -> ops.ExportTask
+	126, // 86: ops.InviteReportReply.rows:type_name -> ops.InviteReportRow
+	128, // 87: ops.WalletResetTask.users:type_name -> ops.WalletResetUser
+	134, // 88: ops.ListStoredValueRefundsReply.items:type_name -> ops.StoredValueRefund
+	137, // 89: ops.ListRechargeOrdersReply.items:type_name -> ops.RechargeOrder
+	142, // 90: ops.ListRefundOrdersReply.items:type_name -> ops.RefundOrder
+	146, // 91: ops.UpdateRefundAutoConfigRequest.config:type_name -> ops.RefundAutoConfig
+	149, // 92: ops.ShipmentOrder.items:type_name -> ops.ShipmentOrderItem
+	150, // 93: ops.ListShipmentOrdersReply.items:type_name -> ops.ShipmentOrder
+	156, // 94: ops.ListSmsRecordsReply.items:type_name -> ops.SmsRecord
+	159, // 95: ops.ListItemFlowsReply.items:type_name -> ops.ItemFlow
+	162, // 96: ops.ListUserBagItemsReply.items:type_name -> ops.UserBagItem
+	30,  // 97: ops.AuthorizeRequest.SubjectEntry.value:type_name -> ops.AttributeValue
+	30,  // 98: ops.AuthorizeRequest.ResourceAttributesEntry.value:type_name -> ops.AttributeValue
+	30,  // 99: ops.AuthorizeRequest.ContextEntry.value:type_name -> ops.AttributeValue
+	14,  // 100: ops.Ops.ConsoleLogin:input_type -> ops.ConsoleLoginRequest
+	18,  // 101: ops.Ops.ConsoleRefresh:input_type -> ops.ConsoleRefreshRequest
+	19,  // 102: ops.Ops.ConsoleLogout:input_type -> ops.ConsoleLogoutRequest
+	21,  // 103: ops.Ops.OpenConsoleAccount:input_type -> ops.OpenConsoleAccountRequest
+	23,  // 104: ops.Ops.ResetConsoleTotp:input_type -> ops.ResetConsoleTotpRequest
+	27,  // 105: ops.Ops.GetConsoleTabs:input_type -> ops.GetConsoleTabsRequest
+	28,  // 106: ops.Ops.PutConsoleTabs:input_type -> ops.PutConsoleTabsRequest
+	31,  // 107: ops.Ops.Authorize:input_type -> ops.AuthorizeRequest
+	33,  // 108: ops.Ops.ListEffectiveGrants:input_type -> ops.ListEffectiveGrantsRequest
+	37,  // 109: ops.Ops.ListPermissionCatalog:input_type -> ops.ListPermissionCatalogRequest
+	43,  // 110: ops.Ops.ListRoles:input_type -> ops.ListRolesRequest
+	45,  // 111: ops.Ops.GetRole:input_type -> ops.GetRoleRequest
+	46,  // 112: ops.Ops.CreateRole:input_type -> ops.CreateRoleRequest
+	47,  // 113: ops.Ops.UpdateRole:input_type -> ops.UpdateRoleRequest
+	48,  // 114: ops.Ops.PutRolePermissions:input_type -> ops.PutRolePermissionsRequest
+	50,  // 115: ops.Ops.ListRoleMembers:input_type -> ops.ListRoleMembersRequest
+	53,  // 116: ops.Ops.GetPrincipalRoles:input_type -> ops.GetPrincipalRolesRequest
+	54,  // 117: ops.Ops.PutPrincipalRoles:input_type -> ops.PutPrincipalRolesRequest
+	55,  // 118: ops.Ops.WriteAudit:input_type -> ops.WriteAuditRequest
+	61,  // 119: ops.Ops.ListTasks:input_type -> ops.ListTasksRequest
+	68,  // 120: ops.Ops.CreateTaskPlanDraft:input_type -> ops.CreateTaskPlanDraftRequest
+	69,  // 121: ops.Ops.GetTaskPlan:input_type -> ops.GetTaskPlanRequest
+	70,  // 122: ops.Ops.ListTaskPlans:input_type -> ops.ListTaskPlansRequest
+	73,  // 123: ops.Ops.RequestTaskPlanPublication:input_type -> ops.RequestTaskPlanPublicationRequest
+	74,  // 124: ops.Ops.ApproveTaskPlanPublication:input_type -> ops.ApproveTaskPlanPublicationRequest
+	75,  // 125: ops.Ops.GetTaskPlanPublicationApproval:input_type -> ops.GetTaskPlanPublicationApprovalRequest
+	72,  // 126: ops.Ops.PublishTaskPlan:input_type -> ops.PublishTaskPlanRequest
+	80,  // 127: ops.Ops.ListMetricDefinitions:input_type -> ops.ListMetricDefinitionsRequest
+	82,  // 128: ops.Ops.SaveDashboard:input_type -> ops.SaveDashboardRequest
+	83,  // 129: ops.Ops.PublishDashboard:input_type -> ops.PublishDashboardRequest
+	84,  // 130: ops.Ops.GetDashboard:input_type -> ops.GetDashboardRequest
+	85,  // 131: ops.Ops.QueryDashboard:input_type -> ops.QueryDashboardRequest
+	92,  // 132: ops.Ops.QueryUserProfitCurve:input_type -> ops.QueryUserProfitCurveRequest
+	94,  // 133: ops.Ops.GetBusinessDailyReport:input_type -> ops.BusinessDailyReportRequest
+	98,  // 134: ops.Ops.GetRetentionReport:input_type -> ops.RetentionReportRequest
+	102, // 135: ops.Ops.GetRevenueReport:input_type -> ops.RevenueReportRequest
+	105, // 136: ops.Ops.GetBoxRevenueReport:input_type -> ops.BoxRevenueReportRequest
+	109, // 137: ops.Ops.GetRealtimeReport:input_type -> ops.RealtimeReportRequest
+	114, // 138: ops.Ops.GetMarketReport:input_type -> ops.MarketReportRequest
+	117, // 139: ops.Ops.GetOrderReport:input_type -> ops.OrderReportRequest
+	125, // 140: ops.Ops.GetInviteReport:input_type -> ops.InviteReportRequest
+	130, // 141: ops.Ops.GetWalletResetTask:input_type -> ops.GetWalletResetTaskRequest
+	131, // 142: ops.Ops.UpdateWalletResetConfig:input_type -> ops.UpdateWalletResetConfigRequest
+	132, // 143: ops.Ops.AddWalletResetUsers:input_type -> ops.AddWalletResetUsersRequest
+	133, // 144: ops.Ops.RemoveWalletResetUser:input_type -> ops.RemoveWalletResetUserRequest
+	135, // 145: ops.Ops.ListStoredValueRefunds:input_type -> ops.ListStoredValueRefundsRequest
+	138, // 146: ops.Ops.ListRechargeOrders:input_type -> ops.ListRechargeOrdersRequest
+	140, // 147: ops.Ops.RefundRechargeOrders:input_type -> ops.RefundRechargeOrdersRequest
+	143, // 148: ops.Ops.ListRefundOrders:input_type -> ops.ListRefundOrdersRequest
+	145, // 149: ops.Ops.OperateRefundOrder:input_type -> ops.OperateRefundOrderRequest
+	147, // 150: ops.Ops.GetRefundAutoConfig:input_type -> ops.GetRefundAutoConfigRequest
+	148, // 151: ops.Ops.UpdateRefundAutoConfig:input_type -> ops.UpdateRefundAutoConfigRequest
+	151, // 152: ops.Ops.ListShipmentOrders:input_type -> ops.ListShipmentOrdersRequest
+	153, // 153: ops.Ops.GetShipmentOrder:input_type -> ops.GetShipmentOrderRequest
+	154, // 154: ops.Ops.UpdateShipmentOrder:input_type -> ops.UpdateShipmentOrderRequest
+	155, // 155: ops.Ops.CloseShipmentOrder:input_type -> ops.CloseShipmentOrderRequest
+	157, // 156: ops.Ops.ListSmsRecords:input_type -> ops.ListSmsRecordsRequest
+	160, // 157: ops.Ops.ListItemFlows:input_type -> ops.ListItemFlowsRequest
+	163, // 158: ops.Ops.ListUserBagItems:input_type -> ops.ListUserBagItemsRequest
+	165, // 159: ops.Ops.RecycleUserBagItems:input_type -> ops.RecycleUserBagItemsRequest
+	121, // 160: ops.Ops.ListExportTasks:input_type -> ops.ListExportTasksRequest
+	123, // 161: ops.Ops.RetryExportTask:input_type -> ops.RetryExportTaskRequest
+	124, // 162: ops.Ops.GetExportTask:input_type -> ops.GetExportTaskRequest
+	89,  // 163: ops.Ops.ApplyMetricEvent:input_type -> ops.ApplyMetricEventRequest
+	17,  // 164: ops.Ops.ConsoleLogin:output_type -> ops.ConsoleLoginReply
+	16,  // 165: ops.Ops.ConsoleRefresh:output_type -> ops.ConsoleSessionTokens
+	20,  // 166: ops.Ops.ConsoleLogout:output_type -> ops.ConsoleLogoutReply
+	22,  // 167: ops.Ops.OpenConsoleAccount:output_type -> ops.OpenConsoleAccountReply
+	24,  // 168: ops.Ops.ResetConsoleTotp:output_type -> ops.ResetConsoleTotpReply
+	26,  // 169: ops.Ops.GetConsoleTabs:output_type -> ops.ConsoleTabs
+	26,  // 170: ops.Ops.PutConsoleTabs:output_type -> ops.ConsoleTabs
+	32,  // 171: ops.Ops.Authorize:output_type -> ops.AuthorizationDecision
+	36,  // 172: ops.Ops.ListEffectiveGrants:output_type -> ops.ListEffectiveGrantsReply
+	40,  // 173: ops.Ops.ListPermissionCatalog:output_type -> ops.ListPermissionCatalogReply
+	44,  // 174: ops.Ops.ListRoles:output_type -> ops.ListRolesReply
+	42,  // 175: ops.Ops.GetRole:output_type -> ops.Role
+	42,  // 176: ops.Ops.CreateRole:output_type -> ops.Role
+	42,  // 177: ops.Ops.UpdateRole:output_type -> ops.Role
+	42,  // 178: ops.Ops.PutRolePermissions:output_type -> ops.Role
+	51,  // 179: ops.Ops.ListRoleMembers:output_type -> ops.ListRoleMembersReply
+	52,  // 180: ops.Ops.GetPrincipalRoles:output_type -> ops.PrincipalRoles
+	52,  // 181: ops.Ops.PutPrincipalRoles:output_type -> ops.PrincipalRoles
+	56,  // 182: ops.Ops.WriteAudit:output_type -> ops.WriteAuditReply
+	63,  // 183: ops.Ops.ListTasks:output_type -> ops.ListTasksReply
+	64,  // 184: ops.Ops.CreateTaskPlanDraft:output_type -> ops.TaskPlan
+	64,  // 185: ops.Ops.GetTaskPlan:output_type -> ops.TaskPlan
+	71,  // 186: ops.Ops.ListTaskPlans:output_type -> ops.ListTaskPlansReply
+	76,  // 187: ops.Ops.RequestTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
+	76,  // 188: ops.Ops.ApproveTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
+	76,  // 189: ops.Ops.GetTaskPlanPublicationApproval:output_type -> ops.TaskPlanPublicationApproval
+	64,  // 190: ops.Ops.PublishTaskPlan:output_type -> ops.TaskPlan
+	81,  // 191: ops.Ops.ListMetricDefinitions:output_type -> ops.ListMetricDefinitionsReply
+	79,  // 192: ops.Ops.SaveDashboard:output_type -> ops.Dashboard
+	79,  // 193: ops.Ops.PublishDashboard:output_type -> ops.Dashboard
+	79,  // 194: ops.Ops.GetDashboard:output_type -> ops.Dashboard
+	88,  // 195: ops.Ops.QueryDashboard:output_type -> ops.QueryDashboardReply
+	93,  // 196: ops.Ops.QueryUserProfitCurve:output_type -> ops.QueryUserProfitCurveReply
+	97,  // 197: ops.Ops.GetBusinessDailyReport:output_type -> ops.BusinessDailyReportReply
+	101, // 198: ops.Ops.GetRetentionReport:output_type -> ops.RetentionReportReply
+	104, // 199: ops.Ops.GetRevenueReport:output_type -> ops.RevenueReportReply
+	108, // 200: ops.Ops.GetBoxRevenueReport:output_type -> ops.BoxRevenueReportReply
+	113, // 201: ops.Ops.GetRealtimeReport:output_type -> ops.RealtimeReportReply
+	116, // 202: ops.Ops.GetMarketReport:output_type -> ops.MarketReportReply
+	119, // 203: ops.Ops.GetOrderReport:output_type -> ops.OrderReportReply
+	127, // 204: ops.Ops.GetInviteReport:output_type -> ops.InviteReportReply
+	129, // 205: ops.Ops.GetWalletResetTask:output_type -> ops.WalletResetTask
+	129, // 206: ops.Ops.UpdateWalletResetConfig:output_type -> ops.WalletResetTask
+	129, // 207: ops.Ops.AddWalletResetUsers:output_type -> ops.WalletResetTask
+	129, // 208: ops.Ops.RemoveWalletResetUser:output_type -> ops.WalletResetTask
+	136, // 209: ops.Ops.ListStoredValueRefunds:output_type -> ops.ListStoredValueRefundsReply
+	139, // 210: ops.Ops.ListRechargeOrders:output_type -> ops.ListRechargeOrdersReply
+	141, // 211: ops.Ops.RefundRechargeOrders:output_type -> ops.RefundRechargeOrdersReply
+	144, // 212: ops.Ops.ListRefundOrders:output_type -> ops.ListRefundOrdersReply
+	142, // 213: ops.Ops.OperateRefundOrder:output_type -> ops.RefundOrder
+	146, // 214: ops.Ops.GetRefundAutoConfig:output_type -> ops.RefundAutoConfig
+	146, // 215: ops.Ops.UpdateRefundAutoConfig:output_type -> ops.RefundAutoConfig
+	152, // 216: ops.Ops.ListShipmentOrders:output_type -> ops.ListShipmentOrdersReply
+	150, // 217: ops.Ops.GetShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 218: ops.Ops.UpdateShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 219: ops.Ops.CloseShipmentOrder:output_type -> ops.ShipmentOrder
+	158, // 220: ops.Ops.ListSmsRecords:output_type -> ops.ListSmsRecordsReply
+	161, // 221: ops.Ops.ListItemFlows:output_type -> ops.ListItemFlowsReply
+	164, // 222: ops.Ops.ListUserBagItems:output_type -> ops.ListUserBagItemsReply
+	166, // 223: ops.Ops.RecycleUserBagItems:output_type -> ops.RecycleUserBagItemsReply
+	122, // 224: ops.Ops.ListExportTasks:output_type -> ops.ListExportTasksReply
+	120, // 225: ops.Ops.RetryExportTask:output_type -> ops.ExportTask
+	120, // 226: ops.Ops.GetExportTask:output_type -> ops.ExportTask
+	90,  // 227: ops.Ops.ApplyMetricEvent:output_type -> ops.ApplyMetricEventReply
+	164, // [164:228] is the sub-list for method output_type
+	100, // [100:164] is the sub-list for method input_type
+	100, // [100:100] is the sub-list for extension type_name
+	100, // [100:100] is the sub-list for extension extendee
+	0,   // [0:100] is the sub-list for field type_name
 }
 
 func init() { file_ops_proto_init() }
@@ -13787,7 +14266,7 @@ func file_ops_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ops_proto_rawDesc), len(file_ops_proto_rawDesc)),
 			NumEnums:      14,
-			NumMessages:   153,
+			NumMessages:   157,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

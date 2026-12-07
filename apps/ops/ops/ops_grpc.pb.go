@@ -55,6 +55,7 @@ const (
 	Ops_GetBusinessDailyReport_FullMethodName         = "/ops.Ops/GetBusinessDailyReport"
 	Ops_GetRetentionReport_FullMethodName             = "/ops.Ops/GetRetentionReport"
 	Ops_GetRevenueReport_FullMethodName               = "/ops.Ops/GetRevenueReport"
+	Ops_GetBoxRevenueReport_FullMethodName            = "/ops.Ops/GetBoxRevenueReport"
 	Ops_GetRealtimeReport_FullMethodName              = "/ops.Ops/GetRealtimeReport"
 	Ops_GetMarketReport_FullMethodName                = "/ops.Ops/GetMarketReport"
 	Ops_GetOrderReport_FullMethodName                 = "/ops.Ops/GetOrderReport"
@@ -133,6 +134,8 @@ type OpsClient interface {
 	GetRetentionReport(ctx context.Context, in *RetentionReportRequest, opts ...grpc.CallOption) (*RetentionReportReply, error)
 	// 营收报表（读 gacha_report.revenue_daily；ops-rpc 定时聚合）
 	GetRevenueReport(ctx context.Context, in *RevenueReportRequest, opts ...grpc.CallOption) (*RevenueReportReply, error)
+	// 赏箱营收（按赏池聚合抽赏、消费、成本、营收）
+	GetBoxRevenueReport(ctx context.Context, in *BoxRevenueReportRequest, opts ...grpc.CallOption) (*BoxRevenueReportReply, error)
 	// 实时报表（今天/昨天 10 分钟桶；ops-rpc 直接查询业务库）
 	GetRealtimeReport(ctx context.Context, in *RealtimeReportRequest, opts ...grpc.CallOption) (*RealtimeReportReply, error)
 	// 市场报表（读 gacha_report.market_daily；无数据日期补 0）
@@ -505,6 +508,15 @@ func (c *opsClient) GetRevenueReport(ctx context.Context, in *RevenueReportReque
 	return out, nil
 }
 
+func (c *opsClient) GetBoxRevenueReport(ctx context.Context, in *BoxRevenueReportRequest, opts ...grpc.CallOption) (*BoxRevenueReportReply, error) {
+	out := new(BoxRevenueReportReply)
+	err := c.cc.Invoke(ctx, Ops_GetBoxRevenueReport_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) GetRealtimeReport(ctx context.Context, in *RealtimeReportRequest, opts ...grpc.CallOption) (*RealtimeReportReply, error) {
 	out := new(RealtimeReportReply)
 	err := c.cc.Invoke(ctx, Ops_GetRealtimeReport_FullMethodName, in, out, opts...)
@@ -797,6 +809,8 @@ type OpsServer interface {
 	GetRetentionReport(context.Context, *RetentionReportRequest) (*RetentionReportReply, error)
 	// 营收报表（读 gacha_report.revenue_daily；ops-rpc 定时聚合）
 	GetRevenueReport(context.Context, *RevenueReportRequest) (*RevenueReportReply, error)
+	// 赏箱营收（按赏池聚合抽赏、消费、成本、营收）
+	GetBoxRevenueReport(context.Context, *BoxRevenueReportRequest) (*BoxRevenueReportReply, error)
 	// 实时报表（今天/昨天 10 分钟桶；ops-rpc 直接查询业务库）
 	GetRealtimeReport(context.Context, *RealtimeReportRequest) (*RealtimeReportReply, error)
 	// 市场报表（读 gacha_report.market_daily；无数据日期补 0）
@@ -949,6 +963,9 @@ func (UnimplementedOpsServer) GetRetentionReport(context.Context, *RetentionRepo
 }
 func (UnimplementedOpsServer) GetRevenueReport(context.Context, *RevenueReportRequest) (*RevenueReportReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetRevenueReport not implemented")
+}
+func (UnimplementedOpsServer) GetBoxRevenueReport(context.Context, *BoxRevenueReportRequest) (*BoxRevenueReportReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBoxRevenueReport not implemented")
 }
 func (UnimplementedOpsServer) GetRealtimeReport(context.Context, *RealtimeReportRequest) (*RealtimeReportReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetRealtimeReport not implemented")
@@ -1692,6 +1709,24 @@ func _Ops_GetRevenueReport_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_GetBoxRevenueReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BoxRevenueReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).GetBoxRevenueReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_GetBoxRevenueReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).GetBoxRevenueReport(ctx, req.(*BoxRevenueReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_GetRealtimeReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RealtimeReportRequest)
 	if err := dec(in); err != nil {
@@ -2328,6 +2363,10 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetRevenueReport",
 			Handler:    _Ops_GetRevenueReport_Handler,
+		},
+		{
+			MethodName: "GetBoxRevenueReport",
+			Handler:    _Ops_GetBoxRevenueReport_Handler,
 		},
 		{
 			MethodName: "GetRealtimeReport",

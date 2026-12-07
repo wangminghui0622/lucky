@@ -212,6 +212,12 @@ func (s *OpsServer) GetRevenueReport(ctx context.Context, in *ops.RevenueReportR
 	return l.GetRevenueReport(in)
 }
 
+// 赏箱营收（按赏池聚合抽赏、消费、成本、营收）
+func (s *OpsServer) GetBoxRevenueReport(ctx context.Context, in *ops.BoxRevenueReportRequest) (*ops.BoxRevenueReportReply, error) {
+	l := logic.NewGetBoxRevenueReportLogic(ctx, s.svcCtx)
+	return l.GetBoxRevenueReport(in)
+}
+
 // 实时报表（今天/昨天 10 分钟桶；ops-rpc 直接查询业务库）
 func (s *OpsServer) GetRealtimeReport(ctx context.Context, in *ops.RealtimeReportRequest) (*ops.RealtimeReportReply, error) {
 	l := logic.NewGetRealtimeReportLogic(ctx, s.svcCtx)
