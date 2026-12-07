@@ -10,6 +10,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 type SaveRiskRuleLogic struct {
@@ -40,8 +41,9 @@ func (l *SaveRiskRuleLogic) SaveRiskRule(in *base.SaveRiskRuleRequest) (*base.Ri
 	}
 
 	var duplicate int64
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT COUNT(*) FROM risk_rules
-		WHERE tenant_id=? AND rule_no=? AND id<>?`, tenant, ruleNo, in.Id).Scan(&duplicate).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("risk_rules").
+		Where("tenant_id = ? AND rule_no = ? AND id <> ?", tenant, ruleNo, in.Id).
+		Count(&duplicate).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	if duplicate > 0 {
@@ -50,10 +52,13 @@ func (l *SaveRiskRuleLogic) SaveRiskRule(in *base.SaveRiskRuleRequest) (*base.Ri
 
 	var id int64
 	if in.Id > 0 {
-		res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE risk_rules
-			SET rule_no=?, scene=?, fact_key=?, op=?, expected_value=?, severity=?, action=?, enabled=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`,
-			ruleNo, scene, factKey, op, expected, severity, action, enabled, tenant, in.Id)
+		res := l.svcCtx.DB.WithContext(l.ctx).Table("risk_rules").
+			Where("tenant_id = ? AND id = ?", tenant, in.Id).
+			Updates(map[string]any{
+				"rule_no": ruleNo, "scene": scene, "fact_key": factKey, "op": op,
+				"expected_value": expected, "severity": severity, "action": action,
+				"enabled": enabled, "updated_at": gorm.Expr("NOW()"),
+			})
 		if res.Error != nil {
 			return nil, status.Error(codes.Internal, res.Error.Error())
 		}
@@ -62,24 +67,26 @@ func (l *SaveRiskRuleLogic) SaveRiskRule(in *base.SaveRiskRuleRequest) (*base.Ri
 		}
 		id = in.Id
 	} else {
-		res := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO risk_rules
-			(rule_no, scene, fact_key, op, expected_value, severity, action, enabled, created_at, updated_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?)`,
-			ruleNo, scene, factKey, op, expected, severity, action, enabled, tenant)
-		if res.Error != nil {
-			return nil, status.Error(codes.Internal, res.Error.Error())
+		row := riskRuleAdminRow{
+			RuleNo: ruleNo, Scene: scene, FactKey: factKey, Op: op, ExpectedValue: expected,
+			Severity: severity, Action: action, Enabled: enabled,
 		}
-		if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT LAST_INSERT_ID()`).Scan(&id).Error; err != nil {
+		if err := l.svcCtx.DB.WithContext(l.ctx).Table("risk_rules").Create(&row).Error; err != nil {
 			return nil, status.Error(codes.Internal, err.Error())
 		}
+		id = row.ID
 	}
 
 	var row riskRuleAdminRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, rule_no, scene, fact_key, op, expected_value, severity, action, enabled, created_at, updated_at
-		FROM risk_rules WHERE tenant_id=? AND id=?`, tenant, id).Scan(&row).Error; err != nil {
-		return nil, status.Error(codes.Internal, err.Error())
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("risk_rules").
+		Select("id, rule_no, scene, fact_key, op, expected_value, severity, action, enabled, created_at, updated_at").
+		Where("tenant_id = ? AND id = ?", tenant, id).
+		Limit(1).
+		Find(&row)
+	if res.Error != nil {
+		return nil, status.Error(codes.Internal, res.Error.Error())
 	}
-	if row.ID == 0 {
+	if res.RowsAffected == 0 {
 		return nil, status.Error(codes.NotFound, "规则不存在")
 	}
 	return toRiskRuleProto(row), nil

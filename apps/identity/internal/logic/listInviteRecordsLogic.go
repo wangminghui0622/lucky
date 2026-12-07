@@ -43,14 +43,15 @@ func (l *ListInviteRecordsLogic) ListInviteRecords(in *identity.ListInviteRecord
 		RewardAt      int64  `gorm:"column:reward_at"`
 		ExpiresAt     int64  `gorm:"column:expires_at"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT r.invitee_user_id,
-		COALESCE(u.public_id, '') AS public_id, COALESCE(u.nickname, '') AS nickname,
-		r.reward_points, r.status, UNIX_TIMESTAMP(r.bound_at) AS bound_at,
-		COALESCE(UNIX_TIMESTAMP(r.reward_at), 0) AS reward_at, UNIX_TIMESTAMP(r.expires_at) AS expires_at
-		FROM user_invite_records r
-		LEFT JOIN user_users u ON u.tenant_id=r.tenant_id AND u.id=r.invitee_user_id
-		WHERE r.tenant_id=? AND r.inviter_user_id=?
-		ORDER BY r.bound_at DESC LIMIT 100`, tenant, in.UserId).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_invite_records AS r").
+		Select(`r.invitee_user_id, COALESCE(u.public_id, '') AS public_id, COALESCE(u.nickname, '') AS nickname,
+			r.reward_points, r.status, UNIX_TIMESTAMP(r.bound_at) AS bound_at,
+			COALESCE(UNIX_TIMESTAMP(r.reward_at), 0) AS reward_at, UNIX_TIMESTAMP(r.expires_at) AS expires_at`).
+		Joins("LEFT JOIN user_users AS u ON u.tenant_id = r.tenant_id AND u.id = r.invitee_user_id").
+		Where("r.tenant_id = ? AND r.inviter_user_id = ?", tenant, in.UserId).
+		Order("r.bound_at DESC").
+		Limit(100).
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &identity.ListInviteRecordsResp{Items: make([]*identity.InviteRecordItem, 0, len(rows))}

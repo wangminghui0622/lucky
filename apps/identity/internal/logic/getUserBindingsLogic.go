@@ -32,8 +32,11 @@ func (l *GetUserBindingsLogic) GetUserBindings(in *identity.GetUserBindingsReq) 
 		Name      string `gorm:"column:name"`
 		Account   string `gorm:"column:payment_account"`
 	}
-	_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, UNIX_TIMESTAMP(created_at) AS created_at, user_id, name, payment_account
-		FROM user_payment_bindings WHERE tenant_id=? AND user_id=? ORDER BY id DESC`, tenant, in.UserId).Scan(&payments).Error
+	_ = l.svcCtx.DB.WithContext(l.ctx).Table("user_payment_bindings").
+		Select("id, UNIX_TIMESTAMP(created_at) AS created_at, user_id, name, payment_account").
+		Where("tenant_id = ? AND user_id = ?", tenant, in.UserId).
+		Order("id DESC").
+		Scan(&payments).Error
 	for _, p := range payments {
 		out.Payments = append(out.Payments, &identity.PaymentBinding{
 			Id: p.ID, CreatedAtUnixMillis: p.CreatedAt, UserId: p.UserID, Name: p.Name, PaymentAccount: p.Account,
@@ -47,8 +50,11 @@ func (l *GetUserBindingsLogic) GetUserBindings(in *identity.GetUserBindingsReq) 
 		IDCard    string `gorm:"column:id_card"`
 		Phone     string `gorm:"column:phone"`
 	}
-	_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, UNIX_TIMESTAMP(created_at) AS created_at, user_id, name, id_card, phone
-		FROM user_realname_bindings WHERE tenant_id=? AND user_id=? ORDER BY id DESC`, tenant, in.UserId).Scan(&realnames).Error
+	_ = l.svcCtx.DB.WithContext(l.ctx).Table("user_realname_bindings").
+		Select("id, UNIX_TIMESTAMP(created_at) AS created_at, user_id, name, id_card, phone").
+		Where("tenant_id = ? AND user_id = ?", tenant, in.UserId).
+		Order("id DESC").
+		Scan(&realnames).Error
 	for _, r := range realnames {
 		out.Realnames = append(out.Realnames, &identity.RealnameBinding{
 			Id: r.ID, CreatedAtUnixMillis: r.CreatedAt, UserId: r.UserID,

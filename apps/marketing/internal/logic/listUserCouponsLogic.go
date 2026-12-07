@@ -57,12 +57,13 @@ func (l *ListUserCouponsLogic) ListUserCoupons(in *marketing.ListUserCouponsReq)
 		Status    int64      `gorm:"column:status"`
 		ExpiresAt *time.Time `gorm:"column:expires_at"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT c.id, c.coupon_no, c.template_no, t.name, t.kind, t.value, t.min_gross,
-		c.status, c.expires_at
-		FROM user_coupons c
-		JOIN coupon_templates t ON t.tenant_id=c.tenant_id AND t.template_no=c.template_no
-		WHERE c.tenant_id=? AND c.user_id=?
-		ORDER BY c.id DESC LIMIT 200`, tenant, in.UserId).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_coupons AS c").
+		Select("c.id, c.coupon_no, c.template_no, t.name, t.kind, t.value, t.min_gross, c.status, c.expires_at").
+		Joins("JOIN coupon_templates AS t ON t.tenant_id = c.tenant_id AND t.template_no = c.template_no").
+		Where("c.tenant_id = ? AND c.user_id = ?", tenant, in.UserId).
+		Order("c.id DESC").
+		Limit(200).
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	now := time.Now()

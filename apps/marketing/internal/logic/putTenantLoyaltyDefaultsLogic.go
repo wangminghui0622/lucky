@@ -9,6 +9,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm/clause"
 )
 
 type PutTenantLoyaltyDefaultsLogic struct {
@@ -35,11 +36,14 @@ func (l *PutTenantLoyaltyDefaultsLogic) PutTenantLoyaltyDefaults(in *marketing.P
 	if maxBps <= 0 || maxBps > 10000 {
 		maxBps = 7000
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO loyalty_offset_config
-		(id, points_per_yuan, max_ratio_bps, status, tenant_id)
-		VALUES (1, ?, ?, ?, ?)
-		ON DUPLICATE KEY UPDATE points_per_yuan=VALUES(points_per_yuan), max_ratio_bps=VALUES(max_ratio_bps)`,
-		points, maxBps, loyaltyOffsetConfigStatusEnabled, tenant).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("loyalty_offset_config").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+			"points_per_yuan": points, "max_ratio_bps": maxBps,
+		})}).
+		Create(map[string]any{
+			"id": 1, "points_per_yuan": points, "max_ratio_bps": maxBps,
+			"status": loyaltyOffsetConfigStatusEnabled, "tenant_id": tenant,
+		}).Error; err != nil {
 		return nil, err
 	}
 	return &marketing.TenantLoyaltyDefaults{TenantId: tenant, LoyaltyPointsPerMajor: uint64(points), MaxGrossBps: uint32(maxBps)}, nil

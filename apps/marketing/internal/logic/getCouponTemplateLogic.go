@@ -27,8 +27,11 @@ func (l *GetCouponTemplateLogic) GetCouponTemplate(in *marketing.GetCouponTempla
 	}
 	tenant := couponConsoleTenant(l.ctx, in.TenantId)
 	var row couponTemplateVersionRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT * FROM coupon_template_versions
-		WHERE tenant_id=? AND template_id=? ORDER BY version DESC LIMIT 1`, tenant, in.TemplateId).Scan(&row).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("coupon_template_versions").
+		Where("tenant_id = ? AND template_id = ?", tenant, in.TemplateId).
+		Order("version DESC").
+		Limit(1).
+		Find(&row).Error; err != nil {
 		return nil, err
 	}
 	if row.ID == 0 {

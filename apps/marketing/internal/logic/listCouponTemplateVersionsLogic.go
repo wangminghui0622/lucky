@@ -29,10 +29,12 @@ func (l *ListCouponTemplateVersionsLogic) ListCouponTemplateVersions(in *marketi
 		pageSize = 100
 	}
 	var rows []couponTemplateVersionRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT * FROM coupon_template_versions
-		WHERE tenant_id=? AND ((template_id > ?) OR (template_id = ? AND version > ?))
-		ORDER BY template_id ASC, version ASC LIMIT ?`,
-		tenant, in.AfterTemplateId, in.AfterTemplateId, in.AfterVersion, pageSize+1).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("coupon_template_versions").
+		Where("tenant_id = ? AND ((template_id > ?) OR (template_id = ? AND version > ?))",
+			tenant, in.AfterTemplateId, in.AfterTemplateId, in.AfterVersion).
+		Order("template_id ASC, version ASC").
+		Limit(pageSize + 1).
+		Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &marketing.ListCouponTemplateVersionsReply{}

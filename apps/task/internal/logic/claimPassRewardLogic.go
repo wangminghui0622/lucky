@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ClaimPassRewardLogic struct {
@@ -55,9 +56,12 @@ func (l *ClaimPassRewardLogic) ClaimPassReward(in *task.ClaimPassRewardReq) (*ta
 			RewardTemplateID string `gorm:"column:reward_template_id"`
 			RewardCount      uint32 `gorm:"column:reward_count"`
 		}
-		if err := tx.Raw(`SELECT reward_template_id, reward_count FROM task_pass_claim
-			WHERE tenant_id=? AND user_id=? AND pass_id=? AND level=? AND track=?`,
-			tenant, in.UserId, in.PassId, in.Level, in.Track).Scan(&existing).Error; err != nil {
+		if err := tx.Table("task_pass_claim").
+			Select("reward_template_id, reward_count").
+			Where("tenant_id = ? AND user_id = ? AND pass_id = ? AND level = ? AND track = ?",
+				tenant, in.UserId, in.PassId, in.Level, in.Track).
+			Limit(1).
+			Find(&existing).Error; err != nil {
 			return err
 		}
 		if existing.RewardTemplateID != "" {
@@ -69,9 +73,12 @@ func (l *ClaimPassRewardLogic) ClaimPassReward(in *task.ClaimPassRewardReq) (*ta
 			XP      int64  `gorm:"column:xp"`
 			Premium uint32 `gorm:"column:premium"`
 		}
-		if err := tx.Raw(`SELECT xp, premium FROM task_pass_progress
-			WHERE tenant_id=? AND user_id=? AND pass_id=? FOR UPDATE`,
-			tenant, in.UserId, in.PassId).Scan(&progress).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Table("task_pass_progress").
+			Select("xp, premium").
+			Where("tenant_id = ? AND user_id = ? AND pass_id = ?", tenant, in.UserId, in.PassId).
+			Limit(1).
+			Find(&progress).Error; err != nil {
 			return err
 		}
 		level := uint32(0)
@@ -90,11 +97,12 @@ func (l *ClaimPassRewardLogic) ClaimPassReward(in *task.ClaimPassRewardReq) (*ta
 		if err := grantTaskReward(l.ctx, l.svcCtx, tenant, uint64(in.UserId), reward.RewardTemplateID, reward.RewardCount, requestID); err != nil {
 			return err
 		}
-		return tx.Exec(`INSERT INTO task_pass_claim
-			(request_id, user_id, pass_id, level, track, reward_template_id, reward_count, created_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
-			requestID, in.UserId, in.PassId, in.Level, in.Track,
-			reward.RewardTemplateID, reward.RewardCount, tenant).Error
+		return tx.Table("task_pass_claim").Create(map[string]any{
+			"request_id": requestID, "user_id": in.UserId, "pass_id": in.PassId,
+			"level": in.Level, "track": in.Track,
+			"reward_template_id": reward.RewardTemplateID, "reward_count": reward.RewardCount,
+			"created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+		}).Error
 	})
 	if err != nil {
 		if status.Code(err) == codes.Unknown {

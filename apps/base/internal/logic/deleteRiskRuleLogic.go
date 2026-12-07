@@ -26,7 +26,9 @@ func (l *DeleteRiskRuleLogic) DeleteRiskRule(in *base.DeleteRiskRuleRequest) (*b
 		return nil, status.Error(codes.InvalidArgument, "id is required")
 	}
 	tenant := riskTenant(l.ctx)
-	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`DELETE FROM risk_rules WHERE tenant_id=? AND id=?`, tenant, in.Id)
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("risk_rules").
+		Where("tenant_id = ? AND id = ?", tenant, in.Id).
+		Delete(&riskRuleAdminRow{})
 	if res.Error != nil {
 		return nil, status.Error(codes.Internal, res.Error.Error())
 	}

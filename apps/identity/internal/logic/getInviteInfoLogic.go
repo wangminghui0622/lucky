@@ -11,6 +11,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm/clause"
 )
 
 type GetInviteInfoLogic struct {
@@ -48,20 +49,26 @@ func (l *GetInviteInfoLogic) GetInviteInfo(in *identity.GetInviteInfoReq) (*iden
 		return nil, status.Error(codes.InvalidArgument, "user_id required")
 	}
 	code := inviteCodeFor(in.UserId)
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO user_invite_codes (tenant_id, user_id, code)
-		VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE code=VALUES(code)`, tenant, in.UserId, code).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_invite_codes").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"code": code})}).
+		Create(map[string]any{
+			"tenant_id": tenant, "user_id": in.UserId, "code": code,
+		}).Error; err != nil {
 		return nil, err
 	}
-	var invited int64
-	var reward, pending int64
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT COUNT(*),
-		COALESCE(SUM(CASE WHEN status=? THEN reward_points ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN status=? THEN reward_points ELSE 0 END),0)
-		FROM user_invite_records WHERE tenant_id=? AND inviter_user_id=?`,
-		inviteRecordStatusRewarded, inviteRecordStatusPending, tenant, in.UserId).Row().Scan(&invited, &reward, &pending); err != nil {
+	var stats struct {
+		Invited int64 `gorm:"column:invited"`
+		Reward  int64 `gorm:"column:reward"`
+		Pending int64 `gorm:"column:pending"`
+	}
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_invite_records").
+		Select("COUNT(*) AS invited, COALESCE(SUM(CASE WHEN status = ? THEN reward_points ELSE 0 END),0) AS reward, COALESCE(SUM(CASE WHEN status = ? THEN reward_points ELSE 0 END),0) AS pending",
+			inviteRecordStatusRewarded, inviteRecordStatusPending).
+		Where("tenant_id = ? AND inviter_user_id = ?", tenant, in.UserId).
+		Scan(&stats).Error; err != nil {
 		return nil, err
 	}
 	return &identity.GetInviteInfoResp{
-		Code: code, InvitedCount: invited, RewardPoints: reward, PendingPoints: pending,
+		Code: code, InvitedCount: stats.Invited, RewardPoints: stats.Reward, PendingPoints: stats.Pending,
 	}, nil
 }

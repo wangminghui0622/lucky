@@ -9,6 +9,8 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type UnlockPassLogic struct {
@@ -33,11 +35,14 @@ func (l *UnlockPassLogic) UnlockPass(in *task.UnlockPassReq) (*task.UnlockPassRe
 	if findPass(payload, uint64(in.PassId)) == nil {
 		return nil, status.Error(codes.NotFound, "pass not found")
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO task_pass_progress
-		(user_id, pass_id, xp, premium, updated_at, tenant_id)
-		VALUES (?, ?, 0, ?, NOW(), ?)
-		ON DUPLICATE KEY UPDATE premium=?, updated_at=NOW()`,
-		in.UserId, in.PassId, taskPassPremiumUnlocked, tenant, taskPassPremiumUnlocked).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("task_pass_progress").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+			"premium": taskPassPremiumUnlocked, "updated_at": gorm.Expr("NOW()"),
+		})}).
+		Create(map[string]any{
+			"user_id": in.UserId, "pass_id": in.PassId, "xp": 0,
+			"premium": taskPassPremiumUnlocked, "updated_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+		}).Error; err != nil {
 		return nil, err
 	}
 	return &task.UnlockPassResp{}, nil

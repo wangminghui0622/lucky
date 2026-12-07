@@ -27,11 +27,15 @@ func (l *GetConsoleUserLogic) GetConsoleUser(in *identity.GetConsoleUserReq) (*i
 		return nil, err
 	}
 	var row consoleUserRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, COALESCE(public_id,'') AS public_id, username, nickname, created_at, updated_at
-		FROM user_users WHERE tenant_id=? AND id=?`, tenant, in.UserId).Scan(&row).Error; err != nil {
-		return nil, err
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("user_users").
+		Select("id, COALESCE(public_id,'') AS public_id, username, nickname, created_at, updated_at").
+		Where("tenant_id = ? AND id = ?", tenant, in.UserId).
+		Limit(1).
+		Find(&row)
+	if res.Error != nil {
+		return nil, res.Error
 	}
-	if row.ID == 0 {
+	if res.RowsAffected == 0 {
 		return nil, status.Error(codes.NotFound, "user not found")
 	}
 	return toConsoleUser(row), nil

@@ -7,6 +7,8 @@ import (
 	"lucky/apps/identity/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ResetUserBindingLimitLogic struct {
@@ -28,9 +30,14 @@ func (l *ResetUserBindingLimitLogic) ResetUserBindingLimit(in *identity.ResetUse
 	if in.Kind == "realname" {
 		column = "realname_limit_reset_at"
 	}
-	_ = l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO user_finance_settings
-		(tenant_id, user_id, wallet_settings_json, refund_limit_fen, refund_limit_count, `+column+`, created_at, updated_at)
-		VALUES (?, ?, '[]', 0, 0, NOW(), NOW(), NOW())
-		ON DUPLICATE KEY UPDATE `+column+`=NOW(), updated_at=NOW()`, tenant, in.UserId).Error
+	_ = l.svcCtx.DB.WithContext(l.ctx).Table("user_finance_settings").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+			column: gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		})}).
+		Create(map[string]any{
+			"tenant_id": tenant, "user_id": in.UserId, "wallet_settings_json": "[]",
+			"refund_limit_fen": 0, "refund_limit_count": 0,
+			column: gorm.Expr("NOW()"), "created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}).Error
 	return &identity.ResetUserBindingLimitResp{}, nil
 }

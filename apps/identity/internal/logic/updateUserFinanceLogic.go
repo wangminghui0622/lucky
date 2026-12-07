@@ -8,6 +8,8 @@ import (
 	"lucky/apps/identity/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type UpdateUserFinanceLogic struct {
@@ -26,12 +28,16 @@ func (l *UpdateUserFinanceLogic) UpdateUserFinance(in *identity.UpdateUserFinanc
 		return nil, err
 	}
 	payload, _ := json.Marshal(in.Wallets)
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO user_finance_settings
-		(tenant_id, user_id, wallet_settings_json, refund_limit_fen, refund_limit_count, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, NOW(), NOW())
-		ON DUPLICATE KEY UPDATE wallet_settings_json=VALUES(wallet_settings_json),
-			refund_limit_fen=VALUES(refund_limit_fen), refund_limit_count=VALUES(refund_limit_count), updated_at=NOW()`,
-		tenant, in.UserId, string(payload), in.RefundLimitFen, in.RefundLimitCount).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_finance_settings").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+			"wallet_settings_json": string(payload), "refund_limit_fen": in.RefundLimitFen,
+			"refund_limit_count": in.RefundLimitCount, "updated_at": gorm.Expr("NOW()"),
+		})}).
+		Create(map[string]any{
+			"tenant_id": tenant, "user_id": in.UserId, "wallet_settings_json": string(payload),
+			"refund_limit_fen": in.RefundLimitFen, "refund_limit_count": in.RefundLimitCount,
+			"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}).Error; err != nil {
 		return nil, err
 	}
 	return &identity.UserFinance{

@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type BindInviteCodeLogic struct {
@@ -40,16 +41,20 @@ func (l *BindInviteCodeLogic) BindInviteCode(in *identity.BindInviteCodeReq) (*i
 		return nil, status.Error(codes.InvalidArgument, "invite code required")
 	}
 	var existing int64
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT COUNT(*) FROM user_invite_records
-		WHERE tenant_id=? AND invitee_user_id=?`, tenant, in.UserId).Scan(&existing).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_invite_records").
+		Where("tenant_id = ? AND invitee_user_id = ?", tenant, in.UserId).
+		Count(&existing).Error; err != nil {
 		return nil, err
 	}
 	if existing > 0 {
 		return &identity.BindInviteCodeResp{Bound: false, AlreadyBound: true}, nil
 	}
 	var inviterID int64
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT user_id FROM user_invite_codes
-		WHERE tenant_id=? AND code=?`, tenant, code).Scan(&inviterID).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_invite_codes").
+		Select("user_id").
+		Where("tenant_id = ? AND code = ?", tenant, code).
+		Limit(1).
+		Scan(&inviterID).Error; err != nil {
 		return nil, err
 	}
 	if inviterID <= 0 {
@@ -58,15 +63,18 @@ func (l *BindInviteCodeLogic) BindInviteCode(in *identity.BindInviteCodeReq) (*i
 	if inviterID == in.UserId {
 		return nil, status.Error(codes.InvalidArgument, "cannot bind your own invite code")
 	}
-	err = l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO user_invite_records
-		(tenant_id, invitee_user_id, inviter_user_id, invite_code, reward_points, status, bound_at, expires_at)
-		VALUES (?, ?, ?, ?, 10, ?, NOW(), DATE_ADD(NOW(), INTERVAL 7 DAY))`,
-		tenant, in.UserId, inviterID, code, inviteRecordStatusPending).Error
-	if err != nil {
-		if err == gorm.ErrDuplicatedKey {
-			return &identity.BindInviteCodeResp{Bound: false, AlreadyBound: true}, nil
-		}
-		return nil, err
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("user_invite_records").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"invitee_user_id": gorm.Expr("invitee_user_id")})}).
+		Create(map[string]any{
+			"tenant_id": tenant, "invitee_user_id": in.UserId, "inviter_user_id": inviterID,
+			"invite_code": code, "reward_points": 10, "status": inviteRecordStatusPending,
+			"bound_at": gorm.Expr("NOW()"), "expires_at": gorm.Expr("DATE_ADD(NOW(), INTERVAL 7 DAY)"),
+		})
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return &identity.BindInviteCodeResp{Bound: false, AlreadyBound: true}, nil
 	}
 	return &identity.BindInviteCodeResp{Bound: true, AlreadyBound: false}, nil
 }

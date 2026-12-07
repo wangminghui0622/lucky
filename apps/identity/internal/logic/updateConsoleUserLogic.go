@@ -10,6 +10,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 type UpdateConsoleUserLogic struct {
@@ -31,17 +32,22 @@ func (l *UpdateConsoleUserLogic) UpdateConsoleUser(in *identity.UpdateConsoleUse
 		return nil, status.Error(codes.InvalidArgument, "user_id required")
 	}
 	if nickname := strings.TrimSpace(in.Nickname); nickname != "" {
-		if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE user_users SET nickname=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, nickname, tenant, in.UserId).Error; err != nil {
+		if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_users").
+			Where("tenant_id = ? AND id = ?", tenant, in.UserId).
+			Updates(map[string]any{"nickname": nickname, "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
 			return nil, err
 		}
 	}
 	var row consoleUserRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, COALESCE(public_id,'') AS public_id, username, nickname, created_at, updated_at
-		FROM user_users WHERE tenant_id=? AND id=?`, tenant, in.UserId).Scan(&row).Error; err != nil {
-		return nil, err
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("user_users").
+		Select("id, COALESCE(public_id,'') AS public_id, username, nickname, created_at, updated_at").
+		Where("tenant_id = ? AND id = ?", tenant, in.UserId).
+		Limit(1).
+		Find(&row)
+	if res.Error != nil {
+		return nil, res.Error
 	}
-	if row.ID == 0 {
+	if res.RowsAffected == 0 {
 		return nil, status.Error(codes.NotFound, "user not found")
 	}
 	return toConsoleUser(row), nil

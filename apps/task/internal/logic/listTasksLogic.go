@@ -44,8 +44,10 @@ func (l *ListTasksLogic) ListTasks(in *task.ListTasksReq) (*task.ListTasksResp, 
 		Amount    int64  `gorm:"column:amount"`
 		Claimed   uint32 `gorm:"column:claimed_count"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT task_id, period_key, amount, claimed_count
-		FROM task_progress WHERE tenant_id=? AND user_id=?`, tenant, in.UserId).Scan(&progressRows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("task_progress").
+		Select("task_id, period_key, amount, claimed_count").
+		Where("tenant_id = ? AND user_id = ?", tenant, in.UserId).
+		Scan(&progressRows).Error; err != nil {
 		return nil, err
 	}
 	progress := make(map[string]struct {
@@ -69,8 +71,11 @@ func (l *ListTasksLogic) ListTasks(in *task.ListTasksReq) (*task.ListTasksResp, 
 			var streak struct {
 				Streak uint32 `gorm:"column:streak"`
 			}
-			_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT streak FROM task_sign_in
-				WHERE tenant_id=? AND user_id=? AND task_id=?`, tenant, in.UserId, item.TaskID).Scan(&streak).Error
+			_ = l.svcCtx.DB.WithContext(l.ctx).Table("task_sign_in").
+				Select("streak").
+				Where("tenant_id = ? AND user_id = ? AND task_id = ?", tenant, in.UserId, item.TaskID).
+				Limit(1).
+				Scan(&streak).Error
 			if streak.Streak > 0 {
 				amount = int64(streak.Streak)
 			}
@@ -91,8 +96,11 @@ func (l *ListTasksLogic) ListTasks(in *task.ListTasksReq) (*task.ListTasksResp, 
 			XP      int64  `gorm:"column:xp"`
 			Premium uint32 `gorm:"column:premium"`
 		}
-		_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT xp, premium FROM task_pass_progress
-			WHERE tenant_id=? AND user_id=? AND pass_id=?`, tenant, in.UserId, pass.PassID).Scan(&row).Error
+		_ = l.svcCtx.DB.WithContext(l.ctx).Table("task_pass_progress").
+			Select("xp, premium").
+			Where("tenant_id = ? AND user_id = ? AND pass_id = ?", tenant, in.UserId, pass.PassID).
+			Limit(1).
+			Scan(&row).Error
 		level := uint32(0)
 		if pass.XPPerLevel > 0 {
 			level = uint32(row.XP / pass.XPPerLevel)
@@ -119,8 +127,11 @@ func (l *ListTasksLogic) ListTasks(in *task.ListTasksReq) (*task.ListTasksResp, 
 		Spend int64  `gorm:"column:spend_minor"`
 		Level uint32 `gorm:"column:level"`
 	}
-	_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT spend_minor, level FROM task_member
-		WHERE tenant_id=? AND user_id=?`, tenant, in.UserId).Scan(&member).Error
+	_ = l.svcCtx.DB.WithContext(l.ctx).Table("task_member").
+		Select("spend_minor, level").
+		Where("tenant_id = ? AND user_id = ?", tenant, in.UserId).
+		Limit(1).
+		Scan(&member).Error
 	out.Member.SpendMinor = member.Spend
 	out.Member.Level = member.Level
 	for _, tier := range payload.MemberTiers {

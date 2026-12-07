@@ -67,13 +67,17 @@ func (l *ListConsoleUsersLogic) ListConsoleUsers(in *identity.ListConsoleUsersRe
 		args = append(args, "phone_"+phone)
 	}
 	var total int64
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw("SELECT COUNT(*) FROM user_users WHERE "+where, args...).Scan(&total).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_users").Where(where, args...).Count(&total).Error; err != nil {
 		return nil, err
 	}
-	queryArgs := append(args, pageSize, (page-1)*pageSize)
 	var rows []consoleUserRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, COALESCE(public_id,'') AS public_id, username, nickname, created_at, updated_at
-		FROM user_users WHERE `+where+` ORDER BY id DESC LIMIT ? OFFSET ?`, queryArgs...).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_users").
+		Select("id, COALESCE(public_id,'') AS public_id, username, nickname, created_at, updated_at").
+		Where(where, args...).
+		Order("id DESC").
+		Limit(int(pageSize)).
+		Offset(int((page - 1) * pageSize)).
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &identity.ListConsoleUsersResp{Items: make([]*identity.ConsoleUser, 0, len(rows)), Total: uint64(total)}

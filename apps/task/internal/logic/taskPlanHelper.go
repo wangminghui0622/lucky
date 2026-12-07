@@ -68,12 +68,13 @@ func loadPublishedTaskPlan(ctx context.Context, svcCtx *svc.ServiceContext, tena
 	var row struct {
 		ConfigBlob []byte `gorm:"column:config_blob"`
 	}
-	if err := svcCtx.DB.WithContext(ctx).Raw(`
-SELECT v.config_blob
-FROM gacha_ops.task_plan_head h
-JOIN gacha_ops.task_plan_version v ON v.tenant_id=h.tenant_id AND v.version=h.current_version
-WHERE h.singleton_id=1 AND h.tenant_id=? AND v.status=?`,
-		tenant, taskPlanVersionStatusPublished).Scan(&row).Error; err != nil {
+	if err := svcCtx.DB.WithContext(ctx).
+		Table("gacha_ops.task_plan_head AS h").
+		Select("v.config_blob").
+		Joins("JOIN gacha_ops.task_plan_version AS v ON v.tenant_id = h.tenant_id AND v.version = h.current_version").
+		Where("h.singleton_id = 1 AND h.tenant_id = ? AND v.status = ?", tenant, taskPlanVersionStatusPublished).
+		Limit(1).
+		Scan(&row).Error; err != nil {
 		return nil, err
 	}
 	blob := row.ConfigBlob

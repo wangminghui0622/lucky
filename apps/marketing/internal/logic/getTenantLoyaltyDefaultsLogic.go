@@ -25,8 +25,12 @@ func (l *GetTenantLoyaltyDefaultsLogic) GetTenantLoyaltyDefaults(in *marketing.G
 		PointsPerYuan int64 `gorm:"column:points_per_yuan"`
 		MaxRatioBps   int64 `gorm:"column:max_ratio_bps"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT points_per_yuan, max_ratio_bps
-		FROM loyalty_offset_config WHERE tenant_id=? ORDER BY id LIMIT 1`, tenant).Scan(&row).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("loyalty_offset_config").
+		Select("points_per_yuan, max_ratio_bps").
+		Where("tenant_id = ?", tenant).
+		Order("id").
+		Limit(1).
+		Find(&row).Error; err != nil {
 		return nil, err
 	}
 	if row.PointsPerYuan == 0 {

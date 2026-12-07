@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ClaimMemberRewardLogic struct {
@@ -45,8 +46,11 @@ func (l *ClaimMemberRewardLogic) ClaimMemberReward(in *task.ClaimMemberRewardReq
 			RewardTemplateID string `gorm:"column:reward_template_id"`
 			RewardCount      uint32 `gorm:"column:reward_count"`
 		}
-		if err := tx.Raw(`SELECT reward_template_id, reward_count FROM task_member_claim
-			WHERE tenant_id=? AND user_id=? AND level=?`, tenant, in.UserId, in.Level).Scan(&existing).Error; err != nil {
+		if err := tx.Table("task_member_claim").
+			Select("reward_template_id, reward_count").
+			Where("tenant_id = ? AND user_id = ? AND level = ?", tenant, in.UserId, in.Level).
+			Limit(1).
+			Find(&existing).Error; err != nil {
 			return err
 		}
 		if existing.RewardTemplateID != "" {
@@ -57,8 +61,12 @@ func (l *ClaimMemberRewardLogic) ClaimMemberReward(in *task.ClaimMemberRewardReq
 		var member struct {
 			SpendMinor int64 `gorm:"column:spend_minor"`
 		}
-		if err := tx.Raw(`SELECT spend_minor FROM task_member
-			WHERE tenant_id=? AND user_id=? FOR UPDATE`, tenant, in.UserId).Scan(&member).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Table("task_member").
+			Select("spend_minor").
+			Where("tenant_id = ? AND user_id = ?", tenant, in.UserId).
+			Limit(1).
+			Find(&member).Error; err != nil {
 			return err
 		}
 		if member.SpendMinor < tier.SpendMinor {
@@ -67,10 +75,11 @@ func (l *ClaimMemberRewardLogic) ClaimMemberReward(in *task.ClaimMemberRewardReq
 		if err := grantTaskReward(l.ctx, l.svcCtx, tenant, uint64(in.UserId), tier.RewardTemplateID, tier.RewardCount, requestID); err != nil {
 			return err
 		}
-		return tx.Exec(`INSERT INTO task_member_claim
-			(request_id, user_id, level, reward_template_id, reward_count, created_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, NOW(), ?)`,
-			requestID, in.UserId, in.Level, tier.RewardTemplateID, tier.RewardCount, tenant).Error
+		return tx.Table("task_member_claim").Create(map[string]any{
+			"request_id": requestID, "user_id": in.UserId, "level": in.Level,
+			"reward_template_id": tier.RewardTemplateID, "reward_count": tier.RewardCount,
+			"created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+		}).Error
 	})
 	if err != nil {
 		if status.Code(err) == codes.Unknown {

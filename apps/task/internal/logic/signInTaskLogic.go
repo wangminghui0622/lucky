@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type SignInTaskLogic struct {
@@ -46,9 +47,12 @@ func (l *SignInTaskLogic) SignInTask(in *task.SignInTaskReq) (*task.SignInTaskRe
 			LastDate string `gorm:"column:last_date"`
 			Streak   uint32 `gorm:"column:streak"`
 		}
-		if err := tx.Raw(`SELECT last_date, streak FROM task_sign_in
-			WHERE tenant_id=? AND user_id=? AND task_id=? FOR UPDATE`,
-			tenant, in.UserId, in.TaskId).Scan(&row).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Table("task_sign_in").
+			Select("last_date, streak").
+			Where("tenant_id = ? AND user_id = ? AND task_id = ?", tenant, in.UserId, in.TaskId).
+			Limit(1).
+			Find(&row).Error; err != nil {
 			return err
 		}
 		if row.LastDate == today {
@@ -61,18 +65,25 @@ func (l *SignInTaskLogic) SignInTask(in *task.SignInTaskReq) (*task.SignInTaskRe
 		} else {
 			streak = 1
 		}
-		if err := tx.Exec(`INSERT INTO task_sign_in (user_id, task_id, last_date, streak, updated_at, tenant_id)
-			VALUES (?, ?, ?, ?, NOW(), ?)
-			ON DUPLICATE KEY UPDATE last_date=VALUES(last_date), streak=VALUES(streak), updated_at=NOW()`,
-			in.UserId, in.TaskId, today, streak, tenant).Error; err != nil {
+		if err := tx.Table("task_sign_in").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+				"last_date": today, "streak": streak, "updated_at": gorm.Expr("NOW()"),
+			})}).
+			Create(map[string]any{
+				"user_id": in.UserId, "task_id": in.TaskId, "last_date": today, "streak": streak,
+				"updated_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+			}).Error; err != nil {
 			return err
 		}
 		periodKey := taskPeriodKey(task.TaskPeriod(definition.Period), now)
-		return tx.Exec(`INSERT INTO task_progress
-			(user_id, task_id, period_key, amount, claimed_count, updated_at, tenant_id)
-			VALUES (?, ?, ?, ?, 0, NOW(), ?)
-			ON DUPLICATE KEY UPDATE amount=VALUES(amount), updated_at=NOW()`,
-			in.UserId, in.TaskId, periodKey, streak, tenant).Error
+		return tx.Table("task_progress").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+				"amount": streak, "updated_at": gorm.Expr("NOW()"),
+			})}).
+			Create(map[string]any{
+				"user_id": in.UserId, "task_id": in.TaskId, "period_key": periodKey,
+				"amount": streak, "claimed_count": 0, "updated_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+			}).Error
 	})
 	if err != nil {
 		return nil, err
