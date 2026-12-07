@@ -143,9 +143,9 @@
                 :show-special="form.mode === 'fullcar'"
                 :show-reward="form.mode === 'fullcar'"
                 :show-record="isBoxMode"
-                :show-quantity-input="isBoxMode || form.mode === 'gashapon'"
+                :show-quantity-input="isBoxMode || form.mode === 'gashapon' || form.mode === 'memorymatch'"
                 :quantity-editable="form.mode !== 'gashapon' || !initialPoolId"
-                :quantity-min="isBoxMode ? 1 : -1"
+                :quantity-min="isBoxMode || form.mode === 'memorymatch' ? 1 : -1"
                 :show-lucky-stage="form.mode === 'gashapon'"
                 :special-editable="false"
                 :grade-editable="form.mode === 'gashapon'"
@@ -2217,6 +2217,8 @@ async function submitMatchDraft() {
   const prizesPayload: MatchPoolPrize[] = prizes.value.map((prize, index) => ({
     prizeIndex: index + 1,
     totalPairCount: Number(prize.targetValue ?? 0),
+    quantity: Math.max(1, Math.round(Number(prize.quantity ?? 1))),
+    remaining: Math.max(0, Math.round(Number(prize.remaining ?? prize.quantity ?? 1))),
     name: String(prize.name ?? '').trim(),
     grade: prize.prizeGrade ?? '',
     prizeKind: matchPrizeKind(prize),

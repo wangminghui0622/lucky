@@ -259,6 +259,8 @@ type Prize struct {
 	CouponTemplateNo string                 `protobuf:"bytes,8,opt,name=coupon_template_no,json=couponTemplateNo,proto3" json:"coupon_template_no,omitempty"`
 	SkuId            int64                  `protobuf:"varint,9,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
 	ImageUrl         string                 `protobuf:"bytes,10,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	Quantity         int32                  `protobuf:"varint,11,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Remaining        int32                  `protobuf:"varint,12,opt,name=remaining,proto3" json:"remaining,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -361,6 +363,20 @@ func (x *Prize) GetImageUrl() string {
 		return x.ImageUrl
 	}
 	return ""
+}
+
+func (x *Prize) GetQuantity() int32 {
+	if x != nil {
+		return x.Quantity
+	}
+	return 0
+}
+
+func (x *Prize) GetRemaining() int32 {
+	if x != nil {
+		return x.Remaining
+	}
+	return 0
 }
 
 type Pool struct {
@@ -3814,7 +3830,7 @@ var File_match_proto protoreflect.FileDescriptor
 
 const file_match_proto_rawDesc = "" +
 	"\n" +
-	"\vmatch.proto\x12\x05match\"\xcf\x02\n" +
+	"\vmatch.proto\x12\x05match\"\x89\x03\n" +
 	"\x05Prize\x12\x1f\n" +
 	"\vprize_index\x18\x01 \x01(\x05R\n" +
 	"prizeIndex\x12(\n" +
@@ -3828,7 +3844,9 @@ const file_match_proto_rawDesc = "" +
 	"\x12coupon_template_no\x18\b \x01(\tR\x10couponTemplateNo\x12\x15\n" +
 	"\x06sku_id\x18\t \x01(\x03R\x05skuId\x12\x1b\n" +
 	"\timage_url\x18\n" +
-	" \x01(\tR\bimageUrl\"\x8a\x03\n" +
+	" \x01(\tR\bimageUrl\x12\x1a\n" +
+	"\bquantity\x18\v \x01(\x05R\bquantity\x12\x1c\n" +
+	"\tremaining\x18\f \x01(\x05R\tremaining\"\x8a\x03\n" +
 	"\x04Pool\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12)\n" +

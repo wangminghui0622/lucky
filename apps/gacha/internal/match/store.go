@@ -55,6 +55,8 @@ type prizeRow struct {
 	PoolID           int64  `gorm:"column:pool_id"`
 	PrizeIndex       int32  `gorm:"column:prize_index"`
 	TotalPairCount   int32  `gorm:"column:total_pair_count"`
+	Quantity         int32  `gorm:"column:quantity"`
+	Remaining        int32  `gorm:"column:remaining"`
 	Name             string `gorm:"column:name"`
 	Grade            string `gorm:"column:grade"`
 	PrizeKind        int32  `gorm:"column:prize_kind"`
@@ -592,7 +594,7 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 
 func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow) error {
 	var p prizeRow
-	res := tx.Raw(`SELECT id, pool_id, prize_index, total_pair_count, name, grade, prize_kind,
+	res := tx.Raw(`SELECT id, pool_id, prize_index, total_pair_count, quantity, remaining, name, grade, prize_kind,
 		cash_fen, points_amount, coupon_template_no, sku_id, image_url
 		FROM match_prizes WHERE tenant_id=? AND pool_id=? AND total_pair_count=? LIMIT 1`,
 		tenant, session.PoolID, session.TotalPairCount).Scan(&p)
@@ -604,6 +606,14 @@ func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session 
 	// 没有命中档位时不存在发奖动作，直接 GRANTED。
 	settlementStatus := MatchSettlementGranted
 	if res.RowsAffected > 0 {
+		stock := tx.Exec(`UPDATE match_prizes SET remaining=remaining-1, updated_at=NOW()
+			WHERE tenant_id=? AND id=? AND remaining>0`, tenant, p.ID)
+		if stock.Error != nil {
+			return stock.Error
+		}
+		if stock.RowsAffected != 1 {
+			return errConflict
+		}
 		settlementStatus = MatchSettlementCreated
 		reward["prizeIndex"] = p.PrizeIndex
 		reward["name"] = p.Name
@@ -1082,7 +1092,7 @@ func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string,
 
 func (s *Server) loadPrizes(ctx context.Context, tenant, poolID int64) ([]prizeRow, error) {
 	var rows []prizeRow
-	err := s.db.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, total_pair_count, name, grade,
+	err := s.db.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, total_pair_count, quantity, remaining, name, grade,
 		prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, image_url
 		FROM match_prizes WHERE tenant_id=? AND pool_id=? ORDER BY total_pair_count`, tenant, poolID).Scan(&rows).Error
 	return rows, err
@@ -1103,7 +1113,7 @@ func insertMatchPrizes(ctx context.Context, tx *gorm.DB, tenant, poolID int64, p
 	seenPair := make(map[int32]struct{})
 	seenIndex := make(map[int32]struct{})
 	for _, p := range prizes {
-		if p.TotalPairCount < 0 || p.PrizeIndex <= 0 {
+		if p.TotalPairCount < 0 || p.PrizeIndex <= 0 || p.Quantity <= 0 || p.Remaining < 0 || p.Remaining > p.Quantity {
 			return errInvalid
 		}
 		if _, ok := seenPair[p.TotalPairCount]; ok {
@@ -1115,10 +1125,10 @@ func insertMatchPrizes(ctx context.Context, tx *gorm.DB, tenant, poolID int64, p
 		seenPair[p.TotalPairCount] = struct{}{}
 		seenIndex[p.PrizeIndex] = struct{}{}
 		if err := tx.Exec(`INSERT INTO match_prizes
-			(tenant_id, pool_id, prize_index, total_pair_count, name, grade, prize_kind,
+			(tenant_id, pool_id, prize_index, total_pair_count, quantity, remaining, name, grade, prize_kind,
 			 cash_fen, points_amount, coupon_template_no, sku_id, image_url, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-			tenant, poolID, p.PrizeIndex, p.TotalPairCount, p.Name, p.Grade, int32(p.PrizeKind),
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+			tenant, poolID, p.PrizeIndex, p.TotalPairCount, p.Quantity, p.Remaining, p.Name, p.Grade, int32(p.PrizeKind),
 			p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuId, p.ImageUrl).Error; err != nil {
 			return err
 		}
@@ -1243,6 +1253,7 @@ func toPool(p poolRow, prizes []prizeRow) *matchpb.Pool {
 	for _, prize := range prizes {
 		out.Prizes = append(out.Prizes, &matchpb.Prize{
 			PrizeIndex: prize.PrizeIndex, TotalPairCount: prize.TotalPairCount,
+			Quantity: prize.Quantity, Remaining: prize.Remaining,
 			Name: prize.Name, Grade: prize.Grade, PrizeKind: matchpb.PrizeKind(prize.PrizeKind),
 			CashFen: prize.CashFen, PointsAmount: prize.PointsAmount,
 			CouponTemplateNo: prize.CouponTemplateNo, SkuId: prize.SkuID, ImageUrl: prize.ImageURL,

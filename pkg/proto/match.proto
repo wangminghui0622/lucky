@@ -53,6 +53,8 @@ message Prize {
   string    coupon_template_no = 8;
   int64     sku_id             = 9;
   string    image_url          = 10;
+  int32     quantity           = 11;
+  int32     remaining          = 12;
 }
 
 message Pool {

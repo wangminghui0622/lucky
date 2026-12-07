@@ -519,6 +519,8 @@ CREATE TABLE IF NOT EXISTS `match_prizes` (
   `pool_id` bigint NOT NULL COMMENT '赏池ID',
   `prize_index` int NOT NULL COMMENT '奖池内序号',
   `total_pair_count` int NOT NULL COMMENT '总配对数档位',
+  `quantity` int NOT NULL DEFAULT '1' COMMENT '总库存',
+  `remaining` int NOT NULL DEFAULT '1' COMMENT '剩余库存',
   `name` varchar(128) NOT NULL COMMENT '奖品名称',
   `grade` varchar(32) NOT NULL DEFAULT '' COMMENT '奖品等级',
   `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX',
@@ -533,7 +535,8 @@ CREATE TABLE IF NOT EXISTS `match_prizes` (
   UNIQUE KEY `uk_pool_prize` (`pool_id`,`prize_index`),
   UNIQUE KEY `uk_pool_pair` (`pool_id`,`total_pair_count`),
   KEY `idx_tenant_pool` (`tenant_id`,`pool_id`),
-  CONSTRAINT `chk_match_pair_count` CHECK (`total_pair_count` >= 0)
+  CONSTRAINT `chk_match_pair_count` CHECK (`total_pair_count` >= 0),
+  CONSTRAINT `chk_match_stock` CHECK (`quantity` >= 1 AND `remaining` >= 0 AND `remaining` <= `quantity`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰奖品档位';
 
 

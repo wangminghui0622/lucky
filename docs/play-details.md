@@ -24,7 +24,7 @@
 |---|---|---|---|---|
 | 吉祥赏 | `gashapon_pools` | `gashapon_prizes`、`gashapon_prize_counters`、`gashapon_buckets`、`gashapon_order_buckets` | 全局连续票号 + 奖品权重 + 奖品库存分片 | 现金/积分进钱包；商品进吉仓 |
 | 无限赏 | `infinite_pools` | `infinite_prizes`、`infinite_prize_groups`、`box_templates`、`box_drop_items` | 单层概率（默认按剩余数量，可配 FIXED_WEIGHT）+ 有限库存；档位仅展示 | 现金/积分进钱包；商品/宝箱进吉仓 |
-| 对对碰 | `match_pools` | `match_prizes`、`match_global_rules`、`match_deck_templates`、`match_appearance_presets` | 回合制配对，按最终总碰数命中奖品档位 | 现金/积分进钱包；商品进吉仓 |
+| 对对碰 | `match_pools` | `match_prizes`、`match_global_rules`、`match_deck_templates`、`match_appearance_presets` | 回合制配对，按最终总碰数命中奖品档位 + 奖档库存 | 现金/积分进钱包；商品进吉仓 |
 
 一句话理解：
 
@@ -1471,6 +1471,8 @@ PRIMARY KEY (tenant_id, user_id, pool_id, pool_version)
 | `pool_id` | bigint | 赏池 ID |
 | `prize_index` | int | 奖品序号 |
 | `total_pair_count` | int | 总配对数档位 |
+| `quantity` | int | 总库存，必须 > 0 |
+| `remaining` | int | 剩余库存 |
 | `name` | varchar(128) | 奖品名称 |
 | `grade` | varchar(32) | 赏别 |
 | `prize_kind` | tinyint | 0 NONE / 1 CASH / 2 POINTS / 3 COUPON / 4 GOODS / 5 BOX |
@@ -1959,6 +1961,7 @@ POST /memory-match/sessions/:sessionId/skip
 
 1. 按 `match_sessions.total_pair_count` 精确查 `match_prizes.total_pair_count`；
 2. 如果命中档位：
+   - 条件扣减 `match_prizes.remaining`，扣不到返回冲突；
    - 写 `match_awards`（grant_status=0）；
    - 写 `match.prize.grant` outbox；
 3. 写 `match_settlements`：
@@ -1999,7 +2002,7 @@ worker 发奖：
 1. 一个 `session_id` 只有一个结算行。
 2. 一个 `request_id` 只有一条 `match_records`。
 3. `match_prizes.total_pair_count` 在赏池内唯一。
-4. 结算按总碰数精确匹配，没有匹配档位就不发奖。
+4. 结算按总碰数精确匹配，没有匹配档位就不发奖；命中档位必须还有库存。
 5. 牌局中途不能重复完成同一回合。
 6. 商品档位使用 `match_prizes.image_url` 展示/入库；发奖 worker 会把它写入吉仓 `image_url`。
 

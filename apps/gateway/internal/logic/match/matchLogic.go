@@ -249,7 +249,7 @@ func (l *MatchLogic) buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 			Name:           prize.Name,
 			TotalPairCount: prize.TotalPairCount,
 			Prize:          matchPrizeFromProto(prize),
-			Remaining:      -1,
+			Remaining:      int64(prize.Remaining),
 			ImageUrl:       prize.ImageUrl,
 			Weight:         1,
 		})

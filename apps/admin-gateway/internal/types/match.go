@@ -3,6 +3,8 @@ package types
 type AdminMatchPrize struct {
 	PrizeIndex       int32  `json:"prizeIndex"`
 	TotalPairCount   int32  `json:"totalPairCount"`
+	Quantity         int32  `json:"quantity" validate:"gte=1"`
+	Remaining        int32  `json:"remaining" validate:"gte=0"`
 	Name             string `json:"name"`
 	Grade            string `json:"grade"`
 	PrizeKind        int32  `json:"prizeKind"`

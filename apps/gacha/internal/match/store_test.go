@@ -46,8 +46,8 @@ func createMatchPool(t *testing.T, s *Server) int64 {
 		MaxPairCount:      1,
 		ConfigJson:        `{"secondDestinyEnabled":false}`,
 		Prizes: []*matchpb.Prize{
-			{PrizeIndex: 1, TotalPairCount: 0, Name: "参与奖", Grade: "N", PrizeKind: matchpb.PrizeKind_PRIZE_KIND_CASH, CashFen: 10},
-			{PrizeIndex: 2, TotalPairCount: 1, Name: "配对奖", Grade: "A", PrizeKind: matchpb.PrizeKind_PRIZE_KIND_CASH, CashFen: 100},
+			{PrizeIndex: 1, TotalPairCount: 0, Quantity: 10, Remaining: 10, Name: "参与奖", Grade: "N", PrizeKind: matchpb.PrizeKind_PRIZE_KIND_CASH, CashFen: 10},
+			{PrizeIndex: 2, TotalPairCount: 1, Quantity: 10, Remaining: 10, Name: "配对奖", Grade: "A", PrizeKind: matchpb.PrizeKind_PRIZE_KIND_CASH, CashFen: 100},
 		},
 	})
 	if err != nil {
@@ -155,6 +155,15 @@ func TestMatchRoundSettlement(t *testing.T) {
 	}
 	if settlementStatus != 0 {
 		t.Fatalf("expected settlement status CREATED before worker grant, got %d", settlementStatus)
+	}
+	var remaining int32
+	if err := s.db.WithContext(context.Background()).
+		Raw(`SELECT remaining FROM match_prizes WHERE tenant_id=1 AND pool_id=? AND total_pair_count=?`,
+			completed.Session.PoolId, completed.Session.TotalPairCount).Scan(&remaining).Error; err != nil {
+		t.Fatalf("scan prize remaining: %v", err)
+	}
+	if remaining != 9 {
+		t.Fatalf("expected prize remaining 9 after settlement, got %d", remaining)
 	}
 
 	got, err := s.GetSessionByRequest(matchCtx(), &matchpb.GetSessionByRequestRequest{RequestId: requestID, UserId: 1})

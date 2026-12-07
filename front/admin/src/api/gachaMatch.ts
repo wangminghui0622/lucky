@@ -65,6 +65,8 @@ export interface ListMemoryMatchAppearancesReply {
 export interface MatchPoolPrize {
   prizeIndex?: IntLike
   totalPairCount?: IntLike
+  quantity?: IntLike
+  remaining?: IntLike
   name?: string
   grade?: string
   prizeKind?: IntLike

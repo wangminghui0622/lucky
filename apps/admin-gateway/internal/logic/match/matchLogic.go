@@ -29,6 +29,8 @@ func toAdminPrize(prize *matchpb.Prize) types.AdminMatchPrize {
 	return types.AdminMatchPrize{
 		PrizeIndex:       prize.PrizeIndex,
 		TotalPairCount:   prize.TotalPairCount,
+		Quantity:         prize.Quantity,
+		Remaining:        prize.Remaining,
 		Name:             prize.Name,
 		Grade:            prize.Grade,
 		PrizeKind:        int32(prize.PrizeKind),
@@ -67,6 +69,8 @@ func toPrizes(prizes []types.AdminMatchPrize) []*matchpb.Prize {
 		out = append(out, &matchpb.Prize{
 			PrizeIndex:       prize.PrizeIndex,
 			TotalPairCount:   prize.TotalPairCount,
+			Quantity:         prize.Quantity,
+			Remaining:        prize.Remaining,
 			Name:             prize.Name,
 			Grade:            prize.Grade,
 			PrizeKind:        matchpb.PrizeKind(prize.PrizeKind),
