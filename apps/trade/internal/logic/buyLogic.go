@@ -180,7 +180,7 @@ func validateOrderParams(order *store.Order, userID, poolID int64, count int32, 
 //
 // 订单状态推进：
 //
-//	0 CREATED  -> 资格校验 -> Gacha.Reserve -> 风控 -> 1 RESERVED
+//	0 CREATED  -> 定价 -> 资格校验 -> 风控 -> Gacha.Reserve -> 1 RESERVED
 //	1 RESERVED -> Assets.Hold  现金            -> 2 PAYING
 //	2 PAYING   -> Gacha.Draw  占库存/出奖      -> 4 DRAWN
 //	4 DRAWN    -> Assets.CaptureHold -> trade Grant -> 5 GRANTED
@@ -249,21 +249,44 @@ func (l *BuyLogic) detachedContext() (context.Context, error) {
 	return tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant), nil
 }
 
-// prepareOrder 完成订单创建后的资格校验、库存预占和风控。
-// 风控需要服务端定价，因此必须在 Reserve 之后执行。
+// prepareOrder 按 server_v2 的顺序推进：定价 -> 资格 -> 风控 -> 库存预占。
+// 风控使用赏池报价金额，因此不需要先 Reserve 库存。
 func (l *BuyLogic) prepareOrder(ctx context.Context, order *store.Order) error {
+	amount, err := quoteGashaponAmount(ctx, l.svcCtx, order)
+	if err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "quote pool failed")
+		}
+		return err
+	}
+	order.AmountFen = amount
 	if err := l.checkEligibility(ctx, order); err != nil {
 		return err
 	}
-	if err := l.reserveStock(ctx, order); err != nil {
+	if err := l.checkRisk(ctx, order, amount); err != nil {
 		return err
 	}
-	if err := l.checkRisk(ctx, order); err != nil {
+	if err := l.reserveStock(ctx, order, amount); err != nil {
 		return err
 	}
 	// 内存状态推进到 RESERVED；不落库，依赖下游幂等和订单最终状态。
 	order.OrderStatus, order.PaymentStatus = store.OrderStatusReserved, store.PaymentStatusPaying
 	return nil
+}
+
+// quoteGashaponAmount 按已发布赏池价格计算服务端金额，供风控在预占库存前使用。
+func quoteGashaponAmount(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order) (int64, error) {
+	resp, err := svcCtx.Gacha.GetPool(ctx, &gacha.GetPoolRequest{PoolId: order.PoolID})
+	if err != nil {
+		return 0, err
+	}
+	if resp.Pool == nil {
+		return 0, status.Error(codes.NotFound, "pool not found")
+	}
+	if resp.Pool.Status != gacha.PoolStatus_POOL_STATUS_LIVE {
+		return 0, status.Error(codes.FailedPrecondition, "pool is not live")
+	}
+	return resp.Pool.PriceFen * int64(order.Count), nil
 }
 
 // checkEligibility 只做准入判断，不扣库存、不扣钱。
@@ -280,8 +303,8 @@ func (l *BuyLogic) checkEligibility(ctx context.Context, order *store.Order) err
 	return nil
 }
 
-// reserveStock 让 gacha 选桶并预占库存，同时返回服务端权威金额。
-func (l *BuyLogic) reserveStock(ctx context.Context, order *store.Order) error {
+// reserveStock 让 gacha 选桶并预占库存，同时校验服务端金额没有变化。
+func (l *BuyLogic) reserveStock(ctx context.Context, order *store.Order, expectedAmount int64) error {
 	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
 		RequestId:     order.RequestID,
 		PoolId:        order.PoolID,
@@ -303,22 +326,27 @@ func (l *BuyLogic) reserveStock(ctx context.Context, order *store.Order) error {
 		_ = l.fail(ctx, order, "reserve returned empty order")
 		return status.Error(codes.Internal, "reserve returned empty order")
 	}
+	if reserve.Order.AmountFen != expectedAmount {
+		// 报价后赏池价格发生变化，不能继续用旧金额风控；释放预占并失败，要求换新请求重试。
+		if abortErr := l.abort(ctx, order, "pool price changed"); abortErr != nil {
+			return abortErr
+		}
+		return status.Error(codes.Aborted, "pool price changed, retry with a new request_id")
+	}
 	// 金额以 gacha 服务端定价为准，避免客户端传参篡改。
 	order.AmountFen = reserve.Order.AmountFen
 	return nil
 }
 
-// checkRisk 在拿到服务端金额后执行风控；命中时释放库存预占并置失败。
-func (l *BuyLogic) checkRisk(ctx context.Context, order *store.Order) error {
+// checkRisk 在拿到服务端金额后执行风控；命中时置失败。
+func (l *BuyLogic) checkRisk(ctx context.Context, order *store.Order, amountFen int64) error {
 	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
 		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
-		Scene: "DRAW", AmountFen: order.AmountFen,
+		Scene: "DRAW", AmountFen: amountFen,
 	}); err != nil {
-		// 命中风控是确定失败，需要释放预占；超时等不确定错误保留预占，重试继续评估。
+		// 命中风控是确定失败；此时尚未预占库存，直接置失败即可。
 		if isDefinite(err) {
-			if abortErr := l.abort(ctx, order, "risk check failed"); abortErr != nil {
-				return abortErr
-			}
+			_ = l.fail(ctx, order, "risk check failed")
 		}
 		return err
 	}

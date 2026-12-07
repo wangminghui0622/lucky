@@ -80,7 +80,7 @@ func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trad
 	return l.buildResponse(updated)
 }
 
-// prepareGashaponPayment 可重入地推进“资格 -> 预占 -> 风控 -> 支付单”。
+// prepareGashaponPayment 可重入地推进“定价 -> 资格 -> 风控 -> 库存预占 -> 支付单”。
 // 已存在订单（例如进程在创建支付单前崩溃）会从当前状态继续，而不是重新建单。
 func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *store.Order) (*store.Order, error) {
 	if order.OrderStatus >= store.OrderStatusPaying {
@@ -95,6 +95,23 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 			}
 			return nil, err
 		}
+	}
+	amount, err := quoteGashaponAmount(ctx, l.svcCtx, order)
+	if err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "quote pool failed")
+		}
+		return nil, err
+	}
+	order.AmountFen = amount
+	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
+		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
+		Scene: "DRAW", AmountFen: amount,
+	}); err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "risk check failed")
+		}
+		return nil, err
 	}
 	reserve, err := l.svcCtx.Gacha.Reserve(ctx, &gacha.ReserveRequest{
 		RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID,
@@ -111,17 +128,13 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 		_ = l.fail(ctx, order, "reserve returned empty order")
 		return nil, status.Error(codes.Internal, "reserve returned empty order")
 	}
-	amount := reserve.Order.AmountFen
-	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
-		Scene: "DRAW", AmountFen: amount,
-	}); err != nil {
-		if isDefinite(err) {
-			_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "risk check failed"})
-			_ = l.fail(ctx, order, "risk check failed")
-		}
-		return nil, err
+	if reserve.Order.AmountFen != amount {
+		_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "pool price changed"})
+		_ = l.fail(ctx, order, "pool price changed")
+		return nil, status.Error(codes.Aborted, "pool price changed, retry with a new request_id")
 	}
+	amount = reserve.Order.AmountFen
+	order.AmountFen = amount
 
 	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
 		RequestId: order.RequestID,
@@ -201,6 +214,10 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 	if poolResp.Pool == nil {
 		_ = l.fail(ctx, order, "infinite pool not found")
 		return nil, status.Error(codes.NotFound, "pool not found")
+	}
+	if poolResp.Pool.Status != infinitepb.PoolStatus_POOL_STATUS_LIVE {
+		_ = l.fail(ctx, order, "pool is not live")
+		return nil, status.Error(codes.FailedPrecondition, "pool is not live")
 	}
 	amount := poolResp.Pool.PriceFen * int64(order.Count)
 	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{

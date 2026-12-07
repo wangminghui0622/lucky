@@ -803,24 +803,24 @@ POST /gacha/api/v1/buy
 GET  /gacha/api/v1/records
 ```
 
-钱包同步购买时序（风控在 Reserve 拿到金额后执行）：
+钱包同步购买时序（先按赏池定价，再资格/风控，最后预占库存）：
 
 ```text
 小程序
   -> gateway POST /buy (Idempotency-Key, engineSeed)
   -> trade-rpc Buy
        1. 写/查 gacha_trade.orders（mode=1，保存 engine_seed）
-       2. base-rpc 资格校验 EvaluatePolicy
-       3. gacha-rpc Reserve（拿到订单金额）
+       2. gacha-rpc GetPool（读取已发布赏池价格）
+       3. base-rpc 资格校验 EvaluatePolicy
+       4. base-rpc 风控 RiskEvaluate(amount_fen)
+       5. gacha-rpc Reserve（预占库存）
             -> 单桶足够时只锁一个桶；所有桶都小于连抽数时跨桶拆单
             -> 扣桶 remaining
             -> 写 gashapon_orders(status=1 RESERVED，保存 engine_seed)
-       4. base-rpc 风控 RiskEvaluate(amount_fen)
-            -> 命中则释放桶预占，订单 FAILED
-       5. assets-rpc Hold
+       6. assets-rpc Hold
             -> wallet_holds(status=1 HELD)
             -> wallet_ledgers(direction=HOLD)
-       6. gacha-rpc Draw
+       7. gacha-rpc Draw
             -> 合并分配器从赏池 ticket_next 分配全局连续票号
             -> drawengine(REMAINING_TICKETS, engine_seed)
             -> 占用 prize_counter 分片
@@ -828,10 +828,10 @@ GET  /gacha/api/v1/records
             -> 写 records / awards
             -> 写 outbox prize.grant
             -> gashapon_orders(status=4 DRAWN)
-       7. assets-rpc CaptureHold
+       8. assets-rpc CaptureHold
             -> wallet_holds(status=2 CAPTURED)
             -> wallet_ledgers(direction=CAPTURE)
-       8. trade-rpc Grant
+       9. trade-rpc Grant
             -> gacha_trade.orders(order_status=5 GRANTED)
   -> 返回订单、票号、奖品列表
 ```
@@ -846,22 +846,23 @@ GET  /gacha/api/v1/records
 | gateway POST /buy | [routes.go:72](../apps/gateway/internal/handler/routes.go) · [buyHandler.go:16](../apps/gateway/internal/handler/gacha/buyHandler.go) · [buyLogic.go:30](../apps/gateway/internal/logic/gacha/buyLogic.go) |
 | trade-rpc Buy | [buyLogic.go:32](../apps/trade/internal/logic/buyLogic.go) |
 | 1. 写/查 gacha_trade.orders | [store.go Get:53](../apps/trade/internal/store/store.go) · [store.go Create:71](../apps/trade/internal/store/store.go) |
-| 2. base-rpc 资格校验 | [evaluatePolicyLogic.go:29](../apps/base/internal/logic/evaluatePolicyLogic.go) · [eligibility_facts.go:14](../apps/base/internal/logic/eligibility_facts.go) |
-| 3. gacha-rpc Reserve | [reserveLogic.go:28](../apps/gacha/internal/logic/reserveLogic.go) · [store/order.go:27](../apps/gacha/internal/store/order.go) |
-| 3a. 选桶、扣桶剩余 | [reserveBucketAt:158](../apps/gacha/internal/store/order.go) |
-| 3b. 写 gashapon_orders RESERVED | [order.go:103](../apps/gacha/internal/store/order.go) |
-| 4. base-rpc 风控 | [riskEvaluateLogic.go:31](../apps/base/internal/logic/riskEvaluateLogic.go) · [命中释放预占:131](../apps/trade/internal/logic/buyLogic.go) |
-| 5. assets-rpc Hold | [holdLogic.go:22](../apps/assets/internal/logic/holdLogic.go) · [store.go:74](../apps/assets/internal/store/store.go) |
-| 5a. wallet_holds HELD / wallet_ledgers HOLD | [wallet_holds:119](../apps/assets/internal/store/store.go) · [wallet_ledgers:125](../apps/assets/internal/store/store.go) |
-| 6. gacha-rpc Draw | [drawLogic.go:27](../apps/gacha/internal/logic/drawLogic.go) · [store/draw.go:27](../apps/gacha/internal/store/draw.go) |
-| 6a. 合并分配全局票号 | [ticket_allocator.go](../apps/gacha/internal/store/ticket_allocator.go) · [ensureTicketRange](../apps/gacha/internal/store/draw.go) |
-| 6b. 权重抽奖 / 占用 prize_counter | [drawRegular:221](../apps/gacha/internal/store/draw.go) · [pickPrizeV2:313](../apps/gacha/internal/store/draw.go) · [claimPrizeCounter:391](../apps/gacha/internal/store/draw.go) |
-| 6c. participations / records / awards | [participations:114](../apps/gacha/internal/store/draw.go) · [records:120](../apps/gacha/internal/store/draw.go) · [awards:128](../apps/gacha/internal/store/draw.go) |
-| 6d. outbox prize.grant / order DRAWN | [outbox:146](../apps/gacha/internal/store/draw.go) · [prize.grant:154](../apps/gacha/internal/store/draw.go) · [order DRAWN:134](../apps/gacha/internal/store/draw.go) |
-| 7. assets-rpc CaptureHold | [captureHoldLogic.go:22](../apps/assets/internal/logic/captureHoldLogic.go) · [store.go:199](../apps/assets/internal/store/store.go) |
-| 7a. wallet_holds CAPTURED / wallet_ledgers CAPTURE | [wallet_holds:231](../apps/assets/internal/store/store.go) · [wallet_ledgers:237](../apps/assets/internal/store/store.go) |
-| 8. trade-rpc Grant | [buyLogic.go:178](../apps/trade/internal/logic/buyLogic.go) · [store.Grant:96](../apps/trade/internal/store/store.go) |
-| 8a. orders GRANTED | [order_status=5:102](../apps/trade/internal/store/store.go) |
+| 2. gacha-rpc GetPool 定价 | [getPoolLogic.go:24](../apps/gacha/internal/logic/getPoolLogic.go) · [store.go GetPool:70](../apps/gacha/internal/store/store.go) |
+| 3. base-rpc 资格校验 | [evaluatePolicyLogic.go:29](../apps/base/internal/logic/evaluatePolicyLogic.go) · [eligibility_facts.go:14](../apps/base/internal/logic/eligibility_facts.go) |
+| 4. base-rpc 风控 | [riskEvaluateLogic.go:31](../apps/base/internal/logic/riskEvaluateLogic.go) · [checkRisk](../apps/trade/internal/logic/buyLogic.go) |
+| 5. gacha-rpc Reserve | [reserveLogic.go:28](../apps/gacha/internal/logic/reserveLogic.go) · [store/order.go:27](../apps/gacha/internal/store/order.go) |
+| 5a. 选桶、扣桶剩余 | [reserveBucketAt:158](../apps/gacha/internal/store/order.go) |
+| 5b. 写 gashapon_orders RESERVED | [order.go:103](../apps/gacha/internal/store/order.go) |
+| 6. assets-rpc Hold | [holdLogic.go:22](../apps/assets/internal/logic/holdLogic.go) · [store.go:74](../apps/assets/internal/store/store.go) |
+| 6a. wallet_holds HELD / wallet_ledgers HOLD | [wallet_holds:119](../apps/assets/internal/store/store.go) · [wallet_ledgers:125](../apps/assets/internal/store/store.go) |
+| 7. gacha-rpc Draw | [drawLogic.go:27](../apps/gacha/internal/logic/drawLogic.go) · [store/draw.go:27](../apps/gacha/internal/store/draw.go) |
+| 7a. 合并分配全局票号 | [ticket_allocator.go](../apps/gacha/internal/store/ticket_allocator.go) · [ensureTicketRange](../apps/gacha/internal/store/draw.go) |
+| 7b. 权重抽奖 / 占用 prize_counter | [drawRegular:221](../apps/gacha/internal/store/draw.go) · [pickPrizeV2:313](../apps/gacha/internal/store/draw.go) · [claimPrizeCounter:391](../apps/gacha/internal/store/draw.go) |
+| 7c. participations / records / awards | [participations:114](../apps/gacha/internal/store/draw.go) · [records:120](../apps/gacha/internal/store/draw.go) · [awards:128](../apps/gacha/internal/store/draw.go) |
+| 7d. outbox prize.grant / order DRAWN | [outbox:146](../apps/gacha/internal/store/draw.go) · [prize.grant:154](../apps/gacha/internal/store/draw.go) · [order DRAWN:134](../apps/gacha/internal/store/draw.go) |
+| 8. assets-rpc CaptureHold | [captureHoldLogic.go:22](../apps/assets/internal/logic/captureHoldLogic.go) · [store.go:199](../apps/assets/internal/store/store.go) |
+| 8a. wallet_holds CAPTURED / wallet_ledgers CAPTURE | [wallet_holds:231](../apps/assets/internal/store/store.go) · [wallet_ledgers:237](../apps/assets/internal/store/store.go) |
+| 9. trade-rpc Grant | [buyLogic.go:178](../apps/trade/internal/logic/buyLogic.go) · [store.Grant:96](../apps/trade/internal/store/store.go) |
+| 9a. orders GRANTED | [order_status=5:102](../apps/trade/internal/store/store.go) |
 | 返回订单、票号、奖品列表 | [trade response:172](../apps/trade/internal/logic/buyLogic.go) · [gateway response:49](../apps/gateway/internal/logic/gacha/buyLogic.go) |
 
 关键点：
@@ -2127,7 +2128,7 @@ UNIQUE KEY uk_tenant_request (tenant_id, request_id)
 - 支付宝 `alipay.trade.precreate/query/refund`，RSA2 签名；回调验签校验 `app_id`、`out_trade_no`、`total_amount`。
 - 微信支付 v3 `transactions/native`（默认）/`transactions/jsapi`（传 `OpenID` 时），SHA256-RSA 请求签名；回调按平台公钥验签并用 `ApiV3Key` 解密。
 - 无限赏外部支付订单固定 `mode=2`，确认后走 `paymentFlow.syncInfinitePaid` -> `Infinite.Draw`；不会误走吉祥赏 `Gacha.Draw`。
-- 外部支付创建可恢复：订单处于 `CREATED/RESERVED` 且支付单尚未创建时，同一个 `request_id` 重试会幂等补跑资格/预占/风控/建支付单；只有确定失败才置 `FAILED`，超时等不确定错误保留状态等待重试。
+- 外部支付创建可恢复：订单处于 `CREATED/RESERVED` 且支付单尚未创建时，同一个 `request_id` 重试会幂等补跑定价/资格/风控/预占/建支付单；只有确定失败才置 `FAILED`，超时等不确定错误保留状态等待重试。
 - `POST /gacha/api/v1/payment/callback/:provider` 支持渠道原始表单/JSON，原始 body 与微信验签头透传 assets-rpc。
 - 回调与主动查单都会调用同一套幂等发放逻辑；同一 `request_id` 用 Redis 支付同步锁串行化，重复回调等待后直接读回已发放订单。
 - 重复回调若锁等待超时返回非 2xx，由渠道按自身重试策略再次投递；前端短轮询也会补偿。
@@ -2286,16 +2287,17 @@ DELETE /console/v2/api/risk/rules/:id
 交易侧顺序：
 
 ```text
-EvaluatePolicy
-  -> Gacha.Reserve（拿到订单金额）
+Gacha.GetPool（服务端定价）
+  -> EvaluatePolicy
   -> RiskEvaluate(amount_fen)
+  -> Gacha.Reserve
   -> Assets.Hold
   -> Gacha.Draw
   -> Assets.CaptureHold
   -> Trade.Grant
 ```
 
-因此风控命中时，桶预占会被释放，交易订单为 FAILED。
+因此风控在库存预占之前执行；命中时不会占用桶，预占之后的失败才走释放/补偿。
 
 ---
 

@@ -73,20 +73,28 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 	if poolResp.Pool == nil {
 		return nil, status.Error(codes.NotFound, "pool not found")
 	}
+	if order.OrderStatus == store.OrderStatusCreated && poolResp.Pool.Status != infinitepb.PoolStatus_POOL_STATUS_LIVE {
+		_ = l.fail(ctx, order, "pool is not live")
+		return nil, status.Error(codes.FailedPrecondition, "pool is not live")
+	}
 	amount := poolResp.Pool.PriceFen * int64(order.Count)
 
 	if order.OrderStatus == store.OrderStatusCreated {
 		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
 			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
 		}); err != nil {
-			_ = l.fail(ctx, order, "eligibility check failed")
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "eligibility check failed")
+			}
 			return nil, err
 		}
 		if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
 			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
 			Scene: "DRAW", AmountFen: amount,
 		}); err != nil {
-			_ = l.fail(ctx, order, "risk check failed")
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "risk check failed")
+			}
 			return nil, err
 		}
 		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
