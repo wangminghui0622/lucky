@@ -116,7 +116,7 @@ func toPoolDetail(pool *gacha.Pool) *types.PoolDetail {
 	for _, prize := range pool.Prizes {
 		out.Prizes = append(out.Prizes, types.PoolPrize{
 			PrizeIndex: prize.PrizeIndex, Name: prize.Name, Grade: prize.Grade, Weight: prize.Weight,
-			Quantity: prize.Quantity, Remaining: prize.Remaining, IsPrize: prize.IsPrize,
+			Quantity: prize.Quantity, Remaining: prize.Remaining,
 			PrizeKind: prizeKindName(prize.PrizeKind), CashFen: prize.CashFen, PointsAmount: prize.PointsAmount,
 			CouponTemplateNo: prize.CouponTemplateNo, SkuId: prize.SkuId, ImageUrl: prize.ImageUrl,
 			SpecialKind: specialKindName(prize.SpecialKind), StageOrder: prize.StageOrder, TargetValue: prize.TargetValue,
@@ -130,7 +130,7 @@ func toPoolPrizes(prizes []types.PoolPrizeDraft) []*gacha.Prize {
 	for _, prize := range prizes {
 		out = append(out, &gacha.Prize{
 			PrizeIndex: prize.PrizeIndex, Name: prize.Name, Grade: prize.Grade, Weight: prize.Weight,
-			Quantity: prize.Quantity, Remaining: prize.Quantity, IsPrize: prize.IsPrize,
+			Quantity: prize.Quantity, Remaining: prize.Quantity,
 			PrizeKind: prizeKindValue(prize.PrizeKind), CashFen: prize.CashFen, PointsAmount: prize.PointsAmount,
 			CouponTemplateNo: prize.CouponTemplateNo, SkuId: prize.SkuId, ImageUrl: prize.ImageUrl,
 			SpecialKind: specialKindValue(prize.SpecialKind), StageOrder: prize.StageOrder, TargetValue: prize.TargetValue,

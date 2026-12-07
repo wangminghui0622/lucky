@@ -602,6 +602,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodPost,
+					Path:    "/gacha/pools/:poolId/lucky-assignments",
+					Handler: gacha.AssignLuckyUserHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
 					Path:    "/gacha/pools/:poolId/publish",
 					Handler: gacha.PublishPoolHandler(serverCtx),
 				},

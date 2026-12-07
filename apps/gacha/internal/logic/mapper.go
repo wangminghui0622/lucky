@@ -9,6 +9,7 @@ import (
 
 	"lucky/apps/gacha/gacha"
 	"lucky/apps/gacha/internal/store"
+	"lucky/pkg/utils/poolconfig"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
@@ -40,6 +41,17 @@ func toPool(p *store.Pool) *gacha.Pool {
 		UpdatedAt:        p.UpdatedAt.Unix(),
 		ConfigJson:       p.ConfigJSON,
 	}
+	bindings, configured, err := poolconfig.ParseEligibilityBindings(p.ConfigJSON)
+	if err != nil {
+		logx.Errorf("gacha pool %d eligibility bindings: %v", p.ID, err)
+	} else {
+		out.EligibilityConfigured = configured
+		for _, binding := range bindings {
+			out.EligibilityBindings = append(out.EligibilityBindings, &gacha.EligibilityBinding{
+				Scene: binding.Scene, PolicyId: binding.PolicyID, PolicyVersion: binding.PolicyVersion,
+			})
+		}
+	}
 	for _, prize := range p.Prizes {
 		out.Prizes = append(out.Prizes, toPrize(prize))
 	}
@@ -54,7 +66,6 @@ func toPrize(p store.Prize) *gacha.Prize {
 		Weight:           p.Weight,
 		Quantity:         p.Quantity,
 		Remaining:        p.Remaining,
-		IsPrize:          p.IsPrize,
 		PrizeKind:        gacha.PrizeKind(p.PrizeKind),
 		CashFen:          p.CashFen,
 		PointsAmount:     p.PointsAmount,
@@ -196,7 +207,6 @@ func toPrizeInputs(prizes []*gacha.Prize) []store.PrizeInput {
 			Grade:            p.Grade,
 			Weight:           p.Weight,
 			Quantity:         p.Quantity,
-			IsPrize:          p.IsPrize,
 			PrizeKind:        int32(p.PrizeKind),
 			CashFen:          p.CashFen,
 			PointsAmount:     p.PointsAmount,

@@ -33,6 +33,7 @@ func (l *SaveRiskRuleLogic) SaveRiskRule(in *base.SaveRiskRuleRequest) (*base.Ri
 	op := strings.ToLower(strings.TrimSpace(in.Op))
 	expected := strings.TrimSpace(in.ExpectedValue)
 	severity := strings.ToUpper(strings.TrimSpace(in.Severity))
+	action := uint32(in.Action)
 	enabled := riskRuleDisabled
 	if in.Enabled {
 		enabled = riskRuleEnabled
@@ -50,9 +51,9 @@ func (l *SaveRiskRuleLogic) SaveRiskRule(in *base.SaveRiskRuleRequest) (*base.Ri
 	var id int64
 	if in.Id > 0 {
 		res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE risk_rules
-			SET rule_no=?, scene=?, fact_key=?, op=?, expected_value=?, severity=?, enabled=?, updated_at=NOW()
+			SET rule_no=?, scene=?, fact_key=?, op=?, expected_value=?, severity=?, action=?, enabled=?, updated_at=NOW()
 			WHERE tenant_id=? AND id=?`,
-			ruleNo, scene, factKey, op, expected, severity, enabled, tenant, in.Id)
+			ruleNo, scene, factKey, op, expected, severity, action, enabled, tenant, in.Id)
 		if res.Error != nil {
 			return nil, status.Error(codes.Internal, res.Error.Error())
 		}
@@ -62,9 +63,9 @@ func (l *SaveRiskRuleLogic) SaveRiskRule(in *base.SaveRiskRuleRequest) (*base.Ri
 		id = in.Id
 	} else {
 		res := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO risk_rules
-			(rule_no, scene, fact_key, op, expected_value, severity, enabled, created_at, updated_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?)`,
-			ruleNo, scene, factKey, op, expected, severity, enabled, tenant)
+			(rule_no, scene, fact_key, op, expected_value, severity, action, enabled, created_at, updated_at, tenant_id)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?)`,
+			ruleNo, scene, factKey, op, expected, severity, action, enabled, tenant)
 		if res.Error != nil {
 			return nil, status.Error(codes.Internal, res.Error.Error())
 		}
@@ -74,7 +75,7 @@ func (l *SaveRiskRuleLogic) SaveRiskRule(in *base.SaveRiskRuleRequest) (*base.Ri
 	}
 
 	var row riskRuleAdminRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, rule_no, scene, fact_key, op, expected_value, severity, enabled, created_at, updated_at
+	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, rule_no, scene, fact_key, op, expected_value, severity, action, enabled, created_at, updated_at
 		FROM risk_rules WHERE tenant_id=? AND id=?`, tenant, id).Scan(&row).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}

@@ -223,23 +223,23 @@ func orderSeed(order *Order) ([]byte, error) {
 func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, poolVersion uint64) ([]Award, error) {
 	var prizes []Prize
 	if err := tx.WithContext(ctx).Raw(`SELECT p.id, p.pool_id, p.prize_index, p.name, p.grade, p.weight,
-		p.quantity, p.remaining, p.is_prize, p.prize_kind, p.cash_fen, p.points_amount,
+		p.quantity, p.remaining, p.prize_kind, p.cash_fen, p.points_amount,
 		p.coupon_template_no, p.sku_id, p.image_url, p.special_kind, p.stage_order, p.target_value,
 		(SELECT COALESCE(SUM(c.remaining),0) FROM gashapon_prize_counters c
 		 WHERE c.tenant_id = p.tenant_id AND c.pool_id = p.pool_id
 		   AND c.prize_index = p.prize_index) AS available_count,
-		CASE WHEN p.is_prize = 0 THEN 1 ELSE EXISTS (
+		EXISTS (
 			SELECT 1 FROM gashapon_prize_counters c
 			WHERE c.tenant_id = p.tenant_id AND c.pool_id = p.pool_id
 			  AND c.prize_index = p.prize_index AND c.remaining > 0
-		) END AS available
+		) AS available
 		FROM gashapon_prizes p
 		WHERE p.tenant_id = ? AND p.pool_id = ? AND p.special_kind = 0
-		  AND (p.is_prize = 0 OR EXISTS (
+		  AND EXISTS (
 			SELECT 1 FROM gashapon_prize_counters c
 			WHERE c.tenant_id = p.tenant_id AND c.pool_id = p.pool_id
 			  AND c.prize_index = p.prize_index AND c.remaining > 0
-		  ))
+		  )
 		ORDER BY p.prize_index`, tenant, order.PoolID).Scan(&prizes).Error; err != nil {
 		return nil, err
 	}
@@ -254,12 +254,6 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 			continue
 		}
 		remaining := p.AvailableCount
-		if !p.IsPrize {
-			remaining = p.Remaining
-			if remaining <= 0 {
-				remaining = 1
-			}
-		}
 		if remaining <= 0 {
 			continue
 		}
@@ -291,19 +285,17 @@ func (s *Store) drawRegular(ctx context.Context, tx *gorm.DB, tenant int64, orde
 			return nil, ErrPrizeExhausted
 		}
 		p := prizes[idx]
-		if p.IsPrize {
-			ok, err := claimPrizeCounter(ctx, tx, tenant, order, p.PrizeIndex)
-			if err != nil {
-				return nil, err
+		ok, err := claimPrizeCounter(ctx, tx, tenant, order, p.PrizeIndex)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			// 极端并发下库存被其他事务抢空，退回单次确定性选择；正常路径不会走到这里。
+			fallback, ferr := pickPrizeV2(ctx, tx, tenant, order, &prizes, poolVersion, int32(unit+1))
+			if ferr != nil {
+				return nil, ferr
 			}
-			if !ok {
-				// 极端并发下库存被其他事务抢空，退回单次确定性选择；正常路径不会走到这里。
-				fallback, ferr := pickPrizeV2(ctx, tx, tenant, order, &prizes, poolVersion, int32(unit+1))
-				if ferr != nil {
-					return nil, ferr
-				}
-				p = *fallback
-			}
+			p = *fallback
 		}
 		awards = append(awards, awardFromPrize(p, order.RequestID, order.UserID, int32(unit+1), 0))
 	}
@@ -325,12 +317,6 @@ func pickPrizeV2(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, p
 				continue
 			}
 			remaining := p.AvailableCount
-			if !p.IsPrize {
-				remaining = p.Remaining
-				if remaining <= 0 {
-					remaining = 1
-				}
-			}
 			if remaining <= 0 {
 				continue
 			}
@@ -364,9 +350,6 @@ func pickPrizeV2(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, p
 			continue
 		}
 		p := &(*prizes)[idx]
-		if !p.IsPrize {
-			return p, nil
-		}
 		ok, err := claimPrizeCounter(ctx, tx, tenant, order, p.PrizeIndex)
 		if err != nil {
 			return nil, err
@@ -457,7 +440,7 @@ type specialUnit struct {
 func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, pool *Pool, order *Order) ([]Award, error) {
 	var prizeRows []Prize
 	if err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight,
-		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount,
+		quantity, remaining, prize_kind, cash_fen, points_amount,
 		coupon_template_no, sku_id, image_url, special_kind, stage_order, target_value
 		FROM gashapon_prizes
 		WHERE tenant_id = ? AND pool_id = ? AND special_kind <> 0
@@ -509,6 +492,10 @@ func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, po
 		participants[row.UserID] = row.Count
 	}
 
+	assignees, err := s.loadLuckyAssignments(ctx, tx, tenant, pool.ID)
+	if err != nil {
+		return nil, err
+	}
 	seed, err := orderSeed(order)
 	if err != nil {
 		return nil, err
@@ -576,8 +563,16 @@ func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, po
 		if threshold < minTicket {
 			continue
 		}
-		winningTicket := minTicket + int64(gashaponRandom(seed, "stage", uint32(position))%uint64(threshold-minTicket+1))
-		winner := ticketOwner(ranges, winningTicket)
+		winner := int64(0)
+		if item.Unit == 0 {
+			if assigned := assignees[row.Prize.PrizeIndex]; assigned != 0 && ticketUserTouchesRange(ranges, assigned, minTicket, threshold) {
+				winner = assigned
+			}
+		}
+		if winner == 0 {
+			winningTicket := minTicket + int64(gashaponRandom(seed, "stage", uint32(position))%uint64(threshold-minTicket+1))
+			winner = ticketOwner(ranges, winningTicket)
+		}
 		ok, err := appendAward(&row.Prize, winner, specialLucky)
 		if err != nil {
 			return nil, err
@@ -592,6 +587,7 @@ func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, po
 		mvpUsers := ticketMVPUsers(participants)
 		for i := range prizes {
 			row := &prizes[i]
+			firstRemaining := true
 			for row.Sent < row.Prize.Quantity {
 				unit := row.Sent
 				var winner int64
@@ -603,8 +599,16 @@ func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, po
 						winner = mvpUsers[unit]
 					}
 				case specialLucky:
-					winner = weightedTicketUser(participants, gashaponRandom(seed, "lucky", uint32(i)<<16|uint32(unit)))
+					if firstRemaining {
+						if assigned := assignees[row.Prize.PrizeIndex]; assigned != 0 && participants[assigned] > 0 {
+							winner = assigned
+						}
+					}
+					if winner == 0 {
+						winner = weightedTicketUser(participants, gashaponRandom(seed, "lucky", uint32(i)<<16|uint32(unit)))
+					}
 				}
+				firstRemaining = false
 				if winner == 0 {
 					break
 				}
@@ -620,6 +624,15 @@ func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, po
 		}
 	}
 	return out, nil
+}
+
+func ticketUserTouchesRange(ranges []specialTicketRange, userID, minTicket, maxTicket int64) bool {
+	for _, item := range ranges {
+		if item.UserID == userID && item.End >= minTicket && item.Start <= maxTicket {
+			return true
+		}
+	}
+	return false
 }
 
 func ticketOwner(ranges []specialTicketRange, ticket int64) int64 {

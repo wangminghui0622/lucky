@@ -44,7 +44,6 @@ type Prize struct {
 	Remaining        int32  `json:"remaining"`
 	AvailableCount   int32  `json:"availableCount" gorm:"column:available_count"`
 	Available        bool   `json:"available" gorm:"column:available"`
-	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        int32  `json:"prizeKind"`
 	CashFen          int64  `json:"cashFen"`
 	PointsAmount     int64  `json:"pointsAmount"`
@@ -120,7 +119,6 @@ type PrizeInput struct {
 	Grade            string
 	Weight           int32
 	Quantity         int32
-	IsPrize          bool
 	PrizeKind        int32
 	CashFen          int64
 	PointsAmount     int64

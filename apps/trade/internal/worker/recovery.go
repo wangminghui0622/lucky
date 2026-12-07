@@ -30,15 +30,49 @@ func startRecovery(ctx context.Context, svcCtx *svc.ServiceContext) {
 			return
 		case <-ticker.C:
 			recoverExternalOrders(ctx, svcCtx)
+			recoverWalletOrders(ctx, svcCtx)
+		}
+	}
+}
+
+// recoverWalletOrders 扫描长时间停留在中间态的钱包订单（以及外部零现金订单），
+// 按同一状态机继续开奖/发奖，过期未开奖则释放冻结资金和库存。
+func recoverWalletOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
+	var orders []store.Order
+	err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, request_id, expire_at
+		FROM orders
+		WHERE order_status < ? AND order_status NOT IN (?, ?, ?, ?)
+		  AND updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)
+		  AND (payment_method = ? OR (cash_fen = 0 AND payment_id = ''))
+		ORDER BY id LIMIT 100`,
+		store.OrderStatusDrawn,
+		store.OrderStatusClosed, store.OrderStatusExpired, store.OrderStatusRefunded, store.OrderStatusFailed,
+		int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET)).Scan(&orders).Error
+	if err != nil {
+		logx.WithContext(ctx).Errorf("trade wallet recovery scan failed: %v", err)
+		return
+	}
+	for i := range orders {
+		order := &orders[i]
+		orderCtx := tenantctx.WithTenant(ctx, order.TenantID)
+		var err error
+		if !order.ExpireAt.IsZero() && time.Now().After(order.ExpireAt) && order.OrderStatus < store.OrderStatusDrawn {
+			err = logic.ExpireWalletOrder(orderCtx, svcCtx, order.RequestID, "wallet order expired")
+		} else {
+			err = logic.RecoverWalletOrder(orderCtx, svcCtx, order.RequestID)
+		}
+		if err != nil {
+			logx.WithContext(orderCtx).Errorf("trade wallet recovery request_id=%s: %v", order.RequestID, err)
 		}
 	}
 }
 
 func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 	var orders []store.Order
-	err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, request_id, user_id, pool_id, mode, count,
+	err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, request_id, idempotency_key, user_id, pool_id, mode, count,
 		amount_fen, quote_token, gross_fen, user_coupon_id, coupon_no, coupon_discount_fen,
 		use_loyalty_offset, loyalty_points_debit, loyalty_fen, payable_fen, cash_fen,
+		eligibility_facts_json, risk_input_json,
 		payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at
 		FROM orders
 		WHERE payment_method >= ? AND order_status < ? AND payment_id <> ''

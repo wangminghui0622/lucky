@@ -35,13 +35,18 @@ type BoxOpenRecordsResp struct {
 }
 
 type BuyReq struct {
-	RequestId        string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
-	PoolId           int64  `json:"poolId" validate:"required,gte=1"`
-	Count            int32  `json:"count" validate:"required,gte=1,lte=100"`
-	PaymentMethod    string `json:"paymentMethod" validate:"required,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
-	EngineSeed       string `json:"engineSeed" validate:"required,len=64,hexadecimal"`
-	UserCouponId     int64  `json:"userCouponId,optional" validate:"omitempty,gte=0"`
-	UseLoyaltyOffset bool   `json:"useLoyaltyOffset,optional"`
+	RequestId           string                     `json:"requestId,optional" validate:"omitempty,min=1,max=64"`
+	IdempotencyKey      string                     `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
+	PoolId              int64                      `json:"poolId" validate:"required,gte=1"`
+	Count               int32                      `json:"count" validate:"required,gte=1,lte=100"`
+	PaymentMethod       string                     `json:"paymentMethod" validate:"required,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
+	EngineSeed          string                     `json:"engineSeed" validate:"required,len=64,hexadecimal"`
+	UserCouponId        int64                      `json:"userCouponId,optional" validate:"omitempty,gte=0"`
+	UseLoyaltyOffset    bool                       `json:"useLoyaltyOffset,optional"`
+	EligibilityFacts    map[string]EligibilityFact `json:"eligibilityFacts,optional"`
+	DeviceId            int64                      `json:"deviceId,optional" validate:"omitempty,gte=0"`
+	RiskNumericFeatures map[string]int64           `json:"riskNumericFeatures,optional"`
+	RiskContext         map[string]string          `json:"riskContext,optional"`
 }
 
 type BuyResp struct {
@@ -118,6 +123,13 @@ type ClaimTaskResp struct {
 	Claimed          uint32 `json:"claimed"`
 }
 
+type EligibilityFact struct {
+	IntValue    *int64   `json:"intValue,optional"`
+	StringValue *string  `json:"stringValue,optional"`
+	BoolValue   *bool    `json:"boolValue,optional"`
+	StringList  []string `json:"stringList,optional"`
+}
+
 type Empty struct {
 }
 
@@ -173,7 +185,6 @@ type InfinitePrize struct {
 	StockMode        string `json:"stockMode"`
 	Quantity         int32  `json:"quantity"`
 	Remaining        int32  `json:"remaining"`
-	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        string `json:"prizeKind"`
 	CashFen          int64  `json:"cashFen"`
 	PointsAmount     int64  `json:"pointsAmount"`
@@ -375,7 +386,6 @@ type PrizeItem struct {
 	Weight           int32  `json:"weight"`
 	Quantity         int32  `json:"quantity"`
 	Remaining        int32  `json:"remaining"`
-	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        string `json:"prizeKind"`
 	CashFen          int64  `json:"cashFen"`
 	PointsAmount     int64  `json:"pointsAmount"`

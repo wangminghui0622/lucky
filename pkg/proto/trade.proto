@@ -88,6 +88,19 @@ message PaymentInfo {
   int64         expire_at = 4;
 }
 
+message EligibilityStringList {
+  repeated string values = 1;
+}
+
+message EligibilityFact {
+  oneof value {
+    int64  int_value    = 1;
+    string string_value = 2;
+    bool   bool_value   = 3;
+    EligibilityStringList string_list = 4;
+  }
+}
+
 message BuyRequest {
   string        request_id     = 1;
   int64         user_id        = 2;
@@ -98,6 +111,11 @@ message BuyRequest {
   string        engine_seed    = 6;
   int64         user_coupon_id = 7; // 可选：用户优惠券 ID
   bool          use_loyalty_offset = 8; // 可选：是否使用积分抵扣
+  map<string, EligibilityFact> eligibility_facts = 9; // 可选：资格事实
+  int64 device_id = 10; // 设备ID
+  map<string, int64> risk_numeric_features = 11; // 数值型风控特征
+  map<string, string> risk_context = 12; // 风控上下文
+  string idempotency_key = 13; // 幂等键（与 request_id 分离）
 }
 
 message BuyResponse {
@@ -114,6 +132,11 @@ message CreatePaymentRequest {
   string        engine_seed = 6;
   int64         user_coupon_id = 7; // 可选：用户优惠券 ID
   bool          use_loyalty_offset = 8; // 可选：是否使用积分抵扣
+  map<string, EligibilityFact> eligibility_facts = 9; // 可选：资格事实
+  int64 device_id = 10; // 设备ID
+  map<string, int64> risk_numeric_features = 11; // 数值型风控特征
+  map<string, string> risk_context = 12; // 风控上下文
+  string idempotency_key = 13; // 幂等键（与 request_id 分离）
 }
 
 message CreatePaymentResponse {

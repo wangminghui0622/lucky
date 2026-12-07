@@ -57,6 +57,11 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 		return &base.EvaluatePolicyResp{Allowed: true, PolicyNo: existing.PolicyNo}, nil
 	}
 
+	providedFacts := factValueMap(in.Facts)
+	if in.PolicyId > 0 {
+		return l.evaluateBoundPolicy(tenant, in, scene, sceneNo, decisionNo, providedFacts)
+	}
+
 	var policies []eligibilityPolicyEvalRow
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT p.id, p.policy_code, p.name, v.version, v.combination, v.required_facts
 		FROM eligibility_policies p
@@ -75,6 +80,7 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 		}
 	}
 	facts := loadEligibilityFacts(l.ctx, l.svcCtx, int64(tenant), in.UserId, in.BoxId, scene, neededFacts)
+	mergeFacts(facts, providedFacts)
 	var passPolicy string
 	var denyPolicy string
 	var denyReason string
@@ -158,6 +164,102 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 		UserID: in.UserId, BoxID: in.BoxId, Result: result, Reason: reason, TenantID: int64(tenant),
 	})
 	return &base.EvaluatePolicyResp{Allowed: true, PolicyNo: policyNo}, nil
+}
+
+// evaluateBoundPolicy 按赏池绑定的具体策略版本评估；缺失事实视为拒绝，与 server_v2 一致。
+func (l *EvaluatePolicyLogic) evaluateBoundPolicy(tenant uint64, in *base.EvaluatePolicyReq, scene string, sceneNo uint32, decisionNo string, providedFacts map[string]any) (*base.EvaluatePolicyResp, error) {
+	record, err := loadEligibilityRecord(l.ctx, l.svcCtx, tenant, uint64(in.PolicyId), uint64(in.PolicyVersion))
+	if err != nil || record == nil || record.Policy == nil || record.PolicyVersion == nil {
+		return nil, status.Error(codes.FailedPrecondition, "eligibility policy not found")
+	}
+	version := record.PolicyVersion
+	if version.Status != base.PolicyStatus(policyStatusPublished) {
+		return nil, status.Error(codes.FailedPrecondition, "eligibility policy is not published")
+	}
+	if sceneNo != 0 && uint32(version.Scene) != sceneNo {
+		return nil, status.Error(codes.FailedPrecondition, "eligibility policy scene mismatch")
+	}
+	needed := make(map[string]bool)
+	for _, key := range version.RequiredFacts {
+		needed[key] = true
+	}
+	facts := loadEligibilityFacts(l.ctx, l.svcCtx, int64(tenant), in.UserId, in.BoxId, scene, needed)
+	mergeFacts(facts, providedFacts)
+	for _, key := range version.RequiredFacts {
+		if _, ok := facts[key]; !ok {
+			return l.rejectBoundPolicy(tenant, decisionNo, scene, record.Policy.Code, in, "MISSING_REQUIRED_FACT")
+		}
+	}
+	rules := make([]eligibilityRuleEvalRow, 0, len(version.Rules))
+	for _, rule := range version.Rules {
+		rules = append(rules, eligibilityRuleEvalRow{
+			RuleID: rule.RuleId, Expression: rule.Expression, FailureCode: rule.FailureCode,
+		})
+	}
+	passed, failureCode, evalErr := evalPolicyRules(uint32(version.Combination), rules, facts)
+	if evalErr != nil {
+		return nil, status.Error(codes.FailedPrecondition, evalErr.Error())
+	}
+	if !passed {
+		if failureCode == "" {
+			failureCode = "ELIGIBILITY_REJECTED"
+		}
+		return l.rejectBoundPolicy(tenant, decisionNo, scene, record.Policy.Code, in, failureCode)
+	}
+	policyNo := record.Policy.Code
+	if len(policyNo) > 64 {
+		policyNo = policyNo[:64]
+	}
+	l.svcCtx.Decisions.Enqueue(svc.DecisionLog{
+		DecisionNo: decisionNo, Scene: scene, PolicyNo: policyNo,
+		UserID: in.UserId, BoxID: in.BoxId, Result: eligibilityDecisionPassed, TenantID: int64(tenant),
+	})
+	return &base.EvaluatePolicyResp{Allowed: true, PolicyNo: policyNo}, nil
+}
+
+func (l *EvaluatePolicyLogic) rejectBoundPolicy(tenant uint64, decisionNo, scene, policyNo string, in *base.EvaluatePolicyReq, reason string) (*base.EvaluatePolicyResp, error) {
+	if len(policyNo) > 64 {
+		policyNo = policyNo[:64]
+	}
+	if len(reason) > 512 {
+		reason = reason[:512]
+	}
+	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO eligibility_decision_logs
+		(decision_no, scene, policy_no, user_id, box_id, result, matched_rule_id, reason, created_at, tenant_id)
+		VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW(), ?)
+		ON DUPLICATE KEY UPDATE id=id`,
+		decisionNo, scene, policyNo, in.UserId, in.BoxId, eligibilityDecisionRejected, reason, tenant).Error; err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	return nil, status.Error(codes.Aborted, reason)
+}
+
+func factValueMap(in map[string]*base.FactValue) map[string]any {
+	out := make(map[string]any, len(in))
+	for key, fact := range in {
+		if fact == nil || fact.Value == nil {
+			continue
+		}
+		switch value := fact.Value.(type) {
+		case *base.FactValue_IntValue:
+			out[key] = value.IntValue
+		case *base.FactValue_StringValue:
+			out[key] = value.StringValue
+		case *base.FactValue_BoolValue:
+			out[key] = value.BoolValue
+		case *base.FactValue_StringList:
+			if value.StringList != nil {
+				out[key] = append([]string(nil), value.StringList.Values...)
+			}
+		}
+	}
+	return out
+}
+
+func mergeFacts(dst, src map[string]any) {
+	for key, value := range src {
+		dst[key] = value
+	}
 }
 
 func evalPolicyRules(combination uint32, rules []eligibilityRuleEvalRow, facts map[string]any) (bool, string, error) {

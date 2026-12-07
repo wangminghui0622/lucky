@@ -239,7 +239,6 @@ func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
 			Weight:           prize.Weight,
 			Quantity:         prize.Quantity,
 			Remaining:        prize.Remaining,
-			IsPrize:          prize.IsPrize,
 			PrizeKind:        prizeKindName(int32(prize.PrizeKind)),
 			CashFen:          prize.CashFen,
 			PointsAmount:     prize.PointsAmount,
@@ -379,7 +378,7 @@ func toInfinitePoolDetail(pool *infinitepb.Pool) *types.InfinitePoolDetailResp {
 		out.Prizes = append(out.Prizes, types.InfinitePrize{
 			PrizeIndex: prize.PrizeIndex, Name: prize.Name, Grade: prize.Grade, Weight: prize.Weight,
 			StockMode: infiniteStockMode(prize.StockMode), Quantity: prize.Quantity,
-			Remaining: prize.Remaining, IsPrize: prize.IsPrize,
+			Remaining: prize.Remaining,
 			PrizeKind: prizeKindName(int32(prize.PrizeKind)), CashFen: prize.CashFen,
 			PointsAmount: prize.PointsAmount, CouponTemplateNo: prize.CouponTemplateNo,
 			ImageUrl: prize.ImageUrl, SkuId: prize.SkuId, BoxTemplateId: prize.BoxTemplateId, GroupCode: prize.GroupCode,

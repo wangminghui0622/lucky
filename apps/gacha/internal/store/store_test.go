@@ -44,13 +44,12 @@ func testPrizes(total int64, withSpecial bool) []PrizeInput {
 		Grade:      "N",
 		Weight:     1,
 		Quantity:   int32(total),
-		IsPrize:    false,
 		PrizeKind:  0,
 	}}
 	if withSpecial {
 		prizes = append(prizes,
-			PrizeInput{PrizeIndex: 1, Name: "LAST", Grade: "SP", Weight: 0, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 100, SpecialKind: 1},
-			PrizeInput{PrizeIndex: 2, Name: "MVP", Grade: "SP", Weight: 0, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 50, SpecialKind: 3},
+			PrizeInput{PrizeIndex: 1, Name: "LAST", Grade: "SP", Weight: 0, Quantity: 1, PrizeKind: 1, CashFen: 100, SpecialKind: 1},
+			PrizeInput{PrizeIndex: 2, Name: "MVP", Grade: "SP", Weight: 0, Quantity: 1, PrizeKind: 1, CashFen: 50, SpecialKind: 3},
 		)
 	}
 	return prizes
@@ -309,8 +308,8 @@ func TestStorePrizeCounterInventory(t *testing.T) {
 		BucketCount:  10,
 		ConfigJSON:   "{}",
 		Prizes: []PrizeInput{
-			{PrizeIndex: 1, Name: "PRIZE A", Grade: "A", Weight: 1, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 100},
-			{PrizeIndex: 2, Name: "PRIZE B", Grade: "B", Weight: 1, Quantity: 1, IsPrize: true, PrizeKind: 1, CashFen: 50},
+			{PrizeIndex: 1, Name: "PRIZE A", Grade: "A", Weight: 1, Quantity: 1, PrizeKind: 1, CashFen: 100},
+			{PrizeIndex: 2, Name: "PRIZE B", Grade: "B", Weight: 1, Quantity: 1, PrizeKind: 1, CashFen: 50},
 		},
 	})
 	if err != nil {

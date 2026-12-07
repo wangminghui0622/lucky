@@ -18,7 +18,6 @@
       <a-table-column :title="$t('pool.name')" data-index="name" />
       <a-table-column :title="$t('pool.weight')" data-index="weight" />
       <a-table-column :title="$t('pool.remaining')" data-index="remaining" />
-      <a-table-column :title="$t('pool.isPrize')" data-index="isPrize" />
       <a-table-column :title="$t('pool.probability')" data-index="probability" />
     </a-table>
     <a-collapse v-if="view" style="margin-top: 16px"><a-collapse-panel key="state" :header="$t('box.fullView')"><pre>{{ JSON.stringify(view, null, 2) }}</pre></a-collapse-panel></a-collapse>

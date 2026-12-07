@@ -32,22 +32,60 @@ func (l *BuyLogic) Buy(req *types.BuyReq) (*types.BuyResp, error) {
 	if err != nil {
 		return nil, err
 	}
+	idempotencyKey := strings.TrimSpace(req.IdempotencyKey)
+	if idempotencyKey == "" {
+		idempotencyKey = uuid.NewString()
+	}
 	requestID := strings.TrimSpace(req.RequestId)
 	if requestID == "" {
-		requestID = uuid.NewString()
+		requestID = idempotencyKey
 	}
 	resp, err := l.svcCtx.TradeRpc.Buy(l.ctx, &trade.BuyRequest{
-		RequestId:        requestID,
-		UserId:           userID,
-		PoolId:           req.PoolId,
-		Count:            req.Count,
-		PaymentMethod:    paymentMethod(req.PaymentMethod),
-		EngineSeed:       req.EngineSeed,
-		UserCouponId:     req.UserCouponId,
-		UseLoyaltyOffset: req.UseLoyaltyOffset,
+		RequestId:           requestID,
+		IdempotencyKey:      idempotencyKey,
+		UserId:              userID,
+		PoolId:              req.PoolId,
+		Count:               req.Count,
+		PaymentMethod:       paymentMethod(req.PaymentMethod),
+		EngineSeed:          req.EngineSeed,
+		UserCouponId:        req.UserCouponId,
+		UseLoyaltyOffset:    req.UseLoyaltyOffset,
+		EligibilityFacts:    eligibilityFacts(req.EligibilityFacts),
+		DeviceId:            req.DeviceId,
+		RiskNumericFeatures: req.RiskNumericFeatures,
+		RiskContext:         req.RiskContext,
 	})
 	if err != nil {
 		return nil, err
 	}
 	return toBuyResp(resp.Order, resp.Payment), nil
+}
+
+func eligibilityFacts(in map[string]types.EligibilityFact) map[string]*trade.EligibilityFact {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make(map[string]*trade.EligibilityFact, len(in))
+	for key, fact := range in {
+		item := &trade.EligibilityFact{}
+		switch {
+		case len(fact.StringList) > 0:
+			item.Value = &trade.EligibilityFact_StringList{
+				StringList: &trade.EligibilityStringList{Values: fact.StringList},
+			}
+		case fact.StringValue != nil:
+			item.Value = &trade.EligibilityFact_StringValue{StringValue: *fact.StringValue}
+		case fact.BoolValue != nil:
+			item.Value = &trade.EligibilityFact_BoolValue{BoolValue: *fact.BoolValue}
+		case fact.IntValue != nil:
+			item.Value = &trade.EligibilityFact_IntValue{IntValue: *fact.IntValue}
+		default:
+			continue
+		}
+		out[key] = item
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }

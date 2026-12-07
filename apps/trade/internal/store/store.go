@@ -25,33 +25,36 @@ func New(db *gorm.DB) *Store {
 }
 
 type Order struct {
-	ID                 int64     `gorm:"column:id;primaryKey"`
-	TenantID           int64     `gorm:"column:tenant_id"`
-	RequestID          string    `gorm:"column:request_id"`
-	RequestHash        string    `gorm:"column:request_hash"`
-	UserID             int64     `gorm:"column:user_id"`
-	PoolID             int64     `gorm:"column:pool_id"`
-	Mode               int32     `gorm:"column:mode"`
-	Count              int32     `gorm:"column:count"`
-	AmountFen          int64     `gorm:"column:amount_fen"`
-	QuoteToken         string    `gorm:"column:quote_token"`
-	GrossFen           int64     `gorm:"column:gross_fen"`
-	UserCouponID       int64     `gorm:"column:user_coupon_id"`
-	CouponNo           string    `gorm:"column:coupon_no"`
-	CouponDiscountFen  int64     `gorm:"column:coupon_discount_fen"`
-	UseLoyaltyOffset   bool      `gorm:"column:use_loyalty_offset"`
-	LoyaltyPointsDebit int64     `gorm:"column:loyalty_points_debit"`
-	LoyaltyFen         int64     `gorm:"column:loyalty_fen"`
-	PayableFen         int64     `gorm:"column:payable_fen"`
-	CashFen            int64     `gorm:"column:cash_fen"`
-	PaymentMethod      int32     `gorm:"column:payment_method"`
-	PaymentStatus      int32     `gorm:"column:payment_status"`
-	OrderStatus        int32     `gorm:"column:order_status"`
-	PaymentID          string    `gorm:"column:payment_id"`
-	EngineSeed         string    `gorm:"column:engine_seed"`
-	ExpireAt           time.Time `gorm:"column:expire_at"`
-	CreatedAt          time.Time `gorm:"column:created_at;autoCreateTime"`
-	UpdatedAt          time.Time `gorm:"column:updated_at;autoUpdateTime"`
+	ID                   int64     `gorm:"column:id;primaryKey"`
+	TenantID             int64     `gorm:"column:tenant_id"`
+	RequestID            string    `gorm:"column:request_id"`
+	IdempotencyKey       string    `gorm:"column:idempotency_key"`
+	RequestHash          string    `gorm:"column:request_hash"`
+	UserID               int64     `gorm:"column:user_id"`
+	PoolID               int64     `gorm:"column:pool_id"`
+	Mode                 int32     `gorm:"column:mode"`
+	Count                int32     `gorm:"column:count"`
+	AmountFen            int64     `gorm:"column:amount_fen"`
+	QuoteToken           string    `gorm:"column:quote_token"`
+	GrossFen             int64     `gorm:"column:gross_fen"`
+	UserCouponID         int64     `gorm:"column:user_coupon_id"`
+	CouponNo             string    `gorm:"column:coupon_no"`
+	CouponDiscountFen    int64     `gorm:"column:coupon_discount_fen"`
+	UseLoyaltyOffset     bool      `gorm:"column:use_loyalty_offset"`
+	LoyaltyPointsDebit   int64     `gorm:"column:loyalty_points_debit"`
+	LoyaltyFen           int64     `gorm:"column:loyalty_fen"`
+	PayableFen           int64     `gorm:"column:payable_fen"`
+	CashFen              int64     `gorm:"column:cash_fen"`
+	EligibilityFactsJSON string    `gorm:"column:eligibility_facts_json"`
+	RiskInputJSON        string    `gorm:"column:risk_input_json"`
+	PaymentMethod        int32     `gorm:"column:payment_method"`
+	PaymentStatus        int32     `gorm:"column:payment_status"`
+	OrderStatus          int32     `gorm:"column:order_status"`
+	PaymentID            string    `gorm:"column:payment_id"`
+	EngineSeed           string    `gorm:"column:engine_seed"`
+	ExpireAt             time.Time `gorm:"column:expire_at"`
+	CreatedAt            time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt            time.Time `gorm:"column:updated_at;autoUpdateTime"`
 }
 
 func (Order) TableName() string {
@@ -136,27 +139,30 @@ func (s *Store) SaveQuote(ctx context.Context, requestID string, quote QuoteCont
 		}).Error
 }
 
-func (s *Store) Create(ctx context.Context, requestID, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, userCouponID int64, useLoyaltyOffset bool, engineSeed string, expireAt time.Time) (*Order, error) {
+func (s *Store) Create(ctx context.Context, requestID, idempotencyKey, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, userCouponID int64, useLoyaltyOffset bool, eligibilityFactsJSON, riskInputJSON, engineSeed string, expireAt time.Time) (*Order, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
 	}
 	order := &Order{
-		TenantID:         tenant,
-		RequestID:        requestID,
-		RequestHash:      hash,
-		UserID:           userID,
-		PoolID:           poolID,
-		Mode:             mode,
-		Count:            count,
-		AmountFen:        amount,
-		UserCouponID:     userCouponID,
-		UseLoyaltyOffset: useLoyaltyOffset,
-		PaymentMethod:    method,
-		PaymentStatus:    PaymentStatusUnpaid,
-		OrderStatus:      OrderStatusCreated,
-		EngineSeed:       engineSeed,
-		ExpireAt:         expireAt,
+		TenantID:             tenant,
+		RequestID:            requestID,
+		IdempotencyKey:       idempotencyKey,
+		RequestHash:          hash,
+		UserID:               userID,
+		PoolID:               poolID,
+		Mode:                 mode,
+		Count:                count,
+		AmountFen:            amount,
+		UserCouponID:         userCouponID,
+		UseLoyaltyOffset:     useLoyaltyOffset,
+		EligibilityFactsJSON: eligibilityFactsJSON,
+		RiskInputJSON:        riskInputJSON,
+		PaymentMethod:        method,
+		PaymentStatus:        PaymentStatusUnpaid,
+		OrderStatus:          OrderStatusCreated,
+		EngineSeed:           engineSeed,
+		ExpireAt:             expireAt,
 	}
 	if err := s.db.WithContext(ctx).Create(order).Error; err != nil {
 		return nil, err

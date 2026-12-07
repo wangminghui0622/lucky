@@ -12,10 +12,12 @@ import (
 
 	"lucky/apps/gacha/internal/drawengine"
 	"lucky/pkg/utils/kafka"
+	"lucky/pkg/utils/poolconfig"
 	"lucky/pkg/utils/tenantctx"
 
 	infinitepb "lucky/apps/gacha/infinite"
 
+	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
 
@@ -72,7 +74,6 @@ type prizeRow struct {
 	StockMode        int32  `gorm:"column:stock_mode"`
 	Quantity         int32  `gorm:"column:quantity"`
 	Remaining        int32  `gorm:"column:remaining"`
-	IsPrize          bool   `gorm:"column:is_prize"`
 	PrizeKind        int32  `gorm:"column:prize_kind"`
 	CashFen          int64  `gorm:"column:cash_fen"`
 	PointsAmount     int64  `gorm:"column:points_amount"`
@@ -455,12 +456,16 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 	if strings.TrimSpace(in.Name) == "" || in.PriceFen <= 0 || len(in.Prizes) == 0 {
 		return nil, errInvalid
 	}
+	configJSON := defaultJSON(in.ConfigJson)
+	if _, _, err := poolconfig.ParseEligibilityBindings(configJSON); err != nil {
+		return nil, fmt.Errorf("%w: %v", errInvalid, err)
+	}
 	var poolID int64
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO infinite_pools
 			(tenant_id, name, status, price_fen, config_json, version, created_at, updated_at)
 			VALUES (?, ?, ?, ?, ?, 1, NOW(), NOW())`,
-			tenant, in.Name, poolDraft, in.PriceFen, defaultJSON(in.ConfigJson)).Error; err != nil {
+			tenant, in.Name, poolDraft, in.PriceFen, configJSON).Error; err != nil {
 			return err
 		}
 		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&poolID).Error; err != nil {
@@ -484,10 +489,10 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			}
 			if err := tx.Exec(`INSERT INTO infinite_prizes
 				(tenant_id, pool_id, prize_index, name, grade, weight, stock_mode, quantity, remaining,
-				 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+				 prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code, created_at, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
 				tenant, poolID, p.PrizeIndex, p.Name, p.Grade, p.Weight, stockMode, quantity, remaining,
-				p.IsPrize, int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.ImageUrl, p.SkuId, p.BoxTemplateId, p.GroupCode).Error; err != nil {
+				int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.ImageUrl, p.SkuId, p.BoxTemplateId, p.GroupCode).Error; err != nil {
 				return err
 			}
 		}
@@ -503,6 +508,11 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if strings.TrimSpace(in.ConfigJson) != "" {
+		if _, _, err := poolconfig.ParseEligibilityBindings(in.ConfigJson); err != nil {
+			return nil, fmt.Errorf("%w: %v", errInvalid, err)
+		}
 	}
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var p poolRow
@@ -561,10 +571,10 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 				}
 				if err := tx.Exec(`INSERT INTO infinite_prizes
 					(tenant_id, pool_id, prize_index, name, grade, weight, stock_mode, quantity, remaining,
-					 is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code, created_at, updated_at)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+					 prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code, created_at, updated_at)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
 					tenant, in.PoolId, prize.PrizeIndex, prize.Name, prize.Grade, prize.Weight, stockMode,
-					quantity, remaining, prize.IsPrize, int32(prize.PrizeKind), prize.CashFen, prize.PointsAmount,
+					quantity, remaining, int32(prize.PrizeKind), prize.CashFen, prize.PointsAmount,
 					prize.CouponTemplateNo, prize.ImageUrl, prize.SkuId, prize.BoxTemplateId, prize.GroupCode).Error; err != nil {
 					return err
 				}
@@ -656,7 +666,7 @@ func (s *Server) loadPrizes(ctx context.Context, tenant, poolID int64) ([]prizeR
 func (s *Server) loadPrizesTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64) ([]prizeRow, error) {
 	var rows []prizeRow
 	err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight, stock_mode,
-		quantity, remaining, is_prize, prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code
+		quantity, remaining, prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code
 		FROM infinite_prizes WHERE tenant_id = ? AND pool_id = ? ORDER BY prize_index`, tenant, poolID).Scan(&rows).Error
 	return rows, err
 }
@@ -872,6 +882,17 @@ func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 		PriceFen: p.PriceFen, ConfigJson: p.ConfigJSON, Version: p.Version,
 		PublishedAt: unixPtr(p.PublishedAt), CreatedAt: p.CreatedAt.Unix(), UpdatedAt: p.UpdatedAt.Unix(),
 	}
+	bindings, configured, err := poolconfig.ParseEligibilityBindings(p.ConfigJSON)
+	if err != nil {
+		logx.Errorf("infinite pool %d eligibility bindings: %v", p.ID, err)
+	} else {
+		out.EligibilityConfigured = configured
+		for _, binding := range bindings {
+			out.EligibilityBindings = append(out.EligibilityBindings, &infinitepb.EligibilityBinding{
+				Scene: binding.Scene, PolicyId: binding.PolicyID, PolicyVersion: binding.PolicyVersion,
+			})
+		}
+	}
 	quantityWeighted := infiniteQuantityWeighted(p.ConfigJSON)
 	selectionWeight := func(prize prizeRow) int64 {
 		if quantityWeighted {
@@ -918,7 +939,7 @@ func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 		out.Prizes = append(out.Prizes, &infinitepb.Prize{
 			PrizeIndex: prize.PrizeIndex, Name: prize.Name, Grade: prize.Grade,
 			Weight: prize.Weight, StockMode: infinitepb.StockMode(prize.StockMode),
-			Quantity: prize.Quantity, Remaining: prize.Remaining, IsPrize: prize.IsPrize,
+			Quantity: prize.Quantity, Remaining: prize.Remaining,
 			PrizeKind: infinitepb.PrizeKind(prize.PrizeKind), CashFen: prize.CashFen,
 			PointsAmount: prize.PointsAmount, CouponTemplateNo: prize.CouponTemplateNo,
 			ImageUrl: prize.ImageURL, SkuId: prize.SkuID,

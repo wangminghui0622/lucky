@@ -348,19 +348,180 @@ func (RuleCombination) EnumDescriptor() ([]byte, []int) {
 	return file_base_proto_rawDescGZIP(), []int{5}
 }
 
+type StringList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Values        []string               `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StringList) Reset() {
+	*x = StringList{}
+	mi := &file_base_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StringList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StringList) ProtoMessage() {}
+
+func (x *StringList) ProtoReflect() protoreflect.Message {
+	mi := &file_base_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StringList.ProtoReflect.Descriptor instead.
+func (*StringList) Descriptor() ([]byte, []int) {
+	return file_base_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *StringList) GetValues() []string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+type FactValue struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Value:
+	//
+	//	*FactValue_IntValue
+	//	*FactValue_StringValue
+	//	*FactValue_BoolValue
+	//	*FactValue_StringList
+	Value         isFactValue_Value `protobuf_oneof:"value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FactValue) Reset() {
+	*x = FactValue{}
+	mi := &file_base_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FactValue) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FactValue) ProtoMessage() {}
+
+func (x *FactValue) ProtoReflect() protoreflect.Message {
+	mi := &file_base_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FactValue.ProtoReflect.Descriptor instead.
+func (*FactValue) Descriptor() ([]byte, []int) {
+	return file_base_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *FactValue) GetValue() isFactValue_Value {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *FactValue) GetIntValue() int64 {
+	if x != nil {
+		if x, ok := x.Value.(*FactValue_IntValue); ok {
+			return x.IntValue
+		}
+	}
+	return 0
+}
+
+func (x *FactValue) GetStringValue() string {
+	if x != nil {
+		if x, ok := x.Value.(*FactValue_StringValue); ok {
+			return x.StringValue
+		}
+	}
+	return ""
+}
+
+func (x *FactValue) GetBoolValue() bool {
+	if x != nil {
+		if x, ok := x.Value.(*FactValue_BoolValue); ok {
+			return x.BoolValue
+		}
+	}
+	return false
+}
+
+func (x *FactValue) GetStringList() *StringList {
+	if x != nil {
+		if x, ok := x.Value.(*FactValue_StringList); ok {
+			return x.StringList
+		}
+	}
+	return nil
+}
+
+type isFactValue_Value interface {
+	isFactValue_Value()
+}
+
+type FactValue_IntValue struct {
+	IntValue int64 `protobuf:"varint,1,opt,name=intValue,proto3,oneof"`
+}
+
+type FactValue_StringValue struct {
+	StringValue string `protobuf:"bytes,2,opt,name=stringValue,proto3,oneof"`
+}
+
+type FactValue_BoolValue struct {
+	BoolValue bool `protobuf:"varint,3,opt,name=boolValue,proto3,oneof"`
+}
+
+type FactValue_StringList struct {
+	StringList *StringList `protobuf:"bytes,4,opt,name=stringList,proto3,oneof"`
+}
+
+func (*FactValue_IntValue) isFactValue_Value() {}
+
+func (*FactValue_StringValue) isFactValue_Value() {}
+
+func (*FactValue_BoolValue) isFactValue_Value() {}
+
+func (*FactValue_StringList) isFactValue_Value() {}
+
 type EvaluatePolicyReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=requestId,proto3" json:"requestId,omitempty"` // 全局事务 gid（decision_no="d_"+requestId 确定性派生）
-	UserId        int64                  `protobuf:"varint,2,opt,name=userId,proto3" json:"userId,omitempty"`      // 用户ID
-	BoxId         int64                  `protobuf:"varint,3,opt,name=boxId,proto3" json:"boxId,omitempty"`        // 宝箱ID
-	Scene         string                 `protobuf:"bytes,4,opt,name=scene,proto3" json:"scene,omitempty"`         // 场景：DISCOVER/VIEW/DRAW/BOOK
+	RequestId     string                 `protobuf:"bytes,1,opt,name=requestId,proto3" json:"requestId,omitempty"`                                                                   // 全局事务 gid（decision_no="d_"+requestId 确定性派生）
+	UserId        int64                  `protobuf:"varint,2,opt,name=userId,proto3" json:"userId,omitempty"`                                                                        // 用户ID
+	BoxId         int64                  `protobuf:"varint,3,opt,name=boxId,proto3" json:"boxId,omitempty"`                                                                          // 宝箱ID
+	Scene         string                 `protobuf:"bytes,4,opt,name=scene,proto3" json:"scene,omitempty"`                                                                           // 场景：DISCOVER/VIEW/DRAW/BOOK
+	PolicyId      int64                  `protobuf:"varint,5,opt,name=policyId,proto3" json:"policyId,omitempty"`                                                                    // 绑定的资格策略ID，0=按场景评估全部已发布策略
+	PolicyVersion int64                  `protobuf:"varint,6,opt,name=policyVersion,proto3" json:"policyVersion,omitempty"`                                                          // 绑定的资格策略版本，0=当前版本
+	Facts         map[string]*FactValue  `protobuf:"bytes,7,rep,name=facts,proto3" json:"facts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // 调用方提供的资格事实，优先于服务端加载
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EvaluatePolicyReq) Reset() {
 	*x = EvaluatePolicyReq{}
-	mi := &file_base_proto_msgTypes[0]
+	mi := &file_base_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -372,7 +533,7 @@ func (x *EvaluatePolicyReq) String() string {
 func (*EvaluatePolicyReq) ProtoMessage() {}
 
 func (x *EvaluatePolicyReq) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[0]
+	mi := &file_base_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -385,7 +546,7 @@ func (x *EvaluatePolicyReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvaluatePolicyReq.ProtoReflect.Descriptor instead.
 func (*EvaluatePolicyReq) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{0}
+	return file_base_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *EvaluatePolicyReq) GetRequestId() string {
@@ -416,6 +577,27 @@ func (x *EvaluatePolicyReq) GetScene() string {
 	return ""
 }
 
+func (x *EvaluatePolicyReq) GetPolicyId() int64 {
+	if x != nil {
+		return x.PolicyId
+	}
+	return 0
+}
+
+func (x *EvaluatePolicyReq) GetPolicyVersion() int64 {
+	if x != nil {
+		return x.PolicyVersion
+	}
+	return 0
+}
+
+func (x *EvaluatePolicyReq) GetFacts() map[string]*FactValue {
+	if x != nil {
+		return x.Facts
+	}
+	return nil
+}
+
 type EvaluatePolicyResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Allowed       bool                   `protobuf:"varint,1,opt,name=allowed,proto3" json:"allowed,omitempty"`  // 是否放行
@@ -427,7 +609,7 @@ type EvaluatePolicyResp struct {
 
 func (x *EvaluatePolicyResp) Reset() {
 	*x = EvaluatePolicyResp{}
-	mi := &file_base_proto_msgTypes[1]
+	mi := &file_base_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -439,7 +621,7 @@ func (x *EvaluatePolicyResp) String() string {
 func (*EvaluatePolicyResp) ProtoMessage() {}
 
 func (x *EvaluatePolicyResp) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[1]
+	mi := &file_base_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -452,7 +634,7 @@ func (x *EvaluatePolicyResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvaluatePolicyResp.ProtoReflect.Descriptor instead.
 func (*EvaluatePolicyResp) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{1}
+	return file_base_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *EvaluatePolicyResp) GetAllowed() bool {
@@ -477,19 +659,22 @@ func (x *EvaluatePolicyResp) GetReason() string {
 }
 
 type RiskEvaluateReq struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=requestId,proto3" json:"requestId,omitempty"`  // 全局事务 gid（case_no="rk_"+requestId 确定性派生）
-	UserId        int64                  `protobuf:"varint,2,opt,name=userId,proto3" json:"userId,omitempty"`       // 用户ID
-	BoxId         int64                  `protobuf:"varint,3,opt,name=boxId,proto3" json:"boxId,omitempty"`         // 宝箱ID
-	Scene         string                 `protobuf:"bytes,4,opt,name=scene,proto3" json:"scene,omitempty"`          // 场景：DISCOVER/VIEW/DRAW/BOOK
-	AmountFen     int64                  `protobuf:"varint,5,opt,name=amountFen,proto3" json:"amountFen,omitempty"` // 订单总额（分，内部口径）
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	RequestId       string                 `protobuf:"bytes,1,opt,name=requestId,proto3" json:"requestId,omitempty"`                                                                                        // 全局事务 gid（case_no="rk_"+requestId 确定性派生）
+	UserId          int64                  `protobuf:"varint,2,opt,name=userId,proto3" json:"userId,omitempty"`                                                                                             // 用户ID
+	BoxId           int64                  `protobuf:"varint,3,opt,name=boxId,proto3" json:"boxId,omitempty"`                                                                                               // 宝箱ID
+	Scene           string                 `protobuf:"bytes,4,opt,name=scene,proto3" json:"scene,omitempty"`                                                                                                // 场景：DISCOVER/VIEW/DRAW/BOOK
+	AmountFen       int64                  `protobuf:"varint,5,opt,name=amountFen,proto3" json:"amountFen,omitempty"`                                                                                       // 订单总额（分，内部口径）
+	DeviceId        int64                  `protobuf:"varint,6,opt,name=deviceId,proto3" json:"deviceId,omitempty"`                                                                                         // 设备ID
+	NumericFeatures map[string]int64       `protobuf:"bytes,7,rep,name=numericFeatures,proto3" json:"numericFeatures,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // 数值型风控特征
+	Context         map[string]string      `protobuf:"bytes,8,rep,name=context,proto3" json:"context,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`                  // 风控上下文
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RiskEvaluateReq) Reset() {
 	*x = RiskEvaluateReq{}
-	mi := &file_base_proto_msgTypes[2]
+	mi := &file_base_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -501,7 +686,7 @@ func (x *RiskEvaluateReq) String() string {
 func (*RiskEvaluateReq) ProtoMessage() {}
 
 func (x *RiskEvaluateReq) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[2]
+	mi := &file_base_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -514,7 +699,7 @@ func (x *RiskEvaluateReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RiskEvaluateReq.ProtoReflect.Descriptor instead.
 func (*RiskEvaluateReq) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{2}
+	return file_base_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RiskEvaluateReq) GetRequestId() string {
@@ -552,19 +737,44 @@ func (x *RiskEvaluateReq) GetAmountFen() int64 {
 	return 0
 }
 
+func (x *RiskEvaluateReq) GetDeviceId() int64 {
+	if x != nil {
+		return x.DeviceId
+	}
+	return 0
+}
+
+func (x *RiskEvaluateReq) GetNumericFeatures() map[string]int64 {
+	if x != nil {
+		return x.NumericFeatures
+	}
+	return nil
+}
+
+func (x *RiskEvaluateReq) GetContext() map[string]string {
+	if x != nil {
+		return x.Context
+	}
+	return nil
+}
+
 type RiskEvaluateResp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Passed        bool                   `protobuf:"varint,1,opt,name=passed,proto3" json:"passed,omitempty"` // 是否通过
-	CaseNo        string                 `protobuf:"bytes,2,opt,name=caseNo,proto3" json:"caseNo,omitempty"`  // 命中案例单号（未命中为空）
-	RuleNo        string                 `protobuf:"bytes,3,opt,name=ruleNo,proto3" json:"ruleNo,omitempty"`  // 命中规则单号（未命中为空）
-	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`  // 拒绝原因（中文，可透出；通过为空）
+	Passed        bool                   `protobuf:"varint,1,opt,name=passed,proto3" json:"passed,omitempty"`                              // 是否放行（allow/observe 为 true）
+	CaseNo        string                 `protobuf:"bytes,2,opt,name=caseNo,proto3" json:"caseNo,omitempty"`                               // 命中案例单号（未命中为空）
+	RuleNo        string                 `protobuf:"bytes,3,opt,name=ruleNo,proto3" json:"ruleNo,omitempty"`                               // 命中规则单号（未命中为空）
+	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`                               // 决策原因（中文，可透出；通过为空）
+	Action        RiskDecisionAction     `protobuf:"varint,5,opt,name=action,proto3,enum=base.RiskDecisionAction" json:"action,omitempty"` // 决策动作
+	RiskScore     int32                  `protobuf:"varint,6,opt,name=riskScore,proto3" json:"riskScore,omitempty"`                        // 风险分
+	ReasonCodes   []string               `protobuf:"bytes,7,rep,name=reasonCodes,proto3" json:"reasonCodes,omitempty"`                     // 原因码
+	DecisionId    string                 `protobuf:"bytes,8,opt,name=decisionId,proto3" json:"decisionId,omitempty"`                       // 决策ID
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RiskEvaluateResp) Reset() {
 	*x = RiskEvaluateResp{}
-	mi := &file_base_proto_msgTypes[3]
+	mi := &file_base_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -576,7 +786,7 @@ func (x *RiskEvaluateResp) String() string {
 func (*RiskEvaluateResp) ProtoMessage() {}
 
 func (x *RiskEvaluateResp) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[3]
+	mi := &file_base_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -589,7 +799,7 @@ func (x *RiskEvaluateResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RiskEvaluateResp.ProtoReflect.Descriptor instead.
 func (*RiskEvaluateResp) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{3}
+	return file_base_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RiskEvaluateResp) GetPassed() bool {
@@ -620,6 +830,34 @@ func (x *RiskEvaluateResp) GetReason() string {
 	return ""
 }
 
+func (x *RiskEvaluateResp) GetAction() RiskDecisionAction {
+	if x != nil {
+		return x.Action
+	}
+	return RiskDecisionAction_RISK_DECISION_ACTION_UNSPECIFIED
+}
+
+func (x *RiskEvaluateResp) GetRiskScore() int32 {
+	if x != nil {
+		return x.RiskScore
+	}
+	return 0
+}
+
+func (x *RiskEvaluateResp) GetReasonCodes() []string {
+	if x != nil {
+		return x.ReasonCodes
+	}
+	return nil
+}
+
+func (x *RiskEvaluateResp) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
+}
+
 type ClaimRiskCaseRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CaseId        string                 `protobuf:"bytes,1,opt,name=caseId,proto3" json:"caseId,omitempty"`           // 案例单号
@@ -632,7 +870,7 @@ type ClaimRiskCaseRequest struct {
 
 func (x *ClaimRiskCaseRequest) Reset() {
 	*x = ClaimRiskCaseRequest{}
-	mi := &file_base_proto_msgTypes[4]
+	mi := &file_base_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -644,7 +882,7 @@ func (x *ClaimRiskCaseRequest) String() string {
 func (*ClaimRiskCaseRequest) ProtoMessage() {}
 
 func (x *ClaimRiskCaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[4]
+	mi := &file_base_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -657,7 +895,7 @@ func (x *ClaimRiskCaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClaimRiskCaseRequest.ProtoReflect.Descriptor instead.
 func (*ClaimRiskCaseRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{4}
+	return file_base_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ClaimRiskCaseRequest) GetCaseId() string {
@@ -702,7 +940,7 @@ type ResolveRiskCaseRequest struct {
 
 func (x *ResolveRiskCaseRequest) Reset() {
 	*x = ResolveRiskCaseRequest{}
-	mi := &file_base_proto_msgTypes[5]
+	mi := &file_base_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -714,7 +952,7 @@ func (x *ResolveRiskCaseRequest) String() string {
 func (*ResolveRiskCaseRequest) ProtoMessage() {}
 
 func (x *ResolveRiskCaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[5]
+	mi := &file_base_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -727,7 +965,7 @@ func (x *ResolveRiskCaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveRiskCaseRequest.ProtoReflect.Descriptor instead.
 func (*ResolveRiskCaseRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{5}
+	return file_base_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ResolveRiskCaseRequest) GetCaseId() string {
@@ -784,7 +1022,7 @@ type RiskCaseTransition struct {
 
 func (x *RiskCaseTransition) Reset() {
 	*x = RiskCaseTransition{}
-	mi := &file_base_proto_msgTypes[6]
+	mi := &file_base_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -796,7 +1034,7 @@ func (x *RiskCaseTransition) String() string {
 func (*RiskCaseTransition) ProtoMessage() {}
 
 func (x *RiskCaseTransition) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[6]
+	mi := &file_base_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -809,7 +1047,7 @@ func (x *RiskCaseTransition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RiskCaseTransition.ProtoReflect.Descriptor instead.
 func (*RiskCaseTransition) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{6}
+	return file_base_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RiskCaseTransition) GetCaseId() string {
@@ -854,7 +1092,7 @@ type ListRiskCasesRequest struct {
 
 func (x *ListRiskCasesRequest) Reset() {
 	*x = ListRiskCasesRequest{}
-	mi := &file_base_proto_msgTypes[7]
+	mi := &file_base_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -866,7 +1104,7 @@ func (x *ListRiskCasesRequest) String() string {
 func (*ListRiskCasesRequest) ProtoMessage() {}
 
 func (x *ListRiskCasesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[7]
+	mi := &file_base_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -879,7 +1117,7 @@ func (x *ListRiskCasesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRiskCasesRequest.ProtoReflect.Descriptor instead.
 func (*ListRiskCasesRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{7}
+	return file_base_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListRiskCasesRequest) GetActorId() uint64 {
@@ -942,7 +1180,7 @@ type RiskCaseSummary struct {
 
 func (x *RiskCaseSummary) Reset() {
 	*x = RiskCaseSummary{}
-	mi := &file_base_proto_msgTypes[8]
+	mi := &file_base_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -954,7 +1192,7 @@ func (x *RiskCaseSummary) String() string {
 func (*RiskCaseSummary) ProtoMessage() {}
 
 func (x *RiskCaseSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[8]
+	mi := &file_base_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -967,7 +1205,7 @@ func (x *RiskCaseSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RiskCaseSummary.ProtoReflect.Descriptor instead.
 func (*RiskCaseSummary) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{8}
+	return file_base_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RiskCaseSummary) GetCaseId() string {
@@ -1051,7 +1289,7 @@ type ListRiskCasesReply struct {
 
 func (x *ListRiskCasesReply) Reset() {
 	*x = ListRiskCasesReply{}
-	mi := &file_base_proto_msgTypes[9]
+	mi := &file_base_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1063,7 +1301,7 @@ func (x *ListRiskCasesReply) String() string {
 func (*ListRiskCasesReply) ProtoMessage() {}
 
 func (x *ListRiskCasesReply) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[9]
+	mi := &file_base_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1076,7 +1314,7 @@ func (x *ListRiskCasesReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRiskCasesReply.ProtoReflect.Descriptor instead.
 func (*ListRiskCasesReply) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{9}
+	return file_base_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListRiskCasesReply) GetCases() []*RiskCaseSummary {
@@ -1112,13 +1350,14 @@ type RiskRule struct {
 	Enabled             bool                   `protobuf:"varint,8,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	CreatedAtUnixMillis int64                  `protobuf:"varint,9,opt,name=createdAtUnixMillis,proto3" json:"createdAtUnixMillis,omitempty"`
 	UpdatedAtUnixMillis int64                  `protobuf:"varint,10,opt,name=updatedAtUnixMillis,proto3" json:"updatedAtUnixMillis,omitempty"`
+	Action              RiskDecisionAction     `protobuf:"varint,11,opt,name=action,proto3,enum=base.RiskDecisionAction" json:"action,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
 
 func (x *RiskRule) Reset() {
 	*x = RiskRule{}
-	mi := &file_base_proto_msgTypes[10]
+	mi := &file_base_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1130,7 +1369,7 @@ func (x *RiskRule) String() string {
 func (*RiskRule) ProtoMessage() {}
 
 func (x *RiskRule) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[10]
+	mi := &file_base_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1143,7 +1382,7 @@ func (x *RiskRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RiskRule.ProtoReflect.Descriptor instead.
 func (*RiskRule) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{10}
+	return file_base_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RiskRule) GetId() int64 {
@@ -1216,6 +1455,13 @@ func (x *RiskRule) GetUpdatedAtUnixMillis() int64 {
 	return 0
 }
 
+func (x *RiskRule) GetAction() RiskDecisionAction {
+	if x != nil {
+		return x.Action
+	}
+	return RiskDecisionAction_RISK_DECISION_ACTION_UNSPECIFIED
+}
+
 type ListRiskRulesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scene         string                 `protobuf:"bytes,1,opt,name=scene,proto3" json:"scene,omitempty"`
@@ -1225,7 +1471,7 @@ type ListRiskRulesRequest struct {
 
 func (x *ListRiskRulesRequest) Reset() {
 	*x = ListRiskRulesRequest{}
-	mi := &file_base_proto_msgTypes[11]
+	mi := &file_base_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1237,7 +1483,7 @@ func (x *ListRiskRulesRequest) String() string {
 func (*ListRiskRulesRequest) ProtoMessage() {}
 
 func (x *ListRiskRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[11]
+	mi := &file_base_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1250,7 +1496,7 @@ func (x *ListRiskRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRiskRulesRequest.ProtoReflect.Descriptor instead.
 func (*ListRiskRulesRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{11}
+	return file_base_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListRiskRulesRequest) GetScene() string {
@@ -1269,7 +1515,7 @@ type ListRiskRulesReply struct {
 
 func (x *ListRiskRulesReply) Reset() {
 	*x = ListRiskRulesReply{}
-	mi := &file_base_proto_msgTypes[12]
+	mi := &file_base_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1281,7 +1527,7 @@ func (x *ListRiskRulesReply) String() string {
 func (*ListRiskRulesReply) ProtoMessage() {}
 
 func (x *ListRiskRulesReply) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[12]
+	mi := &file_base_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1294,7 +1540,7 @@ func (x *ListRiskRulesReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRiskRulesReply.ProtoReflect.Descriptor instead.
 func (*ListRiskRulesReply) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{12}
+	return file_base_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListRiskRulesReply) GetRules() []*RiskRule {
@@ -1314,13 +1560,14 @@ type SaveRiskRuleRequest struct {
 	ExpectedValue string                 `protobuf:"bytes,6,opt,name=expectedValue,proto3" json:"expectedValue,omitempty"`
 	Severity      string                 `protobuf:"bytes,7,opt,name=severity,proto3" json:"severity,omitempty"`
 	Enabled       bool                   `protobuf:"varint,8,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Action        RiskDecisionAction     `protobuf:"varint,9,opt,name=action,proto3,enum=base.RiskDecisionAction" json:"action,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SaveRiskRuleRequest) Reset() {
 	*x = SaveRiskRuleRequest{}
-	mi := &file_base_proto_msgTypes[13]
+	mi := &file_base_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1579,7 @@ func (x *SaveRiskRuleRequest) String() string {
 func (*SaveRiskRuleRequest) ProtoMessage() {}
 
 func (x *SaveRiskRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[13]
+	mi := &file_base_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1592,7 @@ func (x *SaveRiskRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRiskRuleRequest.ProtoReflect.Descriptor instead.
 func (*SaveRiskRuleRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{13}
+	return file_base_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SaveRiskRuleRequest) GetId() int64 {
@@ -1404,6 +1651,13 @@ func (x *SaveRiskRuleRequest) GetEnabled() bool {
 	return false
 }
 
+func (x *SaveRiskRuleRequest) GetAction() RiskDecisionAction {
+	if x != nil {
+		return x.Action
+	}
+	return RiskDecisionAction_RISK_DECISION_ACTION_UNSPECIFIED
+}
+
 type DeleteRiskRuleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1413,7 +1667,7 @@ type DeleteRiskRuleRequest struct {
 
 func (x *DeleteRiskRuleRequest) Reset() {
 	*x = DeleteRiskRuleRequest{}
-	mi := &file_base_proto_msgTypes[14]
+	mi := &file_base_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1425,7 +1679,7 @@ func (x *DeleteRiskRuleRequest) String() string {
 func (*DeleteRiskRuleRequest) ProtoMessage() {}
 
 func (x *DeleteRiskRuleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[14]
+	mi := &file_base_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1438,7 +1692,7 @@ func (x *DeleteRiskRuleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRiskRuleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRiskRuleRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{14}
+	return file_base_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteRiskRuleRequest) GetId() int64 {
@@ -1457,7 +1711,7 @@ type DeleteRiskRuleReply struct {
 
 func (x *DeleteRiskRuleReply) Reset() {
 	*x = DeleteRiskRuleReply{}
-	mi := &file_base_proto_msgTypes[15]
+	mi := &file_base_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1469,7 +1723,7 @@ func (x *DeleteRiskRuleReply) String() string {
 func (*DeleteRiskRuleReply) ProtoMessage() {}
 
 func (x *DeleteRiskRuleReply) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[15]
+	mi := &file_base_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1482,7 +1736,7 @@ func (x *DeleteRiskRuleReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRiskRuleReply.ProtoReflect.Descriptor instead.
 func (*DeleteRiskRuleReply) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{15}
+	return file_base_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteRiskRuleReply) GetDeleted() bool {
@@ -1503,7 +1757,7 @@ type EligibilityRule struct {
 
 func (x *EligibilityRule) Reset() {
 	*x = EligibilityRule{}
-	mi := &file_base_proto_msgTypes[16]
+	mi := &file_base_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1515,7 +1769,7 @@ func (x *EligibilityRule) String() string {
 func (*EligibilityRule) ProtoMessage() {}
 
 func (x *EligibilityRule) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[16]
+	mi := &file_base_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1528,7 +1782,7 @@ func (x *EligibilityRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EligibilityRule.ProtoReflect.Descriptor instead.
 func (*EligibilityRule) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{16}
+	return file_base_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *EligibilityRule) GetRuleId() string {
@@ -1568,7 +1822,7 @@ type PolicyVersion struct {
 
 func (x *PolicyVersion) Reset() {
 	*x = PolicyVersion{}
-	mi := &file_base_proto_msgTypes[17]
+	mi := &file_base_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1580,7 +1834,7 @@ func (x *PolicyVersion) String() string {
 func (*PolicyVersion) ProtoMessage() {}
 
 func (x *PolicyVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[17]
+	mi := &file_base_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1593,7 +1847,7 @@ func (x *PolicyVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PolicyVersion.ProtoReflect.Descriptor instead.
 func (*PolicyVersion) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{17}
+	return file_base_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *PolicyVersion) GetPolicyId() uint64 {
@@ -1666,7 +1920,7 @@ type EligibilityPolicy struct {
 
 func (x *EligibilityPolicy) Reset() {
 	*x = EligibilityPolicy{}
-	mi := &file_base_proto_msgTypes[18]
+	mi := &file_base_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1678,7 +1932,7 @@ func (x *EligibilityPolicy) String() string {
 func (*EligibilityPolicy) ProtoMessage() {}
 
 func (x *EligibilityPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[18]
+	mi := &file_base_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1691,7 +1945,7 @@ func (x *EligibilityPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EligibilityPolicy.ProtoReflect.Descriptor instead.
 func (*EligibilityPolicy) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{18}
+	return file_base_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *EligibilityPolicy) GetPolicyId() uint64 {
@@ -1746,7 +2000,7 @@ type EligibilityPolicyRecord struct {
 
 func (x *EligibilityPolicyRecord) Reset() {
 	*x = EligibilityPolicyRecord{}
-	mi := &file_base_proto_msgTypes[19]
+	mi := &file_base_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1758,7 +2012,7 @@ func (x *EligibilityPolicyRecord) String() string {
 func (*EligibilityPolicyRecord) ProtoMessage() {}
 
 func (x *EligibilityPolicyRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[19]
+	mi := &file_base_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1771,7 +2025,7 @@ func (x *EligibilityPolicyRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EligibilityPolicyRecord.ProtoReflect.Descriptor instead.
 func (*EligibilityPolicyRecord) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{19}
+	return file_base_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *EligibilityPolicyRecord) GetPolicy() *EligibilityPolicy {
@@ -1803,7 +2057,7 @@ type CreatePolicyDraftRequest struct {
 
 func (x *CreatePolicyDraftRequest) Reset() {
 	*x = CreatePolicyDraftRequest{}
-	mi := &file_base_proto_msgTypes[20]
+	mi := &file_base_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1815,7 +2069,7 @@ func (x *CreatePolicyDraftRequest) String() string {
 func (*CreatePolicyDraftRequest) ProtoMessage() {}
 
 func (x *CreatePolicyDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[20]
+	mi := &file_base_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1828,7 +2082,7 @@ func (x *CreatePolicyDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePolicyDraftRequest.ProtoReflect.Descriptor instead.
 func (*CreatePolicyDraftRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{20}
+	return file_base_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CreatePolicyDraftRequest) GetTenantId() uint64 {
@@ -1896,7 +2150,7 @@ type CreatePolicyRevisionRequest struct {
 
 func (x *CreatePolicyRevisionRequest) Reset() {
 	*x = CreatePolicyRevisionRequest{}
-	mi := &file_base_proto_msgTypes[21]
+	mi := &file_base_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1908,7 +2162,7 @@ func (x *CreatePolicyRevisionRequest) String() string {
 func (*CreatePolicyRevisionRequest) ProtoMessage() {}
 
 func (x *CreatePolicyRevisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[21]
+	mi := &file_base_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1921,7 +2175,7 @@ func (x *CreatePolicyRevisionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePolicyRevisionRequest.ProtoReflect.Descriptor instead.
 func (*CreatePolicyRevisionRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{21}
+	return file_base_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CreatePolicyRevisionRequest) GetTenantId() uint64 {
@@ -1991,7 +2245,7 @@ type GetPolicyRequest struct {
 
 func (x *GetPolicyRequest) Reset() {
 	*x = GetPolicyRequest{}
-	mi := &file_base_proto_msgTypes[22]
+	mi := &file_base_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2003,7 +2257,7 @@ func (x *GetPolicyRequest) String() string {
 func (*GetPolicyRequest) ProtoMessage() {}
 
 func (x *GetPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[22]
+	mi := &file_base_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2016,7 +2270,7 @@ func (x *GetPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPolicyRequest.ProtoReflect.Descriptor instead.
 func (*GetPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{22}
+	return file_base_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetPolicyRequest) GetTenantId() uint64 {
@@ -2051,7 +2305,7 @@ type ListPoliciesRequest struct {
 
 func (x *ListPoliciesRequest) Reset() {
 	*x = ListPoliciesRequest{}
-	mi := &file_base_proto_msgTypes[23]
+	mi := &file_base_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2063,7 +2317,7 @@ func (x *ListPoliciesRequest) String() string {
 func (*ListPoliciesRequest) ProtoMessage() {}
 
 func (x *ListPoliciesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[23]
+	mi := &file_base_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2076,7 +2330,7 @@ func (x *ListPoliciesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPoliciesRequest.ProtoReflect.Descriptor instead.
 func (*ListPoliciesRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{23}
+	return file_base_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ListPoliciesRequest) GetTenantId() uint64 {
@@ -2110,7 +2364,7 @@ type ListPoliciesReply struct {
 
 func (x *ListPoliciesReply) Reset() {
 	*x = ListPoliciesReply{}
-	mi := &file_base_proto_msgTypes[24]
+	mi := &file_base_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2122,7 +2376,7 @@ func (x *ListPoliciesReply) String() string {
 func (*ListPoliciesReply) ProtoMessage() {}
 
 func (x *ListPoliciesReply) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[24]
+	mi := &file_base_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2135,7 +2389,7 @@ func (x *ListPoliciesReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPoliciesReply.ProtoReflect.Descriptor instead.
 func (*ListPoliciesReply) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{24}
+	return file_base_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ListPoliciesReply) GetPolicies() []*EligibilityPolicyRecord {
@@ -2164,7 +2418,7 @@ type PublishPolicyRequest struct {
 
 func (x *PublishPolicyRequest) Reset() {
 	*x = PublishPolicyRequest{}
-	mi := &file_base_proto_msgTypes[25]
+	mi := &file_base_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2176,7 +2430,7 @@ func (x *PublishPolicyRequest) String() string {
 func (*PublishPolicyRequest) ProtoMessage() {}
 
 func (x *PublishPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_base_proto_msgTypes[25]
+	mi := &file_base_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2189,7 +2443,7 @@ func (x *PublishPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishPolicyRequest.ProtoReflect.Descriptor instead.
 func (*PublishPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_base_proto_rawDescGZIP(), []int{25}
+	return file_base_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PublishPolicyRequest) GetTenantId() uint64 {
@@ -2225,27 +2479,60 @@ var File_base_proto protoreflect.FileDescriptor
 const file_base_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"base.proto\x12\x04base\"u\n" +
+	"base.proto\x12\x04base\"$\n" +
+	"\n" +
+	"StringList\x12\x16\n" +
+	"\x06values\x18\x01 \x03(\tR\x06values\"\xaa\x01\n" +
+	"\tFactValue\x12\x1c\n" +
+	"\bintValue\x18\x01 \x01(\x03H\x00R\bintValue\x12\"\n" +
+	"\vstringValue\x18\x02 \x01(\tH\x00R\vstringValue\x12\x1e\n" +
+	"\tboolValue\x18\x03 \x01(\bH\x00R\tboolValue\x122\n" +
+	"\n" +
+	"stringList\x18\x04 \x01(\v2\x10.base.StringListH\x00R\n" +
+	"stringListB\a\n" +
+	"\x05value\"\xbc\x02\n" +
 	"\x11EvaluatePolicyReq\x12\x1c\n" +
 	"\trequestId\x18\x01 \x01(\tR\trequestId\x12\x16\n" +
 	"\x06userId\x18\x02 \x01(\x03R\x06userId\x12\x14\n" +
 	"\x05boxId\x18\x03 \x01(\x03R\x05boxId\x12\x14\n" +
-	"\x05scene\x18\x04 \x01(\tR\x05scene\"b\n" +
+	"\x05scene\x18\x04 \x01(\tR\x05scene\x12\x1a\n" +
+	"\bpolicyId\x18\x05 \x01(\x03R\bpolicyId\x12$\n" +
+	"\rpolicyVersion\x18\x06 \x01(\x03R\rpolicyVersion\x128\n" +
+	"\x05facts\x18\a \x03(\v2\".base.EvaluatePolicyReq.FactsEntryR\x05facts\x1aI\n" +
+	"\n" +
+	"FactsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12%\n" +
+	"\x05value\x18\x02 \x01(\v2\x0f.base.FactValueR\x05value:\x028\x01\"b\n" +
 	"\x12EvaluatePolicyResp\x12\x18\n" +
 	"\aallowed\x18\x01 \x01(\bR\aallowed\x12\x1a\n" +
 	"\bpolicyNo\x18\x02 \x01(\tR\bpolicyNo\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"\x91\x01\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xc1\x03\n" +
 	"\x0fRiskEvaluateReq\x12\x1c\n" +
 	"\trequestId\x18\x01 \x01(\tR\trequestId\x12\x16\n" +
 	"\x06userId\x18\x02 \x01(\x03R\x06userId\x12\x14\n" +
 	"\x05boxId\x18\x03 \x01(\x03R\x05boxId\x12\x14\n" +
 	"\x05scene\x18\x04 \x01(\tR\x05scene\x12\x1c\n" +
-	"\tamountFen\x18\x05 \x01(\x03R\tamountFen\"r\n" +
+	"\tamountFen\x18\x05 \x01(\x03R\tamountFen\x12\x1a\n" +
+	"\bdeviceId\x18\x06 \x01(\x03R\bdeviceId\x12T\n" +
+	"\x0fnumericFeatures\x18\a \x03(\v2*.base.RiskEvaluateReq.NumericFeaturesEntryR\x0fnumericFeatures\x12<\n" +
+	"\acontext\x18\b \x03(\v2\".base.RiskEvaluateReq.ContextEntryR\acontext\x1aB\n" +
+	"\x14NumericFeaturesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\x1a:\n" +
+	"\fContextEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x84\x02\n" +
 	"\x10RiskEvaluateResp\x12\x16\n" +
 	"\x06passed\x18\x01 \x01(\bR\x06passed\x12\x16\n" +
 	"\x06caseNo\x18\x02 \x01(\tR\x06caseNo\x12\x16\n" +
 	"\x06ruleNo\x18\x03 \x01(\tR\x06ruleNo\x12\x16\n" +
-	"\x06reason\x18\x04 \x01(\tR\x06reason\"\x86\x01\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x120\n" +
+	"\x06action\x18\x05 \x01(\x0e2\x18.base.RiskDecisionActionR\x06action\x12\x1c\n" +
+	"\triskScore\x18\x06 \x01(\x05R\triskScore\x12 \n" +
+	"\vreasonCodes\x18\a \x03(\tR\vreasonCodes\x12\x1e\n" +
+	"\n" +
+	"decisionId\x18\b \x01(\tR\n" +
+	"decisionId\"\x86\x01\n" +
 	"\x14ClaimRiskCaseRequest\x12\x16\n" +
 	"\x06caseId\x18\x01 \x01(\tR\x06caseId\x12\x18\n" +
 	"\aactorId\x18\x02 \x01(\x04R\aactorId\x12 \n" +
@@ -2287,7 +2574,7 @@ const file_base_proto_rawDesc = "" +
 	"\x12ListRiskCasesReply\x12+\n" +
 	"\x05cases\x18\x01 \x03(\v2\x15.base.RiskCaseSummaryR\x05cases\x12D\n" +
 	"\x1dnextBeforeCreatedAtUnixMillis\x18\x02 \x01(\x03R\x1dnextBeforeCreatedAtUnixMillis\x12*\n" +
-	"\x10nextBeforeCaseId\x18\x03 \x01(\tR\x10nextBeforeCaseId\"\xb2\x02\n" +
+	"\x10nextBeforeCaseId\x18\x03 \x01(\tR\x10nextBeforeCaseId\"\xe4\x02\n" +
 	"\bRiskRule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x16\n" +
 	"\x06ruleNo\x18\x02 \x01(\tR\x06ruleNo\x12\x14\n" +
@@ -2299,11 +2586,12 @@ const file_base_proto_rawDesc = "" +
 	"\aenabled\x18\b \x01(\bR\aenabled\x120\n" +
 	"\x13createdAtUnixMillis\x18\t \x01(\x03R\x13createdAtUnixMillis\x120\n" +
 	"\x13updatedAtUnixMillis\x18\n" +
-	" \x01(\x03R\x13updatedAtUnixMillis\",\n" +
+	" \x01(\x03R\x13updatedAtUnixMillis\x120\n" +
+	"\x06action\x18\v \x01(\x0e2\x18.base.RiskDecisionActionR\x06action\",\n" +
 	"\x14ListRiskRulesRequest\x12\x14\n" +
 	"\x05scene\x18\x01 \x01(\tR\x05scene\":\n" +
 	"\x12ListRiskRulesReply\x12$\n" +
-	"\x05rules\x18\x01 \x03(\v2\x0e.base.RiskRuleR\x05rules\"\xd9\x01\n" +
+	"\x05rules\x18\x01 \x03(\v2\x0e.base.RiskRuleR\x05rules\"\x8b\x02\n" +
 	"\x13SaveRiskRuleRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x16\n" +
 	"\x06ruleNo\x18\x02 \x01(\tR\x06ruleNo\x12\x14\n" +
@@ -2312,7 +2600,8 @@ const file_base_proto_rawDesc = "" +
 	"\x02op\x18\x05 \x01(\tR\x02op\x12$\n" +
 	"\rexpectedValue\x18\x06 \x01(\tR\rexpectedValue\x12\x1a\n" +
 	"\bseverity\x18\a \x01(\tR\bseverity\x12\x18\n" +
-	"\aenabled\x18\b \x01(\bR\aenabled\"'\n" +
+	"\aenabled\x18\b \x01(\bR\aenabled\x120\n" +
+	"\x06action\x18\t \x01(\x0e2\x18.base.RiskDecisionActionR\x06action\"'\n" +
 	"\x15DeleteRiskRuleRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"/\n" +
 	"\x13DeleteRiskRuleReply\x12\x18\n" +
@@ -2442,7 +2731,7 @@ func file_base_proto_rawDescGZIP() []byte {
 }
 
 var file_base_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_base_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_base_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_base_proto_goTypes = []any{
 	(RiskDecisionAction)(0),             // 0: base.RiskDecisionAction
 	(RiskCaseStatus)(0),                 // 1: base.RiskCaseStatus
@@ -2450,89 +2739,102 @@ var file_base_proto_goTypes = []any{
 	(EligibilityScene)(0),               // 3: base.EligibilityScene
 	(PolicyStatus)(0),                   // 4: base.PolicyStatus
 	(RuleCombination)(0),                // 5: base.RuleCombination
-	(*EvaluatePolicyReq)(nil),           // 6: base.EvaluatePolicyReq
-	(*EvaluatePolicyResp)(nil),          // 7: base.EvaluatePolicyResp
-	(*RiskEvaluateReq)(nil),             // 8: base.RiskEvaluateReq
-	(*RiskEvaluateResp)(nil),            // 9: base.RiskEvaluateResp
-	(*ClaimRiskCaseRequest)(nil),        // 10: base.ClaimRiskCaseRequest
-	(*ResolveRiskCaseRequest)(nil),      // 11: base.ResolveRiskCaseRequest
-	(*RiskCaseTransition)(nil),          // 12: base.RiskCaseTransition
-	(*ListRiskCasesRequest)(nil),        // 13: base.ListRiskCasesRequest
-	(*RiskCaseSummary)(nil),             // 14: base.RiskCaseSummary
-	(*ListRiskCasesReply)(nil),          // 15: base.ListRiskCasesReply
-	(*RiskRule)(nil),                    // 16: base.RiskRule
-	(*ListRiskRulesRequest)(nil),        // 17: base.ListRiskRulesRequest
-	(*ListRiskRulesReply)(nil),          // 18: base.ListRiskRulesReply
-	(*SaveRiskRuleRequest)(nil),         // 19: base.SaveRiskRuleRequest
-	(*DeleteRiskRuleRequest)(nil),       // 20: base.DeleteRiskRuleRequest
-	(*DeleteRiskRuleReply)(nil),         // 21: base.DeleteRiskRuleReply
-	(*EligibilityRule)(nil),             // 22: base.EligibilityRule
-	(*PolicyVersion)(nil),               // 23: base.PolicyVersion
-	(*EligibilityPolicy)(nil),           // 24: base.EligibilityPolicy
-	(*EligibilityPolicyRecord)(nil),     // 25: base.EligibilityPolicyRecord
-	(*CreatePolicyDraftRequest)(nil),    // 26: base.CreatePolicyDraftRequest
-	(*CreatePolicyRevisionRequest)(nil), // 27: base.CreatePolicyRevisionRequest
-	(*GetPolicyRequest)(nil),            // 28: base.GetPolicyRequest
-	(*ListPoliciesRequest)(nil),         // 29: base.ListPoliciesRequest
-	(*ListPoliciesReply)(nil),           // 30: base.ListPoliciesReply
-	(*PublishPolicyRequest)(nil),        // 31: base.PublishPolicyRequest
+	(*StringList)(nil),                  // 6: base.StringList
+	(*FactValue)(nil),                   // 7: base.FactValue
+	(*EvaluatePolicyReq)(nil),           // 8: base.EvaluatePolicyReq
+	(*EvaluatePolicyResp)(nil),          // 9: base.EvaluatePolicyResp
+	(*RiskEvaluateReq)(nil),             // 10: base.RiskEvaluateReq
+	(*RiskEvaluateResp)(nil),            // 11: base.RiskEvaluateResp
+	(*ClaimRiskCaseRequest)(nil),        // 12: base.ClaimRiskCaseRequest
+	(*ResolveRiskCaseRequest)(nil),      // 13: base.ResolveRiskCaseRequest
+	(*RiskCaseTransition)(nil),          // 14: base.RiskCaseTransition
+	(*ListRiskCasesRequest)(nil),        // 15: base.ListRiskCasesRequest
+	(*RiskCaseSummary)(nil),             // 16: base.RiskCaseSummary
+	(*ListRiskCasesReply)(nil),          // 17: base.ListRiskCasesReply
+	(*RiskRule)(nil),                    // 18: base.RiskRule
+	(*ListRiskRulesRequest)(nil),        // 19: base.ListRiskRulesRequest
+	(*ListRiskRulesReply)(nil),          // 20: base.ListRiskRulesReply
+	(*SaveRiskRuleRequest)(nil),         // 21: base.SaveRiskRuleRequest
+	(*DeleteRiskRuleRequest)(nil),       // 22: base.DeleteRiskRuleRequest
+	(*DeleteRiskRuleReply)(nil),         // 23: base.DeleteRiskRuleReply
+	(*EligibilityRule)(nil),             // 24: base.EligibilityRule
+	(*PolicyVersion)(nil),               // 25: base.PolicyVersion
+	(*EligibilityPolicy)(nil),           // 26: base.EligibilityPolicy
+	(*EligibilityPolicyRecord)(nil),     // 27: base.EligibilityPolicyRecord
+	(*CreatePolicyDraftRequest)(nil),    // 28: base.CreatePolicyDraftRequest
+	(*CreatePolicyRevisionRequest)(nil), // 29: base.CreatePolicyRevisionRequest
+	(*GetPolicyRequest)(nil),            // 30: base.GetPolicyRequest
+	(*ListPoliciesRequest)(nil),         // 31: base.ListPoliciesRequest
+	(*ListPoliciesReply)(nil),           // 32: base.ListPoliciesReply
+	(*PublishPolicyRequest)(nil),        // 33: base.PublishPolicyRequest
+	nil,                                 // 34: base.EvaluatePolicyReq.FactsEntry
+	nil,                                 // 35: base.RiskEvaluateReq.NumericFeaturesEntry
+	nil,                                 // 36: base.RiskEvaluateReq.ContextEntry
 }
 var file_base_proto_depIdxs = []int32{
-	1,  // 0: base.ResolveRiskCaseRequest.status:type_name -> base.RiskCaseStatus
-	1,  // 1: base.RiskCaseTransition.status:type_name -> base.RiskCaseStatus
-	1,  // 2: base.ListRiskCasesRequest.status:type_name -> base.RiskCaseStatus
-	0,  // 3: base.RiskCaseSummary.action:type_name -> base.RiskDecisionAction
-	1,  // 4: base.RiskCaseSummary.status:type_name -> base.RiskCaseStatus
-	14, // 5: base.ListRiskCasesReply.cases:type_name -> base.RiskCaseSummary
-	16, // 6: base.ListRiskRulesReply.rules:type_name -> base.RiskRule
-	4,  // 7: base.PolicyVersion.status:type_name -> base.PolicyStatus
-	3,  // 8: base.PolicyVersion.scene:type_name -> base.EligibilityScene
-	5,  // 9: base.PolicyVersion.combination:type_name -> base.RuleCombination
-	22, // 10: base.PolicyVersion.rules:type_name -> base.EligibilityRule
-	24, // 11: base.EligibilityPolicyRecord.policy:type_name -> base.EligibilityPolicy
-	23, // 12: base.EligibilityPolicyRecord.policyVersion:type_name -> base.PolicyVersion
-	3,  // 13: base.CreatePolicyDraftRequest.scene:type_name -> base.EligibilityScene
-	5,  // 14: base.CreatePolicyDraftRequest.combination:type_name -> base.RuleCombination
-	22, // 15: base.CreatePolicyDraftRequest.rules:type_name -> base.EligibilityRule
-	3,  // 16: base.CreatePolicyRevisionRequest.scene:type_name -> base.EligibilityScene
-	5,  // 17: base.CreatePolicyRevisionRequest.combination:type_name -> base.RuleCombination
-	22, // 18: base.CreatePolicyRevisionRequest.rules:type_name -> base.EligibilityRule
-	25, // 19: base.ListPoliciesReply.policies:type_name -> base.EligibilityPolicyRecord
-	6,  // 20: base.Base.EvaluatePolicy:input_type -> base.EvaluatePolicyReq
-	6,  // 21: base.Base.EvaluatePolicyRevert:input_type -> base.EvaluatePolicyReq
-	8,  // 22: base.Base.RiskEvaluate:input_type -> base.RiskEvaluateReq
-	8,  // 23: base.Base.RiskEvaluateRevert:input_type -> base.RiskEvaluateReq
-	26, // 24: base.Base.CreatePolicyDraft:input_type -> base.CreatePolicyDraftRequest
-	27, // 25: base.Base.CreatePolicyRevision:input_type -> base.CreatePolicyRevisionRequest
-	28, // 26: base.Base.GetPolicy:input_type -> base.GetPolicyRequest
-	29, // 27: base.Base.ListPolicies:input_type -> base.ListPoliciesRequest
-	31, // 28: base.Base.PublishPolicy:input_type -> base.PublishPolicyRequest
-	10, // 29: base.Base.ClaimRiskCase:input_type -> base.ClaimRiskCaseRequest
-	11, // 30: base.Base.ResolveRiskCase:input_type -> base.ResolveRiskCaseRequest
-	13, // 31: base.Base.ListRiskCases:input_type -> base.ListRiskCasesRequest
-	17, // 32: base.Base.ListRiskRules:input_type -> base.ListRiskRulesRequest
-	19, // 33: base.Base.SaveRiskRule:input_type -> base.SaveRiskRuleRequest
-	20, // 34: base.Base.DeleteRiskRule:input_type -> base.DeleteRiskRuleRequest
-	7,  // 35: base.Base.EvaluatePolicy:output_type -> base.EvaluatePolicyResp
-	7,  // 36: base.Base.EvaluatePolicyRevert:output_type -> base.EvaluatePolicyResp
-	9,  // 37: base.Base.RiskEvaluate:output_type -> base.RiskEvaluateResp
-	9,  // 38: base.Base.RiskEvaluateRevert:output_type -> base.RiskEvaluateResp
-	25, // 39: base.Base.CreatePolicyDraft:output_type -> base.EligibilityPolicyRecord
-	25, // 40: base.Base.CreatePolicyRevision:output_type -> base.EligibilityPolicyRecord
-	25, // 41: base.Base.GetPolicy:output_type -> base.EligibilityPolicyRecord
-	30, // 42: base.Base.ListPolicies:output_type -> base.ListPoliciesReply
-	25, // 43: base.Base.PublishPolicy:output_type -> base.EligibilityPolicyRecord
-	12, // 44: base.Base.ClaimRiskCase:output_type -> base.RiskCaseTransition
-	12, // 45: base.Base.ResolveRiskCase:output_type -> base.RiskCaseTransition
-	15, // 46: base.Base.ListRiskCases:output_type -> base.ListRiskCasesReply
-	18, // 47: base.Base.ListRiskRules:output_type -> base.ListRiskRulesReply
-	16, // 48: base.Base.SaveRiskRule:output_type -> base.RiskRule
-	21, // 49: base.Base.DeleteRiskRule:output_type -> base.DeleteRiskRuleReply
-	35, // [35:50] is the sub-list for method output_type
-	20, // [20:35] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	6,  // 0: base.FactValue.stringList:type_name -> base.StringList
+	34, // 1: base.EvaluatePolicyReq.facts:type_name -> base.EvaluatePolicyReq.FactsEntry
+	35, // 2: base.RiskEvaluateReq.numericFeatures:type_name -> base.RiskEvaluateReq.NumericFeaturesEntry
+	36, // 3: base.RiskEvaluateReq.context:type_name -> base.RiskEvaluateReq.ContextEntry
+	0,  // 4: base.RiskEvaluateResp.action:type_name -> base.RiskDecisionAction
+	1,  // 5: base.ResolveRiskCaseRequest.status:type_name -> base.RiskCaseStatus
+	1,  // 6: base.RiskCaseTransition.status:type_name -> base.RiskCaseStatus
+	1,  // 7: base.ListRiskCasesRequest.status:type_name -> base.RiskCaseStatus
+	0,  // 8: base.RiskCaseSummary.action:type_name -> base.RiskDecisionAction
+	1,  // 9: base.RiskCaseSummary.status:type_name -> base.RiskCaseStatus
+	16, // 10: base.ListRiskCasesReply.cases:type_name -> base.RiskCaseSummary
+	0,  // 11: base.RiskRule.action:type_name -> base.RiskDecisionAction
+	18, // 12: base.ListRiskRulesReply.rules:type_name -> base.RiskRule
+	0,  // 13: base.SaveRiskRuleRequest.action:type_name -> base.RiskDecisionAction
+	4,  // 14: base.PolicyVersion.status:type_name -> base.PolicyStatus
+	3,  // 15: base.PolicyVersion.scene:type_name -> base.EligibilityScene
+	5,  // 16: base.PolicyVersion.combination:type_name -> base.RuleCombination
+	24, // 17: base.PolicyVersion.rules:type_name -> base.EligibilityRule
+	26, // 18: base.EligibilityPolicyRecord.policy:type_name -> base.EligibilityPolicy
+	25, // 19: base.EligibilityPolicyRecord.policyVersion:type_name -> base.PolicyVersion
+	3,  // 20: base.CreatePolicyDraftRequest.scene:type_name -> base.EligibilityScene
+	5,  // 21: base.CreatePolicyDraftRequest.combination:type_name -> base.RuleCombination
+	24, // 22: base.CreatePolicyDraftRequest.rules:type_name -> base.EligibilityRule
+	3,  // 23: base.CreatePolicyRevisionRequest.scene:type_name -> base.EligibilityScene
+	5,  // 24: base.CreatePolicyRevisionRequest.combination:type_name -> base.RuleCombination
+	24, // 25: base.CreatePolicyRevisionRequest.rules:type_name -> base.EligibilityRule
+	27, // 26: base.ListPoliciesReply.policies:type_name -> base.EligibilityPolicyRecord
+	7,  // 27: base.EvaluatePolicyReq.FactsEntry.value:type_name -> base.FactValue
+	8,  // 28: base.Base.EvaluatePolicy:input_type -> base.EvaluatePolicyReq
+	8,  // 29: base.Base.EvaluatePolicyRevert:input_type -> base.EvaluatePolicyReq
+	10, // 30: base.Base.RiskEvaluate:input_type -> base.RiskEvaluateReq
+	10, // 31: base.Base.RiskEvaluateRevert:input_type -> base.RiskEvaluateReq
+	28, // 32: base.Base.CreatePolicyDraft:input_type -> base.CreatePolicyDraftRequest
+	29, // 33: base.Base.CreatePolicyRevision:input_type -> base.CreatePolicyRevisionRequest
+	30, // 34: base.Base.GetPolicy:input_type -> base.GetPolicyRequest
+	31, // 35: base.Base.ListPolicies:input_type -> base.ListPoliciesRequest
+	33, // 36: base.Base.PublishPolicy:input_type -> base.PublishPolicyRequest
+	12, // 37: base.Base.ClaimRiskCase:input_type -> base.ClaimRiskCaseRequest
+	13, // 38: base.Base.ResolveRiskCase:input_type -> base.ResolveRiskCaseRequest
+	15, // 39: base.Base.ListRiskCases:input_type -> base.ListRiskCasesRequest
+	19, // 40: base.Base.ListRiskRules:input_type -> base.ListRiskRulesRequest
+	21, // 41: base.Base.SaveRiskRule:input_type -> base.SaveRiskRuleRequest
+	22, // 42: base.Base.DeleteRiskRule:input_type -> base.DeleteRiskRuleRequest
+	9,  // 43: base.Base.EvaluatePolicy:output_type -> base.EvaluatePolicyResp
+	9,  // 44: base.Base.EvaluatePolicyRevert:output_type -> base.EvaluatePolicyResp
+	11, // 45: base.Base.RiskEvaluate:output_type -> base.RiskEvaluateResp
+	11, // 46: base.Base.RiskEvaluateRevert:output_type -> base.RiskEvaluateResp
+	27, // 47: base.Base.CreatePolicyDraft:output_type -> base.EligibilityPolicyRecord
+	27, // 48: base.Base.CreatePolicyRevision:output_type -> base.EligibilityPolicyRecord
+	27, // 49: base.Base.GetPolicy:output_type -> base.EligibilityPolicyRecord
+	32, // 50: base.Base.ListPolicies:output_type -> base.ListPoliciesReply
+	27, // 51: base.Base.PublishPolicy:output_type -> base.EligibilityPolicyRecord
+	14, // 52: base.Base.ClaimRiskCase:output_type -> base.RiskCaseTransition
+	14, // 53: base.Base.ResolveRiskCase:output_type -> base.RiskCaseTransition
+	17, // 54: base.Base.ListRiskCases:output_type -> base.ListRiskCasesReply
+	20, // 55: base.Base.ListRiskRules:output_type -> base.ListRiskRulesReply
+	18, // 56: base.Base.SaveRiskRule:output_type -> base.RiskRule
+	23, // 57: base.Base.DeleteRiskRule:output_type -> base.DeleteRiskRuleReply
+	43, // [43:58] is the sub-list for method output_type
+	28, // [28:43] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_base_proto_init() }
@@ -2540,13 +2842,19 @@ func file_base_proto_init() {
 	if File_base_proto != nil {
 		return
 	}
+	file_base_proto_msgTypes[1].OneofWrappers = []any{
+		(*FactValue_IntValue)(nil),
+		(*FactValue_StringValue)(nil),
+		(*FactValue_BoolValue)(nil),
+		(*FactValue_StringList)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_base_proto_rawDesc), len(file_base_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   26,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

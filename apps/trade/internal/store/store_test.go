@@ -43,7 +43,7 @@ func TestStoreOrderLifecycle(t *testing.T) {
 		_ = s.db.Exec("DELETE FROM orders WHERE tenant_id = ? AND request_id = ?", 1, requestID).Error
 	})
 
-	order, err := s.Create(ctx, requestID, "hash-1", 1001, 1000001, 1, 1, 100, 1, 0, false, seed, time.Now().Add(time.Hour))
+	order, err := s.Create(ctx, requestID, "key-1", "hash-1", 1001, 1000001, 1, 1, 100, 1, 0, false, "{}", "{}", seed, time.Now().Add(time.Hour))
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestStoreFailOrder(t *testing.T) {
 		_ = s.db.Exec("DELETE FROM orders WHERE tenant_id = ? AND request_id = ?", 1, requestID).Error
 	})
 
-	if _, err := s.Create(ctx, requestID, "hash-2", 1002, 1000001, 1, 1, 100, 1, 0, false, strings.Repeat("b", 64), time.Now().Add(time.Hour)); err != nil {
+	if _, err := s.Create(ctx, requestID, "key-2", "hash-2", 1002, 1000001, 1, 1, 100, 1, 0, false, "{}", "{}", strings.Repeat("b", 64), time.Now().Add(time.Hour)); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	if err := s.Fail(ctx, requestID, 100, 0, "test failure"); err != nil {

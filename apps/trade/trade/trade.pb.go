@@ -622,6 +622,164 @@ func (x *PaymentInfo) GetExpireAt() int64 {
 	return 0
 }
 
+type EligibilityStringList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Values        []string               `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EligibilityStringList) Reset() {
+	*x = EligibilityStringList{}
+	mi := &file_trade_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EligibilityStringList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EligibilityStringList) ProtoMessage() {}
+
+func (x *EligibilityStringList) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EligibilityStringList.ProtoReflect.Descriptor instead.
+func (*EligibilityStringList) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *EligibilityStringList) GetValues() []string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+type EligibilityFact struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Value:
+	//
+	//	*EligibilityFact_IntValue
+	//	*EligibilityFact_StringValue
+	//	*EligibilityFact_BoolValue
+	//	*EligibilityFact_StringList
+	Value         isEligibilityFact_Value `protobuf_oneof:"value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EligibilityFact) Reset() {
+	*x = EligibilityFact{}
+	mi := &file_trade_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EligibilityFact) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EligibilityFact) ProtoMessage() {}
+
+func (x *EligibilityFact) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EligibilityFact.ProtoReflect.Descriptor instead.
+func (*EligibilityFact) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *EligibilityFact) GetValue() isEligibilityFact_Value {
+	if x != nil {
+		return x.Value
+	}
+	return nil
+}
+
+func (x *EligibilityFact) GetIntValue() int64 {
+	if x != nil {
+		if x, ok := x.Value.(*EligibilityFact_IntValue); ok {
+			return x.IntValue
+		}
+	}
+	return 0
+}
+
+func (x *EligibilityFact) GetStringValue() string {
+	if x != nil {
+		if x, ok := x.Value.(*EligibilityFact_StringValue); ok {
+			return x.StringValue
+		}
+	}
+	return ""
+}
+
+func (x *EligibilityFact) GetBoolValue() bool {
+	if x != nil {
+		if x, ok := x.Value.(*EligibilityFact_BoolValue); ok {
+			return x.BoolValue
+		}
+	}
+	return false
+}
+
+func (x *EligibilityFact) GetStringList() *EligibilityStringList {
+	if x != nil {
+		if x, ok := x.Value.(*EligibilityFact_StringList); ok {
+			return x.StringList
+		}
+	}
+	return nil
+}
+
+type isEligibilityFact_Value interface {
+	isEligibilityFact_Value()
+}
+
+type EligibilityFact_IntValue struct {
+	IntValue int64 `protobuf:"varint,1,opt,name=int_value,json=intValue,proto3,oneof"`
+}
+
+type EligibilityFact_StringValue struct {
+	StringValue string `protobuf:"bytes,2,opt,name=string_value,json=stringValue,proto3,oneof"`
+}
+
+type EligibilityFact_BoolValue struct {
+	BoolValue bool `protobuf:"varint,3,opt,name=bool_value,json=boolValue,proto3,oneof"`
+}
+
+type EligibilityFact_StringList struct {
+	StringList *EligibilityStringList `protobuf:"bytes,4,opt,name=string_list,json=stringList,proto3,oneof"`
+}
+
+func (*EligibilityFact_IntValue) isEligibilityFact_Value() {}
+
+func (*EligibilityFact_StringValue) isEligibilityFact_Value() {}
+
+func (*EligibilityFact_BoolValue) isEligibilityFact_Value() {}
+
+func (*EligibilityFact_StringList) isEligibilityFact_Value() {}
+
 type BuyRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
@@ -630,16 +788,21 @@ type BuyRequest struct {
 	Count         int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	PaymentMethod PaymentMethod          `protobuf:"varint,5,opt,name=payment_method,json=paymentMethod,proto3,enum=trade.PaymentMethod" json:"payment_method,omitempty"`
 	// engine_seed 为 64 位十六进制字符串。
-	EngineSeed       string `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
-	UserCouponId     int64  `protobuf:"varint,7,opt,name=user_coupon_id,json=userCouponId,proto3" json:"user_coupon_id,omitempty"`             // 可选：用户优惠券 ID
-	UseLoyaltyOffset bool   `protobuf:"varint,8,opt,name=use_loyalty_offset,json=useLoyaltyOffset,proto3" json:"use_loyalty_offset,omitempty"` // 可选：是否使用积分抵扣
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	EngineSeed          string                      `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
+	UserCouponId        int64                       `protobuf:"varint,7,opt,name=user_coupon_id,json=userCouponId,proto3" json:"user_coupon_id,omitempty"`                                                                                                 // 可选：用户优惠券 ID
+	UseLoyaltyOffset    bool                        `protobuf:"varint,8,opt,name=use_loyalty_offset,json=useLoyaltyOffset,proto3" json:"use_loyalty_offset,omitempty"`                                                                                     // 可选：是否使用积分抵扣
+	EligibilityFacts    map[string]*EligibilityFact `protobuf:"bytes,9,rep,name=eligibility_facts,json=eligibilityFacts,proto3" json:"eligibility_facts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`              // 可选：资格事实
+	DeviceId            int64                       `protobuf:"varint,10,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`                                                                                                              // 设备ID
+	RiskNumericFeatures map[string]int64            `protobuf:"bytes,11,rep,name=risk_numeric_features,json=riskNumericFeatures,proto3" json:"risk_numeric_features,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // 数值型风控特征
+	RiskContext         map[string]string           `protobuf:"bytes,12,rep,name=risk_context,json=riskContext,proto3" json:"risk_context,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`                            // 风控上下文
+	IdempotencyKey      string                      `protobuf:"bytes,13,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`                                                                                             // 幂等键（与 request_id 分离）
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *BuyRequest) Reset() {
 	*x = BuyRequest{}
-	mi := &file_trade_proto_msgTypes[3]
+	mi := &file_trade_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -651,7 +814,7 @@ func (x *BuyRequest) String() string {
 func (*BuyRequest) ProtoMessage() {}
 
 func (x *BuyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[3]
+	mi := &file_trade_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -664,7 +827,7 @@ func (x *BuyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuyRequest.ProtoReflect.Descriptor instead.
 func (*BuyRequest) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{3}
+	return file_trade_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *BuyRequest) GetRequestId() string {
@@ -723,6 +886,41 @@ func (x *BuyRequest) GetUseLoyaltyOffset() bool {
 	return false
 }
 
+func (x *BuyRequest) GetEligibilityFacts() map[string]*EligibilityFact {
+	if x != nil {
+		return x.EligibilityFacts
+	}
+	return nil
+}
+
+func (x *BuyRequest) GetDeviceId() int64 {
+	if x != nil {
+		return x.DeviceId
+	}
+	return 0
+}
+
+func (x *BuyRequest) GetRiskNumericFeatures() map[string]int64 {
+	if x != nil {
+		return x.RiskNumericFeatures
+	}
+	return nil
+}
+
+func (x *BuyRequest) GetRiskContext() map[string]string {
+	if x != nil {
+		return x.RiskContext
+	}
+	return nil
+}
+
+func (x *BuyRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type BuyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Order         *Order                 `protobuf:"bytes,1,opt,name=order,proto3" json:"order,omitempty"`
@@ -733,7 +931,7 @@ type BuyResponse struct {
 
 func (x *BuyResponse) Reset() {
 	*x = BuyResponse{}
-	mi := &file_trade_proto_msgTypes[4]
+	mi := &file_trade_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -745,7 +943,7 @@ func (x *BuyResponse) String() string {
 func (*BuyResponse) ProtoMessage() {}
 
 func (x *BuyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[4]
+	mi := &file_trade_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -758,7 +956,7 @@ func (x *BuyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuyResponse.ProtoReflect.Descriptor instead.
 func (*BuyResponse) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{4}
+	return file_trade_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *BuyResponse) GetOrder() *Order {
@@ -776,22 +974,27 @@ func (x *BuyResponse) GetPayment() *PaymentInfo {
 }
 
 type CreatePaymentRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	RequestId        string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	UserId           int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	PoolId           int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
-	Count            int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
-	Method           PaymentMethod          `protobuf:"varint,5,opt,name=method,proto3,enum=trade.PaymentMethod" json:"method,omitempty"`
-	EngineSeed       string                 `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
-	UserCouponId     int64                  `protobuf:"varint,7,opt,name=user_coupon_id,json=userCouponId,proto3" json:"user_coupon_id,omitempty"`             // 可选：用户优惠券 ID
-	UseLoyaltyOffset bool                   `protobuf:"varint,8,opt,name=use_loyalty_offset,json=useLoyaltyOffset,proto3" json:"use_loyalty_offset,omitempty"` // 可选：是否使用积分抵扣
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state               protoimpl.MessageState      `protogen:"open.v1"`
+	RequestId           string                      `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	UserId              int64                       `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	PoolId              int64                       `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	Count               int32                       `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
+	Method              PaymentMethod               `protobuf:"varint,5,opt,name=method,proto3,enum=trade.PaymentMethod" json:"method,omitempty"`
+	EngineSeed          string                      `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
+	UserCouponId        int64                       `protobuf:"varint,7,opt,name=user_coupon_id,json=userCouponId,proto3" json:"user_coupon_id,omitempty"`                                                                                                 // 可选：用户优惠券 ID
+	UseLoyaltyOffset    bool                        `protobuf:"varint,8,opt,name=use_loyalty_offset,json=useLoyaltyOffset,proto3" json:"use_loyalty_offset,omitempty"`                                                                                     // 可选：是否使用积分抵扣
+	EligibilityFacts    map[string]*EligibilityFact `protobuf:"bytes,9,rep,name=eligibility_facts,json=eligibilityFacts,proto3" json:"eligibility_facts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`              // 可选：资格事实
+	DeviceId            int64                       `protobuf:"varint,10,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`                                                                                                              // 设备ID
+	RiskNumericFeatures map[string]int64            `protobuf:"bytes,11,rep,name=risk_numeric_features,json=riskNumericFeatures,proto3" json:"risk_numeric_features,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // 数值型风控特征
+	RiskContext         map[string]string           `protobuf:"bytes,12,rep,name=risk_context,json=riskContext,proto3" json:"risk_context,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`                            // 风控上下文
+	IdempotencyKey      string                      `protobuf:"bytes,13,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`                                                                                             // 幂等键（与 request_id 分离）
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *CreatePaymentRequest) Reset() {
 	*x = CreatePaymentRequest{}
-	mi := &file_trade_proto_msgTypes[5]
+	mi := &file_trade_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -803,7 +1006,7 @@ func (x *CreatePaymentRequest) String() string {
 func (*CreatePaymentRequest) ProtoMessage() {}
 
 func (x *CreatePaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[5]
+	mi := &file_trade_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -816,7 +1019,7 @@ func (x *CreatePaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePaymentRequest.ProtoReflect.Descriptor instead.
 func (*CreatePaymentRequest) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{5}
+	return file_trade_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreatePaymentRequest) GetRequestId() string {
@@ -875,6 +1078,41 @@ func (x *CreatePaymentRequest) GetUseLoyaltyOffset() bool {
 	return false
 }
 
+func (x *CreatePaymentRequest) GetEligibilityFacts() map[string]*EligibilityFact {
+	if x != nil {
+		return x.EligibilityFacts
+	}
+	return nil
+}
+
+func (x *CreatePaymentRequest) GetDeviceId() int64 {
+	if x != nil {
+		return x.DeviceId
+	}
+	return 0
+}
+
+func (x *CreatePaymentRequest) GetRiskNumericFeatures() map[string]int64 {
+	if x != nil {
+		return x.RiskNumericFeatures
+	}
+	return nil
+}
+
+func (x *CreatePaymentRequest) GetRiskContext() map[string]string {
+	if x != nil {
+		return x.RiskContext
+	}
+	return nil
+}
+
+func (x *CreatePaymentRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
 type CreatePaymentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Order         *Order                 `protobuf:"bytes,1,opt,name=order,proto3" json:"order,omitempty"`
@@ -885,7 +1123,7 @@ type CreatePaymentResponse struct {
 
 func (x *CreatePaymentResponse) Reset() {
 	*x = CreatePaymentResponse{}
-	mi := &file_trade_proto_msgTypes[6]
+	mi := &file_trade_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -897,7 +1135,7 @@ func (x *CreatePaymentResponse) String() string {
 func (*CreatePaymentResponse) ProtoMessage() {}
 
 func (x *CreatePaymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[6]
+	mi := &file_trade_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -910,7 +1148,7 @@ func (x *CreatePaymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePaymentResponse.ProtoReflect.Descriptor instead.
 func (*CreatePaymentResponse) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{6}
+	return file_trade_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreatePaymentResponse) GetOrder() *Order {
@@ -939,7 +1177,7 @@ type ConfirmPaymentRequest struct {
 
 func (x *ConfirmPaymentRequest) Reset() {
 	*x = ConfirmPaymentRequest{}
-	mi := &file_trade_proto_msgTypes[7]
+	mi := &file_trade_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -951,7 +1189,7 @@ func (x *ConfirmPaymentRequest) String() string {
 func (*ConfirmPaymentRequest) ProtoMessage() {}
 
 func (x *ConfirmPaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[7]
+	mi := &file_trade_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -964,7 +1202,7 @@ func (x *ConfirmPaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmPaymentRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmPaymentRequest) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{7}
+	return file_trade_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ConfirmPaymentRequest) GetRequestId() string {
@@ -1004,7 +1242,7 @@ type OrderResponse struct {
 
 func (x *OrderResponse) Reset() {
 	*x = OrderResponse{}
-	mi := &file_trade_proto_msgTypes[8]
+	mi := &file_trade_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1016,7 +1254,7 @@ func (x *OrderResponse) String() string {
 func (*OrderResponse) ProtoMessage() {}
 
 func (x *OrderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[8]
+	mi := &file_trade_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1029,7 +1267,7 @@ func (x *OrderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrderResponse.ProtoReflect.Descriptor instead.
 func (*OrderResponse) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{8}
+	return file_trade_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *OrderResponse) GetOrder() *Order {
@@ -1049,7 +1287,7 @@ type GetOrderRequest struct {
 
 func (x *GetOrderRequest) Reset() {
 	*x = GetOrderRequest{}
-	mi := &file_trade_proto_msgTypes[9]
+	mi := &file_trade_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1061,7 +1299,7 @@ func (x *GetOrderRequest) String() string {
 func (*GetOrderRequest) ProtoMessage() {}
 
 func (x *GetOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[9]
+	mi := &file_trade_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1074,7 +1312,7 @@ func (x *GetOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrderRequest.ProtoReflect.Descriptor instead.
 func (*GetOrderRequest) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{9}
+	return file_trade_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetOrderRequest) GetRequestId() string {
@@ -1101,7 +1339,7 @@ type CancelOrderRequest struct {
 
 func (x *CancelOrderRequest) Reset() {
 	*x = CancelOrderRequest{}
-	mi := &file_trade_proto_msgTypes[10]
+	mi := &file_trade_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1113,7 +1351,7 @@ func (x *CancelOrderRequest) String() string {
 func (*CancelOrderRequest) ProtoMessage() {}
 
 func (x *CancelOrderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[10]
+	mi := &file_trade_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1126,7 +1364,7 @@ func (x *CancelOrderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelOrderRequest.ProtoReflect.Descriptor instead.
 func (*CancelOrderRequest) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{10}
+	return file_trade_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CancelOrderRequest) GetRequestId() string {
@@ -1152,7 +1390,7 @@ type CancelOrderResponse struct {
 
 func (x *CancelOrderResponse) Reset() {
 	*x = CancelOrderResponse{}
-	mi := &file_trade_proto_msgTypes[11]
+	mi := &file_trade_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1164,7 +1402,7 @@ func (x *CancelOrderResponse) String() string {
 func (*CancelOrderResponse) ProtoMessage() {}
 
 func (x *CancelOrderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_trade_proto_msgTypes[11]
+	mi := &file_trade_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1177,7 +1415,7 @@ func (x *CancelOrderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelOrderResponse.ProtoReflect.Descriptor instead.
 func (*CancelOrderResponse) Descriptor() ([]byte, []int) {
-	return file_trade_proto_rawDescGZIP(), []int{11}
+	return file_trade_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CancelOrderResponse) GetCanceled() bool {
@@ -1244,7 +1482,17 @@ const file_trade_proto_rawDesc = "" +
 	"\x06method\x18\x01 \x01(\x0e2\x14.trade.PaymentMethodR\x06method\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x17\n" +
 	"\apay_url\x18\x03 \x01(\tR\x06payUrl\x12\x1b\n" +
-	"\texpire_at\x18\x04 \x01(\x03R\bexpireAt\"\xa5\x02\n" +
+	"\texpire_at\x18\x04 \x01(\x03R\bexpireAt\"/\n" +
+	"\x15EligibilityStringList\x12\x16\n" +
+	"\x06values\x18\x01 \x03(\tR\x06values\"\xc0\x01\n" +
+	"\x0fEligibilityFact\x12\x1d\n" +
+	"\tint_value\x18\x01 \x01(\x03H\x00R\bintValue\x12#\n" +
+	"\fstring_value\x18\x02 \x01(\tH\x00R\vstringValue\x12\x1f\n" +
+	"\n" +
+	"bool_value\x18\x03 \x01(\bH\x00R\tboolValue\x12?\n" +
+	"\vstring_list\x18\x04 \x01(\v2\x1c.trade.EligibilityStringListH\x00R\n" +
+	"stringListB\a\n" +
+	"\x05value\"\xcd\x06\n" +
 	"\n" +
 	"BuyRequest\x12\x1d\n" +
 	"\n" +
@@ -1256,10 +1504,25 @@ const file_trade_proto_rawDesc = "" +
 	"\vengine_seed\x18\x06 \x01(\tR\n" +
 	"engineSeed\x12$\n" +
 	"\x0euser_coupon_id\x18\a \x01(\x03R\fuserCouponId\x12,\n" +
-	"\x12use_loyalty_offset\x18\b \x01(\bR\x10useLoyaltyOffset\"_\n" +
+	"\x12use_loyalty_offset\x18\b \x01(\bR\x10useLoyaltyOffset\x12T\n" +
+	"\x11eligibility_facts\x18\t \x03(\v2'.trade.BuyRequest.EligibilityFactsEntryR\x10eligibilityFacts\x12\x1b\n" +
+	"\tdevice_id\x18\n" +
+	" \x01(\x03R\bdeviceId\x12^\n" +
+	"\x15risk_numeric_features\x18\v \x03(\v2*.trade.BuyRequest.RiskNumericFeaturesEntryR\x13riskNumericFeatures\x12E\n" +
+	"\frisk_context\x18\f \x03(\v2\".trade.BuyRequest.RiskContextEntryR\vriskContext\x12'\n" +
+	"\x0fidempotency_key\x18\r \x01(\tR\x0eidempotencyKey\x1a[\n" +
+	"\x15EligibilityFactsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
+	"\x05value\x18\x02 \x01(\v2\x16.trade.EligibilityFactR\x05value:\x028\x01\x1aF\n" +
+	"\x18RiskNumericFeaturesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\x1a>\n" +
+	"\x10RiskContextEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"_\n" +
 	"\vBuyResponse\x12\"\n" +
 	"\x05order\x18\x01 \x01(\v2\f.trade.OrderR\x05order\x12,\n" +
-	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\xa0\x02\n" +
+	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\xe6\x06\n" +
 	"\x14CreatePaymentRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -1270,7 +1533,22 @@ const file_trade_proto_rawDesc = "" +
 	"\vengine_seed\x18\x06 \x01(\tR\n" +
 	"engineSeed\x12$\n" +
 	"\x0euser_coupon_id\x18\a \x01(\x03R\fuserCouponId\x12,\n" +
-	"\x12use_loyalty_offset\x18\b \x01(\bR\x10useLoyaltyOffset\"i\n" +
+	"\x12use_loyalty_offset\x18\b \x01(\bR\x10useLoyaltyOffset\x12^\n" +
+	"\x11eligibility_facts\x18\t \x03(\v21.trade.CreatePaymentRequest.EligibilityFactsEntryR\x10eligibilityFacts\x12\x1b\n" +
+	"\tdevice_id\x18\n" +
+	" \x01(\x03R\bdeviceId\x12h\n" +
+	"\x15risk_numeric_features\x18\v \x03(\v24.trade.CreatePaymentRequest.RiskNumericFeaturesEntryR\x13riskNumericFeatures\x12O\n" +
+	"\frisk_context\x18\f \x03(\v2,.trade.CreatePaymentRequest.RiskContextEntryR\vriskContext\x12'\n" +
+	"\x0fidempotency_key\x18\r \x01(\tR\x0eidempotencyKey\x1a[\n" +
+	"\x15EligibilityFactsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
+	"\x05value\x18\x02 \x01(\v2\x16.trade.EligibilityFactR\x05value:\x028\x01\x1aF\n" +
+	"\x18RiskNumericFeaturesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\x1a>\n" +
+	"\x10RiskContextEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"i\n" +
 	"\x15CreatePaymentResponse\x12\"\n" +
 	"\x05order\x18\x01 \x01(\v2\f.trade.OrderR\x05order\x12,\n" +
 	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\x8d\x01\n" +
@@ -1341,7 +1619,7 @@ func file_trade_proto_rawDescGZIP() []byte {
 }
 
 var file_trade_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_trade_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_trade_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_trade_proto_goTypes = []any{
 	(PaymentMethod)(0),            // 0: trade.PaymentMethod
 	(PaymentStatus)(0),            // 1: trade.PaymentStatus
@@ -1349,15 +1627,23 @@ var file_trade_proto_goTypes = []any{
 	(*PrizeResult)(nil),           // 3: trade.PrizeResult
 	(*Order)(nil),                 // 4: trade.Order
 	(*PaymentInfo)(nil),           // 5: trade.PaymentInfo
-	(*BuyRequest)(nil),            // 6: trade.BuyRequest
-	(*BuyResponse)(nil),           // 7: trade.BuyResponse
-	(*CreatePaymentRequest)(nil),  // 8: trade.CreatePaymentRequest
-	(*CreatePaymentResponse)(nil), // 9: trade.CreatePaymentResponse
-	(*ConfirmPaymentRequest)(nil), // 10: trade.ConfirmPaymentRequest
-	(*OrderResponse)(nil),         // 11: trade.OrderResponse
-	(*GetOrderRequest)(nil),       // 12: trade.GetOrderRequest
-	(*CancelOrderRequest)(nil),    // 13: trade.CancelOrderRequest
-	(*CancelOrderResponse)(nil),   // 14: trade.CancelOrderResponse
+	(*EligibilityStringList)(nil), // 6: trade.EligibilityStringList
+	(*EligibilityFact)(nil),       // 7: trade.EligibilityFact
+	(*BuyRequest)(nil),            // 8: trade.BuyRequest
+	(*BuyResponse)(nil),           // 9: trade.BuyResponse
+	(*CreatePaymentRequest)(nil),  // 10: trade.CreatePaymentRequest
+	(*CreatePaymentResponse)(nil), // 11: trade.CreatePaymentResponse
+	(*ConfirmPaymentRequest)(nil), // 12: trade.ConfirmPaymentRequest
+	(*OrderResponse)(nil),         // 13: trade.OrderResponse
+	(*GetOrderRequest)(nil),       // 14: trade.GetOrderRequest
+	(*CancelOrderRequest)(nil),    // 15: trade.CancelOrderRequest
+	(*CancelOrderResponse)(nil),   // 16: trade.CancelOrderResponse
+	nil,                           // 17: trade.BuyRequest.EligibilityFactsEntry
+	nil,                           // 18: trade.BuyRequest.RiskNumericFeaturesEntry
+	nil,                           // 19: trade.BuyRequest.RiskContextEntry
+	nil,                           // 20: trade.CreatePaymentRequest.EligibilityFactsEntry
+	nil,                           // 21: trade.CreatePaymentRequest.RiskNumericFeaturesEntry
+	nil,                           // 22: trade.CreatePaymentRequest.RiskContextEntry
 }
 var file_trade_proto_depIdxs = []int32{
 	0,  // 0: trade.Order.payment_method:type_name -> trade.PaymentMethod
@@ -1365,28 +1651,37 @@ var file_trade_proto_depIdxs = []int32{
 	2,  // 2: trade.Order.order_status:type_name -> trade.OrderStatus
 	3,  // 3: trade.Order.prizes:type_name -> trade.PrizeResult
 	0,  // 4: trade.PaymentInfo.method:type_name -> trade.PaymentMethod
-	0,  // 5: trade.BuyRequest.payment_method:type_name -> trade.PaymentMethod
-	4,  // 6: trade.BuyResponse.order:type_name -> trade.Order
-	5,  // 7: trade.BuyResponse.payment:type_name -> trade.PaymentInfo
-	0,  // 8: trade.CreatePaymentRequest.method:type_name -> trade.PaymentMethod
-	4,  // 9: trade.CreatePaymentResponse.order:type_name -> trade.Order
-	5,  // 10: trade.CreatePaymentResponse.payment:type_name -> trade.PaymentInfo
-	4,  // 11: trade.OrderResponse.order:type_name -> trade.Order
-	6,  // 12: trade.Trade.Buy:input_type -> trade.BuyRequest
-	8,  // 13: trade.Trade.CreatePayment:input_type -> trade.CreatePaymentRequest
-	10, // 14: trade.Trade.ConfirmPayment:input_type -> trade.ConfirmPaymentRequest
-	12, // 15: trade.Trade.GetOrder:input_type -> trade.GetOrderRequest
-	13, // 16: trade.Trade.CancelOrder:input_type -> trade.CancelOrderRequest
-	7,  // 17: trade.Trade.Buy:output_type -> trade.BuyResponse
-	9,  // 18: trade.Trade.CreatePayment:output_type -> trade.CreatePaymentResponse
-	11, // 19: trade.Trade.ConfirmPayment:output_type -> trade.OrderResponse
-	11, // 20: trade.Trade.GetOrder:output_type -> trade.OrderResponse
-	14, // 21: trade.Trade.CancelOrder:output_type -> trade.CancelOrderResponse
-	17, // [17:22] is the sub-list for method output_type
-	12, // [12:17] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	6,  // 5: trade.EligibilityFact.string_list:type_name -> trade.EligibilityStringList
+	0,  // 6: trade.BuyRequest.payment_method:type_name -> trade.PaymentMethod
+	17, // 7: trade.BuyRequest.eligibility_facts:type_name -> trade.BuyRequest.EligibilityFactsEntry
+	18, // 8: trade.BuyRequest.risk_numeric_features:type_name -> trade.BuyRequest.RiskNumericFeaturesEntry
+	19, // 9: trade.BuyRequest.risk_context:type_name -> trade.BuyRequest.RiskContextEntry
+	4,  // 10: trade.BuyResponse.order:type_name -> trade.Order
+	5,  // 11: trade.BuyResponse.payment:type_name -> trade.PaymentInfo
+	0,  // 12: trade.CreatePaymentRequest.method:type_name -> trade.PaymentMethod
+	20, // 13: trade.CreatePaymentRequest.eligibility_facts:type_name -> trade.CreatePaymentRequest.EligibilityFactsEntry
+	21, // 14: trade.CreatePaymentRequest.risk_numeric_features:type_name -> trade.CreatePaymentRequest.RiskNumericFeaturesEntry
+	22, // 15: trade.CreatePaymentRequest.risk_context:type_name -> trade.CreatePaymentRequest.RiskContextEntry
+	4,  // 16: trade.CreatePaymentResponse.order:type_name -> trade.Order
+	5,  // 17: trade.CreatePaymentResponse.payment:type_name -> trade.PaymentInfo
+	4,  // 18: trade.OrderResponse.order:type_name -> trade.Order
+	7,  // 19: trade.BuyRequest.EligibilityFactsEntry.value:type_name -> trade.EligibilityFact
+	7,  // 20: trade.CreatePaymentRequest.EligibilityFactsEntry.value:type_name -> trade.EligibilityFact
+	8,  // 21: trade.Trade.Buy:input_type -> trade.BuyRequest
+	10, // 22: trade.Trade.CreatePayment:input_type -> trade.CreatePaymentRequest
+	12, // 23: trade.Trade.ConfirmPayment:input_type -> trade.ConfirmPaymentRequest
+	14, // 24: trade.Trade.GetOrder:input_type -> trade.GetOrderRequest
+	15, // 25: trade.Trade.CancelOrder:input_type -> trade.CancelOrderRequest
+	9,  // 26: trade.Trade.Buy:output_type -> trade.BuyResponse
+	11, // 27: trade.Trade.CreatePayment:output_type -> trade.CreatePaymentResponse
+	13, // 28: trade.Trade.ConfirmPayment:output_type -> trade.OrderResponse
+	13, // 29: trade.Trade.GetOrder:output_type -> trade.OrderResponse
+	16, // 30: trade.Trade.CancelOrder:output_type -> trade.CancelOrderResponse
+	26, // [26:31] is the sub-list for method output_type
+	21, // [21:26] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_trade_proto_init() }
@@ -1394,13 +1689,19 @@ func file_trade_proto_init() {
 	if File_trade_proto != nil {
 		return
 	}
+	file_trade_proto_msgTypes[4].OneofWrappers = []any{
+		(*EligibilityFact_IntValue)(nil),
+		(*EligibilityFact_StringValue)(nil),
+		(*EligibilityFact_BoolValue)(nil),
+		(*EligibilityFact_StringList)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trade_proto_rawDesc), len(file_trade_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   12,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

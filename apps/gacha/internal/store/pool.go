@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"lucky/pkg/utils/poolconfig"
+
 	"gorm.io/gorm"
 )
 
@@ -106,6 +108,9 @@ func (s *Store) CreatePool(ctx context.Context, in CreatePoolInput) (*Pool, erro
 	if in.ConfigJSON == "" {
 		in.ConfigJSON = "{}"
 	}
+	if _, _, err := poolconfig.ParseEligibilityBindings(in.ConfigJSON); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
 	if err := validatePrizes(in.Prizes, in.TotalTickets); err != nil {
 		return nil, err
 	}
@@ -145,6 +150,11 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 	}
 	if in.ID <= 0 {
 		return nil, fmt.Errorf("%w: pool_id is required", ErrInvalid)
+	}
+	if strings.TrimSpace(in.ConfigJSON) != "" {
+		if _, _, err := poolconfig.ParseEligibilityBindings(in.ConfigJSON); err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+		}
 	}
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		pool, err := s.loadPool(ctx, tx, tenant, in.ID, true)
@@ -243,7 +253,7 @@ func (s *Store) UpdatePool(ctx context.Context, in UpdatePoolInput) (*Pool, erro
 			}
 		} else {
 			for _, p := range existingPrizes {
-				if p.IsPrize && p.SpecialKind == 0 && p.Quantity > 0 {
+				if p.SpecialKind == 0 && p.Quantity > 0 {
 					if err := insertPrizeCounters(ctx, tx, tenant, pool.ID, p.PrizeIndex, p.Quantity); err != nil {
 						return err
 					}
@@ -381,21 +391,17 @@ func (s *Store) VoidPool(ctx context.Context, poolID int64) (*Pool, error) {
 
 func insertPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID int64, prizes []PrizeInput) error {
 	for _, p := range prizes {
-		isPrize := 0
-		if p.IsPrize {
-			isPrize = 1
-		}
 		if err := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_prizes
-			(tenant_id, pool_id, prize_index, name, grade, weight, quantity, remaining, is_prize,
+			(tenant_id, pool_id, prize_index, name, grade, weight, quantity, remaining,
 			 prize_kind, cash_fen, points_amount, coupon_template_no, sku_id, image_url,
 			 special_kind, stage_order, target_value, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-			tenantID, poolID, p.PrizeIndex, p.Name, p.Grade, p.Weight, p.Quantity, p.Quantity, isPrize,
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+			tenantID, poolID, p.PrizeIndex, p.Name, p.Grade, p.Weight, p.Quantity, p.Quantity,
 			p.PrizeKind, p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuID, p.ImageURL,
 			p.SpecialKind, p.StageOrder, p.TargetValue).Error; err != nil {
 			return err
 		}
-		if isPrize == 1 && p.SpecialKind == 0 && p.Quantity > 0 {
+		if p.SpecialKind == 0 && p.Quantity > 0 {
 			if err := insertPrizeCounters(ctx, tx, tenantID, poolID, p.PrizeIndex, p.Quantity); err != nil {
 				return err
 			}

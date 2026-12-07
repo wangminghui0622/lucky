@@ -400,6 +400,9 @@ func (l *MatchLogic) GetConfig(poolID int64) (*types.MatchConfigResp, error) {
 }
 
 func (l *MatchLogic) Quote(req *types.MatchQuoteReq) (*types.MatchQuoteResp, error) {
+	if req.UseLoyaltyOffset {
+		return nil, status.Error(codes.FailedPrecondition, "memory match does not accept loyalty offset")
+	}
 	userID, err := matchUser(l.ctx)
 	if err != nil {
 		return nil, err
@@ -420,7 +423,7 @@ func (l *MatchLogic) Quote(req *types.MatchQuoteReq) (*types.MatchQuoteResp, err
 		UserId:           userID,
 		BoxId:            pool.Id,
 		UserCouponId:     req.UserCouponId,
-		UseLoyaltyOffset: req.UseLoyaltyOffset,
+		UseLoyaltyOffset: false,
 		GrossFen:         pool.PriceFen,
 	})
 	if err != nil {
@@ -443,6 +446,9 @@ func (l *MatchLogic) Quote(req *types.MatchQuoteReq) (*types.MatchQuoteResp, err
 }
 
 func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchaseResp, error) {
+	if req.UseLoyaltyOffset {
+		return nil, status.Error(codes.FailedPrecondition, "memory match does not accept loyalty offset")
+	}
 	userID, err := matchUser(l.ctx)
 	if err != nil {
 		return nil, err
@@ -471,7 +477,7 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 		UserId:           userID,
 		BoxId:            pool.Id,
 		UserCouponId:     req.UserCouponId,
-		UseLoyaltyOffset: req.UseLoyaltyOffset,
+		UseLoyaltyOffset: false,
 		GrossFen:         pool.PriceFen,
 	})
 	if err != nil {

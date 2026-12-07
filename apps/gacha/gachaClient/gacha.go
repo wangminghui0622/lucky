@@ -14,6 +14,8 @@ import (
 )
 
 type (
+	AssignLuckyUserReply          = gacha.AssignLuckyUserReply
+	AssignLuckyUserRequest        = gacha.AssignLuckyUserRequest
 	Award                         = gacha.Award
 	BoxDropItem                   = gacha.BoxDropItem
 	BoxOpenRecord                 = gacha.BoxOpenRecord
@@ -25,6 +27,7 @@ type (
 	CreateCollectionSetRequest    = gacha.CreateCollectionSetRequest
 	CreatePoolRequest             = gacha.CreatePoolRequest
 	DrawRequest                   = gacha.DrawRequest
+	EligibilityBinding            = gacha.EligibilityBinding
 	GetBoxTemplateRequest         = gacha.GetBoxTemplateRequest
 	GetCollectionSetDataRequest   = gacha.GetCollectionSetDataRequest
 	GetCollectionSetDataResponse  = gacha.GetCollectionSetDataResponse
@@ -96,6 +99,7 @@ type (
 		PublishPool(ctx context.Context, in *PublishPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 		RetirePool(ctx context.Context, in *RetirePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 		VoidPool(ctx context.Context, in *VoidPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
+		AssignLuckyUser(ctx context.Context, in *AssignLuckyUserRequest, opts ...grpc.CallOption) (*AssignLuckyUserReply, error)
 		ListAdminPools(ctx context.Context, in *ListAdminPoolsRequest, opts ...grpc.CallOption) (*ListAdminPoolsResponse, error)
 		// 图鉴集合（管理端）
 		ListCollectionSets(ctx context.Context, in *ListCollectionSetsRequest, opts ...grpc.CallOption) (*ListCollectionSetsResponse, error)
@@ -221,6 +225,11 @@ func (m *defaultGacha) RetirePool(ctx context.Context, in *RetirePoolRequest, op
 func (m *defaultGacha) VoidPool(ctx context.Context, in *VoidPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.VoidPool(ctx, in, opts...)
+}
+
+func (m *defaultGacha) AssignLuckyUser(ctx context.Context, in *AssignLuckyUserRequest, opts ...grpc.CallOption) (*AssignLuckyUserReply, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.AssignLuckyUser(ctx, in, opts...)
 }
 
 func (m *defaultGacha) ListAdminPools(ctx context.Context, in *ListAdminPoolsRequest, opts ...grpc.CallOption) (*ListAdminPoolsResponse, error) {

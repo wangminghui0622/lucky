@@ -30,6 +30,10 @@
         <a-form-item label="折扣(%)" required>
           <a-input-number v-model:value="form.discount" :min="0" :max="100" :precision="2" style="width: 100%" />
         </a-form-item>
+        <a-form-item label="资格绑定">
+          <a-textarea v-model:value="eligibilityBindingsJson" :rows="5" placeholder='[{"scene":"DRAW","policyId":1,"policyVersion":1}]，留空表示不绑定' />
+          <div class="field-hint">仅支持 DISCOVER / VIEW / DRAW / BOOK，每个场景最多一个策略</div>
+        </a-form-item>
         <a-form-item label="期数" required>
           <a-input-number v-model:value="form.boxCount" :min="1" :precision="0" style="width: 100%" />
         </a-form-item>
@@ -188,8 +192,6 @@
                 <a-input v-else v-model:value="prizeDraft.name" placeholder="商品名称" />
               </div>
               <a-button v-if="prizeDraft.prizeType === 0 || prizeDraft.prizeType === 1" @click="addManualPrize">添加</a-button>
-              <span class="inline-label">中奖记录展示：</span>
-              <a-switch v-model:checked="prizeDraft.isPrize" />
             </div>
 
             <FullCarSpecialFields
@@ -530,6 +532,7 @@ const initialStatus = ref(0)
 const initialPrizeSignature = ref('')
 const initialMode = ref('')
 const initialConfigJson = ref<string | null>(null)
+const eligibilityBindingsJson = ref('')
 const initialGroups = ref<InfinitePrizeGroup[]>([])
 const ips = ref<IpItem[]>([])
 const grades = ref<PrizeGrade[]>([])
@@ -701,6 +704,17 @@ function applyInitial(initial?: PlayPoolCreateInitial | null) {
   initialMode.value = initial.mode ?? props.lockMode ?? 'gashapon'
   const rawInitialConfig = initial.configJson ?? ''
   initialConfigJson.value = rawInitialConfig.trim() ? rawInitialConfig : null
+  eligibilityBindingsJson.value = ''
+  if (rawInitialConfig.trim()) {
+    try {
+      const parsed = JSON.parse(rawInitialConfig) as { eligibilityBindings?: unknown }
+      if (parsed.eligibilityBindings != null) {
+        eligibilityBindingsJson.value = JSON.stringify(parsed.eligibilityBindings, null, 2)
+      }
+    } catch {
+      // 非法配置由后端校验兜底
+    }
+  }
   initialGroups.value = (initial.groups ?? []).map((group) => ({ ...group }))
   form.mode = props.lockMode ?? initialMode.value
   applyMemoryMatchConfig(initial.configJson)
@@ -2348,6 +2362,19 @@ async function submit() {
     configObject = {}
   }
   modeModule?.applyConfig?.(configObject, modeContext)
+  const rawBindings = eligibilityBindingsJson.value.trim()
+  if (rawBindings) {
+    try {
+      const parsed = JSON.parse(rawBindings) as unknown
+      if (!Array.isArray(parsed)) throw new Error('not an array')
+      configObject.eligibilityBindings = parsed
+    } catch {
+      message.warning('资格绑定必须是 JSON 数组')
+      return
+    }
+  } else {
+    delete configObject.eligibilityBindings
+  }
   const configJson = JSON.stringify(configObject)
   const editingPoolId = initialPoolId.value
   if (protectedEditing && editingPoolId) {

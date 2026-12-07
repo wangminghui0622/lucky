@@ -17,7 +17,6 @@
           <a-table-column :title="$t('pool.name')" data-index="name" />
           <a-table-column :title="$t('pool.weight')" data-index="weight" />
           <a-table-column :title="$t('pool.quantity')" data-index="quantity" />
-          <a-table-column :title="$t('pool.isPrize')" data-index="isPrize" />
         </a-table>
       </template>
     </a-spin>

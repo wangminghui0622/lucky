@@ -1,6 +1,8 @@
 package logic
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strconv"
 	"strings"
@@ -13,6 +15,12 @@ type riskRuleEvalRow struct {
 	Op            string `gorm:"column:op"`
 	ExpectedValue string `gorm:"column:expected_value"`
 	Severity      string `gorm:"column:severity"`
+	Action        uint32 `gorm:"column:action"`
+}
+
+func riskDecisionID(requestID string) string {
+	sum := sha256.Sum256([]byte(requestID))
+	return "rd_" + hex.EncodeToString(sum[:])[:32]
 }
 
 func riskScore(severity string) int32 {
@@ -44,6 +52,16 @@ func evalRiskRule(rule riskRuleEvalRow, facts map[string]any) (bool, error) {
 		}
 		return false, nil
 	case "eq", "neq", "gte", "lte":
+		if text, ok := value.(string); ok {
+			switch op {
+			case "eq":
+				return text == expected, nil
+			case "neq":
+				return text != expected, nil
+			default:
+				return false, fmt.Errorf("operator %s not supported for string fact", op)
+			}
+		}
 		actual, err := numberValue(value)
 		if err != nil {
 			return false, err

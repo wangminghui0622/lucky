@@ -54,7 +54,6 @@ func createInfinitePool(t *testing.T, s *Server, stock infinitepb.StockMode, qua
 			StockMode:  stock,
 			Quantity:   quantity,
 			Remaining:  quantity,
-			IsPrize:    true,
 			PrizeKind:  infinitepb.PrizeKind_PRIZE_KIND_CASH,
 			CashFen:    100,
 		}},
@@ -172,8 +171,7 @@ func TestInfiniteBoxAwardCreatesWarehouseItem(t *testing.T) {
 		ConfigJson: "{}",
 		Prizes: []*infinitepb.Prize{{
 			PrizeIndex: 1, Name: "BOX PRIZE", Grade: "SP", Weight: 1,
-			StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 1, Remaining: 1,
-			IsPrize: true, PrizeKind: infinitepb.PrizeKind(5), BoxTemplateId: templateID,
+			StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 1, Remaining: 1, PrizeKind: infinitepb.PrizeKind(5), BoxTemplateId: templateID,
 		}},
 	})
 	if err != nil {
@@ -225,8 +223,8 @@ func TestInfiniteProbabilityStrategy(t *testing.T) {
 			PriceFen:   100,
 			ConfigJson: config,
 			Prizes: []*infinitepb.Prize{
-				{PrizeIndex: 1, Name: "A", Grade: "A", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 3, Remaining: 3, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS, PointsAmount: 10},
-				{PrizeIndex: 2, Name: "B", Grade: "B", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 1, Remaining: 1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS, PointsAmount: 5},
+				{PrizeIndex: 1, Name: "A", Grade: "A", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 3, Remaining: 3, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS, PointsAmount: 10},
+				{PrizeIndex: 2, Name: "B", Grade: "B", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 1, Remaining: 1, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS, PointsAmount: 5},
 			},
 		})
 		if err != nil {
@@ -268,10 +266,10 @@ func TestInfinitePrizeGroups(t *testing.T) {
 		},
 		Prizes: []*infinitepb.Prize{
 			{PrizeIndex: 1, Name: "A PRIZE", Grade: "A", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE,
-				Quantity: 1, Remaining: 1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
+				Quantity: 1, Remaining: 1, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
 				PointsAmount: 100, GroupCode: "A"},
 			{PrizeIndex: 2, Name: "B PRIZE", Grade: "B", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE,
-				Quantity: 1, Remaining: 1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
+				Quantity: 1, Remaining: 1, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
 				PointsAmount: 50, GroupCode: "B"},
 		},
 	})

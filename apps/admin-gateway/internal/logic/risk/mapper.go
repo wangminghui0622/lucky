@@ -2,6 +2,7 @@ package risk
 
 import (
 	"strconv"
+	"strings"
 
 	"lucky/apps/admin-gateway/internal/types"
 	"lucky/apps/base/base"
@@ -28,9 +29,33 @@ func toRiskRule(row *base.RiskRule) types.RiskRule {
 	return types.RiskRule{
 		Id: row.Id, RuleNo: row.RuleNo, Scene: row.Scene, FactKey: row.FactKey,
 		Op: row.Op, ExpectedValue: row.ExpectedValue, Severity: row.Severity,
+		Action:              row.Action.String(),
 		Enabled:             row.Enabled,
 		CreatedAtUnixMillis: row.CreatedAtUnixMillis,
 		UpdatedAtUnixMillis: row.UpdatedAtUnixMillis,
+	}
+}
+
+func parseRiskAction(raw string) base.RiskDecisionAction {
+	value := strings.ToUpper(strings.TrimSpace(raw))
+	value = strings.TrimPrefix(value, "RISK_DECISION_ACTION_")
+	switch value {
+	case "":
+		return base.RiskDecisionAction_RISK_DECISION_ACTION_UNSPECIFIED
+	case "ALLOW":
+		return base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW
+	case "OBSERVE":
+		return base.RiskDecisionAction_RISK_DECISION_ACTION_OBSERVE
+	case "CHALLENGE":
+		return base.RiskDecisionAction_RISK_DECISION_ACTION_CHALLENGE
+	case "LIMIT":
+		return base.RiskDecisionAction_RISK_DECISION_ACTION_LIMIT
+	case "REVIEW":
+		return base.RiskDecisionAction_RISK_DECISION_ACTION_REVIEW
+	case "DENY":
+		return base.RiskDecisionAction_RISK_DECISION_ACTION_DENY
+	default:
+		return base.RiskDecisionAction_RISK_DECISION_ACTION_UNSPECIFIED
 	}
 }
 

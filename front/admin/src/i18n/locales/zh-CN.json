@@ -1246,6 +1246,7 @@
     "op": "操作符",
     "expectedValue": "期望值",
     "severity": "严重级别",
+    "action": "决策动作",
     "enabled": "启用",
     "edit": "编辑",
     "createRule": "新增规则",

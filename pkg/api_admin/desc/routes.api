@@ -381,6 +381,9 @@ service gateway-api {
 	@handler VoidPool
 	post /gacha/pools/:poolId/void (Empty) returns (Empty)
 
+	@handler AssignLuckyUser
+	post /gacha/pools/:poolId/lucky-assignments (Empty) returns (Empty)
+
 	@handler ListPrizeGrades
 	get /gacha/prize-grades (Empty) returns (Empty)
 

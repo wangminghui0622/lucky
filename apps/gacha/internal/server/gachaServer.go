@@ -127,6 +127,11 @@ func (s *GachaServer) VoidPool(ctx context.Context, in *gacha.VoidPoolRequest) (
 	return l.VoidPool(in)
 }
 
+func (s *GachaServer) AssignLuckyUser(ctx context.Context, in *gacha.AssignLuckyUserRequest) (*gacha.AssignLuckyUserReply, error) {
+	l := logic.NewAssignLuckyUserLogic(ctx, s.svcCtx)
+	return l.AssignLuckyUser(in)
+}
+
 func (s *GachaServer) ListAdminPools(ctx context.Context, in *gacha.ListAdminPoolsRequest) (*gacha.ListAdminPoolsResponse, error) {
 	l := logic.NewListAdminPoolsLogic(ctx, s.svcCtx)
 	return l.ListAdminPools(in)

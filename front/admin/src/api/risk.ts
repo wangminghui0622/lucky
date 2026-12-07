@@ -49,6 +49,7 @@ export interface RiskRule {
   op: string
   expectedValue: string
   severity: string
+  action: string
   enabled: boolean
   createdAtUnixMillis: number
   updatedAtUnixMillis: number
@@ -62,6 +63,7 @@ export interface SaveRiskRulePayload {
   op: string
   expectedValue: string
   severity: string
+  action?: string
   enabled: boolean
 }
 

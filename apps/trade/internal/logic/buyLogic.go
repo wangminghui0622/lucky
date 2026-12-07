@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"lucky/apps/assets/assets"
-	"lucky/apps/base/base"
 	"lucky/apps/gacha/gacha"
 	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
@@ -54,9 +54,15 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	}
 	defer unlock()
 
+	_, factsJSON := normalizeEligibilityFacts(in.EligibilityFacts)
+	_, riskJSON := normalizeRiskInput(in.DeviceId, in.RiskNumericFeatures, in.RiskContext)
+	idempotencyKey := strings.TrimSpace(in.IdempotencyKey)
+	if idempotencyKey == "" {
+		idempotencyKey = in.RequestId
+	}
 	// 统一幂等校验：先读一次订单，参数不一致直接拒绝。
 	// 必须在无限赏/吉祥赏、钱包/外部支付分流之前完成，避免某个分支校验缺失导致串单。
-	existing, found, err := l.findExistingOrder(in)
+	existing, found, err := l.findExistingOrder(in, idempotencyKey, factsJSON, riskJSON)
 	if err != nil {
 		return nil, err
 	}
@@ -74,10 +80,10 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	}
 	// 无限赏没有“选桶/占库存”，钱包支付直接冻结余额并出奖。
 	if isInfinitePool(in.PoolId) {
-		return l.buyInfinite(in)
+		return l.buyInfinite(in, idempotencyKey, factsJSON, riskJSON)
 	}
 	// 吉祥赏钱包同步购买：创建 CREATED 订单后进入可重入状态机。
-	order, err := l.createGashaponOrder(in)
+	order, err := l.createGashaponOrder(in, idempotencyKey, factsJSON, riskJSON)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +92,7 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 
 // findExistingOrder 按 request_id 读取已有订单并校验参数一致性。
 // found=false 表示订单不存在，可以继续创建新订单。
-func (l *BuyLogic) findExistingOrder(in *trade.BuyRequest) (*store.Order, bool, error) {
+func (l *BuyLogic) findExistingOrder(in *trade.BuyRequest, idempotencyKey, factsJSON, riskJSON string) (*store.Order, bool, error) {
 	existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, false, nil
@@ -97,6 +103,15 @@ func (l *BuyLogic) findExistingOrder(in *trade.BuyRequest) (*store.Order, bool, 
 	if err := validateBuyRequest(existing, in); err != nil {
 		return nil, false, err
 	}
+	if existing.IdempotencyKey != "" && existing.IdempotencyKey != idempotencyKey {
+		return nil, false, status.Error(codes.FailedPrecondition, "request_id already used with a different idempotency_key")
+	}
+	if factsJSON != "{}" && existing.EligibilityFactsJSON != factsJSON {
+		return nil, false, status.Error(codes.FailedPrecondition, "request_id already used with different eligibility facts")
+	}
+	if riskJSON != "{}" && existing.RiskInputJSON != riskJSON {
+		return nil, false, status.Error(codes.FailedPrecondition, "request_id already used with different risk input")
+	}
 	if err := validateSeed(existing, in.EngineSeed); err != nil {
 		return nil, false, err
 	}
@@ -105,10 +120,13 @@ func (l *BuyLogic) findExistingOrder(in *trade.BuyRequest) (*store.Order, bool, 
 
 // buyWithExternalPayment 创建外部支付单并返回支付参数。
 func (l *BuyLogic) buyWithExternalPayment(in *trade.BuyRequest) (*trade.BuyResponse, error) {
-	resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).createPayment(&trade.CreatePaymentRequest{
+	resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).CreatePayment(&trade.CreatePaymentRequest{
 		RequestId: in.RequestId, UserId: in.UserId, PoolId: in.PoolId,
 		Count: in.Count, Method: in.PaymentMethod, EngineSeed: in.EngineSeed,
 		UserCouponId: in.UserCouponId, UseLoyaltyOffset: in.UseLoyaltyOffset,
+		EligibilityFacts: in.EligibilityFacts,
+		DeviceId:         in.DeviceId, RiskNumericFeatures: in.RiskNumericFeatures, RiskContext: in.RiskContext,
+		IdempotencyKey: in.IdempotencyKey,
 	})
 	if err != nil {
 		return nil, err
@@ -117,11 +135,11 @@ func (l *BuyLogic) buyWithExternalPayment(in *trade.BuyRequest) (*trade.BuyRespo
 }
 
 // createGashaponOrder 创建吉祥赏钱包订单；并发插入同一 request_id 时读回已有订单。
-func (l *BuyLogic) createGashaponOrder(in *trade.BuyRequest) (*store.Order, error) {
+func (l *BuyLogic) createGashaponOrder(in *trade.BuyRequest, idempotencyKey, factsJSON, riskJSON string) (*store.Order, error) {
 	expireAt := time.Now().Add(5 * time.Minute)
-	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
+	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, idempotencyKey, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
 		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod),
-		in.UserCouponId, in.UseLoyaltyOffset, in.EngineSeed, expireAt)
+		in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, expireAt)
 	if err == nil {
 		return order, nil
 	}
@@ -258,15 +276,17 @@ func (l *BuyLogic) detachedContext() (context.Context, error) {
 // prepareOrder 按 server_v2 的顺序推进：定价 -> 资格 -> 风控 -> 营销报价 -> 库存预占。
 // 风控使用赏池报价金额，因此不需要先 Reserve 库存。
 func (l *BuyLogic) prepareOrder(ctx context.Context, order *store.Order) error {
-	amount, err := quoteGashaponAmount(ctx, l.svcCtx, order)
+	facts := factsFromJSON(order.EligibilityFactsJSON)
+	pool, err := loadGashaponPool(ctx, l.svcCtx, order)
 	if err != nil {
 		if isDefinite(err) {
 			_ = l.fail(ctx, order, "quote pool failed")
 		}
 		return err
 	}
+	amount := pool.PriceFen * int64(order.Count)
 	order.GrossFen = amount
-	if err := l.checkEligibility(ctx, order); err != nil {
+	if err := l.checkEligibility(ctx, order, pool, facts); err != nil {
 		return err
 	}
 	if err := l.checkRisk(ctx, order, amount); err != nil {
@@ -290,28 +310,26 @@ func (l *BuyLogic) prepareOrder(ctx context.Context, order *store.Order) error {
 	return nil
 }
 
-// quoteGashaponAmount 按已发布赏池价格计算服务端金额，供风控在预占库存前使用。
-func quoteGashaponAmount(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order) (int64, error) {
+// loadGashaponPool 读取已发布赏池，供定价、资格绑定和库存预占共用。
+func loadGashaponPool(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order) (*gacha.Pool, error) {
 	resp, err := svcCtx.Gacha.GetPool(ctx, &gacha.GetPoolRequest{PoolId: order.PoolID})
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	if resp.Pool == nil {
-		return 0, status.Error(codes.NotFound, "pool not found")
+		return nil, status.Error(codes.NotFound, "pool not found")
 	}
 	if resp.Pool.Status != gacha.PoolStatus_POOL_STATUS_LIVE {
-		return 0, status.Error(codes.FailedPrecondition, "pool is not live")
+		return nil, status.Error(codes.FailedPrecondition, "pool is not live")
 	}
-	return resp.Pool.PriceFen * int64(order.Count), nil
+	return resp.Pool, nil
 }
 
 // checkEligibility 只做准入判断，不扣库存、不扣钱。
-func (l *BuyLogic) checkEligibility(ctx context.Context, order *store.Order) error {
-	if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
-	}); err != nil {
+func (l *BuyLogic) checkEligibility(ctx context.Context, order *store.Order, pool *gacha.Pool, facts map[string]storedFact) error {
+	if err := evaluateDrawEligibility(ctx, l.svcCtx, order, pool.EligibilityConfigured, gashaponBindings(pool), facts); err != nil {
 		// 网络超时等不确定错误保留 CREATED，重试时继续评估；只有确定拒绝才置失败。
-		if isDefinite(err) {
+		if isPolicyRejected(err) {
 			_ = l.fail(ctx, order, "eligibility check failed")
 		}
 		return err
@@ -355,12 +373,9 @@ func (l *BuyLogic) reserveStock(ctx context.Context, order *store.Order, expecte
 
 // checkRisk 在拿到服务端金额后执行风控；命中时置失败。
 func (l *BuyLogic) checkRisk(ctx context.Context, order *store.Order, amountFen int64) error {
-	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
-		Scene: "DRAW", AmountFen: amountFen,
-	}); err != nil {
+	if err := evaluateDrawRisk(ctx, l.svcCtx, order, amountFen); err != nil {
 		// 命中风控是确定失败；此时尚未预占库存，直接置失败即可。
-		if isDefinite(err) {
+		if isPolicyRejected(err) {
 			_ = l.fail(ctx, order, "risk check failed")
 		}
 		return err

@@ -3,10 +3,10 @@ package logic
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"lucky/apps/assets/assets"
-	"lucky/apps/base/base"
 	"lucky/apps/gacha/gacha"
 	infinitepb "lucky/apps/gacha/infinite"
 	"lucky/apps/trade/internal/store"
@@ -36,42 +36,66 @@ func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*tra
 	if in.Method != trade.PaymentMethod_PAYMENT_METHOD_WALLET && in.UseLoyaltyOffset {
 		return nil, status.Error(codes.FailedPrecondition, "external payment does not accept loyalty offset")
 	}
+	_, factsJSON := normalizeEligibilityFacts(in.EligibilityFacts)
+	_, riskJSON := normalizeRiskInput(in.DeviceId, in.RiskNumericFeatures, in.RiskContext)
+	idempotencyKey := strings.TrimSpace(in.IdempotencyKey)
+	if idempotencyKey == "" {
+		idempotencyKey = in.RequestId
+	}
 	// 请求参数由 gateway 的 .api 统一校验；trade 只处理业务不变量和幂等。
 	// 统一幂等校验：吉祥赏/无限赏、所有外部支付方式共用，必须在分支前完成。
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
 		if verr := validatePaymentOrder(existing, in); verr != nil {
 			return nil, verr
 		}
+		if existing.IdempotencyKey != "" && existing.IdempotencyKey != idempotencyKey {
+			return nil, status.Error(codes.FailedPrecondition, "request_id already used with a different idempotency_key")
+		}
+		if factsJSON != "{}" && existing.EligibilityFactsJSON != factsJSON {
+			return nil, status.Error(codes.FailedPrecondition, "request_id already used with different eligibility facts")
+		}
+		if riskJSON != "{}" && existing.RiskInputJSON != riskJSON {
+			return nil, status.Error(codes.FailedPrecondition, "request_id already used with different risk input")
+		}
 		return l.resume(existing)
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, mapError(l.ctx, err)
 	}
-	return l.createPayment(in)
+	return l.createPayment(in, idempotencyKey, factsJSON, riskJSON)
 }
 
 // createPayment 创建新的外部支付单；调用方必须已完成 request_id 参数校验。
-func (l *CreatePaymentLogic) createPayment(in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
+func (l *CreatePaymentLogic) createPayment(in *trade.CreatePaymentRequest, idempotencyKey, factsJSON, riskJSON string) (*trade.CreatePaymentResponse, error) {
 	tenant, err := tenantID(l.ctx)
 	if err != nil {
 		return nil, err
 	}
 	ctx := tenantctx.Outgoing(l.ctx, tenant)
 	if isInfinitePool(in.PoolId) {
-		return l.createInfinitePayment(ctx, in)
+		return l.createInfinitePayment(ctx, in, idempotencyKey, factsJSON, riskJSON)
 	}
-	return l.createGashaponPayment(ctx, in)
+	return l.createGashaponPayment(ctx, in, idempotencyKey, factsJSON, riskJSON)
 }
 
-func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
+func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trade.CreatePaymentRequest, idempotencyKey, factsJSON, riskJSON string) (*trade.CreatePaymentResponse, error) {
 	expireAt := time.Now().Add(15 * time.Minute)
-	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
+	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, idempotencyKey,
 		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method), in.UserCouponId, in.UseLoyaltyOffset),
 		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.Method),
-		in.UserCouponId, in.UseLoyaltyOffset, in.EngineSeed, expireAt)
+		in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method, in.UserCouponId, in.UseLoyaltyOffset); verr != nil {
 				return nil, verr
+			}
+			if existing.IdempotencyKey != "" && existing.IdempotencyKey != idempotencyKey {
+				return nil, status.Error(codes.FailedPrecondition, "request_id already used with a different idempotency_key")
+			}
+			if factsJSON != "{}" && existing.EligibilityFactsJSON != factsJSON {
+				return nil, status.Error(codes.FailedPrecondition, "request_id already used with different eligibility facts")
+			}
+			if riskJSON != "{}" && existing.RiskInputJSON != riskJSON {
+				return nil, status.Error(codes.FailedPrecondition, "request_id already used with different risk input")
 			}
 			return l.resume(existing)
 		}
@@ -91,29 +115,23 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 	if order.OrderStatus >= store.OrderStatusPaying {
 		return order, nil
 	}
-	amount, err := quoteGashaponAmount(ctx, l.svcCtx, order)
+	facts := factsFromJSON(order.EligibilityFactsJSON)
+	pool, err := loadGashaponPool(ctx, l.svcCtx, order)
 	if err != nil {
 		if isDefinite(err) {
 			_ = l.fail(ctx, order, "quote pool failed")
 		}
 		return nil, err
 	}
+	amount := pool.PriceFen * int64(order.Count)
 	order.GrossFen = amount
 	if order.OrderStatus == store.OrderStatusCreated {
-		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
-		}); err != nil {
-			if isDefinite(err) {
-				_ = l.fail(ctx, order, "eligibility check failed")
-			}
+		if err := NewBuyLogic(l.ctx, l.svcCtx).checkEligibility(ctx, order, pool, facts); err != nil {
 			return nil, err
 		}
 	}
-	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
-		Scene: "DRAW", AmountFen: amount,
-	}); err != nil {
-		if isDefinite(err) {
+	if err := evaluateDrawRisk(ctx, l.svcCtx, order, amount); err != nil {
+		if isPolicyRejected(err) {
 			_ = l.fail(ctx, order, "risk check failed")
 		}
 		return nil, err
@@ -183,16 +201,25 @@ func (l *CreatePaymentLogic) completeZeroCashPayment(ctx context.Context, order 
 	return completed, nil
 }
 
-func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
+func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trade.CreatePaymentRequest, idempotencyKey, factsJSON, riskJSON string) (*trade.CreatePaymentResponse, error) {
 	expireAt := time.Now().Add(15 * time.Minute)
-	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
+	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, idempotencyKey,
 		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method), in.UserCouponId, in.UseLoyaltyOffset),
 		in.UserId, in.PoolId, store.ModeInfinite, in.Count, 0, int32(in.Method),
-		in.UserCouponId, in.UseLoyaltyOffset, in.EngineSeed, expireAt)
+		in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method, in.UserCouponId, in.UseLoyaltyOffset); verr != nil {
 				return nil, verr
+			}
+			if existing.IdempotencyKey != "" && existing.IdempotencyKey != idempotencyKey {
+				return nil, status.Error(codes.FailedPrecondition, "request_id already used with a different idempotency_key")
+			}
+			if factsJSON != "{}" && existing.EligibilityFactsJSON != factsJSON {
+				return nil, status.Error(codes.FailedPrecondition, "request_id already used with different eligibility facts")
+			}
+			if riskJSON != "{}" && existing.RiskInputJSON != riskJSON {
+				return nil, status.Error(codes.FailedPrecondition, "request_id already used with different risk input")
 			}
 			return l.resume(existing)
 		}
@@ -210,6 +237,7 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 	if order.OrderStatus >= store.OrderStatusPaying {
 		return order, nil
 	}
+	facts := factsFromJSON(order.EligibilityFactsJSON)
 	poolResp, err := l.svcCtx.Gacha.Infinite().GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: order.PoolID})
 	if err != nil {
 		if isDefinite(err) {
@@ -228,20 +256,12 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 	amount := poolResp.Pool.PriceFen * int64(order.Count)
 	order.GrossFen = amount
 	if order.OrderStatus == store.OrderStatusCreated {
-		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
-		}); err != nil {
-			if isDefinite(err) {
-				_ = l.fail(ctx, order, "eligibility check failed")
-			}
+		if err := NewBuyLogic(l.ctx, l.svcCtx).checkInfiniteEligibility(ctx, order, poolResp.Pool, facts); err != nil {
 			return nil, err
 		}
 	}
-	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
-		Scene: "DRAW", AmountFen: amount,
-	}); err != nil {
-		if isDefinite(err) {
+	if err := evaluateDrawRisk(ctx, l.svcCtx, order, amount); err != nil {
+		if isPolicyRejected(err) {
 			_ = l.fail(ctx, order, "risk check failed")
 		}
 		return nil, err

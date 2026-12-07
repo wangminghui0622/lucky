@@ -71,17 +71,6 @@
         <span v-else>—</span>
       </template>
     </a-table-column>
-    <a-table-column v-if="showRecord" title="中奖记录" width="90" align="center">
-      <template #default="{ record }">
-        <a-switch
-          :checked="record.isPrize !== false"
-          :disabled="!!record.specialKind"
-          size="small"
-          @click.stop
-          @change="(checked: boolean) => emit('recordChange', record, checked)"
-        />
-      </template>
-    </a-table-column>
     <a-table-column title="成本价" width="80" align="center">
       <template #default="{ record }">{{ Number(record.costFen ?? 0) / 100 }}</template>
     </a-table-column>

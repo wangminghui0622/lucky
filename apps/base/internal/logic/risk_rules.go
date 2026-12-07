@@ -16,6 +16,7 @@ type riskRuleAdminRow struct {
 	Op            string    `gorm:"column:op"`
 	ExpectedValue string    `gorm:"column:expected_value"`
 	Severity      string    `gorm:"column:severity"`
+	Action        uint32    `gorm:"column:action"`
 	Enabled       int32     `gorm:"column:enabled"`
 	CreatedAt     time.Time `gorm:"column:created_at"`
 	UpdatedAt     time.Time `gorm:"column:updated_at"`
@@ -25,6 +26,7 @@ func toRiskRuleProto(row riskRuleAdminRow) *base.RiskRule {
 	return &base.RiskRule{
 		Id: row.ID, RuleNo: row.RuleNo, Scene: row.Scene, FactKey: row.FactKey,
 		Op: row.Op, ExpectedValue: row.ExpectedValue, Severity: row.Severity,
+		Action:              base.RiskDecisionAction(row.Action),
 		Enabled:             row.Enabled == riskRuleEnabled,
 		CreatedAtUnixMillis: row.CreatedAt.UnixMilli(),
 		UpdatedAtUnixMillis: row.UpdatedAt.UnixMilli(),
@@ -38,10 +40,8 @@ func normalizeRiskRule(in *base.SaveRiskRuleRequest) error {
 	if strings.TrimSpace(in.Scene) == "" || len([]rune(in.Scene)) > 32 {
 		return fmt.Errorf("场景不能为空且不能超过32字")
 	}
-	switch strings.ToLower(strings.TrimSpace(in.FactKey)) {
-	case "amount_fen", "user_id", "box_id":
-	default:
-		return fmt.Errorf("事实键只支持 amount_fen/user_id/box_id")
+	if key := strings.ToLower(strings.TrimSpace(in.FactKey)); key == "" || len(key) > 64 {
+		return fmt.Errorf("事实键不能为空且不能超过64字节")
 	}
 	switch strings.ToLower(strings.TrimSpace(in.Op)) {
 	case "eq", "neq", "gte", "lte", "in":
@@ -55,6 +55,13 @@ func normalizeRiskRule(in *base.SaveRiskRuleRequest) error {
 	case "LOW", "MEDIUM", "HIGH":
 	default:
 		return fmt.Errorf("严重级别只支持 LOW/MEDIUM/HIGH")
+	}
+	if in.Action == base.RiskDecisionAction_RISK_DECISION_ACTION_UNSPECIFIED {
+		in.Action = base.RiskDecisionAction_RISK_DECISION_ACTION_CHALLENGE
+	}
+	if in.Action < base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW ||
+		in.Action > base.RiskDecisionAction_RISK_DECISION_ACTION_DENY {
+		return fmt.Errorf("风控动作不合法")
 	}
 	return nil
 }

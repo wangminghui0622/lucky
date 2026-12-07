@@ -14,6 +14,18 @@ type AdjustCouponPoolEntryReq struct {
 	Remark   string `json:"remark"`
 }
 
+type AssignLuckyUserReq struct {
+	PoolId     int64 `path:"poolId" validate:"gte=1"`
+	PrizeIndex int32 `json:"prizeIndex" validate:"required,gte=1"`
+	UserId     int64 `json:"userId" validate:"gte=0"`
+}
+
+type AssignLuckyUserResp struct {
+	PoolId     int64 `json:"poolId"`
+	PrizeIndex int32 `json:"prizeIndex"`
+	UserId     int64 `json:"userId"`
+}
+
 type BatchGrantCouponsReq struct {
 	TenantId          int64  `path:"tenantId"`
 	RequestId         string `json:"requestId,optional"`
@@ -559,7 +571,6 @@ type InfinitePrize struct {
 	StockMode        int32  `json:"stockMode" validate:"oneof=1"`
 	Quantity         int32  `json:"quantity" validate:"gte=1"`
 	Remaining        int32  `json:"remaining" validate:"gte=0"`
-	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        int32  `json:"prizeKind" validate:"oneof=0 1 2 3 4 5"`
 	CashFen          int64  `json:"cashFen,optional"`
 	PointsAmount     int64  `json:"pointsAmount,optional"`
@@ -1059,7 +1070,6 @@ type PoolPrize struct {
 	Weight           int32  `json:"weight"`
 	Quantity         int32  `json:"quantity"`
 	Remaining        int32  `json:"remaining"`
-	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        string `json:"prizeKind"`
 	CashFen          int64  `json:"cashFen"`
 	PointsAmount     int64  `json:"pointsAmount"`
@@ -1077,7 +1087,6 @@ type PoolPrizeDraft struct {
 	Grade            string `json:"grade,optional" validate:"omitempty,max=32"`
 	Weight           int32  `json:"weight" validate:"gte=0"`
 	Quantity         int32  `json:"quantity" validate:"gte=0"`
-	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        string `json:"prizeKind,optional" validate:"omitempty,oneof=NONE CASH POINTS COUPON GOODS"`
 	CashFen          int64  `json:"cashFen,optional" validate:"gte=0"`
 	PointsAmount     int64  `json:"pointsAmount,optional" validate:"gte=0"`
@@ -1446,6 +1455,7 @@ type RiskRule struct {
 	Op                  string `json:"op"`
 	ExpectedValue       string `json:"expectedValue"`
 	Severity            string `json:"severity"`
+	Action              string `json:"action"`
 	Enabled             bool   `json:"enabled"`
 	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
 	UpdatedAtUnixMillis int64  `json:"updatedAtUnixMillis"`
@@ -1505,6 +1515,7 @@ type SaveRiskRuleReq struct {
 	Op            string `json:"op"`
 	ExpectedValue string `json:"expectedValue"`
 	Severity      string `json:"severity"`
+	Action        string `json:"action,optional"`
 	Enabled       bool   `json:"enabled,optional"`
 }
 

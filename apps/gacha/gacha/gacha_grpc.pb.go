@@ -39,6 +39,7 @@ const (
 	Gacha_PublishPool_FullMethodName            = "/gacha.Gacha/PublishPool"
 	Gacha_RetirePool_FullMethodName             = "/gacha.Gacha/RetirePool"
 	Gacha_VoidPool_FullMethodName               = "/gacha.Gacha/VoidPool"
+	Gacha_AssignLuckyUser_FullMethodName        = "/gacha.Gacha/AssignLuckyUser"
 	Gacha_ListAdminPools_FullMethodName         = "/gacha.Gacha/ListAdminPools"
 	Gacha_ListCollectionSets_FullMethodName     = "/gacha.Gacha/ListCollectionSets"
 	Gacha_CreateCollectionSet_FullMethodName    = "/gacha.Gacha/CreateCollectionSet"
@@ -77,6 +78,7 @@ type GachaClient interface {
 	PublishPool(ctx context.Context, in *PublishPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	RetirePool(ctx context.Context, in *RetirePoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	VoidPool(ctx context.Context, in *VoidPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
+	AssignLuckyUser(ctx context.Context, in *AssignLuckyUserRequest, opts ...grpc.CallOption) (*AssignLuckyUserReply, error)
 	ListAdminPools(ctx context.Context, in *ListAdminPoolsRequest, opts ...grpc.CallOption) (*ListAdminPoolsResponse, error)
 	// 图鉴集合（管理端）
 	ListCollectionSets(ctx context.Context, in *ListCollectionSetsRequest, opts ...grpc.CallOption) (*ListCollectionSetsResponse, error)
@@ -277,6 +279,15 @@ func (c *gachaClient) VoidPool(ctx context.Context, in *VoidPoolRequest, opts ..
 	return out, nil
 }
 
+func (c *gachaClient) AssignLuckyUser(ctx context.Context, in *AssignLuckyUserRequest, opts ...grpc.CallOption) (*AssignLuckyUserReply, error) {
+	out := new(AssignLuckyUserReply)
+	err := c.cc.Invoke(ctx, Gacha_AssignLuckyUser_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *gachaClient) ListAdminPools(ctx context.Context, in *ListAdminPoolsRequest, opts ...grpc.CallOption) (*ListAdminPoolsResponse, error) {
 	out := new(ListAdminPoolsResponse)
 	err := c.cc.Invoke(ctx, Gacha_ListAdminPools_FullMethodName, in, out, opts...)
@@ -377,6 +388,7 @@ type GachaServer interface {
 	PublishPool(context.Context, *PublishPoolRequest) (*PoolResponse, error)
 	RetirePool(context.Context, *RetirePoolRequest) (*PoolResponse, error)
 	VoidPool(context.Context, *VoidPoolRequest) (*PoolResponse, error)
+	AssignLuckyUser(context.Context, *AssignLuckyUserRequest) (*AssignLuckyUserReply, error)
 	ListAdminPools(context.Context, *ListAdminPoolsRequest) (*ListAdminPoolsResponse, error)
 	// 图鉴集合（管理端）
 	ListCollectionSets(context.Context, *ListCollectionSetsRequest) (*ListCollectionSetsResponse, error)
@@ -453,6 +465,9 @@ func (UnimplementedGachaServer) RetirePool(context.Context, *RetirePoolRequest) 
 }
 func (UnimplementedGachaServer) VoidPool(context.Context, *VoidPoolRequest) (*PoolResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method VoidPool not implemented")
+}
+func (UnimplementedGachaServer) AssignLuckyUser(context.Context, *AssignLuckyUserRequest) (*AssignLuckyUserReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AssignLuckyUser not implemented")
 }
 func (UnimplementedGachaServer) ListAdminPools(context.Context, *ListAdminPoolsRequest) (*ListAdminPoolsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListAdminPools not implemented")
@@ -851,6 +866,24 @@ func _Gacha_VoidPool_Handler(srv interface{}, ctx context.Context, dec func(inte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Gacha_AssignLuckyUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AssignLuckyUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).AssignLuckyUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_AssignLuckyUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).AssignLuckyUser(ctx, req.(*AssignLuckyUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Gacha_ListAdminPools_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListAdminPoolsRequest)
 	if err := dec(in); err != nil {
@@ -1081,6 +1114,10 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "VoidPool",
 			Handler:    _Gacha_VoidPool_Handler,
+		},
+		{
+			MethodName: "AssignLuckyUser",
+			Handler:    _Gacha_AssignLuckyUser_Handler,
 		},
 		{
 			MethodName: "ListAdminPools",

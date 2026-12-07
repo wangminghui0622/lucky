@@ -38,7 +38,7 @@ func toPool(pool *infinitepb.Pool) types.InfinitePoolItem {
 		out.Prizes = append(out.Prizes, types.InfinitePrize{
 			PrizeIndex: p.PrizeIndex, Name: p.Name, Grade: p.Grade, Weight: p.Weight,
 			StockMode: int32(p.StockMode), Quantity: p.Quantity, Remaining: p.Remaining,
-			IsPrize: p.IsPrize, PrizeKind: int32(p.PrizeKind), CashFen: p.CashFen,
+			PrizeKind: int32(p.PrizeKind), CashFen: p.CashFen,
 			PointsAmount: p.PointsAmount, CouponTemplateNo: p.CouponTemplateNo,
 			ImageUrl: p.ImageUrl, SkuId: p.SkuId, BoxTemplateId: p.BoxTemplateId, GroupCode: p.GroupCode,
 		})
@@ -62,7 +62,7 @@ func toPrizes(prizes []types.InfinitePrize) []*infinitepb.Prize {
 		out = append(out, &infinitepb.Prize{
 			PrizeIndex: p.PrizeIndex, Name: p.Name, Grade: p.Grade, Weight: p.Weight,
 			StockMode: infinitepb.StockMode(p.StockMode), Quantity: p.Quantity,
-			Remaining: p.Remaining, IsPrize: p.IsPrize, PrizeKind: infinitepb.PrizeKind(p.PrizeKind),
+			Remaining: p.Remaining, PrizeKind: infinitepb.PrizeKind(p.PrizeKind),
 			CashFen: p.CashFen, PointsAmount: p.PointsAmount, CouponTemplateNo: p.CouponTemplateNo,
 			ImageUrl: p.ImageUrl, SkuId: p.SkuId, BoxTemplateId: p.BoxTemplateId, GroupCode: p.GroupCode,
 		})

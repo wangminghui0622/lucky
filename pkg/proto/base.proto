@@ -32,11 +32,27 @@ service Base {
     rpc DeleteRiskRule(DeleteRiskRuleRequest) returns (DeleteRiskRuleReply);
 }
 
+message StringList {
+    repeated string values = 1;
+}
+
+message FactValue {
+    oneof value {
+        int64 intValue = 1;
+        string stringValue = 2;
+        bool boolValue = 3;
+        StringList stringList = 4;
+    }
+}
+
 message EvaluatePolicyReq {
     string requestId = 1; // 全局事务 gid（decision_no="d_"+requestId 确定性派生）
     int64 userId = 2;     // 用户ID
     int64 boxId = 3;      // 宝箱ID
     string scene = 4;     // 场景：DISCOVER/VIEW/DRAW/BOOK
+    int64 policyId = 5;      // 绑定的资格策略ID，0=按场景评估全部已发布策略
+    int64 policyVersion = 6; // 绑定的资格策略版本，0=当前版本
+    map<string, FactValue> facts = 7; // 调用方提供的资格事实，优先于服务端加载
 }
 
 message EvaluatePolicyResp {
@@ -51,13 +67,20 @@ message RiskEvaluateReq {
     int64 boxId = 3;       // 宝箱ID
     string scene = 4;      // 场景：DISCOVER/VIEW/DRAW/BOOK
     int64 amountFen = 5;   // 订单总额（分，内部口径）
+    int64 deviceId = 6;    // 设备ID
+    map<string, int64> numericFeatures = 7;  // 数值型风控特征
+    map<string, string> context = 8;         // 风控上下文
 }
 
 message RiskEvaluateResp {
-    bool passed = 1;   // 是否通过
+    bool passed = 1;   // 是否放行（allow/observe 为 true）
     string caseNo = 2; // 命中案例单号（未命中为空）
     string ruleNo = 3; // 命中规则单号（未命中为空）
-    string reason = 4; // 拒绝原因（中文，可透出；通过为空）
+    string reason = 4; // 决策原因（中文，可透出；通过为空）
+    RiskDecisionAction action = 5; // 决策动作
+    int32 riskScore = 6;           // 风险分
+    repeated string reasonCodes = 7; // 原因码
+    string decisionId = 8;         // 决策ID
 }
 
 // ── 控制台：风控案件状态机（risk 形状）──
@@ -150,6 +173,7 @@ message RiskRule {
     bool   enabled = 8;
     int64  createdAtUnixMillis = 9;
     int64  updatedAtUnixMillis = 10;
+    RiskDecisionAction action = 11;
 }
 
 message ListRiskRulesRequest {
@@ -169,6 +193,7 @@ message SaveRiskRuleRequest {
     string expectedValue = 6;
     string severity = 7;
     bool   enabled = 8;
+    RiskDecisionAction action = 9;
 }
 
 message DeleteRiskRuleRequest {

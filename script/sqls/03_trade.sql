@@ -13,7 +13,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 CREATE TABLE IF NOT EXISTS `orders` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
-  `request_id` varchar(64) NOT NULL COMMENT '业务请求ID（幂等键）',
+  `request_id` varchar(64) NOT NULL COMMENT '业务请求ID',
+  `idempotency_key` varchar(64) NOT NULL DEFAULT '' COMMENT '幂等键',
   `request_hash` varchar(64) NOT NULL DEFAULT '' COMMENT '请求参数摘要',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `pool_id` bigint NOT NULL COMMENT '赏池ID',
@@ -30,6 +31,8 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `loyalty_fen` bigint NOT NULL DEFAULT '0' COMMENT '积分抵扣金额（分）',
   `payable_fen` bigint NOT NULL DEFAULT '0' COMMENT '应付合计（分）= 现金 + 积分抵扣',
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金支付金额（分）',
+  `eligibility_facts_json` text NOT NULL COMMENT '资格事实快照（JSON）',
+  `risk_input_json` text NOT NULL COMMENT '风控输入快照（JSON）',
   `payment_method` tinyint NOT NULL COMMENT '支付方式：1 WALLET 2 ALIPAY 3 WECHAT 4 BANK_CARD',
   `payment_status` tinyint NOT NULL DEFAULT '0' COMMENT '支付状态：0 UNPAID 1 PAYING 2 PAID 3 REFUNDING 4 REFUNDED 5 CLOSED',
   `order_status` tinyint NOT NULL DEFAULT '0' COMMENT '订单状态：0 CREATED 1 RESERVED 2 PAYING 3 PAID 4 DRAWN 5 GRANTED 6 CLOSED 7 EXPIRED 8 REFUNDED 9 FAILED',

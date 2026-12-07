@@ -500,7 +500,6 @@ gashapon_pools
 | `weight` | int | 抽取权重 |
 | `quantity` | int | 总数量 |
 | `remaining` | int | 剩余数量；普通奖品以 `gashapon_prize_counters` 分片汇总为准，特别赏以本字段为准 |
-| `is_prize` | tinyint | 是否中奖，`0=谢谢参与` |
 | `prize_kind` | tinyint | `0=NONE`、`1=CASH`、`2=POINTS`、`3=COUPON`、`4=GOODS`、`5=BOX`（当前吉祥赏运行时主要使用 0-4） |
 | `cash_fen` | bigint | 现金金额（分） |
 | `points_amount` | bigint | 积分数量 |
@@ -540,7 +539,7 @@ CHECK remaining >= 0 AND remaining <= quantity
 PRIMARY KEY (tenant_id, pool_id, prize_index, shard_no)
 ```
 
-普通奖品（`is_prize=1 AND special_kind=0 AND quantity>0`）会按数量生成固定 10 个分片，例如：
+所有普通奖品（`special_kind=0 AND quantity>0`）都会按数量生成固定 10 个分片，不存在“谢谢参与”档位，例如：
 
 ```text
 C 赏 4700 -> 10 个分片，每片 470
@@ -803,24 +802,27 @@ POST /gacha/api/v1/buy
 GET  /gacha/api/v1/records
 ```
 
-钱包同步购买时序（先按赏池定价，再资格/风控，最后预占库存）：
+钱包同步购买时序（定价 -> 资格 -> 风控 -> 报价 -> 预占 -> 冻结 -> 开奖 -> 扣款 -> 提交报价）：
 
 ```text
 小程序
-  -> gateway POST /buy (Idempotency-Key, engineSeed)
+  -> gateway POST /buy (Idempotency-Key, requestId, engineSeed, eligibilityFacts, riskNumericFeatures)
   -> trade-rpc Buy
-       1. 写/查 gacha_trade.orders（mode=1，保存 engine_seed）
-       2. gacha-rpc GetPool（读取已发布赏池价格）
-       3. base-rpc 资格校验 EvaluatePolicy
-       4. base-rpc 风控 RiskEvaluate(amount_fen)
-       5. gacha-rpc Reserve（预占库存）
-            -> 单桶足够时只锁一个桶；所有桶都小于连抽数时跨桶拆单
+       1. 写/查 gacha_trade.orders（mode=1，保存 request_id、idempotency_key、engine_seed、资格/风控快照）
+       2. gacha-rpc GetPool（读取已发布赏池价格和 eligibilityBindings）
+       3. base-rpc 资格校验 EvaluatePolicy（按绑定 policyId/policyVersion + eligibilityFacts）
+       4. base-rpc 风控 RiskEvaluate（amount_fen + riskNumericFeatures/riskContext；仅 allow/observe 放行）
+       5. marketing-rpc QuoteCheckout + LockQuote
+            -> 优惠券 / 积分抵扣报价
+            -> 校验 gross/payable/cash/loyalty 与发布价一致
+       6. gacha-rpc Reserve（预占库存）
+            -> 单桶足够时只锁一个桶；所有连抽数超过单桶时跨桶拆单
             -> 扣桶 remaining
             -> 写 gashapon_orders(status=1 RESERVED，保存 engine_seed)
-       6. assets-rpc Hold
+       7. assets-rpc Hold（现金与积分分别冻结）
             -> wallet_holds(status=1 HELD)
             -> wallet_ledgers(direction=HOLD)
-       7. gacha-rpc Draw
+       8. gacha-rpc Draw
             -> 合并分配器从赏池 ticket_next 分配全局连续票号
             -> drawengine(REMAINING_TICKETS, engine_seed)
             -> 占用 prize_counter 分片
@@ -828,10 +830,11 @@ GET  /gacha/api/v1/records
             -> 写 records / awards
             -> 写 outbox prize.grant
             -> gashapon_orders(status=4 DRAWN)
-       8. assets-rpc CaptureHold
+       9. assets-rpc CaptureHold
             -> wallet_holds(status=2 CAPTURED)
             -> wallet_ledgers(direction=CAPTURE)
-       9. trade-rpc Grant
+      10. marketing-rpc CommitQuote
+      11. trade-rpc Grant
             -> gacha_trade.orders(order_status=5 GRANTED)
   -> 返回订单、票号、奖品列表
 ```
@@ -890,7 +893,7 @@ WHERE tenant_id=? AND pool_id=? AND prize_index=? AND shard_no=? AND remaining >
 
 - 如果没有可用分片，会跳过该奖品继续抽，直到找到有库存的奖品。
 - 特别赏规则：
-  - `LUCKY`：按 `stage_order` 排序，在累计票号跨过阶段阈值时，从该阶段票号区间内用确定性随机选出票主；剩余 LUCKY 在终局按参与数加权随机；
+  - `LUCKY`：按 `stage_order` 排序，在累计票号跨过阶段阈值时，从该阶段票号区间内用确定性随机选出票主；剩余 LUCKY 在终局按参与数加权随机。运营可在 `gashapon_lucky_assignments` 按 `pool_id + prize_index` 指派用户：阶段 LUCKY 的首个单位优先发给该阶段票号区间内已参与的指派用户，终局首个剩余 LUCKY 优先发给已参与的指派用户；
   - `LAST`：赏池最后一张票被抽走时，发给当前抽奖用户；
   - `MVP`：终局时按 `gashapon_participants.count DESC, user_id ASC` 取第一名。
 - 特别赏直接扣 `gashapon_prizes.remaining`。
@@ -1049,7 +1052,6 @@ UNIQUE KEY uk_pool_group (pool_id, group_code)
 | `stock_mode` | tinyint | `1=FINITE` |
 | `quantity` | int | 总数量，必须 > 0 |
 | `remaining` | int | 剩余数量 |
-| `is_prize` | tinyint | 是否中奖 |
 | `prize_kind` | tinyint | `0 NONE`、`1 CASH`、`2 POINTS`、`3 COUPON`、`4 GOODS`、`5 BOX` |
 | `cash_fen` | bigint | 现金 |
 | `points_amount` | bigint | 积分 |
@@ -2118,8 +2120,8 @@ UNIQUE KEY uk_tenant_request (tenant_id, request_id)
 外部支付流程：
 
 1. 用户选择 ALIPAY/WECHAT/BANK_CARD；
-2. `trade-rpc` 先 GetPool 定价、资格和风控，不预占库存；
-3. `assets-rpc CreatePayment` 创建 `payment_orders`；
+2. `trade-rpc` 先 GetPool 定价、资格和风控，不预占库存；外部支付不支持积分抵扣，优惠券通过 marketing 报价；
+3. `marketing-rpc QuoteCheckout + LockQuote`，`assets-rpc CreatePayment` 按报价现金腿创建 `payment_orders`；现金应付为 0 时不建支付单，直接进入开奖；
 4. 返回 `pay_url` / 二维码参数；
 5. 渠道回调写 `payment_callbacks`，或前端短轮询查单；
 6. 支付确认后 `trade-rpc ConfirmPayment` -> `Gacha.Reserve`（吉祥赏）-> `Gacha.Draw` / `Infinite.Draw`；外部支付是渠道扣款，不存在钱包 CaptureHold；
@@ -2133,7 +2135,9 @@ UNIQUE KEY uk_tenant_request (tenant_id, request_id)
 - 外部支付创建可恢复：订单处于 `CREATED` 且支付单尚未创建时，同一个 `request_id` 重试会幂等补跑定价/资格/风控/建支付单；支付确认后才 Reserve；只有确定失败才置 `FAILED`，超时等不确定错误保留状态等待重试。
 - `POST /gacha/api/v1/payment/callback/:provider` 支持渠道原始表单/JSON，原始 body 与微信验签头透传 assets-rpc。
 - 回调与主动查单都会调用同一套幂等发放逻辑；同一 `request_id` 用 Redis 支付同步锁串行化，重复回调等待后直接读回已发放订单。
-- trade recovery worker 每 30 秒扫描两分钟未更新的外部支付订单：已支付则继续 Reserve/Draw/发奖，支付失败/关闭则释放预占并置 EXPIRED。
+- 外部支付成功且开奖后调用 `marketing-rpc CommitQuote`；确定失败退款后释放报价，退款失败保留状态等待恢复任务重试。
+- trade recovery worker 每 30 秒扫描两分钟未更新的外部支付订单：已支付则继续 Reserve/Draw/发奖/CommitQuote，支付失败/关闭则释放预占和报价并置 EXPIRED。
+- 同一个 worker 也会扫描钱包订单（以及外部零现金订单）的 `CREATED/RESERVED/PAYING/DRAWN` 中间态，继续执行状态机；过期且未开奖的订单释放现金/积分冻结、报价和库存后置 EXPIRED。
 - 重复回调若锁等待超时返回非 2xx，由渠道按自身重试策略再次投递；前端短轮询也会补偿。
 
 #### 渠道映射
@@ -2234,40 +2238,35 @@ Payment:
 #### 资格校验 `EvaluatePolicy`
 
 - 入口：`apps/base/internal/logic/evaluatePolicyLogic.go`
-- 读取 `eligibility_policies` + `eligibility_policy_versions` + `eligibility_policy_rules`
-- 只评估 `status=2 PUBLISHED` 且 `current_version` 指向的版本
+- 赏池可通过 `config_json.eligibilityBindings` 绑定 `scene + policyId + policyVersion`；每个场景最多一个绑定
+- 有绑定时只评估对应策略版本；未声明 `eligibilityBindings` 的旧赏池继续按场景评估全部已发布策略
 - 支持表达式子集：
   - `facts.x >= n`、`<=`、`>`、`<`、`==`、`!=`
   - `has(facts.x, "value")`
   - `facts.x in ["a","b"]`
   - `&&` / `||`
 - 事实来源：
+  - 客户端随请求传入的 `eligibilityFacts` 优先
   - 基础事实：`user_id`、`box_id`、`scene`
   - `user_level`：`gacha_task.task_member.level`
   - `user_tags`：按等级推导，`level>=1` 含 `member`，`level>=3` 含 `vip`
   - `register_days`：`gacha_identity.user_users.created_at` 到当前时间的天数
   - `risk_score`：该用户未结案风控案件的最大风险分（`status IN (1,2)`）
   - `wallet_balance_fen`：`gacha_assets.wallet_accounts.available`
-- 场景下多个策略按“任一策略通过即放行”处理，便于标准准入与 VIP 准入并存
-- 策略要求的事实不存在时，跳过该策略并记录日志，避免展示策略阻断交易
-- 决策写入 `eligibility_decision_logs`，幂等键 `decision_no='d_'+request_id`
+- 绑定策略要求的事实缺失时直接拒绝，返回原因 `MISSING_REQUIRED_FACT`；旧赏池未绑定策略时仍按“缺事实跳过”兼容
+- 决策写入 `eligibility_decision_logs`，幂等键 `decision_no='d_'+request_id`（绑定时追加 `:eligibility:<index>`）
 - 拒绝时返回 gRPC `Aborted`，交易订单标记失败
-
-> 事实查询失败只影响对应事实，不阻断交易；缺失事实的策略会被跳过并记录日志。  
-> 表达式解析是 CEL 常用子集，不是完整 CEL 引擎；暂不支持的表达式同样按“跳过策略”处理。
 
 #### 风控 `RiskEvaluate`
 
 - 入口：`apps/base/internal/logic/riskEvaluateLogic.go`
 - 读取 `risk_rules` 中 `scene` 匹配且 `enabled=1` 的规则
-- 事实：`amount_fen`、`user_id`、`box_id`
+- 事实：`amount_fen`、`user_id`、`box_id`、`device_id`，以及请求传入的 `riskNumericFeatures` / `riskContext`
 - 支持操作符：`eq`、`neq`、`gte`、`lte`、`in`
-- 命中后：
-  - 写 `risk_cases`，`case_no='rk_'+request_id`
-  - 写 `risk_case_events`，事件类型 `OPENED`
-  - `risk_score`：LOW=30、MEDIUM=60、HIGH=90
-  - `action=3 CHALLENGE`、`status=1 OPEN`
-  - 返回 gRPC `Aborted`，交易释放预占桶并标记失败
+- 每条规则带 `action`：`ALLOW`、`OBSERVE`、`CHALLENGE`、`LIMIT`、`REVIEW`、`DENY`
+- 多条规则命中时取动作等级最高的一条，风险分取最高分，原因码收集全部命中规则
+- `ALLOW/OBSERVE` 放行；`CHALLENGE/LIMIT/REVIEW/DENY` 写 `risk_cases`（`case_no='rk_'+request_id`）和 `risk_case_events`，交易释放预占桶并标记失败
+- `risk_score`：LOW=30、MEDIUM=60、HIGH=90
 - 种子规则：`rule.amount.high`，`amount_fen >= 80000`（¥800）触发
 
 #### 风险规则后台管理

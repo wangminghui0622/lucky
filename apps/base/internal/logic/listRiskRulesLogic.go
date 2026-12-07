@@ -24,7 +24,7 @@ func NewListRiskRulesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Lis
 
 func (l *ListRiskRulesLogic) ListRiskRules(in *base.ListRiskRulesRequest) (*base.ListRiskRulesReply, error) {
 	tenant := riskTenant(l.ctx)
-	q := `SELECT id, rule_no, scene, fact_key, op, expected_value, severity, enabled, created_at, updated_at
+	q := `SELECT id, rule_no, scene, fact_key, op, expected_value, severity, action, enabled, created_at, updated_at
 		FROM risk_rules WHERE tenant_id=?`
 	args := []any{tenant}
 	if scene := strings.ToUpper(strings.TrimSpace(in.Scene)); scene != "" {

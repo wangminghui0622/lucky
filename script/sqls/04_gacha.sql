@@ -49,7 +49,6 @@ CREATE TABLE IF NOT EXISTS `gashapon_prizes` (
   `weight` int NOT NULL DEFAULT '1' COMMENT '抽取权重',
   `quantity` int NOT NULL DEFAULT '0' COMMENT '总数量',
   `remaining` int NOT NULL DEFAULT '0' COMMENT '剩余数量（特别奖使用；普通奖以 gashapon_prize_counters 汇总为准）',
-  `is_prize` tinyint NOT NULL DEFAULT '1' COMMENT '是否中奖：1 是 0 谢谢参与',
   `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX',
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金金额（分）',
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分数量',
@@ -69,6 +68,18 @@ CREATE TABLE IF NOT EXISTS `gashapon_prizes` (
   CONSTRAINT `chk_gashapon_quantity` CHECK (`quantity` >= 0),
   CONSTRAINT `chk_gashapon_remaining` CHECK (`remaining` >= 0 AND `remaining` <= `quantity`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏奖品';
+
+
+CREATE TABLE IF NOT EXISTS `gashapon_lucky_assignments` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `pool_id` bigint NOT NULL COMMENT '赏池ID',
+  `prize_index` int NOT NULL COMMENT 'LUCKY 奖品序号',
+  `user_id` bigint NOT NULL COMMENT '指派用户ID',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`tenant_id`,`pool_id`,`prize_index`),
+  KEY `idx_tenant_user` (`tenant_id`,`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏 LUCKY 指派用户';
 
 
 CREATE TABLE IF NOT EXISTS `gashapon_prize_counters` (
@@ -293,7 +304,6 @@ CREATE TABLE IF NOT EXISTS `infinite_prizes` (
   `stock_mode` tinyint NOT NULL DEFAULT '1' COMMENT '库存模式：1 FINITE',
   `quantity` int NOT NULL DEFAULT '1' COMMENT '总数量（必须 > 0）',
   `remaining` int NOT NULL DEFAULT '1' COMMENT '剩余数量',
-  `is_prize` tinyint NOT NULL DEFAULT '1' COMMENT '是否中奖',
   `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX',
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金（分）',
   `points_amount` bigint NOT NULL DEFAULT '0' COMMENT '积分',
