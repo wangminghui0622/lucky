@@ -48,8 +48,11 @@ func (l *CampaignPreviewLogic) CampaignPreview(in *marketing.CampaignPreviewReq)
 			LastDate string `gorm:"column:last_date"`
 			Streak   int64  `gorm:"column:streak"`
 		}
-		res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT DATE_FORMAT(last_signed_on, '%Y-%m-%d') AS last_date, streak FROM campaign_sign_ins
-			WHERE tenant_id=? AND campaign_id=? AND user_id=?`, tenant, row.ID, in.UserId).Scan(&sign)
+		res := l.svcCtx.DB.WithContext(l.ctx).Table("campaign_sign_ins").
+			Select("DATE_FORMAT(last_signed_on, '%Y-%m-%d') AS last_date, streak").
+			Where("tenant_id = ? AND campaign_id = ? AND user_id = ?", tenant, row.ID, in.UserId).
+			Limit(1).
+			Scan(&sign)
 		if res.Error == nil && sign.LastDate != "" {
 			out.Streak = sign.Streak
 			out.AlreadyParticipated = sign.LastDate == today
@@ -70,16 +73,21 @@ func (l *CampaignPreviewLogic) CampaignPreview(in *marketing.CampaignPreviewReq)
 				PrizeConfig  string `gorm:"column:prize_config"`
 				Status       int32  `gorm:"column:status"`
 			}
-			res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, max_redemptions, redeemed_count, per_user_limit, prize_config, status
-				FROM campaign_redemption_codes WHERE tenant_id=? AND campaign_id=? AND code=?`,
-				tenant, row.ID, in.Code).Scan(&codeRow)
+			res := l.svcCtx.DB.WithContext(l.ctx).Table("campaign_redemption_codes").
+				Select("id, max_redemptions, redeemed_count, per_user_limit, prize_config, status").
+				Where("tenant_id = ? AND campaign_id = ? AND code = ?", tenant, row.ID, in.Code).
+				Limit(1).
+				Scan(&codeRow)
 			if res.Error != nil || res.RowsAffected == 0 || codeRow.Status != campaignRedemptionCodeStatusEnabled {
 				return nil, status.Error(codes.NotFound, "redemption code not found")
 			}
 			var times int64
-			_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT COALESCE(times,0) FROM campaign_redemption_users
-				WHERE tenant_id=? AND campaign_id=? AND code=? AND user_id=?`,
-				tenant, row.ID, in.Code, in.UserId).Scan(&times).Error
+			_ = l.svcCtx.DB.WithContext(l.ctx).Table("campaign_redemption_users").
+				Select("COALESCE(times, 0)").
+				Where("tenant_id = ? AND campaign_id = ? AND code = ? AND user_id = ?",
+					tenant, row.ID, in.Code, in.UserId).
+				Limit(1).
+				Scan(&times).Error
 			out.RedemptionTimes = times
 			out.RedemptionUserLimit = codeRow.PerUserLimit
 			out.AlreadyParticipated = times >= codeRow.PerUserLimit || (codeRow.Max > 0 && codeRow.Redeemed >= codeRow.Max)
@@ -100,10 +108,11 @@ func (l *CampaignPreviewLogic) CampaignPreview(in *marketing.CampaignPreviewReq)
 			CouponTemplateNo string `gorm:"column:coupon_template_no"`
 			Remaining        int64  `gorm:"column:remaining"`
 		}
-		_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT slot_index, label, weight, prize_kind, cash_fen, points_amount,
-			coupon_template_no, remaining FROM campaign_wheel_slots
-			WHERE tenant_id=? AND campaign_id=? AND (remaining < 0 OR remaining > 0)
-			ORDER BY slot_index`, tenant, row.ID).Scan(&slots).Error
+		_ = l.svcCtx.DB.WithContext(l.ctx).Table("campaign_wheel_slots").
+			Select("slot_index, label, weight, prize_kind, cash_fen, points_amount, coupon_template_no, remaining").
+			Where("tenant_id = ? AND campaign_id = ? AND (remaining < 0 OR remaining > 0)", tenant, row.ID).
+			Order("slot_index").
+			Scan(&slots).Error
 		out.Slots = make([]*marketing.WheelSlotItem, 0, len(slots))
 		for _, slot := range slots {
 			out.Slots = append(out.Slots, &marketing.WheelSlotItem{
@@ -116,9 +125,12 @@ func (l *CampaignPreviewLogic) CampaignPreview(in *marketing.CampaignPreviewReq)
 		}
 		if out.SpinDailyLimit > 0 {
 			var used int64
-			_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT COALESCE(spin_count,0) FROM campaign_wheel_daily
-				WHERE tenant_id=? AND campaign_id=? AND user_id=? AND spin_date=?`,
-				tenant, row.ID, in.UserId, today).Scan(&used).Error
+			_ = l.svcCtx.DB.WithContext(l.ctx).Table("campaign_wheel_daily").
+				Select("COALESCE(spin_count, 0)").
+				Where("tenant_id = ? AND campaign_id = ? AND user_id = ? AND spin_date = ?",
+					tenant, row.ID, in.UserId, today).
+				Limit(1).
+				Scan(&used).Error
 			out.SpinsLeft = out.SpinDailyLimit - used
 			if out.SpinsLeft < 0 {
 				out.SpinsLeft = 0

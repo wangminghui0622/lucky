@@ -45,24 +45,32 @@ func (l *CreateCampaignDraftLogic) CreateCampaignDraft(in *marketing.CreateCampa
 			if campaignKey == "" {
 				return status.Error(codes.InvalidArgument, "campaignKey required")
 			}
-			res := tx.Exec(`INSERT INTO campaigns
-				(campaign_key, name, kind, config_json, start_at, end_at, status, published_version, created_at, updated_at, tenant_id)
-				VALUES (?, ?, ?, ?, ?, ?, ?, 0, NOW(), NOW(), ?)`,
-				campaignKey, in.Name, int32(in.Kind), configJSON, startAt, endAt, campaignStatusActive, tenant)
-			if res.Error != nil {
-				return res.Error
+			campaign := struct {
+				ID               uint64    `gorm:"column:id;primaryKey"`
+				CampaignKey      string    `gorm:"column:campaign_key"`
+				Name             string    `gorm:"column:name"`
+				Kind             int32     `gorm:"column:kind"`
+				ConfigJSON       string    `gorm:"column:config_json"`
+				StartAt          time.Time `gorm:"column:start_at"`
+				EndAt            time.Time `gorm:"column:end_at"`
+				Status           int32     `gorm:"column:status"`
+				PublishedVersion uint32    `gorm:"column:published_version"`
+				TenantID         uint64    `gorm:"column:tenant_id"`
+			}{
+				CampaignKey: campaignKey, Name: in.Name, Kind: int32(in.Kind),
+				ConfigJSON: configJSON, StartAt: startAt, EndAt: endAt,
+				Status: campaignStatusActive, PublishedVersion: 0, TenantID: tenant,
 			}
-			var inserted struct {
-				ID uint64 `gorm:"column:id"`
-			}
-			if err := tx.Raw(`SELECT LAST_INSERT_ID() AS id`).Scan(&inserted).Error; err != nil {
+			if err := tx.Table("campaigns").Create(&campaign).Error; err != nil {
 				return err
 			}
-			campaignID = inserted.ID
-			if err := tx.Exec(`INSERT INTO campaign_versions
-				(campaign_id, version, kind, name, state, config_json, start_at, end_at, created_at, tenant_id)
-				VALUES (?, 1, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
-				campaignID, int32(in.Kind), in.Name, campaignVersionStateDraft, configJSON, startAt, endAt, tenant).Error; err != nil {
+			campaignID = campaign.ID
+			if err := tx.Table("campaign_versions").Create(map[string]any{
+				"campaign_id": campaignID, "version": 1, "kind": int32(in.Kind),
+				"name": in.Name, "state": campaignVersionStateDraft, "config_json": configJSON,
+				"start_at": startAt, "end_at": endAt, "created_at": gorm.Expr("NOW()"),
+				"tenant_id": tenant,
+			}).Error; err != nil {
 				return err
 			}
 			return nil
@@ -75,18 +83,26 @@ func (l *CreateCampaignDraftLogic) CreateCampaignDraft(in *marketing.CreateCampa
 		var next struct {
 			Version uint32 `gorm:"column:next_version"`
 		}
-		if err := tx.Raw(`SELECT COALESCE(MAX(version), 0) + 1 AS next_version
-			FROM campaign_versions WHERE tenant_id=? AND campaign_id=?`, tenant, campaignID).Scan(&next).Error; err != nil {
+		if err := tx.Table("campaign_versions").
+			Select("COALESCE(MAX(version), 0) + 1 AS next_version").
+			Where("tenant_id = ? AND campaign_id = ?", tenant, campaignID).
+			Scan(&next).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE campaigns SET name=?, config_json=?, start_at=?, end_at=?, status=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, in.Name, configJSON, startAt, endAt, campaignStatusActive, tenant, campaignID).Error; err != nil {
+		if err := tx.Table("campaigns").
+			Where("tenant_id = ? AND id = ?", tenant, campaignID).
+			Updates(map[string]any{
+				"name": in.Name, "config_json": configJSON, "start_at": startAt,
+				"end_at": endAt, "status": campaignStatusActive, "updated_at": gorm.Expr("NOW()"),
+			}).Error; err != nil {
 			return err
 		}
-		return tx.Exec(`INSERT INTO campaign_versions
-			(campaign_id, version, kind, name, state, config_json, start_at, end_at, created_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
-			campaignID, next.Version, head.Kind, in.Name, campaignVersionStateDraft, configJSON, startAt, endAt, tenant).Error
+		return tx.Table("campaign_versions").Create(map[string]any{
+			"campaign_id": campaignID, "version": next.Version, "kind": head.Kind,
+			"name": in.Name, "state": campaignVersionStateDraft, "config_json": configJSON,
+			"start_at": startAt, "end_at": endAt, "created_at": gorm.Expr("NOW()"),
+			"tenant_id": tenant,
+		}).Error
 	})
 	if err != nil {
 		return nil, err

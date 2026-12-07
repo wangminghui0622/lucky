@@ -31,12 +31,14 @@ func (l *ListCampaignBoxEntitlementsLogic) ListCampaignBoxEntitlements(in *marke
 		Status        int64  `gorm:"column:status"`
 		GrantedAt     int64  `gorm:"column:granted_at"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT e.entitlement_no, e.box_id,
-		COALESCE(p.name, '') AS box_name, e.status, UNIX_TIMESTAMP(e.granted_at) AS granted_at
-		FROM campaign_box_entitlements e
-		LEFT JOIN gacha_play.infinite_pools p ON p.id=e.box_id
-		WHERE e.tenant_id=? AND e.user_id=?
-		ORDER BY e.id DESC LIMIT 100`, tenant, in.UserId).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("campaign_box_entitlements AS e").
+		Select(`e.entitlement_no, e.box_id, COALESCE(p.name, '') AS box_name,
+			e.status, UNIX_TIMESTAMP(e.granted_at) AS granted_at`).
+		Joins("LEFT JOIN gacha_play.infinite_pools p ON p.id = e.box_id").
+		Where("e.tenant_id = ? AND e.user_id = ?", tenant, in.UserId).
+		Order("e.id DESC").
+		Limit(100).
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &marketing.ListCampaignBoxEntitlementsResp{Items: make([]*marketing.EntitlementItem, 0, len(rows))}

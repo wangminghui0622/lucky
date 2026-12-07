@@ -43,14 +43,19 @@ func (l *PublishCampaignLogic) PublishCampaign(in *marketing.PublishCampaignRequ
 		return nil, status.Error(codes.FailedPrecondition, "latest campaign version is not draft")
 	}
 	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`UPDATE campaign_versions SET state=?
-			WHERE tenant_id=? AND campaign_id=? AND version=?`,
-			campaignVersionStatePublished, tenant, in.CampaignId, version.Version).Error; err != nil {
+		if err := tx.Table("campaign_versions").
+			Where("tenant_id = ? AND campaign_id = ? AND version = ?", tenant, in.CampaignId, version.Version).
+			Update("state", campaignVersionStatePublished).Error; err != nil {
 			return err
 		}
-		return tx.Exec(`UPDATE campaigns SET status=?, published_version=?, config_json=?, name=?, start_at=?, end_at=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`,
-			campaignStatusActive, version.Version, version.ConfigJSON, version.Name, version.StartAt, version.EndAt, tenant, in.CampaignId).Error
+		return tx.Table("campaigns").
+			Where("tenant_id = ? AND id = ?", tenant, in.CampaignId).
+			Updates(map[string]any{
+				"status": campaignStatusActive, "published_version": version.Version,
+				"config_json": version.ConfigJSON, "name": version.Name,
+				"start_at": version.StartAt, "end_at": version.EndAt,
+				"updated_at": gorm.Expr("NOW()"),
+			}).Error
 	})
 	if err != nil {
 		return nil, err

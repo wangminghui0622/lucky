@@ -10,6 +10,8 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ClaimCouponLogic struct {
@@ -31,18 +33,24 @@ func (l *ClaimCouponLogic) ClaimCoupon(in *marketing.ClaimCouponReq) (*marketing
 		return nil, status.Error(codes.InvalidArgument, "user_id and template_no required")
 	}
 	var templateID int64
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id FROM coupon_templates
-		WHERE tenant_id=? AND template_no=? AND status=?`,
-		tenant, in.TemplateNo, couponTemplateStatusPublished).Scan(&templateID).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("coupon_templates").
+		Select("id").
+		Where("tenant_id = ? AND template_no = ? AND status = ?",
+			tenant, in.TemplateNo, couponTemplateStatusPublished).
+		Limit(1).
+		Scan(&templateID).Error; err != nil {
 		return nil, err
 	}
 	if templateID <= 0 {
 		return nil, status.Error(codes.NotFound, "coupon template not found")
 	}
 	var existing string
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT coupon_no FROM user_coupons
-		WHERE tenant_id=? AND user_id=? AND template_no=? ORDER BY id DESC LIMIT 1`,
-		tenant, in.UserId, in.TemplateNo).Scan(&existing).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_coupons").
+		Select("coupon_no").
+		Where("tenant_id = ? AND user_id = ? AND template_no = ?", tenant, in.UserId, in.TemplateNo).
+		Order("id DESC").
+		Limit(1).
+		Scan(&existing).Error; err != nil {
 		return nil, err
 	}
 	if existing != "" {
@@ -53,11 +61,15 @@ func (l *ClaimCouponLogic) ClaimCoupon(in *marketing.ClaimCouponReq) (*marketing
 		claimID = uuid.NewString()
 	}
 	couponNo := "uc_" + claimID
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO user_coupons
-		(tenant_id, coupon_no, user_id, template_no, status, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, NOW(), NOW())
-		ON DUPLICATE KEY UPDATE coupon_no=VALUES(coupon_no)`,
-		tenant, couponNo, in.UserId, in.TemplateNo, userCouponStatusAvailable).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("user_coupons").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+			"coupon_no": gorm.Expr("VALUES(coupon_no)"),
+		})}).
+		Create(map[string]any{
+			"tenant_id": tenant, "coupon_no": couponNo, "user_id": in.UserId,
+			"template_no": in.TemplateNo, "status": userCouponStatusAvailable,
+			"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}).Error; err != nil {
 		return nil, err
 	}
 	return &marketing.ClaimCouponResp{CouponNo: couponNo}, nil

@@ -9,6 +9,7 @@ import (
 	"lucky/apps/marketing/marketing"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 const (
@@ -88,15 +89,16 @@ func quoteStatusName(status int32) string {
 }
 
 func loadQuote(ctx context.Context, db *gorm.DB, tenant int64, token string, forUpdate bool) (*quoteRow, error) {
-	q := `SELECT id, quote_token, request_id, user_id, box_id, gross_fen, coupon_no,
-		coupon_discount_fen, entitlement_no, use_loyalty_offset, loyalty_points_debit, loyalty_fen,
-		payable_fen, cash_fen, status, expires_at, created_at, updated_at
-		FROM quote_locks WHERE tenant_id=? AND quote_token=?`
+	q := db.WithContext(ctx).Table("quote_locks").
+		Select(`id, quote_token, request_id, user_id, box_id, gross_fen, coupon_no,
+			coupon_discount_fen, entitlement_no, use_loyalty_offset, loyalty_points_debit, loyalty_fen,
+			payable_fen, cash_fen, status, expires_at, created_at, updated_at`).
+		Where("tenant_id = ? AND quote_token = ?", tenant, token)
 	if forUpdate {
-		q += " FOR UPDATE"
+		q = q.Clauses(clause.Locking{Strength: "UPDATE"})
 	}
 	var row quoteRow
-	res := db.WithContext(ctx).Raw(q, tenant, token).Scan(&row)
+	res := q.Limit(1).Scan(&row)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -108,10 +110,13 @@ func loadQuote(ctx context.Context, db *gorm.DB, tenant int64, token string, for
 
 func loadQuoteByRequest(ctx context.Context, db *gorm.DB, tenant int64, requestID string) (*quoteRow, error) {
 	var row quoteRow
-	res := db.WithContext(ctx).Raw(`SELECT id, quote_token, request_id, user_id, box_id, gross_fen, coupon_no,
-		coupon_discount_fen, entitlement_no, use_loyalty_offset, loyalty_points_debit, loyalty_fen,
-		payable_fen, cash_fen, status, expires_at, created_at, updated_at
-		FROM quote_locks WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&row)
+	res := db.WithContext(ctx).Table("quote_locks").
+		Select(`id, quote_token, request_id, user_id, box_id, gross_fen, coupon_no,
+			coupon_discount_fen, entitlement_no, use_loyalty_offset, loyalty_points_debit, loyalty_fen,
+			payable_fen, cash_fen, status, expires_at, created_at, updated_at`).
+		Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+		Limit(1).
+		Scan(&row)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -123,9 +128,11 @@ func loadQuoteByRequest(ctx context.Context, db *gorm.DB, tenant int64, requestI
 
 func loadUserCoupon(ctx context.Context, db *gorm.DB, tenant, userID, couponID int64) (*userCouponRow, *couponTemplateRow, error) {
 	var uc userCouponRow
-	res := db.WithContext(ctx).Raw(`SELECT id, coupon_no, user_id, template_no, pool_entry_id,
-		custom_amount_minor, status, locked_by, expires_at
-		FROM user_coupons WHERE tenant_id=? AND user_id=? AND id=?`, tenant, userID, couponID).Scan(&uc)
+	res := db.WithContext(ctx).Table("user_coupons").
+		Select(`id, coupon_no, user_id, template_no, pool_entry_id, custom_amount_minor, status, locked_by, expires_at`).
+		Where("tenant_id = ? AND user_id = ? AND id = ?", tenant, userID, couponID).
+		Limit(1).
+		Scan(&uc)
 	if res.Error != nil {
 		return nil, nil, res.Error
 	}
@@ -133,8 +140,11 @@ func loadUserCoupon(ctx context.Context, db *gorm.DB, tenant, userID, couponID i
 		return nil, nil, gorm.ErrRecordNotFound
 	}
 	var tpl couponTemplateRow
-	res = db.WithContext(ctx).Raw(`SELECT template_no, name, kind, value, min_gross, status
-		FROM coupon_templates WHERE tenant_id=? AND template_no=?`, tenant, uc.TemplateNo).Scan(&tpl)
+	res = db.WithContext(ctx).Table("coupon_templates").
+		Select("template_no, name, kind, value, min_gross, status").
+		Where("tenant_id = ? AND template_no = ?", tenant, uc.TemplateNo).
+		Limit(1).
+		Scan(&tpl)
 	if res.Error != nil {
 		return nil, nil, res.Error
 	}
@@ -146,9 +156,11 @@ func loadUserCoupon(ctx context.Context, db *gorm.DB, tenant, userID, couponID i
 
 func loadUserCouponByNo(ctx context.Context, db *gorm.DB, tenant, userID int64, couponNo string) (*userCouponRow, error) {
 	var uc userCouponRow
-	res := db.WithContext(ctx).Raw(`SELECT id, coupon_no, user_id, template_no, pool_entry_id,
-		custom_amount_minor, status, locked_by, expires_at
-		FROM user_coupons WHERE tenant_id=? AND user_id=? AND coupon_no=?`, tenant, userID, couponNo).Scan(&uc)
+	res := db.WithContext(ctx).Table("user_coupons").
+		Select(`id, coupon_no, user_id, template_no, pool_entry_id, custom_amount_minor, status, locked_by, expires_at`).
+		Where("tenant_id = ? AND user_id = ? AND coupon_no = ?", tenant, userID, couponNo).
+		Limit(1).
+		Scan(&uc)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -196,9 +208,12 @@ func loadLoyaltyConfig(ctx context.Context, svcCtx *svc.ServiceContext, tenant i
 		PointsPerYuan int64 `gorm:"column:points_per_yuan"`
 		MaxRatioBps   int64 `gorm:"column:max_ratio_bps"`
 	}
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT points_per_yuan, max_ratio_bps
-		FROM loyalty_offset_config WHERE tenant_id=? AND status=? ORDER BY id LIMIT 1`,
-		tenant, loyaltyOffsetConfigStatusEnabled).Scan(&row).Error; err != nil {
+	if err := svcCtx.DB.WithContext(ctx).Table("loyalty_offset_config").
+		Select("points_per_yuan, max_ratio_bps").
+		Where("tenant_id = ? AND status = ?", tenant, loyaltyOffsetConfigStatusEnabled).
+		Order("id").
+		Limit(1).
+		Scan(&row).Error; err != nil {
 		return 0, 0, err
 	}
 	if row.PointsPerYuan > 0 {
@@ -211,11 +226,13 @@ func loadLoyaltyConfig(ctx context.Context, svcCtx *svc.ServiceContext, tenant i
 }
 
 func writeCouponLedger(ctx context.Context, tx *gorm.DB, tenant int64, uc *userCouponRow, eventType string, beforeStatus, afterStatus int32, quoteToken, remark string) error {
-	return tx.WithContext(ctx).Exec(`INSERT INTO coupon_ledger
-		(entry_id, user_coupon_id, user_id, event_type, delta, before_count, after_count,
-		 before_status, after_status, operator_type, operator_id, order_id, remark, created_at, tenant_id)
-		VALUES (?, ?, ?, ?, 0, 0, 0, ?, ?, 'SYSTEM', 0, ?, ?, NOW(), ?)`,
-		uc.PoolEntryID, uc.ID, uc.UserID, eventType, beforeStatus, afterStatus, quoteToken, remark, tenant).Error
+	return tx.WithContext(ctx).Table("coupon_ledger").Create(map[string]any{
+		"entry_id": uc.PoolEntryID, "user_coupon_id": uc.ID, "user_id": uc.UserID,
+		"event_type": eventType, "delta": 0, "before_count": 0, "after_count": 0,
+		"before_status": beforeStatus, "after_status": afterStatus,
+		"operator_type": "SYSTEM", "operator_id": 0, "order_id": quoteToken,
+		"remark": remark, "created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+	}).Error
 }
 
 func toQuoteCheckoutResp(row *quoteRow, balance, rate, maxFen int64) *marketing.QuoteCheckoutResp {

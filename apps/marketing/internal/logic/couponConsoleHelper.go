@@ -10,6 +10,7 @@ import (
 	"lucky/pkg/utils/tenantctx"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var couponCurrencyRe = regexp.MustCompile(`^[A-Z]{3}$`)
@@ -24,7 +25,7 @@ const (
 )
 
 type couponTemplateVersionRow struct {
-	ID                int64     `gorm:"column:id"`
+	ID                int64     `gorm:"column:id;primaryKey"`
 	TemplateID        int64     `gorm:"column:template_id"`
 	Version           int64     `gorm:"column:version"`
 	Name              string    `gorm:"column:name"`
@@ -80,7 +81,8 @@ type couponLedgerRow struct {
 }
 
 type userCouponGrantRow struct {
-	ID                int64      `gorm:"column:id"`
+	ID                int64      `gorm:"column:id;primaryKey"`
+	TenantID          uint64     `gorm:"column:tenant_id"`
 	CouponNo          string     `gorm:"column:coupon_no"`
 	UserID            int64      `gorm:"column:user_id"`
 	TemplateNo        string     `gorm:"column:template_no"`
@@ -88,6 +90,8 @@ type userCouponGrantRow struct {
 	CustomAmountMinor int64      `gorm:"column:custom_amount_minor"`
 	Status            int32      `gorm:"column:status"`
 	ExpiresAt         *time.Time `gorm:"column:expires_at"`
+	CreatedAt         time.Time  `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt         time.Time  `gorm:"column:updated_at;autoUpdateTime"`
 }
 
 func couponConsoleTenant(ctx context.Context, requested uint64) uint64 {
@@ -250,12 +254,21 @@ func ensurePlayerCouponTemplate(tx *gorm.DB, tenant uint64, tpl *marketing.Coupo
 	if !tpl.Enabled {
 		status = couponTemplateStatusSuspended
 	}
-	return tx.Exec(`INSERT INTO coupon_templates
-		(tenant_id, template_no, name, kind, value, min_gross, status, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
-		ON DUPLICATE KEY UPDATE name=VALUES(name), kind=VALUES(kind), value=VALUES(value),
-		min_gross=VALUES(min_gross), status=VALUES(status), updated_at=NOW()`,
-		tenant, consoleTemplateNo(tpl.TemplateId), tpl.Name, int32(tpl.Kind), value, tpl.MinGrossMinor, status).Error
+	return tx.Table("coupon_templates").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+			"name":       gorm.Expr("VALUES(name)"),
+			"kind":       gorm.Expr("VALUES(kind)"),
+			"value":      gorm.Expr("VALUES(value)"),
+			"min_gross":  gorm.Expr("VALUES(min_gross)"),
+			"status":     gorm.Expr("VALUES(status)"),
+			"updated_at": gorm.Expr("NOW()"),
+		})}).
+		Create(map[string]any{
+			"tenant_id": tenant, "template_no": consoleTemplateNo(tpl.TemplateId),
+			"name": tpl.Name, "kind": int32(tpl.Kind), "value": value,
+			"min_gross": tpl.MinGrossMinor, "status": status,
+			"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}).Error
 }
 
 func lockCouponPoolEntry(tx *gorm.DB, tenant, id uint64) (*couponPoolEntryRow, error) {

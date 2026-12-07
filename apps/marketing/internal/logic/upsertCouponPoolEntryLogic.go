@@ -39,8 +39,11 @@ func (l *UpsertCouponPoolEntryLogic) UpsertCouponPoolEntry(in *marketing.UpsertC
 		return nil, status.Error(codes.InvalidArgument, "drawCount required")
 	}
 	var tpl couponTemplateVersionRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT * FROM coupon_template_versions
-		WHERE tenant_id=? AND template_id=? ORDER BY version DESC LIMIT 1`, tenant, entry.TemplateId).Scan(&tpl).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("coupon_template_versions").
+		Where("tenant_id = ? AND template_id = ?", tenant, entry.TemplateId).
+		Order("version DESC").
+		Limit(1).
+		Scan(&tpl).Error; err != nil {
 		return nil, err
 	}
 	if tpl.ID == 0 {
@@ -53,26 +56,31 @@ func (l *UpsertCouponPoolEntryLogic) UpsertCouponPoolEntry(in *marketing.UpsertC
 	var entryID uint64
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
 		if entry.Id == 0 {
-			res := tx.Exec(`INSERT INTO coupon_pool_entries
-				(template_id, count, remaining_count, draw_count, start_at, enabled, created_at, updated_at, tenant_id)
-				VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW(), ?)`,
-				entry.TemplateId, entry.Count, entry.Count, entry.DrawCount, entry.StartAtUnixMillis, boolToInt(entry.Enabled), tenant)
-			if res.Error != nil {
-				return res.Error
+			poolEntry := struct {
+				ID             uint64 `gorm:"column:id;primaryKey"`
+				TemplateID     uint64 `gorm:"column:template_id"`
+				Count          uint32 `gorm:"column:count"`
+				RemainingCount uint32 `gorm:"column:remaining_count"`
+				DrawCount      uint32 `gorm:"column:draw_count"`
+				StartAt        int64  `gorm:"column:start_at"`
+				Enabled        int32  `gorm:"column:enabled"`
+				TenantID       uint64 `gorm:"column:tenant_id"`
+			}{
+				TemplateID: entry.TemplateId, Count: entry.Count, RemainingCount: entry.Count,
+				DrawCount: entry.DrawCount, StartAt: entry.StartAtUnixMillis,
+				Enabled: boolToInt(entry.Enabled), TenantID: tenant,
 			}
-			var inserted struct {
-				ID uint64 `gorm:"column:id"`
-			}
-			if err := tx.Raw(`SELECT LAST_INSERT_ID() AS id`).Scan(&inserted).Error; err != nil {
+			if err := tx.Table("coupon_pool_entries").Create(&poolEntry).Error; err != nil {
 				return err
 			}
-			entryID = inserted.ID
-			return tx.Exec(`INSERT INTO coupon_ledger
-				(entry_id, user_coupon_id, user_id, event_type, delta, before_count, after_count,
-				 before_status, after_status, operator_type, operator_id, order_id, remark, created_at, tenant_id)
-				VALUES (?, 0, 0, 'INIT', ?, 0, ?, ?, ?, 'ADMIN', 0, '', '创建券池', NOW(), ?)`,
-				entryID, entry.Count, entry.Count,
-				couponLedgerStatusNone, couponLedgerStatusNone, tenant).Error
+			entryID = poolEntry.ID
+			return tx.Table("coupon_ledger").Create(map[string]any{
+				"entry_id": entryID, "user_coupon_id": 0, "user_id": 0, "event_type": "INIT",
+				"delta": entry.Count, "before_count": 0, "after_count": entry.Count,
+				"before_status": couponLedgerStatusNone, "after_status": couponLedgerStatusNone,
+				"operator_type": "ADMIN", "operator_id": 0, "order_id": "", "remark": "创建券池",
+				"created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+			}).Error
 		}
 		var existing couponPoolEntryRow
 		if err := tx.Raw(`SELECT id, template_id, count, remaining_count, draw_count, start_at, enabled, created_at, updated_at
@@ -83,8 +91,13 @@ func (l *UpsertCouponPoolEntryLogic) UpsertCouponPoolEntry(in *marketing.UpsertC
 			return gorm.ErrRecordNotFound
 		}
 		entryID = uint64(existing.ID)
-		return tx.Exec(`UPDATE coupon_pool_entries SET template_id=?, draw_count=?, start_at=?, enabled=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, entry.TemplateId, entry.DrawCount, entry.StartAtUnixMillis, boolToInt(entry.Enabled), tenant, entry.Id).Error
+		return tx.Table("coupon_pool_entries").
+			Where("tenant_id = ? AND id = ?", tenant, entry.Id).
+			Updates(map[string]any{
+				"template_id": entry.TemplateId, "draw_count": entry.DrawCount,
+				"start_at": entry.StartAtUnixMillis, "enabled": boolToInt(entry.Enabled),
+				"updated_at": gorm.Expr("NOW()"),
+			}).Error
 	})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

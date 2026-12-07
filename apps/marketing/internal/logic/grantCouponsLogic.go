@@ -42,8 +42,11 @@ func (l *GrantCouponsLogic) GrantCoupons(in *marketing.GrantCouponsRequest) (*ma
 		requestID = uuid.NewString()
 	}
 	var tpl couponTemplateVersionRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT * FROM coupon_template_versions
-		WHERE tenant_id=? AND template_id=? ORDER BY version DESC LIMIT 1`, tenant, in.TemplateId).Scan(&tpl).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("coupon_template_versions").
+		Where("tenant_id = ? AND template_id = ?", tenant, in.TemplateId).
+		Order("version DESC").
+		Limit(1).
+		Scan(&tpl).Error; err != nil {
 		return nil, err
 	}
 	if tpl.ID == 0 {
@@ -92,16 +95,20 @@ func (l *GrantCouponsLogic) GrantCoupons(in *marketing.GrantCouponsRequest) (*ma
 				return status.Errorf(codes.ResourceExhausted, "券池库存不足：剩余 %d，需要 %d", pool.RemainingCount, in.Count)
 			}
 			after := pool.RemainingCount - int32(in.Count)
-			if err := tx.Exec(`UPDATE coupon_pool_entries SET remaining_count=?, updated_at=NOW()
-				WHERE tenant_id=? AND id=?`, after, tenant, pool.ID).Error; err != nil {
+			if err := tx.Table("coupon_pool_entries").
+				Where("tenant_id = ? AND id = ?", tenant, pool.ID).
+				Updates(map[string]any{
+					"remaining_count": after, "updated_at": gorm.Expr("NOW()"),
+				}).Error; err != nil {
 				return err
 			}
-			if err := tx.Exec(`INSERT INTO coupon_ledger
-				(entry_id, user_coupon_id, user_id, event_type, delta, before_count, after_count,
-				 before_status, after_status, operator_type, operator_id, order_id, remark, created_at, tenant_id)
-				VALUES (?, 0, ?, 'GRANT', ?, ?, ?, ?, ?, ?, 0, ?, '发券', NOW(), ?)`,
-				pool.ID, in.UserId, -int32(in.Count), pool.RemainingCount, after,
-				couponLedgerStatusNone, couponLedgerStatusNone, operatorType, requestID, tenant).Error; err != nil {
+			if err := tx.Table("coupon_ledger").Create(map[string]any{
+				"entry_id": pool.ID, "user_coupon_id": 0, "user_id": in.UserId, "event_type": "GRANT",
+				"delta": -int32(in.Count), "before_count": pool.RemainingCount, "after_count": after,
+				"before_status": couponLedgerStatusNone, "after_status": couponLedgerStatusNone,
+				"operator_type": operatorType, "operator_id": 0, "order_id": requestID,
+				"remark": "发券", "created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+			}).Error; err != nil {
 				return err
 			}
 		}
@@ -113,26 +120,15 @@ func (l *GrantCouponsLogic) GrantCoupons(in *marketing.GrantCouponsRequest) (*ma
 		templateNo := consoleTemplateNo(in.TemplateId)
 		for i := uint32(0); i < in.Count; i++ {
 			couponNo := fmt.Sprintf("uc_%s#%d", requestID, i)
-			res := tx.Exec(`INSERT INTO user_coupons
-				(tenant_id, coupon_no, user_id, template_no, pool_entry_id, custom_amount_minor,
-				 status, expires_at, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-				tenant, couponNo, in.UserId, templateNo, in.PoolEntryId, in.CustomAmountMinor,
-				userCouponStatusAvailable, expiresAt)
-			if res.Error != nil {
-				return res.Error
-			}
-			var inserted struct {
-				ID int64 `gorm:"column:id"`
-			}
-			if err := tx.Raw(`SELECT LAST_INSERT_ID() AS id`).Scan(&inserted).Error; err != nil {
-				return err
-			}
-			rows = append(rows, userCouponGrantRow{
-				ID: inserted.ID, CouponNo: couponNo, UserID: int64(in.UserId),
+			coupon := userCouponGrantRow{
+				TenantID: tenant, CouponNo: couponNo, UserID: int64(in.UserId),
 				TemplateNo: templateNo, PoolEntryID: int64(in.PoolEntryId),
 				CustomAmountMinor: in.CustomAmountMinor, Status: userCouponStatusAvailable, ExpiresAt: expiresAt,
-			})
+			}
+			if err := tx.Table("user_coupons").Create(&coupon).Error; err != nil {
+				return err
+			}
+			rows = append(rows, coupon)
 		}
 		return nil
 	})
@@ -144,10 +140,11 @@ func (l *GrantCouponsLogic) GrantCoupons(in *marketing.GrantCouponsRequest) (*ma
 
 func (l *GrantCouponsLogic) loadGrantedByPrefix(tenant, userID uint64, prefix string) ([]userCouponGrantRow, error) {
 	var rows []userCouponGrantRow
-	err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, coupon_no, user_id, template_no, pool_entry_id,
-		custom_amount_minor, status, expires_at FROM user_coupons
-		WHERE tenant_id=? AND user_id=? AND coupon_no LIKE ?
-		ORDER BY coupon_no ASC`, tenant, userID, prefix+"%").Scan(&rows).Error
+	err := l.svcCtx.DB.WithContext(l.ctx).Table("user_coupons").
+		Select("id, coupon_no, user_id, template_no, pool_entry_id, custom_amount_minor, status, expires_at").
+		Where("tenant_id = ? AND user_id = ? AND coupon_no LIKE ?", tenant, userID, prefix+"%").
+		Order("coupon_no ASC").
+		Scan(&rows).Error
 	return rows, err
 }
 

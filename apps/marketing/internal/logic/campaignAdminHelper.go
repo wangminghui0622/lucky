@@ -35,8 +35,10 @@ type campaignVersionRow struct {
 
 func loadCampaignHead(ctx context.Context, svcCtx *svc.ServiceContext, tenant, id uint64) (*campaignHeadRow, error) {
 	var row campaignHeadRow
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, campaign_key, name, kind, config_json,
-		start_at, end_at, status, published_version FROM campaigns WHERE tenant_id=? AND id=?`, tenant, id).
+	if err := svcCtx.DB.WithContext(ctx).Table("campaigns").
+		Select("id, campaign_key, name, kind, config_json, start_at, end_at, status, published_version").
+		Where("tenant_id = ? AND id = ?", tenant, id).
+		Limit(1).
 		Scan(&row).Error; err != nil {
 		return nil, err
 	}
@@ -48,8 +50,11 @@ func loadCampaignHead(ctx context.Context, svcCtx *svc.ServiceContext, tenant, i
 
 func loadLatestCampaignVersion(ctx context.Context, svcCtx *svc.ServiceContext, tenant, campaignID uint64) (*campaignVersionRow, error) {
 	var row campaignVersionRow
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT version, kind, name, state, config_json, start_at, end_at
-		FROM campaign_versions WHERE tenant_id=? AND campaign_id=? ORDER BY version DESC LIMIT 1`, tenant, campaignID).
+	if err := svcCtx.DB.WithContext(ctx).Table("campaign_versions").
+		Select("version, kind, name, state, config_json, start_at, end_at").
+		Where("tenant_id = ? AND campaign_id = ?", tenant, campaignID).
+		Order("version DESC").
+		Limit(1).
 		Scan(&row).Error; err != nil {
 		return nil, err
 	}

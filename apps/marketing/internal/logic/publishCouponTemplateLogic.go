@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type PublishCouponTemplateLogic struct {
@@ -39,7 +40,9 @@ func (l *PublishCouponTemplateLogic) PublishCouponTemplate(in *marketing.Publish
 	var saved *couponTemplateVersionRow
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
 		var existing couponTemplateVersionRow
-		if err := tx.Raw(`SELECT * FROM coupon_template_versions WHERE tenant_id=? AND request_id=?`, tenant, requestID).
+		if err := tx.Table("coupon_template_versions").
+			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+			Limit(1).
 			Scan(&existing).Error; err != nil {
 			return err
 		}
@@ -47,8 +50,13 @@ func (l *PublishCouponTemplateLogic) PublishCouponTemplate(in *marketing.Publish
 			saved = &existing
 			return nil
 		}
-		if err := tx.Exec(`INSERT INTO coupon_template_heads (template_id, next_version, tenant_id)
-			VALUES (?, 1, ?) ON DUPLICATE KEY UPDATE template_id=template_id`, tpl.TemplateId, tenant).Error; err != nil {
+		if err := tx.Table("coupon_template_heads").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+				"template_id": gorm.Expr("template_id"),
+			})}).
+			Create(map[string]any{
+				"template_id": tpl.TemplateId, "next_version": 1, "tenant_id": tenant,
+			}).Error; err != nil {
 			return err
 		}
 		var head struct {
@@ -81,19 +89,24 @@ func (l *PublishCouponTemplateLogic) PublishCouponTemplate(in *marketing.Publish
 			RequestID:         requestID,
 			PublishedAt:       time.Now(),
 		}
-		if err := tx.Exec(`INSERT INTO coupon_template_versions
-			(template_id, version, name, description, natural_day, enabled, kind, amount_minor, percent_bps,
-			 min_gross_minor, currency, funder, scene, min_unit_price_minor, max_unit_price_minor,
-			 min_item_count, max_item_count, target_business_key, validity_days, request_id, published_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			row.TemplateID, row.Version, row.Name, row.Description, row.NaturalDay, row.Enabled, row.Kind,
-			row.AmountMinor, row.PercentBps, row.MinGrossMinor, row.Currency, row.Funder, row.Scene,
-			row.MinUnitPriceMinor, row.MaxUnitPriceMinor, row.MinItemCount, row.MaxItemCount,
-			row.TargetBusinessKey, row.ValidityDays, row.RequestID, row.PublishedAt, tenant).Error; err != nil {
+		if err := tx.Table("coupon_template_versions").Create(map[string]any{
+			"template_id": row.TemplateID, "version": row.Version, "name": row.Name,
+			"description": row.Description, "natural_day": row.NaturalDay, "enabled": row.Enabled,
+			"kind": row.Kind, "amount_minor": row.AmountMinor, "percent_bps": row.PercentBps,
+			"min_gross_minor": row.MinGrossMinor, "currency": row.Currency, "funder": row.Funder,
+			"scene": row.Scene, "min_unit_price_minor": row.MinUnitPriceMinor,
+			"max_unit_price_minor": row.MaxUnitPriceMinor, "min_item_count": row.MinItemCount,
+			"max_item_count": row.MaxItemCount, "target_business_key": row.TargetBusinessKey,
+			"validity_days": row.ValidityDays, "request_id": row.RequestID,
+			"published_at": row.PublishedAt, "tenant_id": tenant,
+		}).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE coupon_template_heads SET next_version=?, updated_at=NOW()
-			WHERE template_id=?`, row.Version+1, row.TemplateID).Error; err != nil {
+		if err := tx.Table("coupon_template_heads").
+			Where("template_id = ?", row.TemplateID).
+			Updates(map[string]any{
+				"next_version": row.Version + 1, "updated_at": gorm.Expr("NOW()"),
+			}).Error; err != nil {
 			return err
 		}
 		if err := ensurePlayerCouponTemplate(tx, tenant, tpl); err != nil {

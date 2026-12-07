@@ -43,8 +43,10 @@ func (l *AdjustCouponPoolEntryLogic) AdjustCouponPoolEntry(in *marketing.AdjustC
 		var granted struct {
 			Count int64 `gorm:"column:count"`
 		}
-		if err := tx.Raw(`SELECT COALESCE(SUM(-delta), 0) AS count FROM coupon_ledger
-			WHERE tenant_id=? AND entry_id=? AND event_type='GRANT'`, tenant, row.ID).Scan(&granted).Error; err != nil {
+		if err := tx.Table("coupon_ledger").
+			Select("COALESCE(SUM(-delta), 0) AS count").
+			Where("tenant_id = ? AND entry_id = ? AND event_type = 'GRANT'", tenant, row.ID).
+			Scan(&granted).Error; err != nil {
 			return err
 		}
 		afterRemaining := int64(row.RemainingCount) + int64(in.Delta)
@@ -55,21 +57,24 @@ func (l *AdjustCouponPoolEntryLogic) AdjustCouponPoolEntry(in *marketing.AdjustC
 		if afterTotal > 2147483647 || afterRemaining > 2147483647 {
 			return status.Error(codes.InvalidArgument, "库存超出上限")
 		}
-		if err := tx.Exec(`UPDATE coupon_pool_entries SET count=?, remaining_count=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, afterTotal, afterRemaining, tenant, row.ID).Error; err != nil {
+		if err := tx.Table("coupon_pool_entries").
+			Where("tenant_id = ? AND id = ?", tenant, row.ID).
+			Updates(map[string]any{
+				"count": afterTotal, "remaining_count": afterRemaining, "updated_at": gorm.Expr("NOW()"),
+			}).Error; err != nil {
 			return err
 		}
 		eventType := "ADMIN_ADD"
 		if in.Delta < 0 {
 			eventType = "ADMIN_SUB"
 		}
-		return tx.Exec(`INSERT INTO coupon_ledger
-			(entry_id, user_coupon_id, user_id, event_type, delta, before_count, after_count,
-			 before_status, after_status, operator_type, operator_id, order_id, remark, created_at, tenant_id)
-			VALUES (?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, NOW(), ?)`,
-			row.ID, eventType, in.Delta, row.RemainingCount, afterRemaining,
-			couponLedgerStatusNone, couponLedgerStatusNone,
-			operatorType, in.OperatorId, in.Remark, tenant).Error
+		return tx.Table("coupon_ledger").Create(map[string]any{
+			"entry_id": row.ID, "user_coupon_id": 0, "user_id": 0, "event_type": eventType,
+			"delta": in.Delta, "before_count": row.RemainingCount, "after_count": afterRemaining,
+			"before_status": couponLedgerStatusNone, "after_status": couponLedgerStatusNone,
+			"operator_type": operatorType, "operator_id": in.OperatorId, "order_id": "",
+			"remark": in.Remark, "created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+		}).Error
 	})
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
