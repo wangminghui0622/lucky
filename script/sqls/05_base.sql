@@ -116,7 +116,8 @@ CREATE TABLE IF NOT EXISTS `risk_cases` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_case_no` (`tenant_id`, `case_no`),
   KEY `idx_status` (`status`),
-  KEY `idx_user` (`user_id`)
+  KEY `idx_user` (`user_id`),
+  KEY `idx_tenant_created` (`tenant_id`,`created_at`,`case_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控案例表（只增不改，人工处置走 Claim/Resolve）';
 
 CREATE TABLE IF NOT EXISTS `risk_rules` (
@@ -216,7 +217,8 @@ CREATE TABLE IF NOT EXISTS `risk_decision_logs` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenant_decision` (`tenant_id`,`decision_id`),
   KEY `idx_tenant_user_time` (`tenant_id`,`user_id`,`decided_at`,`id`),
-  KEY `idx_tenant_device_time` (`tenant_id`,`device_id`,`decided_at`,`id`)
+  KEY `idx_tenant_device_time` (`tenant_id`,`device_id`,`decided_at`,`id`),
+  KEY `idx_tenant_id` (`tenant_id`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控决策流水';
 
 

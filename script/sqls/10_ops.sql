@@ -145,6 +145,7 @@ CREATE TABLE IF NOT EXISTS `reporting_metric_bucket` (
   `value` bigint NOT NULL COMMENT '指标值',
   `updated_at` datetime(3) NOT NULL COMMENT '更新时间',
   KEY `idx_tenant` (`tenant_id`),
+  KEY `idx_bucket_query` (`tenant_id`,`provider_code`,`external_account_id`,`standard_metric`,`bucket_seconds`,`dimension_key`,`bucket_start`,`currency`),
   PRIMARY KEY (`tenant_id`,`provider_code`,`external_account_id`,`standard_metric`,`bucket_seconds`,`bucket_start`,`dimension_key`,`currency`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='指标桶聚合（看板查询数据源）';
 

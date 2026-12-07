@@ -17,5 +17,6 @@ CREATE TABLE IF NOT EXISTS `admin_item_flows` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_tenant_user_created` (`tenant_id`,`user_id`,`created_at`),
-  KEY `idx_tenant_project_created` (`tenant_id`,`project`,`created_at`)
+  KEY `idx_tenant_project_created` (`tenant_id`,`project`,`created_at`),
+  KEY `idx_tenant_created` (`tenant_id`,`created_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='后台物品流水查询视图';

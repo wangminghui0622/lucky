@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   KEY `idx_tenant_status_expire` (`tenant_id`,`order_status`,`expire_at`),
   KEY `idx_tenant_pool_status` (`tenant_id`,`pool_id`,`order_status`),
   KEY `idx_status_updated` (`order_status`,`updated_at`),
+  KEY `idx_report_pool` (`tenant_id`,`mode`,`payment_status`,`order_status`,`pool_id`,`amount_fen`),
   CONSTRAINT `chk_order_count` CHECK (`count` >= 1 AND `count` <= 100),
   CONSTRAINT `chk_order_amount` CHECK (`amount_fen` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='交易订单';

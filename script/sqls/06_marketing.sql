@@ -272,6 +272,7 @@ CREATE TABLE IF NOT EXISTS `coupon_ledger` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
   KEY `idx_tenant` (`tenant_id`),
+  KEY `idx_tenant_id` (`tenant_id`,`id`),
   PRIMARY KEY (`id`),
   KEY `idx_entry_id` (`entry_id`,`id`),
   KEY `idx_user_coupon_id` (`user_coupon_id`,`id`),

@@ -617,6 +617,7 @@ CREATE TABLE IF NOT EXISTS `match_sessions` (
   UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
   UNIQUE KEY `uk_tenant_payment` (`tenant_id`,`payment_id`),
   KEY `idx_tenant_user` (`tenant_id`,`user_id`,`id`),
+  KEY `idx_tenant_pool` (`tenant_id`,`pool_id`,`purchased_rounds`),
   CONSTRAINT `chk_match_session_rounds` CHECK (`purchased_rounds` >= 1 AND `purchased_rounds` <= 100)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰会话';
 

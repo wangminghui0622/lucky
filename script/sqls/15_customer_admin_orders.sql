@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS `admin_recharge_orders` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenant_order` (`tenant_id`,`order_no`),
   KEY `idx_tenant_user` (`tenant_id`,`user_id`),
-  KEY `idx_tenant_status_created` (`tenant_id`,`status`,`created_at`)
+  KEY `idx_tenant_status_created` (`tenant_id`,`status`,`created_at`),
+  KEY `idx_tenant_created` (`tenant_id`,`created_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='后台充值订单视图';
 
 CREATE TABLE IF NOT EXISTS `admin_refund_orders` (
@@ -47,7 +48,8 @@ CREATE TABLE IF NOT EXISTS `admin_refund_orders` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenant_order` (`tenant_id`,`order_no`),
   KEY `idx_tenant_user` (`tenant_id`,`user_id`),
-  KEY `idx_tenant_status_created` (`tenant_id`,`status`,`created_at`)
+  KEY `idx_tenant_status_created` (`tenant_id`,`status`,`created_at`),
+  KEY `idx_tenant_created` (`tenant_id`,`created_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='后台退款订单';
 
 CREATE TABLE IF NOT EXISTS `refund_auto_config` (
@@ -83,7 +85,8 @@ CREATE TABLE IF NOT EXISTS `admin_shipment_orders` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenant_order` (`tenant_id`,`order_no`),
   KEY `idx_tenant_user` (`tenant_id`,`user_id`),
-  KEY `idx_tenant_status_created` (`tenant_id`,`status`,`created_at`)
+  KEY `idx_tenant_status_created` (`tenant_id`,`status`,`created_at`),
+  KEY `idx_tenant_created` (`tenant_id`,`created_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='后台发货订单';
 
 CREATE TABLE IF NOT EXISTS `admin_shipment_items` (
