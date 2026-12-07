@@ -72,6 +72,13 @@ message Order {
   int32         remaining_tickets = 15;
   repeated PrizeResult prizes     = 16;
   int32         bucket_no         = 17;
+  int64         gross_fen          = 18; // 优惠前金额（分）
+  int64         coupon_discount_fen = 19; // 优惠券抵扣（分）
+  string        coupon_no          = 20; // 使用的券号
+  int64         loyalty_points_debit = 21; // 实际扣除积分
+  int64         loyalty_fen        = 22; // 积分抵扣金额（分）
+  int64         payable_fen        = 23; // 应付合计（分）= 现金 + 积分抵扣
+  int64         cash_fen           = 24; // 现金支付金额（分）
 }
 
 message PaymentInfo {
@@ -89,6 +96,8 @@ message BuyRequest {
   PaymentMethod payment_method = 5;
   // engine_seed 为 64 位十六进制字符串。
   string        engine_seed    = 6;
+  int64         user_coupon_id = 7; // 可选：用户优惠券 ID
+  bool          use_loyalty_offset = 8; // 可选：是否使用积分抵扣
 }
 
 message BuyResponse {
@@ -103,6 +112,8 @@ message CreatePaymentRequest {
   int32         count      = 4;
   PaymentMethod method     = 5;
   string        engine_seed = 6;
+  int64         user_coupon_id = 7; // 可选：用户优惠券 ID
+  bool          use_loyalty_offset = 8; // 可选：是否使用积分抵扣
 }
 
 message CreatePaymentResponse {

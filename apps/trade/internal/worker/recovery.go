@@ -6,6 +6,7 @@ import (
 
 	"lucky/apps/assets/assets"
 	"lucky/apps/gacha/gacha"
+	"lucky/apps/marketing/marketing"
 	"lucky/apps/trade/internal/logic"
 	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
@@ -36,7 +37,9 @@ func startRecovery(ctx context.Context, svcCtx *svc.ServiceContext) {
 func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 	var orders []store.Order
 	err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, request_id, user_id, pool_id, mode, count,
-		amount_fen, payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at
+		amount_fen, quote_token, gross_fen, user_coupon_id, coupon_no, coupon_discount_fen,
+		use_loyalty_offset, loyalty_points_debit, loyalty_fen, payable_fen, cash_fen,
+		payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at
 		FROM orders
 		WHERE payment_method >= ? AND order_status < ? AND payment_id <> ''
 		  AND updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)
@@ -76,6 +79,8 @@ func expireExternalOrder(ctx context.Context, svcCtx *svc.ServiceContext, order 
 		return
 	}
 	_, _ = svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: order.RequestID, Reason: "external payment expired"})
+	_, _ = svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: logic.LoyaltyHoldID(order.RequestID), Reason: "external payment expired"})
+	_, _ = svcCtx.Marketing.ReleaseQuote(ctx, &marketing.ReleaseQuoteReq{RequestId: logic.QuoteRequestID(order.RequestID), QuoteToken: order.QuoteToken})
 	_, _ = svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "external payment expired"})
 	if err := svcCtx.Store.Update(ctx, order.RequestID, order.AmountFen, store.PaymentStatusClosed, store.OrderStatusExpired, order.PaymentID); err != nil {
 		logx.WithContext(ctx).Errorf("trade recovery expire order request_id=%s: %v", order.RequestID, err)

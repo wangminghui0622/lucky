@@ -37,8 +37,9 @@ func (l *BuyLogic) buyInfinite(in *trade.BuyRequest) (*trade.BuyResponse, error)
 	}
 
 	expireAt := time.Now().Add(5 * time.Minute)
-	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod)),
-		in.UserId, in.PoolId, store.ModeInfinite, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
+	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
+		in.UserId, in.PoolId, store.ModeInfinite, in.Count, 0, int32(in.PaymentMethod),
+		in.UserCouponId, in.UseLoyaltyOffset, in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateBuyRequest(existing, in); verr != nil {
@@ -77,36 +78,29 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 		_ = l.fail(ctx, order, "pool is not live")
 		return nil, status.Error(codes.FailedPrecondition, "pool is not live")
 	}
-	amount := poolResp.Pool.PriceFen * int64(order.Count)
+	gross := poolResp.Pool.PriceFen * int64(order.Count)
 
 	if order.OrderStatus == store.OrderStatusCreated {
-		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
-		}); err != nil {
-			if isDefinite(err) {
-				_ = l.fail(ctx, order, "eligibility check failed")
-			}
+		order.GrossFen = gross
+		if _, err := l.checkInfiniteEligibility(ctx, order); err != nil {
 			return nil, err
 		}
-		if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
-			Scene: "DRAW", AmountFen: amount,
-		}); err != nil {
-			if isDefinite(err) {
-				_ = l.fail(ctx, order, "risk check failed")
-			}
+		if _, err := l.checkInfiniteRisk(ctx, order, gross); err != nil {
 			return nil, err
 		}
-		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
-			RequestId: order.RequestID, UserId: order.UserID, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
-			AmountFen: amount, BizType: "infinite", BizId: order.RequestID,
-		}); err != nil {
-			if isDefinite(err) {
-				_ = l.fail(ctx, order, "wallet hold failed")
+		if gross > 0 {
+			if _, err := ensureMarketingQuote(ctx, l.svcCtx, order, gross); err != nil {
+				if isDefinite(err) {
+					_ = l.fail(ctx, order, "promotion quote failed")
+				}
+				return nil, err
 			}
+		} else {
+			order.AmountFen = 0
+		}
+		if err := l.holdInfiniteWallet(ctx, order); err != nil {
 			return nil, err
 		}
-		order.AmountFen = amount
 		order.PaymentStatus = store.PaymentStatusPaying
 	}
 
@@ -125,15 +119,93 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 	}
 	order.OrderStatus = store.OrderStatusDrawn
 
-	if _, err := l.svcCtx.Assets.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: order.RequestID}); err != nil {
-		l.Logger.Errorf("infinite capture failed request_id=%s: %v", order.RequestID, err)
+	cashFen := order.CashFen
+	if order.QuoteToken == "" {
+		cashFen = order.AmountFen
+	}
+	if cashFen > 0 {
+		if _, err := l.svcCtx.Assets.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: order.RequestID}); err != nil {
+			l.Logger.Errorf("infinite capture failed request_id=%s: %v", order.RequestID, err)
+			return l.responseInfiniteWith(order, drawn.Order)
+		}
+	}
+	if order.LoyaltyPointsDebit > 0 {
+		if _, err := l.svcCtx.Assets.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: LoyaltyHoldID(order.RequestID)}); err != nil {
+			l.Logger.Errorf("infinite loyalty capture failed request_id=%s: %v", order.RequestID, err)
+			return l.responseInfiniteWith(order, drawn.Order)
+		}
+	}
+	if err := commitMarketingQuote(ctx, l.svcCtx, order.QuoteToken); err != nil {
+		l.Logger.Errorf("infinite commit quote failed request_id=%s: %v", order.RequestID, err)
 		return l.responseInfiniteWith(order, drawn.Order)
 	}
-	if err := l.svcCtx.Store.Grant(ctx, order.RequestID, amount, from); err != nil {
+	if err := l.svcCtx.Store.Grant(ctx, order.RequestID, order.AmountFen, from); err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	order.OrderStatus, order.PaymentStatus, order.AmountFen = store.OrderStatusGranted, store.PaymentStatusPaid, amount
+	order.OrderStatus, order.PaymentStatus = store.OrderStatusGranted, store.PaymentStatusPaid
 	return l.responseInfiniteWith(order, drawn.Order)
+}
+
+func (l *BuyLogic) checkInfiniteEligibility(ctx context.Context, order *store.Order) (*base.EvaluatePolicyResp, error) {
+	resp, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
+		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
+	})
+	if err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "eligibility check failed")
+		}
+		return nil, err
+	}
+	return resp, nil
+}
+
+func (l *BuyLogic) checkInfiniteRisk(ctx context.Context, order *store.Order, amount int64) (*base.RiskEvaluateResp, error) {
+	resp, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
+		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
+		Scene: "DRAW", AmountFen: amount,
+	})
+	if err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "risk check failed")
+		}
+		return nil, err
+	}
+	return resp, nil
+}
+
+func (l *BuyLogic) holdInfiniteWallet(ctx context.Context, order *store.Order) error {
+	cashFen := order.CashFen
+	if order.QuoteToken == "" {
+		cashFen = order.AmountFen
+	}
+	if cashFen > 0 {
+		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
+			RequestId: order.RequestID, UserId: order.UserID, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
+			AmountFen: cashFen, BizType: "infinite", BizId: order.RequestID,
+		}); err != nil {
+			if isDefinite(err) {
+				if abortErr := l.abortInfinite(ctx, order, "wallet hold failed"); abortErr != nil {
+					return abortErr
+				}
+			}
+			return err
+		}
+	}
+	if order.LoyaltyPointsDebit > 0 {
+		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
+			RequestId: LoyaltyHoldID(order.RequestID), UserId: order.UserID,
+			WalletKind: assets.WalletKind_WALLET_KIND_FORTUNE, AmountFen: order.LoyaltyPointsDebit,
+			BizType: "infinite_loyalty", BizId: order.RequestID,
+		}); err != nil {
+			if isDefinite(err) {
+				if abortErr := l.abortInfinite(ctx, order, "loyalty hold failed"); abortErr != nil {
+					return abortErr
+				}
+			}
+			return err
+		}
+	}
+	return nil
 }
 
 func (l *BuyLogic) abortInfinite(ctx context.Context, order *store.Order, reason string) error {
@@ -142,6 +214,15 @@ func (l *BuyLogic) abortInfinite(ctx context.Context, order *store.Order, reason
 	}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
 		return err
 	}
+	if _, err := l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{
+		RequestId: LoyaltyHoldID(order.RequestID), Reason: reason,
+	}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
+		return err
+	}
+	if err := releaseMarketingQuote(ctx, l.svcCtx, order.RequestID, order.QuoteToken); err != nil {
+		return err
+	}
+	order.QuoteToken = ""
 	return l.fail(ctx, order, reason)
 }
 

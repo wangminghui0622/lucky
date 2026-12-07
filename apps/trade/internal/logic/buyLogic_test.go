@@ -36,7 +36,7 @@ func TestValidateOrderParams(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			err := validateOrderParams(tc.order, tc.userID, tc.poolID, tc.count, tc.method)
+			err := validateOrderParams(tc.order, tc.userID, tc.poolID, tc.count, tc.method, 0, false)
 			if tc.ok && err != nil {
 				t.Fatalf("expected ok, got %v", err)
 			}

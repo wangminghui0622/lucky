@@ -35,30 +35,39 @@ type BoxOpenRecordsResp struct {
 }
 
 type BuyReq struct {
-	RequestId     string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
-	PoolId        int64  `json:"poolId" validate:"required,gte=1"`
-	Count         int32  `json:"count" validate:"required,gte=1,lte=100"`
-	PaymentMethod string `json:"paymentMethod" validate:"required,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
-	EngineSeed    string `json:"engineSeed" validate:"required,len=64,hexadecimal"`
+	RequestId        string `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
+	PoolId           int64  `json:"poolId" validate:"required,gte=1"`
+	Count            int32  `json:"count" validate:"required,gte=1,lte=100"`
+	PaymentMethod    string `json:"paymentMethod" validate:"required,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
+	EngineSeed       string `json:"engineSeed" validate:"required,len=64,hexadecimal"`
+	UserCouponId     int64  `json:"userCouponId,optional" validate:"omitempty,gte=0"`
+	UseLoyaltyOffset bool   `json:"useLoyaltyOffset,optional"`
 }
 
 type BuyResp struct {
-	RequestId        string        `json:"requestId"`
-	PoolId           int64         `json:"poolId"`
-	Status           string        `json:"status"`
-	PaymentMethod    string        `json:"paymentMethod"`
-	Count            int32         `json:"count"`
-	AmountFen        int64         `json:"amountFen"`
-	BucketNo         int32         `json:"bucketNo"`
-	PaymentId        string        `json:"paymentId"`
-	TicketStart      int64         `json:"ticketStart"`
-	TicketEnd        int64         `json:"ticketEnd"`
-	RemainingTickets int32         `json:"remainingTickets"`
-	Prizes           []PrizeResult `json:"prizes"`
-	Payment          *PaymentInfo  `json:"payment,optional"`
-	ExpireAt         int64         `json:"expireAt"`
-	RetryAfterMs     int64         `json:"retryAfterMs"`
-	CreatedAt        int64         `json:"createdAt"`
+	RequestId          string        `json:"requestId"`
+	PoolId             int64         `json:"poolId"`
+	Status             string        `json:"status"`
+	PaymentMethod      string        `json:"paymentMethod"`
+	Count              int32         `json:"count"`
+	AmountFen          int64         `json:"amountFen"`
+	GrossFen           int64         `json:"grossFen"`
+	CouponDiscountFen  int64         `json:"couponDiscountFen"`
+	CouponNo           string        `json:"couponNo"`
+	LoyaltyPointsDebit int64         `json:"loyaltyPointsDebit"`
+	LoyaltyFen         int64         `json:"loyaltyFen"`
+	PayableFen         int64         `json:"payableFen"`
+	CashFen            int64         `json:"cashFen"`
+	BucketNo           int32         `json:"bucketNo"`
+	PaymentId          string        `json:"paymentId"`
+	TicketStart        int64         `json:"ticketStart"`
+	TicketEnd          int64         `json:"ticketEnd"`
+	RemainingTickets   int32         `json:"remainingTickets"`
+	Prizes             []PrizeResult `json:"prizes"`
+	Payment            *PaymentInfo  `json:"payment,optional"`
+	ExpireAt           int64         `json:"expireAt"`
+	RetryAfterMs       int64         `json:"retryAfterMs"`
+	CreatedAt          int64         `json:"createdAt"`
 }
 
 type ClaimMemberRewardReq struct {

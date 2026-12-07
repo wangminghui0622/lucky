@@ -39,6 +39,8 @@ func (l *CancelOrderLogic) CancelOrder(in *trade.CancelOrderRequest) (*trade.Can
 	}
 	ctx := tenantctx.Outgoing(l.ctx, tenant)
 	_, _ = l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: in.RequestId, Reason: in.Reason})
+	_, _ = l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: LoyaltyHoldID(in.RequestId), Reason: in.Reason})
+	_ = releaseMarketingQuote(ctx, l.svcCtx, in.RequestId, order.QuoteToken)
 	_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: in.RequestId, Reason: in.Reason})
 	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, order.AmountFen, store.PaymentStatusClosed, store.OrderStatusClosed, ""); err != nil {
 		return nil, mapError(l.ctx, err)

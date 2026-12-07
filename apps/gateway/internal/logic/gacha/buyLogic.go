@@ -37,12 +37,14 @@ func (l *BuyLogic) Buy(req *types.BuyReq) (*types.BuyResp, error) {
 		requestID = uuid.NewString()
 	}
 	resp, err := l.svcCtx.TradeRpc.Buy(l.ctx, &trade.BuyRequest{
-		RequestId:     requestID,
-		UserId:        userID,
-		PoolId:        req.PoolId,
-		Count:         req.Count,
-		PaymentMethod: paymentMethod(req.PaymentMethod),
-		EngineSeed:    req.EngineSeed,
+		RequestId:        requestID,
+		UserId:           userID,
+		PoolId:           req.PoolId,
+		Count:            req.Count,
+		PaymentMethod:    paymentMethod(req.PaymentMethod),
+		EngineSeed:       req.EngineSeed,
+		UserCouponId:     req.UserCouponId,
+		UseLoyaltyOffset: req.UseLoyaltyOffset,
 	})
 	if err != nil {
 		return nil, err

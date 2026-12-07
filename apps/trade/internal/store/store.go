@@ -25,23 +25,33 @@ func New(db *gorm.DB) *Store {
 }
 
 type Order struct {
-	ID            int64     `gorm:"column:id;primaryKey"`
-	TenantID      int64     `gorm:"column:tenant_id"`
-	RequestID     string    `gorm:"column:request_id"`
-	RequestHash   string    `gorm:"column:request_hash"`
-	UserID        int64     `gorm:"column:user_id"`
-	PoolID        int64     `gorm:"column:pool_id"`
-	Mode          int32     `gorm:"column:mode"`
-	Count         int32     `gorm:"column:count"`
-	AmountFen     int64     `gorm:"column:amount_fen"`
-	PaymentMethod int32     `gorm:"column:payment_method"`
-	PaymentStatus int32     `gorm:"column:payment_status"`
-	OrderStatus   int32     `gorm:"column:order_status"`
-	PaymentID     string    `gorm:"column:payment_id"`
-	EngineSeed    string    `gorm:"column:engine_seed"`
-	ExpireAt      time.Time `gorm:"column:expire_at"`
-	CreatedAt     time.Time `gorm:"column:created_at;autoCreateTime"`
-	UpdatedAt     time.Time `gorm:"column:updated_at;autoUpdateTime"`
+	ID                 int64     `gorm:"column:id;primaryKey"`
+	TenantID           int64     `gorm:"column:tenant_id"`
+	RequestID          string    `gorm:"column:request_id"`
+	RequestHash        string    `gorm:"column:request_hash"`
+	UserID             int64     `gorm:"column:user_id"`
+	PoolID             int64     `gorm:"column:pool_id"`
+	Mode               int32     `gorm:"column:mode"`
+	Count              int32     `gorm:"column:count"`
+	AmountFen          int64     `gorm:"column:amount_fen"`
+	QuoteToken         string    `gorm:"column:quote_token"`
+	GrossFen           int64     `gorm:"column:gross_fen"`
+	UserCouponID       int64     `gorm:"column:user_coupon_id"`
+	CouponNo           string    `gorm:"column:coupon_no"`
+	CouponDiscountFen  int64     `gorm:"column:coupon_discount_fen"`
+	UseLoyaltyOffset   bool      `gorm:"column:use_loyalty_offset"`
+	LoyaltyPointsDebit int64     `gorm:"column:loyalty_points_debit"`
+	LoyaltyFen         int64     `gorm:"column:loyalty_fen"`
+	PayableFen         int64     `gorm:"column:payable_fen"`
+	CashFen            int64     `gorm:"column:cash_fen"`
+	PaymentMethod      int32     `gorm:"column:payment_method"`
+	PaymentStatus      int32     `gorm:"column:payment_status"`
+	OrderStatus        int32     `gorm:"column:order_status"`
+	PaymentID          string    `gorm:"column:payment_id"`
+	EngineSeed         string    `gorm:"column:engine_seed"`
+	ExpireAt           time.Time `gorm:"column:expire_at"`
+	CreatedAt          time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt          time.Time `gorm:"column:updated_at;autoUpdateTime"`
 }
 
 func (Order) TableName() string {
@@ -88,25 +98,65 @@ func (s *Store) Get(ctx context.Context, requestID string) (*Order, error) {
 	return &order, nil
 }
 
-func (s *Store) Create(ctx context.Context, requestID, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, engineSeed string, expireAt time.Time) (*Order, error) {
+// QuoteContext 是营销报价中与订单结算相关的快照。
+type QuoteContext struct {
+	QuoteToken         string
+	GrossFen           int64
+	UserCouponID       int64
+	CouponNo           string
+	CouponDiscountFen  int64
+	UseLoyaltyOffset   bool
+	LoyaltyPointsDebit int64
+	LoyaltyFen         int64
+	PayableFen         int64
+	CashFen            int64
+}
+
+// SaveQuote 在订单进入资金处理前持久化报价快照，保证重试可复用同一报价。
+func (s *Store) SaveQuote(ctx context.Context, requestID string, quote QuoteContext) error {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	return s.db.WithContext(ctx).Model(&Order{}).
+		Where("tenant_id = ? AND request_id = ? AND order_status < ?", tenant, requestID, OrderStatusPaying).
+		Updates(map[string]any{
+			"amount_fen":           quote.PayableFen,
+			"quote_token":          quote.QuoteToken,
+			"gross_fen":            quote.GrossFen,
+			"user_coupon_id":       quote.UserCouponID,
+			"coupon_no":            quote.CouponNo,
+			"coupon_discount_fen":  quote.CouponDiscountFen,
+			"use_loyalty_offset":   quote.UseLoyaltyOffset,
+			"loyalty_points_debit": quote.LoyaltyPointsDebit,
+			"loyalty_fen":          quote.LoyaltyFen,
+			"payable_fen":          quote.PayableFen,
+			"cash_fen":             quote.CashFen,
+			"updated_at":           time.Now(),
+		}).Error
+}
+
+func (s *Store) Create(ctx context.Context, requestID, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, userCouponID int64, useLoyaltyOffset bool, engineSeed string, expireAt time.Time) (*Order, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
 	}
 	order := &Order{
-		TenantID:      tenant,
-		RequestID:     requestID,
-		RequestHash:   hash,
-		UserID:        userID,
-		PoolID:        poolID,
-		Mode:          mode,
-		Count:         count,
-		AmountFen:     amount,
-		PaymentMethod: method,
-		PaymentStatus: PaymentStatusUnpaid,
-		OrderStatus:   OrderStatusCreated,
-		EngineSeed:    engineSeed,
-		ExpireAt:      expireAt,
+		TenantID:         tenant,
+		RequestID:        requestID,
+		RequestHash:      hash,
+		UserID:           userID,
+		PoolID:           poolID,
+		Mode:             mode,
+		Count:            count,
+		AmountFen:        amount,
+		UserCouponID:     userCouponID,
+		UseLoyaltyOffset: useLoyaltyOffset,
+		PaymentMethod:    method,
+		PaymentStatus:    PaymentStatusUnpaid,
+		OrderStatus:      OrderStatusCreated,
+		EngineSeed:       engineSeed,
+		ExpireAt:         expireAt,
 	}
 	if err := s.db.WithContext(ctx).Create(order).Error; err != nil {
 		return nil, err

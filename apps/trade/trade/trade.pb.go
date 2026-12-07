@@ -327,26 +327,33 @@ func (x *PrizeResult) GetSkuId() int64 {
 }
 
 type Order struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	RequestId        string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	UserId           int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	PoolId           int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
-	Count            int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
-	AmountFen        int64                  `protobuf:"varint,5,opt,name=amount_fen,json=amountFen,proto3" json:"amount_fen,omitempty"`
-	PaymentMethod    PaymentMethod          `protobuf:"varint,6,opt,name=payment_method,json=paymentMethod,proto3,enum=trade.PaymentMethod" json:"payment_method,omitempty"`
-	PaymentStatus    PaymentStatus          `protobuf:"varint,7,opt,name=payment_status,json=paymentStatus,proto3,enum=trade.PaymentStatus" json:"payment_status,omitempty"`
-	OrderStatus      OrderStatus            `protobuf:"varint,8,opt,name=order_status,json=orderStatus,proto3,enum=trade.OrderStatus" json:"order_status,omitempty"`
-	PaymentId        string                 `protobuf:"bytes,9,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
-	ExpireAt         int64                  `protobuf:"varint,10,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
-	CreatedAt        int64                  `protobuf:"varint,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt        int64                  `protobuf:"varint,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	TicketStart      int64                  `protobuf:"varint,13,opt,name=ticket_start,json=ticketStart,proto3" json:"ticket_start,omitempty"`
-	TicketEnd        int64                  `protobuf:"varint,14,opt,name=ticket_end,json=ticketEnd,proto3" json:"ticket_end,omitempty"`
-	RemainingTickets int32                  `protobuf:"varint,15,opt,name=remaining_tickets,json=remainingTickets,proto3" json:"remaining_tickets,omitempty"`
-	Prizes           []*PrizeResult         `protobuf:"bytes,16,rep,name=prizes,proto3" json:"prizes,omitempty"`
-	BucketNo         int32                  `protobuf:"varint,17,opt,name=bucket_no,json=bucketNo,proto3" json:"bucket_no,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	RequestId          string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	UserId             int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	PoolId             int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	Count              int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
+	AmountFen          int64                  `protobuf:"varint,5,opt,name=amount_fen,json=amountFen,proto3" json:"amount_fen,omitempty"`
+	PaymentMethod      PaymentMethod          `protobuf:"varint,6,opt,name=payment_method,json=paymentMethod,proto3,enum=trade.PaymentMethod" json:"payment_method,omitempty"`
+	PaymentStatus      PaymentStatus          `protobuf:"varint,7,opt,name=payment_status,json=paymentStatus,proto3,enum=trade.PaymentStatus" json:"payment_status,omitempty"`
+	OrderStatus        OrderStatus            `protobuf:"varint,8,opt,name=order_status,json=orderStatus,proto3,enum=trade.OrderStatus" json:"order_status,omitempty"`
+	PaymentId          string                 `protobuf:"bytes,9,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
+	ExpireAt           int64                  `protobuf:"varint,10,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
+	CreatedAt          int64                  `protobuf:"varint,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt          int64                  `protobuf:"varint,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	TicketStart        int64                  `protobuf:"varint,13,opt,name=ticket_start,json=ticketStart,proto3" json:"ticket_start,omitempty"`
+	TicketEnd          int64                  `protobuf:"varint,14,opt,name=ticket_end,json=ticketEnd,proto3" json:"ticket_end,omitempty"`
+	RemainingTickets   int32                  `protobuf:"varint,15,opt,name=remaining_tickets,json=remainingTickets,proto3" json:"remaining_tickets,omitempty"`
+	Prizes             []*PrizeResult         `protobuf:"bytes,16,rep,name=prizes,proto3" json:"prizes,omitempty"`
+	BucketNo           int32                  `protobuf:"varint,17,opt,name=bucket_no,json=bucketNo,proto3" json:"bucket_no,omitempty"`
+	GrossFen           int64                  `protobuf:"varint,18,opt,name=gross_fen,json=grossFen,proto3" json:"gross_fen,omitempty"`                                 // 优惠前金额（分）
+	CouponDiscountFen  int64                  `protobuf:"varint,19,opt,name=coupon_discount_fen,json=couponDiscountFen,proto3" json:"coupon_discount_fen,omitempty"`    // 优惠券抵扣（分）
+	CouponNo           string                 `protobuf:"bytes,20,opt,name=coupon_no,json=couponNo,proto3" json:"coupon_no,omitempty"`                                  // 使用的券号
+	LoyaltyPointsDebit int64                  `protobuf:"varint,21,opt,name=loyalty_points_debit,json=loyaltyPointsDebit,proto3" json:"loyalty_points_debit,omitempty"` // 实际扣除积分
+	LoyaltyFen         int64                  `protobuf:"varint,22,opt,name=loyalty_fen,json=loyaltyFen,proto3" json:"loyalty_fen,omitempty"`                           // 积分抵扣金额（分）
+	PayableFen         int64                  `protobuf:"varint,23,opt,name=payable_fen,json=payableFen,proto3" json:"payable_fen,omitempty"`                           // 应付合计（分）= 现金 + 积分抵扣
+	CashFen            int64                  `protobuf:"varint,24,opt,name=cash_fen,json=cashFen,proto3" json:"cash_fen,omitempty"`                                    // 现金支付金额（分）
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Order) Reset() {
@@ -498,6 +505,55 @@ func (x *Order) GetBucketNo() int32 {
 	return 0
 }
 
+func (x *Order) GetGrossFen() int64 {
+	if x != nil {
+		return x.GrossFen
+	}
+	return 0
+}
+
+func (x *Order) GetCouponDiscountFen() int64 {
+	if x != nil {
+		return x.CouponDiscountFen
+	}
+	return 0
+}
+
+func (x *Order) GetCouponNo() string {
+	if x != nil {
+		return x.CouponNo
+	}
+	return ""
+}
+
+func (x *Order) GetLoyaltyPointsDebit() int64 {
+	if x != nil {
+		return x.LoyaltyPointsDebit
+	}
+	return 0
+}
+
+func (x *Order) GetLoyaltyFen() int64 {
+	if x != nil {
+		return x.LoyaltyFen
+	}
+	return 0
+}
+
+func (x *Order) GetPayableFen() int64 {
+	if x != nil {
+		return x.PayableFen
+	}
+	return 0
+}
+
+func (x *Order) GetCashFen() int64 {
+	if x != nil {
+		return x.CashFen
+	}
+	return 0
+}
+
 type PaymentInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Method        PaymentMethod          `protobuf:"varint,1,opt,name=method,proto3,enum=trade.PaymentMethod" json:"method,omitempty"`
@@ -574,9 +630,11 @@ type BuyRequest struct {
 	Count         int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	PaymentMethod PaymentMethod          `protobuf:"varint,5,opt,name=payment_method,json=paymentMethod,proto3,enum=trade.PaymentMethod" json:"payment_method,omitempty"`
 	// engine_seed 为 64 位十六进制字符串。
-	EngineSeed    string `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	EngineSeed       string `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
+	UserCouponId     int64  `protobuf:"varint,7,opt,name=user_coupon_id,json=userCouponId,proto3" json:"user_coupon_id,omitempty"`             // 可选：用户优惠券 ID
+	UseLoyaltyOffset bool   `protobuf:"varint,8,opt,name=use_loyalty_offset,json=useLoyaltyOffset,proto3" json:"use_loyalty_offset,omitempty"` // 可选：是否使用积分抵扣
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *BuyRequest) Reset() {
@@ -651,6 +709,20 @@ func (x *BuyRequest) GetEngineSeed() string {
 	return ""
 }
 
+func (x *BuyRequest) GetUserCouponId() int64 {
+	if x != nil {
+		return x.UserCouponId
+	}
+	return 0
+}
+
+func (x *BuyRequest) GetUseLoyaltyOffset() bool {
+	if x != nil {
+		return x.UseLoyaltyOffset
+	}
+	return false
+}
+
 type BuyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Order         *Order                 `protobuf:"bytes,1,opt,name=order,proto3" json:"order,omitempty"`
@@ -704,15 +776,17 @@ func (x *BuyResponse) GetPayment() *PaymentInfo {
 }
 
 type CreatePaymentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	PoolId        int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
-	Count         int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
-	Method        PaymentMethod          `protobuf:"varint,5,opt,name=method,proto3,enum=trade.PaymentMethod" json:"method,omitempty"`
-	EngineSeed    string                 `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	RequestId        string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	UserId           int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	PoolId           int64                  `protobuf:"varint,3,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	Count            int32                  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
+	Method           PaymentMethod          `protobuf:"varint,5,opt,name=method,proto3,enum=trade.PaymentMethod" json:"method,omitempty"`
+	EngineSeed       string                 `protobuf:"bytes,6,opt,name=engine_seed,json=engineSeed,proto3" json:"engine_seed,omitempty"`
+	UserCouponId     int64                  `protobuf:"varint,7,opt,name=user_coupon_id,json=userCouponId,proto3" json:"user_coupon_id,omitempty"`             // 可选：用户优惠券 ID
+	UseLoyaltyOffset bool                   `protobuf:"varint,8,opt,name=use_loyalty_offset,json=useLoyaltyOffset,proto3" json:"use_loyalty_offset,omitempty"` // 可选：是否使用积分抵扣
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CreatePaymentRequest) Reset() {
@@ -785,6 +859,20 @@ func (x *CreatePaymentRequest) GetEngineSeed() string {
 		return x.EngineSeed
 	}
 	return ""
+}
+
+func (x *CreatePaymentRequest) GetUserCouponId() int64 {
+	if x != nil {
+		return x.UserCouponId
+	}
+	return 0
+}
+
+func (x *CreatePaymentRequest) GetUseLoyaltyOffset() bool {
+	if x != nil {
+		return x.UseLoyaltyOffset
+	}
+	return false
 }
 
 type CreatePaymentResponse struct {
@@ -1117,7 +1205,7 @@ const file_trade_proto_rawDesc = "" +
 	"\rpoints_amount\x18\b \x01(\x03R\fpointsAmount\x12,\n" +
 	"\x12coupon_template_no\x18\t \x01(\tR\x10couponTemplateNo\x12\x15\n" +
 	"\x06sku_id\x18\n" +
-	" \x01(\x03R\x05skuId\"\xf0\x04\n" +
+	" \x01(\x03R\x05skuId\"\xe9\x06\n" +
 	"\x05Order\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -1142,12 +1230,21 @@ const file_trade_proto_rawDesc = "" +
 	"ticket_end\x18\x0e \x01(\x03R\tticketEnd\x12+\n" +
 	"\x11remaining_tickets\x18\x0f \x01(\x05R\x10remainingTickets\x12*\n" +
 	"\x06prizes\x18\x10 \x03(\v2\x12.trade.PrizeResultR\x06prizes\x12\x1b\n" +
-	"\tbucket_no\x18\x11 \x01(\x05R\bbucketNo\"\x8d\x01\n" +
+	"\tbucket_no\x18\x11 \x01(\x05R\bbucketNo\x12\x1b\n" +
+	"\tgross_fen\x18\x12 \x01(\x03R\bgrossFen\x12.\n" +
+	"\x13coupon_discount_fen\x18\x13 \x01(\x03R\x11couponDiscountFen\x12\x1b\n" +
+	"\tcoupon_no\x18\x14 \x01(\tR\bcouponNo\x120\n" +
+	"\x14loyalty_points_debit\x18\x15 \x01(\x03R\x12loyaltyPointsDebit\x12\x1f\n" +
+	"\vloyalty_fen\x18\x16 \x01(\x03R\n" +
+	"loyaltyFen\x12\x1f\n" +
+	"\vpayable_fen\x18\x17 \x01(\x03R\n" +
+	"payableFen\x12\x19\n" +
+	"\bcash_fen\x18\x18 \x01(\x03R\acashFen\"\x8d\x01\n" +
 	"\vPaymentInfo\x12,\n" +
 	"\x06method\x18\x01 \x01(\x0e2\x14.trade.PaymentMethodR\x06method\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x17\n" +
 	"\apay_url\x18\x03 \x01(\tR\x06payUrl\x12\x1b\n" +
-	"\texpire_at\x18\x04 \x01(\x03R\bexpireAt\"\xd1\x01\n" +
+	"\texpire_at\x18\x04 \x01(\x03R\bexpireAt\"\xa5\x02\n" +
 	"\n" +
 	"BuyRequest\x12\x1d\n" +
 	"\n" +
@@ -1157,10 +1254,12 @@ const file_trade_proto_rawDesc = "" +
 	"\x05count\x18\x04 \x01(\x05R\x05count\x12;\n" +
 	"\x0epayment_method\x18\x05 \x01(\x0e2\x14.trade.PaymentMethodR\rpaymentMethod\x12\x1f\n" +
 	"\vengine_seed\x18\x06 \x01(\tR\n" +
-	"engineSeed\"_\n" +
+	"engineSeed\x12$\n" +
+	"\x0euser_coupon_id\x18\a \x01(\x03R\fuserCouponId\x12,\n" +
+	"\x12use_loyalty_offset\x18\b \x01(\bR\x10useLoyaltyOffset\"_\n" +
 	"\vBuyResponse\x12\"\n" +
 	"\x05order\x18\x01 \x01(\v2\f.trade.OrderR\x05order\x12,\n" +
-	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\xcc\x01\n" +
+	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\xa0\x02\n" +
 	"\x14CreatePaymentRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -1169,7 +1268,9 @@ const file_trade_proto_rawDesc = "" +
 	"\x05count\x18\x04 \x01(\x05R\x05count\x12,\n" +
 	"\x06method\x18\x05 \x01(\x0e2\x14.trade.PaymentMethodR\x06method\x12\x1f\n" +
 	"\vengine_seed\x18\x06 \x01(\tR\n" +
-	"engineSeed\"i\n" +
+	"engineSeed\x12$\n" +
+	"\x0euser_coupon_id\x18\a \x01(\x03R\fuserCouponId\x12,\n" +
+	"\x12use_loyalty_offset\x18\b \x01(\bR\x10useLoyaltyOffset\"i\n" +
 	"\x15CreatePaymentResponse\x12\"\n" +
 	"\x05order\x18\x01 \x01(\v2\f.trade.OrderR\x05order\x12,\n" +
 	"\apayment\x18\x02 \x01(\v2\x12.trade.PaymentInfoR\apayment\"\x8d\x01\n" +

@@ -34,6 +34,8 @@ type (
 		Count int32 `json:"count" validate:"required,gte=1,lte=100"`
 		PaymentMethod string `json:"paymentMethod" validate:"required,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
 		EngineSeed string `json:"engineSeed" validate:"required,len=64,hexadecimal"`
+		UserCouponId int64 `json:"userCouponId,optional" validate:"omitempty,gte=0"`
+		UseLoyaltyOffset bool `json:"useLoyaltyOffset,optional"`
 	}
 	BuyResp {
 		RequestId string `json:"requestId"`
@@ -42,6 +44,13 @@ type (
 		PaymentMethod string `json:"paymentMethod"`
 		Count int32 `json:"count"`
 		AmountFen int64 `json:"amountFen"`
+		GrossFen int64 `json:"grossFen"`
+		CouponDiscountFen int64 `json:"couponDiscountFen"`
+		CouponNo string `json:"couponNo"`
+		LoyaltyPointsDebit int64 `json:"loyaltyPointsDebit"`
+		LoyaltyFen int64 `json:"loyaltyFen"`
+		PayableFen int64 `json:"payableFen"`
+		CashFen int64 `json:"cashFen"`
 		BucketNo int32 `json:"bucketNo"`
 		PaymentId string `json:"paymentId"`
 		TicketStart int64 `json:"ticketStart"`

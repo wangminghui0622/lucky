@@ -33,6 +33,9 @@ func (l *CreatePaymentLogic) CreatePayment(in *trade.CreatePaymentRequest) (*tra
 	if _, err := tenantID(l.ctx); err != nil {
 		return nil, err
 	}
+	if in.Method != trade.PaymentMethod_PAYMENT_METHOD_WALLET && in.UseLoyaltyOffset {
+		return nil, status.Error(codes.FailedPrecondition, "external payment does not accept loyalty offset")
+	}
 	// 请求参数由 gateway 的 .api 统一校验；trade 只处理业务不变量和幂等。
 	// 统一幂等校验：吉祥赏/无限赏、所有外部支付方式共用，必须在分支前完成。
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
@@ -62,11 +65,12 @@ func (l *CreatePaymentLogic) createPayment(in *trade.CreatePaymentRequest) (*tra
 func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
 	expireAt := time.Now().Add(15 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
-		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
-		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.Method), in.EngineSeed, expireAt)
+		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method), in.UserCouponId, in.UseLoyaltyOffset),
+		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.Method),
+		in.UserCouponId, in.UseLoyaltyOffset, in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
-			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
+			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method, in.UserCouponId, in.UseLoyaltyOffset); verr != nil {
 				return nil, verr
 			}
 			return l.resume(existing)
@@ -80,13 +84,21 @@ func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trad
 	return l.buildResponse(updated)
 }
 
-// prepareGashaponPayment 可重入地推进“定价 -> 资格 -> 风控 -> 支付单”。
+// prepareGashaponPayment 可重入地推进“定价 -> 资格 -> 风控 -> 营销报价 -> 支付单”。
 // 已存在订单（例如进程在创建支付单前崩溃）会从当前状态继续，而不是重新建单。
 // 库存预占在支付确认后、Draw 之前执行，和 server_v2 一致，未支付不占库存。
 func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *store.Order) (*store.Order, error) {
 	if order.OrderStatus >= store.OrderStatusPaying {
 		return order, nil
 	}
+	amount, err := quoteGashaponAmount(ctx, l.svcCtx, order)
+	if err != nil {
+		if isDefinite(err) {
+			_ = l.fail(ctx, order, "quote pool failed")
+		}
+		return nil, err
+	}
+	order.GrossFen = amount
 	if order.OrderStatus == store.OrderStatusCreated {
 		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
 			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
@@ -97,14 +109,6 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 			return nil, err
 		}
 	}
-	amount, err := quoteGashaponAmount(ctx, l.svcCtx, order)
-	if err != nil {
-		if isDefinite(err) {
-			_ = l.fail(ctx, order, "quote pool failed")
-		}
-		return nil, err
-	}
-	order.AmountFen = amount
 	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
 		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
 		Scene: "DRAW", AmountFen: amount,
@@ -114,11 +118,24 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 		}
 		return nil, err
 	}
+	if amount > 0 {
+		if _, err := ensureMarketingQuote(ctx, l.svcCtx, order, amount); err != nil {
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "promotion quote failed")
+			}
+			return nil, err
+		}
+	} else {
+		order.AmountFen = 0
+	}
+	if order.CashFen == 0 {
+		return l.completeZeroCashPayment(ctx, order, "external payment skipped: payable is zero")
+	}
 
 	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
 		RequestId: order.RequestID,
 		UserId:    order.UserID,
-		AmountFen: amount,
+		AmountFen: order.CashFen,
 		Method:    assets.PaymentMethod(order.PaymentMethod),
 		Subject:   "gacha purchase",
 		ExpireAt:  order.ExpireAt.Unix(),
@@ -132,7 +149,7 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 	if payment.Payment == nil {
 		return nil, status.Error(codes.Internal, "create payment returned empty payment")
 	}
-	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, amount, order.RequestID)
+	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, order.AmountFen, order.RequestID)
 	if err != nil {
 		return nil, mapError(l.ctx, err)
 	}
@@ -146,14 +163,35 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 	return updated, nil
 }
 
+// completeZeroCashPayment 在优惠后现金应付为 0 时不创建外部支付单，直接完成开奖。
+func (l *CreatePaymentLogic) completeZeroCashPayment(ctx context.Context, order *store.Order, reason string) (*store.Order, error) {
+	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, order.AmountFen, "")
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	if affected {
+		_ = l.svcCtx.Store.AddLog(l.ctx, order.RequestID, store.OrderStatusCreated, store.OrderStatusPaying, reason)
+	}
+	updated, err := l.svcCtx.Store.Get(l.ctx, order.RequestID)
+	if err != nil {
+		return nil, mapError(l.ctx, err)
+	}
+	completed, err := newPaymentFlow(l.ctx, l.svcCtx).grantPaid(ctx, updated)
+	if err != nil {
+		return nil, err
+	}
+	return completed, nil
+}
+
 func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trade.CreatePaymentRequest) (*trade.CreatePaymentResponse, error) {
 	expireAt := time.Now().Add(15 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId,
-		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method)),
-		in.UserId, in.PoolId, store.ModeInfinite, in.Count, 0, int32(in.Method), in.EngineSeed, expireAt)
+		requestHash(in.UserId, in.PoolId, in.Count, int32(in.Method), in.UserCouponId, in.UseLoyaltyOffset),
+		in.UserId, in.PoolId, store.ModeInfinite, in.Count, 0, int32(in.Method),
+		in.UserCouponId, in.UseLoyaltyOffset, in.EngineSeed, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
-			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method); verr != nil {
+			if verr := validateOrderParams(existing, in.UserId, in.PoolId, in.Count, in.Method, in.UserCouponId, in.UseLoyaltyOffset); verr != nil {
 				return nil, verr
 			}
 			return l.resume(existing)
@@ -167,20 +205,10 @@ func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trad
 	return l.infiniteResponse(ctx, updated)
 }
 
-// prepareInfinitePayment 可重入地推进“资格 -> 风控 -> 支付单”。
+// prepareInfinitePayment 可重入地推进“定价 -> 资格 -> 风控 -> 营销报价 -> 支付单”。
 func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *store.Order) (*store.Order, error) {
 	if order.OrderStatus >= store.OrderStatusPaying {
 		return order, nil
-	}
-	if order.OrderStatus == store.OrderStatusCreated {
-		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
-			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
-		}); err != nil {
-			if isDefinite(err) {
-				_ = l.fail(ctx, order, "eligibility check failed")
-			}
-			return nil, err
-		}
 	}
 	poolResp, err := l.svcCtx.Gacha.Infinite().GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: order.PoolID})
 	if err != nil {
@@ -198,6 +226,17 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 		return nil, status.Error(codes.FailedPrecondition, "pool is not live")
 	}
 	amount := poolResp.Pool.PriceFen * int64(order.Count)
+	order.GrossFen = amount
+	if order.OrderStatus == store.OrderStatusCreated {
+		if _, err := l.svcCtx.Base.EvaluatePolicy(ctx, &base.EvaluatePolicyReq{
+			RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID, Scene: "DRAW",
+		}); err != nil {
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "eligibility check failed")
+			}
+			return nil, err
+		}
+	}
 	if _, err := l.svcCtx.Base.RiskEvaluate(ctx, &base.RiskEvaluateReq{
 		RequestId: order.RequestID, UserId: order.UserID, BoxId: order.PoolID,
 		Scene: "DRAW", AmountFen: amount,
@@ -207,11 +246,24 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 		}
 		return nil, err
 	}
+	if amount > 0 {
+		if _, err := ensureMarketingQuote(ctx, l.svcCtx, order, amount); err != nil {
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "promotion quote failed")
+			}
+			return nil, err
+		}
+	} else {
+		order.AmountFen = 0
+	}
+	if order.CashFen == 0 {
+		return l.completeZeroCashPayment(ctx, order, "infinite external payment skipped: payable is zero")
+	}
 
 	payment, err := l.svcCtx.Assets.CreatePayment(ctx, &assets.CreatePaymentRequest{
 		RequestId: order.RequestID,
 		UserId:    order.UserID,
-		AmountFen: amount,
+		AmountFen: order.CashFen,
 		Method:    assets.PaymentMethod(order.PaymentMethod),
 		Subject:   "infinite gacha purchase",
 		ExpireAt:  order.ExpireAt.Unix(),
@@ -225,7 +277,7 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 	if payment.Payment == nil {
 		return nil, status.Error(codes.Internal, "create payment returned empty payment")
 	}
-	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, amount, order.RequestID)
+	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, order.AmountFen, order.RequestID)
 	if err != nil {
 		return nil, mapError(l.ctx, err)
 	}
@@ -258,7 +310,7 @@ func (l *CreatePaymentLogic) infiniteResponse(ctx context.Context, order *store.
 }
 
 func validatePaymentOrder(order *store.Order, in *trade.CreatePaymentRequest) error {
-	if err := validateOrderParams(order, in.UserId, in.PoolId, in.Count, in.Method); err != nil {
+	if err := validateOrderParams(order, in.UserId, in.PoolId, in.Count, in.Method, in.UserCouponId, in.UseLoyaltyOffset); err != nil {
 		return err
 	}
 	return validateSeed(order, in.EngineSeed)

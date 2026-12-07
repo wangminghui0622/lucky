@@ -66,6 +66,9 @@ func (f *paymentFlow) sync(order *store.Order) (*store.Order, error) {
 		return nil, err
 	}
 	ctx := tenantctx.Outgoing(f.ctx, tenant)
+	if order.PaymentID == "" && cashPaid(order) == 0 && order.OrderStatus >= store.OrderStatusPaying {
+		return f.grantPaid(ctx, order)
+	}
 	payment, err := f.svcCtx.Assets.GetPayment(ctx, &assets.GetPaymentRequest{RequestId: order.RequestID})
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
@@ -147,6 +150,10 @@ func (f *paymentFlow) grantPaid(ctx context.Context, order *store.Order) (*store
 			return nil, mapError(f.ctx, err)
 		}
 	}
+	if err := commitMarketingQuote(ctx, f.svcCtx, order.QuoteToken); err != nil {
+		// 奖品已产生，保留 DRAWN，等待恢复任务或查单重试提交报价。
+		return nil, err
+	}
 	if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusGranted, order.PaymentID); err != nil {
 		return nil, mapError(f.ctx, err)
 	}
@@ -173,28 +180,51 @@ func (f *paymentFlow) reserveGashaponPaid(ctx context.Context, order *store.Orde
 	if reserve.Order == nil {
 		return status.Error(codes.Internal, "reserve returned empty order")
 	}
-	if reserve.Order.AmountFen != order.AmountFen {
+	if reserve.Order.AmountFen != grossAmount(order) {
 		_, _ = f.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "pool price changed"})
 		return status.Error(codes.FailedPrecondition, "pool price changed after payment")
 	}
 	return nil
 }
 
-// refundGashaponPaid 在支付成功但后续预占/开奖确定失败时退款并释放库存。
+// cashPaid 返回订单实际支付的外部现金金额。
+func cashPaid(order *store.Order) int64 {
+	if order.QuoteToken != "" {
+		return order.CashFen
+	}
+	return order.AmountFen
+}
+
+// grossAmount 返回优惠前的赏池金额。
+func grossAmount(order *store.Order) int64 {
+	if order.GrossFen > 0 {
+		return order.GrossFen
+	}
+	return order.AmountFen
+}
+
+// refundGashaponPaid 在支付成功但后续预占/开奖确定失败时退款并释放库存和报价。
+// 退款失败时保留订单状态，交给恢复任务继续重试，避免钱未退而券被释放。
 func (f *paymentFlow) refundGashaponPaid(ctx context.Context, order *store.Order, reason string) {
 	from := order.OrderStatus
 	_, _ = f.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: reason})
+	cash := cashPaid(order)
+	if cash == 0 {
+		_ = releaseMarketingQuote(ctx, f.svcCtx, order.RequestID, order.QuoteToken)
+		_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusClosed, store.OrderStatusFailed, order.PaymentID)
+		_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusFailed, reason)
+		return
+	}
 	refund, err := f.svcCtx.Assets.Refund(ctx, &assets.RefundRequest{
 		RequestId: order.RequestID, PaymentId: order.PaymentID,
-		AmountFen: order.AmountFen, Reason: reason,
+		AmountFen: cash, Reason: reason,
 	})
 	if err == nil && refund.Refund != nil {
+		_ = releaseMarketingQuote(ctx, f.svcCtx, order.RequestID, order.QuoteToken)
 		_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusRefunded, store.OrderStatusRefunded, order.PaymentID)
 		_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusRefunded, reason+", payment refunded")
 		return
 	}
-	_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusFailed, order.PaymentID)
-	_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusFailed, reason)
 	f.Logger.Errorf("gashapon draw failed and refund failed request_id=%s refund=%v", order.RequestID, err)
 }
 
@@ -206,16 +236,22 @@ func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) 
 			PaymentMethod: infinitepb.PaymentMethod(order.PaymentMethod), PaymentId: order.PaymentID,
 			EngineSeed: order.EngineSeed,
 		}); err != nil {
+			cash := cashPaid(order)
+			if cash == 0 {
+				_ = releaseMarketingQuote(ctx, f.svcCtx, order.RequestID, order.QuoteToken)
+				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusClosed, store.OrderStatusFailed, order.PaymentID)
+				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusFailed, "infinite draw failed")
+				return nil, err
+			}
 			refund, refundErr := f.svcCtx.Assets.Refund(ctx, &assets.RefundRequest{
 				RequestId: order.RequestID, PaymentId: order.PaymentID,
-				AmountFen: order.AmountFen, Reason: "infinite draw failed after payment",
+				AmountFen: cash, Reason: "infinite draw failed after payment",
 			})
 			if refundErr == nil && refund.Refund != nil {
+				_ = releaseMarketingQuote(ctx, f.svcCtx, order.RequestID, order.QuoteToken)
 				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusRefunded, store.OrderStatusRefunded, order.PaymentID)
 				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusRefunded, "infinite draw failed, payment refunded")
 			} else {
-				_ = f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusFailed, order.PaymentID)
-				_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusFailed, "infinite draw failed after payment")
 				f.Logger.Errorf("infinite draw failed and refund failed request_id=%s draw=%v refund=%v",
 					order.RequestID, err, refundErr)
 			}
@@ -224,6 +260,9 @@ func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) 
 		if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusDrawn, order.PaymentID); err != nil {
 			return nil, mapError(f.ctx, err)
 		}
+	}
+	if err := commitMarketingQuote(ctx, f.svcCtx, order.QuoteToken); err != nil {
+		return nil, err
 	}
 	if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusGranted, order.PaymentID); err != nil {
 		return nil, mapError(f.ctx, err)

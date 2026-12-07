@@ -67,6 +67,9 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 	// 外部支付统一创建 trade 订单 + assets 支付单，返回支付参数。
 	// 支付成功后的推进由各玩法的 paymentFlow 处理。
 	if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET {
+		if in.UseLoyaltyOffset {
+			return nil, status.Error(codes.FailedPrecondition, "external payment does not accept loyalty offset")
+		}
 		return l.buyWithExternalPayment(in)
 	}
 	// 无限赏没有“选桶/占库存”，钱包支付直接冻结余额并出奖。
@@ -105,6 +108,7 @@ func (l *BuyLogic) buyWithExternalPayment(in *trade.BuyRequest) (*trade.BuyRespo
 	resp, err := NewCreatePaymentLogic(l.ctx, l.svcCtx).createPayment(&trade.CreatePaymentRequest{
 		RequestId: in.RequestId, UserId: in.UserId, PoolId: in.PoolId,
 		Count: in.Count, Method: in.PaymentMethod, EngineSeed: in.EngineSeed,
+		UserCouponId: in.UserCouponId, UseLoyaltyOffset: in.UseLoyaltyOffset,
 	})
 	if err != nil {
 		return nil, err
@@ -115,8 +119,9 @@ func (l *BuyLogic) buyWithExternalPayment(in *trade.BuyRequest) (*trade.BuyRespo
 // createGashaponOrder 创建吉祥赏钱包订单；并发插入同一 request_id 时读回已有订单。
 func (l *BuyLogic) createGashaponOrder(in *trade.BuyRequest) (*store.Order, error) {
 	expireAt := time.Now().Add(5 * time.Minute)
-	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod)),
-		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod), in.EngineSeed, expireAt)
+	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
+		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod),
+		in.UserCouponId, in.UseLoyaltyOffset, in.EngineSeed, expireAt)
 	if err == nil {
 		return order, nil
 	}
@@ -152,7 +157,7 @@ func (l *BuyLogic) resumeExisting(order *store.Order) (*trade.BuyResponse, error
 
 // validateBuyRequest 统一校验同一个幂等键的参数一致性。
 func validateBuyRequest(order *store.Order, in *trade.BuyRequest) error {
-	return validateOrderParams(order, in.UserId, in.PoolId, in.Count, in.PaymentMethod)
+	return validateOrderParams(order, in.UserId, in.PoolId, in.Count, in.PaymentMethod, in.UserCouponId, in.UseLoyaltyOffset)
 }
 
 func validateSeed(order *store.Order, seed string) error {
@@ -164,13 +169,14 @@ func validateSeed(order *store.Order, seed string) error {
 
 // validateOrderParams 校验订单与本次请求是否完全一致。
 // pool_id 同时决定玩法 mode，因此 mode 不一致也视为串单。
-func validateOrderParams(order *store.Order, userID, poolID int64, count int32, method trade.PaymentMethod) error {
+func validateOrderParams(order *store.Order, userID, poolID int64, count int32, method trade.PaymentMethod, userCouponID int64, useLoyaltyOffset bool) error {
 	expectedMode := store.ModeGashapon
 	if isInfinitePool(poolID) {
 		expectedMode = store.ModeInfinite
 	}
 	if order.UserID != userID || order.PoolID != poolID || order.Count != count ||
-		order.PaymentMethod != int32(method) || order.Mode != expectedMode {
+		order.PaymentMethod != int32(method) || order.Mode != expectedMode ||
+		order.UserCouponID != userCouponID || order.UseLoyaltyOffset != useLoyaltyOffset {
 		return status.Error(codes.FailedPrecondition, "request_id already used with different parameters")
 	}
 	return nil
@@ -249,7 +255,7 @@ func (l *BuyLogic) detachedContext() (context.Context, error) {
 	return tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant), nil
 }
 
-// prepareOrder 按 server_v2 的顺序推进：定价 -> 资格 -> 风控 -> 库存预占。
+// prepareOrder 按 server_v2 的顺序推进：定价 -> 资格 -> 风控 -> 营销报价 -> 库存预占。
 // 风控使用赏池报价金额，因此不需要先 Reserve 库存。
 func (l *BuyLogic) prepareOrder(ctx context.Context, order *store.Order) error {
 	amount, err := quoteGashaponAmount(ctx, l.svcCtx, order)
@@ -259,12 +265,22 @@ func (l *BuyLogic) prepareOrder(ctx context.Context, order *store.Order) error {
 		}
 		return err
 	}
-	order.AmountFen = amount
+	order.GrossFen = amount
 	if err := l.checkEligibility(ctx, order); err != nil {
 		return err
 	}
 	if err := l.checkRisk(ctx, order, amount); err != nil {
 		return err
+	}
+	if amount > 0 {
+		if _, err := ensureMarketingQuote(ctx, l.svcCtx, order, amount); err != nil {
+			if isDefinite(err) {
+				_ = l.fail(ctx, order, "promotion quote failed")
+			}
+			return err
+		}
+	} else {
+		order.AmountFen = 0
 	}
 	if err := l.reserveStock(ctx, order, amount); err != nil {
 		return err
@@ -333,8 +349,7 @@ func (l *BuyLogic) reserveStock(ctx context.Context, order *store.Order, expecte
 		}
 		return status.Error(codes.Aborted, "pool price changed, retry with a new request_id")
 	}
-	// 金额以 gacha 服务端定价为准，避免客户端传参篡改。
-	order.AmountFen = reserve.Order.AmountFen
+	// 应付金额以营销报价为准；库存金额仅用于校验发布价，不能覆盖优惠后的订单金额。
 	return nil
 }
 
@@ -353,20 +368,41 @@ func (l *BuyLogic) checkRisk(ctx context.Context, order *store.Order, amountFen 
 	return nil
 }
 
-// holdWallet 冻结钱包余额。
+// holdWallet 冻结钱包余额：现金和积分分别冻结，金额来自已锁定的营销报价。
 func (l *BuyLogic) holdWallet(ctx context.Context, order *store.Order) error {
-	if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
-		RequestId: order.RequestID, UserId: order.UserID, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
-		AmountFen: order.AmountFen, BizType: "trade", BizId: order.RequestID,
-	}); err != nil {
-		// 余额不足等确定失败：释放桶预占并置订单 FAILED；
-		// 网络超时等不确定错误保留状态，等待重试。
-		if isDefinite(err) {
-			if abortErr := l.abort(ctx, order, "wallet hold failed"); abortErr != nil {
-				return abortErr
+	cashFen := order.CashFen
+	if order.QuoteToken == "" {
+		// 兼容升级前的无报价订单。
+		cashFen = order.AmountFen
+	}
+	if cashFen > 0 {
+		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
+			RequestId: order.RequestID, UserId: order.UserID, WalletKind: assets.WalletKind_WALLET_KIND_CASH,
+			AmountFen: cashFen, BizType: "trade", BizId: order.RequestID,
+		}); err != nil {
+			// 余额不足等确定失败：释放桶预占并置订单 FAILED；
+			// 网络超时等不确定错误保留状态，等待重试。
+			if isDefinite(err) {
+				if abortErr := l.abort(ctx, order, "wallet hold failed"); abortErr != nil {
+					return abortErr
+				}
 			}
+			return err
 		}
-		return err
+	}
+	if order.LoyaltyPointsDebit > 0 {
+		if _, err := l.svcCtx.Assets.Hold(ctx, &assets.HoldRequest{
+			RequestId: LoyaltyHoldID(order.RequestID), UserId: order.UserID,
+			WalletKind: assets.WalletKind_WALLET_KIND_FORTUNE, AmountFen: order.LoyaltyPointsDebit,
+			BizType: "trade_loyalty", BizId: order.RequestID,
+		}); err != nil {
+			if isDefinite(err) {
+				if abortErr := l.abort(ctx, order, "loyalty hold failed"); abortErr != nil {
+					return abortErr
+				}
+			}
+			return err
+		}
 	}
 	order.OrderStatus = store.OrderStatusPaying
 	return nil
@@ -387,11 +423,29 @@ func (l *BuyLogic) drawOrder(ctx context.Context, order *store.Order) (*gacha.Or
 	return drawn.Order, nil
 }
 
-// settleOrder 在开奖后扣款并写 trade 订单终态。
+// settleOrder 在开奖后扣款、提交营销报价并写 trade 订单终态。
 func (l *BuyLogic) settleOrder(ctx context.Context, order *store.Order, from int32) error {
-	if err := l.capture(ctx, order.RequestID); err != nil {
-		// 奖品已经产生，不能回滚。下一次同 request_id 查询会继续 capture。
-		l.Logger.Errorf("capture failed request_id=%s: %v", order.RequestID, err)
+	cashFen := order.CashFen
+	if order.QuoteToken == "" {
+		// 兼容升级前的无报价订单。
+		cashFen = order.AmountFen
+	}
+	if cashFen > 0 {
+		if err := l.capture(ctx, order.RequestID); err != nil {
+			// 奖品已经产生，不能回滚。下一次同 request_id 查询会继续 capture。
+			l.Logger.Errorf("capture failed request_id=%s: %v", order.RequestID, err)
+			return nil
+		}
+	}
+	if order.LoyaltyPointsDebit > 0 {
+		if err := l.capture(ctx, LoyaltyHoldID(order.RequestID)); err != nil {
+			l.Logger.Errorf("loyalty capture failed request_id=%s: %v", order.RequestID, err)
+			return nil
+		}
+	}
+	if err := commitMarketingQuote(ctx, l.svcCtx, order.QuoteToken); err != nil {
+		// 奖品已产生，保留 DRAWN，等待同 request_id 重试提交报价。
+		l.Logger.Errorf("commit quote failed request_id=%s: %v", order.RequestID, err)
 		return nil
 	}
 	// 写订单终态 + order_state_logs；Grant 内部是事务，失败可安全重试。
@@ -403,9 +457,10 @@ func (l *BuyLogic) settleOrder(ctx context.Context, order *store.Order, from int
 }
 
 // abort 是 Draw 之前的业务补偿：
-//  1. 释放钱包冻结（可能还没 Hold，所以 NotFound/FailedPrecondition 视为已释放）；
-//  2. 释放赏池桶预占；
-//  3. 把 trade 订单置 FAILED。
+//  1. 释放现金和积分冻结（可能还没 Hold，所以 NotFound/FailedPrecondition 视为已释放）；
+//  2. 释放营销报价，恢复券/积分；
+//  3. 释放赏池桶预占；
+//  4. 把 trade 订单置 FAILED。
 //
 // 任意释放步骤遇到不确定错误就直接返回，保留当前订单状态，等待同一个 request_id 重试；
 // 这样不会出现“钱已退但桶没退”或“桶已退但订单仍成功”的不可恢复状态。
@@ -414,6 +469,13 @@ func (l *BuyLogic) abort(ctx context.Context, order *store.Order, reason string)
 		// 释放失败时保持当前状态，等待重试，避免留下冻结资金。
 		return err
 	}
+	if _, err := l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: LoyaltyHoldID(order.RequestID), Reason: reason}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
+		return err
+	}
+	if err := releaseMarketingQuote(ctx, l.svcCtx, order.RequestID, order.QuoteToken); err != nil {
+		return err
+	}
+	order.QuoteToken = ""
 	if _, err := l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: reason}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
 		return err
 	}
@@ -507,6 +569,6 @@ func mustTenant(ctx context.Context) int64 {
 	return id
 }
 
-func requestHash(userID, poolID int64, count, method int32) string {
-	return fmt.Sprintf("%d:%d:%d:%d", userID, poolID, count, method)
+func requestHash(userID, poolID int64, count, method int32, userCouponID int64, useLoyaltyOffset bool) string {
+	return fmt.Sprintf("%d:%d:%d:%d:%d:%t", userID, poolID, count, method, userCouponID, useLoyaltyOffset)
 }

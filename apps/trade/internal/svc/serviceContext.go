@@ -7,6 +7,7 @@ import (
 	assetsclient "lucky/apps/assets/assetsClient"
 	baseclient "lucky/apps/base/baseClient"
 	gachaclient "lucky/apps/gacha/gachaClient"
+	marketingclient "lucky/apps/marketing/marketingClient"
 	"lucky/apps/trade/internal/config"
 	"lucky/apps/trade/internal/store"
 	"lucky/pkg/utils/dbx"
@@ -16,13 +17,14 @@ import (
 )
 
 type ServiceContext struct {
-	Config config.Config
-	DB     *gorm.DB
-	Redis  *redis.Client
-	Store  *store.Store
-	Gacha  gachaclient.GachaWithInfinite
-	Assets assetsclient.Assets
-	Base   baseclient.Base
+	Config    config.Config
+	DB        *gorm.DB
+	Redis     *redis.Client
+	Store     *store.Store
+	Gacha     gachaclient.GachaWithInfinite
+	Assets    assetsclient.Assets
+	Base      baseclient.Base
+	Marketing marketingclient.Marketing
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -35,12 +37,13 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 	return &ServiceContext{
-		Config: c,
-		DB:     db,
-		Redis:  rdb,
-		Store:  store.New(db),
-		Gacha:  gachaclient.NewGachaWithInfinite(zrpc.MustNewClient(c.GachaRpc)),
-		Assets: assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
-		Base:   baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc)),
+		Config:    c,
+		DB:        db,
+		Redis:     rdb,
+		Store:     store.New(db),
+		Gacha:     gachaclient.NewGachaWithInfinite(zrpc.MustNewClient(c.GachaRpc)),
+		Assets:    assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
+		Base:      baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc)),
+		Marketing: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc)),
 	}
 }

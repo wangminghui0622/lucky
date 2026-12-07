@@ -71,7 +71,10 @@ func toTradeOrder(o *store.Order) *trade.Order {
 	}
 	return &trade.Order{
 		RequestId: o.RequestID, UserId: o.UserID, PoolId: o.PoolID, Count: o.Count,
-		AmountFen: o.AmountFen, PaymentMethod: trade.PaymentMethod(o.PaymentMethod),
+		AmountFen: o.AmountFen, GrossFen: o.GrossFen, CouponDiscountFen: o.CouponDiscountFen,
+		CouponNo: o.CouponNo, LoyaltyPointsDebit: o.LoyaltyPointsDebit, LoyaltyFen: o.LoyaltyFen,
+		PayableFen: o.PayableFen, CashFen: o.CashFen,
+		PaymentMethod: trade.PaymentMethod(o.PaymentMethod),
 		PaymentStatus: toProtoPaymentStatus(o.PaymentStatus),
 		OrderStatus:   toProtoOrderStatus(o.OrderStatus),
 		PaymentId:     o.PaymentID, ExpireAt: o.ExpireAt.Unix(),

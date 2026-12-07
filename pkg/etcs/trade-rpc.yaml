@@ -43,6 +43,13 @@ BaseRpc:
       - ${ETCD_ENDPOINTS}
     Key: base.rpc
 
+MarketingRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: marketing.rpc
+
 Kafka:
   Brokers: "${KAFKA_BROKERS}"
   Topic: trade.outbox
