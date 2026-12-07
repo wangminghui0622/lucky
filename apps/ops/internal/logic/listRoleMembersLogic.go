@@ -32,11 +32,13 @@ func (l *ListRoleMembersLogic) ListRoleMembers(in *ops.ListRoleMembersRequest) (
 		PrincipalID uint64 `gorm:"column:principal_id"`
 		DisplayName string `gorm:"column:display_name"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT pr.account_id AS principal_id, COALESCE(a.display_name,'') AS display_name
-		FROM principal_roles pr
-		LEFT JOIN console_accounts a ON a.id=pr.account_id AND a.tenant_id=pr.tenant_id
-		WHERE pr.tenant_id=? AND pr.role_id=? AND pr.account_id>?
-		ORDER BY pr.account_id LIMIT ?`, tenant, in.RoleId, in.AfterPrincipalId, pageSize).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("principal_roles AS pr").
+		Select("pr.account_id AS principal_id, COALESCE(a.display_name, '') AS display_name").
+		Joins("LEFT JOIN console_accounts a ON a.id = pr.account_id AND a.tenant_id = pr.tenant_id").
+		Where("pr.tenant_id = ? AND pr.role_id = ? AND pr.account_id > ?", tenant, in.RoleId, in.AfterPrincipalId).
+		Order("pr.account_id").
+		Limit(int(pageSize)).
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &ops.ListRoleMembersReply{Members: make([]*ops.RoleMember, 0, len(rows))}

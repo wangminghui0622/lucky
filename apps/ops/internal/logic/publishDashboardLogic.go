@@ -27,10 +27,13 @@ func (l *PublishDashboardLogic) PublishDashboard(in *ops.PublishDashboardRequest
 	if tenant == 0 {
 		tenant = authzTenant(l.ctx)
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE reporting_dashboard
-		SET status=?, version=version+1, published_at=NOW(3), updated_at=NOW(3)
-		WHERE tenant_id=? AND id=? AND version=? AND status=?`,
-		DashboardStatusPublished, tenant, in.DashboardId, in.ExpectedVersion, DashboardStatusDraft)
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("reporting_dashboard").
+		Where("tenant_id = ? AND id = ? AND version = ? AND status = ?",
+			tenant, in.DashboardId, in.ExpectedVersion, DashboardStatusDraft).
+		Updates(map[string]any{
+			"status": DashboardStatusPublished, "version": gorm.Expr("version + 1"),
+			"published_at": gorm.Expr("NOW(3)"), "updated_at": gorm.Expr("NOW(3)"),
+		})
 	if res.Error != nil {
 		return nil, res.Error
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
 )
 
 type UpdateRoleLogic struct {
@@ -31,8 +32,12 @@ func (l *UpdateRoleLogic) UpdateRole(in *ops.UpdateRoleRequest) (*ops.Role, erro
 	if name == "" {
 		return nil, status.Error(codes.InvalidArgument, "name required")
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE roles SET name=?, enabled=?, version=version+1, updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND version=?`, name, boolToInt(in.Enabled), tenant, in.RoleId, in.ExpectedVersion)
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("roles").
+		Where("tenant_id = ? AND id = ? AND version = ?", tenant, in.RoleId, in.ExpectedVersion).
+		Updates(map[string]any{
+			"name": name, "enabled": boolToInt(in.Enabled),
+			"version": gorm.Expr("version + 1"), "updated_at": gorm.Expr("NOW()"),
+		})
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -40,8 +45,11 @@ func (l *UpdateRoleLogic) UpdateRole(in *ops.UpdateRoleRequest) (*ops.Role, erro
 		return nil, status.Error(codes.Aborted, "role version conflict")
 	}
 	var row roleRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, code, name, enabled, version, created_at, updated_at
-		FROM roles WHERE tenant_id=? AND id=?`, tenant, in.RoleId).Scan(&row).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("roles").
+		Select("id, tenant_id, code, name, enabled, version, created_at, updated_at").
+		Where("tenant_id = ? AND id = ?", tenant, in.RoleId).
+		Limit(1).
+		Scan(&row).Error; err != nil {
 		return nil, err
 	}
 	return toRole(&row, loadRolePermissions(l.ctx, l.svcCtx.DB, tenant, in.RoleId)), nil

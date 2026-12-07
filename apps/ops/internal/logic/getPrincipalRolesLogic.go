@@ -25,8 +25,10 @@ func (l *GetPrincipalRolesLogic) GetPrincipalRoles(in *ops.GetPrincipalRolesRequ
 		tenant = in.TenantId
 	}
 	var roleIDs []uint64
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT role_id FROM principal_roles
-		WHERE tenant_id=? AND account_id=? ORDER BY role_id`, tenant, in.PrincipalId).Scan(&roleIDs).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("principal_roles").
+		Where("tenant_id = ? AND account_id = ?", tenant, in.PrincipalId).
+		Order("role_id").
+		Pluck("role_id", &roleIDs).Error; err != nil {
 		return nil, err
 	}
 	return &ops.PrincipalRoles{

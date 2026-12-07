@@ -29,15 +29,20 @@ func (l *PutRolePermissionsLogic) PutRolePermissions(in *ops.PutRolePermissionsR
 		tenant = in.TenantId
 	}
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		res := tx.Exec(`UPDATE roles SET version=version+1, updated_at=NOW()
-			WHERE tenant_id=? AND id=? AND version=?`, tenant, in.RoleId, in.ExpectedVersion)
+		res := tx.Table("roles").
+			Where("tenant_id = ? AND id = ? AND version = ?", tenant, in.RoleId, in.ExpectedVersion).
+			Updates(map[string]any{
+				"version": gorm.Expr("version + 1"), "updated_at": gorm.Expr("NOW()"),
+			})
 		if res.Error != nil {
 			return res.Error
 		}
 		if res.RowsAffected == 0 {
 			return status.Error(codes.Aborted, "role version conflict")
 		}
-		if err := tx.Exec(`DELETE FROM role_permissions WHERE tenant_id=? AND role_id=?`, tenant, in.RoleId).Error; err != nil {
+		if err := tx.Table("role_permissions").
+			Where("tenant_id = ? AND role_id = ?", tenant, in.RoleId).
+			Delete(map[string]any{}).Error; err != nil {
 			return err
 		}
 		for _, perm := range in.Permissions {
@@ -51,11 +56,12 @@ func (l *PutRolePermissionsLogic) PutRolePermissions(in *ops.PutRolePermissionsR
 			}
 			allowed, _ := json.Marshal(perm.AllowedFields)
 			denied, _ := json.Marshal(perm.DeniedFields)
-			if err := tx.Exec(`INSERT INTO role_permissions
-				(role_id, resource, action, data_scope, approval_mode, condition_expr, allowed_fields, denied_fields, tenant_id)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				in.RoleId, perm.Resource, perm.Action, int64(dataScope), int64(approval),
-				perm.Condition, string(allowed), string(denied), tenant).Error; err != nil {
+			if err := tx.Table("role_permissions").Create(map[string]any{
+				"role_id": in.RoleId, "resource": perm.Resource, "action": perm.Action,
+				"data_scope": int64(dataScope), "approval_mode": int64(approval),
+				"condition_expr": perm.Condition, "allowed_fields": string(allowed),
+				"denied_fields": string(denied), "tenant_id": tenant,
+			}).Error; err != nil {
 				return err
 			}
 		}
@@ -65,8 +71,11 @@ func (l *PutRolePermissionsLogic) PutRolePermissions(in *ops.PutRolePermissionsR
 		return nil, err
 	}
 	var row roleRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, code, name, enabled, version, created_at, updated_at
-		FROM roles WHERE tenant_id=? AND id=?`, tenant, in.RoleId).Scan(&row).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("roles").
+		Select("id, tenant_id, code, name, enabled, version, created_at, updated_at").
+		Where("tenant_id = ? AND id = ?", tenant, in.RoleId).
+		Limit(1).
+		Scan(&row).Error; err != nil {
 		return nil, err
 	}
 	return toRole(&row, loadRolePermissions(l.ctx, l.svcCtx.DB, tenant, in.RoleId)), nil

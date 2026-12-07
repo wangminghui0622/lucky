@@ -27,8 +27,11 @@ func (l *GetRoleLogic) GetRole(in *ops.GetRoleRequest) (*ops.Role, error) {
 		tenant = in.TenantId
 	}
 	var row roleRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, code, name, enabled, version, created_at, updated_at
-		FROM roles WHERE tenant_id=? AND id=?`, tenant, in.RoleId).Scan(&row).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("roles").
+		Select("id, tenant_id, code, name, enabled, version, created_at, updated_at").
+		Where("tenant_id = ? AND id = ?", tenant, in.RoleId).
+		Limit(1).
+		Scan(&row).Error; err != nil {
 		return nil, err
 	}
 	if row.ID == 0 {

@@ -9,6 +9,8 @@ import (
 	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type AddWalletResetUsersLogic struct {
@@ -35,8 +37,13 @@ func (l *AddWalletResetUsersLogic) AddWalletResetUsers(in *ops.AddWalletResetUse
 		if err != nil || userID == 0 {
 			continue
 		}
-		if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT IGNORE INTO wallet_reset_user
-			(tenant_id, user_id, created_at) VALUES (?, ?, NOW())`, tenant, userID).Error; err != nil {
+		if err := l.svcCtx.DB.WithContext(l.ctx).Table("wallet_reset_user").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+				"user_id": gorm.Expr("user_id"),
+			})}).
+			Create(map[string]any{
+				"tenant_id": tenant, "user_id": userID, "created_at": gorm.Expr("NOW()"),
+			}).Error; err != nil {
 			return nil, err
 		}
 	}

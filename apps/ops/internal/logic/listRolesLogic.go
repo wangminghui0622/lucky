@@ -25,8 +25,11 @@ func (l *ListRolesLogic) ListRoles(in *ops.ListRolesRequest) (*ops.ListRolesRepl
 		tenant = in.TenantId
 	}
 	var rows []roleRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, code, name, enabled, version, created_at, updated_at
-		FROM roles WHERE tenant_id=? ORDER BY id`, tenant).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("roles").
+		Select("id, tenant_id, code, name, enabled, version, created_at, updated_at").
+		Where("tenant_id = ?", tenant).
+		Order("id").
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &ops.ListRolesReply{Roles: make([]*ops.Role, 0, len(rows))}

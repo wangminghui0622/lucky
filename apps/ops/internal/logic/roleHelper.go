@@ -71,9 +71,11 @@ func toRole(row *roleRow, perms []rolePermRow) *ops.Role {
 
 func loadRolePermissions(ctx context.Context, db *gorm.DB, tenant uint64, roleID uint64) []rolePermRow {
 	var rows []rolePermRow
-	_ = db.WithContext(ctx).Raw(`SELECT role_id, resource, action, data_scope, approval_mode,
-		condition_expr, allowed_fields, denied_fields FROM role_permissions
-		WHERE tenant_id=? AND role_id=? ORDER BY resource, action`, tenant, roleID).Scan(&rows).Error
+	_ = db.WithContext(ctx).Table("role_permissions").
+		Select("role_id, resource, action, data_scope, approval_mode, condition_expr, allowed_fields, denied_fields").
+		Where("tenant_id = ? AND role_id = ?", tenant, roleID).
+		Order("resource, action").
+		Scan(&rows).Error
 	return rows
 }
 

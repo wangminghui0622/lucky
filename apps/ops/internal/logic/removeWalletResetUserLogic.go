@@ -24,8 +24,9 @@ func (l *RemoveWalletResetUserLogic) RemoveWalletResetUser(in *ops.RemoveWalletR
 	if tenant == 0 {
 		tenant = authzTenant(l.ctx)
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`DELETE FROM wallet_reset_user
-		WHERE tenant_id=? AND user_id=?`, tenant, in.UserId).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("wallet_reset_user").
+		Where("tenant_id = ? AND user_id = ?", tenant, in.UserId).
+		Delete(map[string]any{}).Error; err != nil {
 		return nil, err
 	}
 	return loadWalletResetTask(l.ctx, l.svcCtx, tenant)

@@ -25,16 +25,6 @@ func (l *ListSmsRecordsLogic) ListSmsRecords(in *ops.ListSmsRecordsRequest) (*op
 	if tenant == 0 {
 		tenant = authzTenant(l.ctx)
 	}
-	where := []string{"tenant_id=?"}
-	args := []any{tenant}
-	if keyword := strings.TrimSpace(in.Keyword); keyword != "" {
-		where = append(where, "(phone LIKE ? OR content LIKE ?)")
-		args = append(args, "%"+keyword+"%", "%"+keyword+"%")
-	}
-	if in.Status != "" {
-		where = append(where, "status=?")
-		args = append(args, in.Status)
-	}
 	page := int(in.Page)
 	if page <= 0 {
 		page = 1
@@ -46,22 +36,28 @@ func (l *ListSmsRecordsLogic) ListSmsRecords(in *ops.ListSmsRecordsRequest) (*op
 	if pageSize > 100 {
 		pageSize = 100
 	}
-	base := ` FROM admin_sms_records WHERE ` + strings.Join(where, " AND ")
-	var total struct {
-		Count int64 `gorm:"column:count"`
+	query := l.svcCtx.DB.WithContext(l.ctx).Table("admin_sms_records").Where("tenant_id = ?", tenant)
+	if keyword := strings.TrimSpace(in.Keyword); keyword != "" {
+		like := "%" + keyword + "%"
+		query = query.Where("(phone LIKE ? OR content LIKE ?)", like, like)
 	}
-	countArgs := append([]any{}, args...)
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT COUNT(*) AS count`+base, countArgs...).Scan(&total).Error; err != nil {
+	if in.Status != "" {
+		query = query.Where("status = ?", in.Status)
+	}
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
 		return nil, err
 	}
 	var rows []smsRecordRow
-	query := `SELECT id, user_id, phone, scene, content, status, sent_at, created_at, error_message` +
-		base + ` ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`
-	queryArgs := append(append([]any{}, args...), pageSize, (page-1)*pageSize)
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(query, queryArgs...).Scan(&rows).Error; err != nil {
+	if err := query.
+		Select("id, user_id, phone, scene, content, status, sent_at, created_at, error_message").
+		Order("created_at DESC, id DESC").
+		Limit(pageSize).
+		Offset((page - 1) * pageSize).
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
-	out := &ops.ListSmsRecordsReply{Items: make([]*ops.SmsRecord, 0, len(rows)), Total: uint64(total.Count)}
+	out := &ops.ListSmsRecordsReply{Items: make([]*ops.SmsRecord, 0, len(rows)), Total: uint64(total)}
 	for _, row := range rows {
 		item := &ops.SmsRecord{
 			Id: row.ID, UserId: row.UserID, Phone: row.Phone, Scene: row.Scene, Content: row.Content,

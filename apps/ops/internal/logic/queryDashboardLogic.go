@@ -65,9 +65,11 @@ func (l *QueryDashboardLogic) QueryDashboard(in *ops.QueryDashboardRequest) (*op
 			StandardMetric  uint32 `gorm:"column:standard_metric"`
 			SupportedGrains string `gorm:"column:supported_grains"`
 		}
-		if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT standard_metric, supported_grains
-			FROM reporting_metric_definition WHERE tenant_id=? AND metric_code=? AND status=? LIMIT 1`,
-			tenant, widget.MetricCode, ReportingMetricStatusEnabled).Scan(&definition).Error; err != nil {
+		if err := l.svcCtx.DB.WithContext(l.ctx).Table("reporting_metric_definition").
+			Select("standard_metric, supported_grains").
+			Where("tenant_id = ? AND metric_code = ? AND status = ?", tenant, widget.MetricCode, ReportingMetricStatusEnabled).
+			Limit(1).
+			Scan(&definition).Error; err != nil {
 			return nil, err
 		}
 		if definition.StandardMetric == 0 {
@@ -102,13 +104,14 @@ func (l *QueryDashboardLogic) QueryDashboard(in *ops.QueryDashboardRequest) (*op
 			Currency    string    `gorm:"column:currency"`
 			Value       int64     `gorm:"column:value"`
 		}
-		if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT bucket_start, currency, value
-			FROM reporting_metric_bucket
-			WHERE tenant_id=? AND provider_code=? AND external_account_id=? AND standard_metric=?
-			  AND bucket_seconds=? AND dimension_key=? AND bucket_start>=? AND bucket_start<?
-			ORDER BY bucket_start LIMIT ?`,
-			tenant, in.ProviderCode, in.ExternalAccountId, definition.StandardMetric,
-			seconds, dimensionValue, time.Unix(fromUnix, 0).UTC(), time.Unix(toUnix, 0).UTC(), maxPoints).
+		if err := l.svcCtx.DB.WithContext(l.ctx).Table("reporting_metric_bucket").
+			Select("bucket_start, currency, value").
+			Where(`tenant_id = ? AND provider_code = ? AND external_account_id = ? AND standard_metric = ?
+				AND bucket_seconds = ? AND dimension_key = ? AND bucket_start >= ? AND bucket_start < ?`,
+				tenant, in.ProviderCode, in.ExternalAccountId, definition.StandardMetric,
+				seconds, dimensionValue, time.Unix(fromUnix, 0).UTC(), time.Unix(toUnix, 0).UTC()).
+			Order("bucket_start").
+			Limit(maxPoints).
 			Scan(&buckets).Error; err != nil {
 			return nil, err
 		}

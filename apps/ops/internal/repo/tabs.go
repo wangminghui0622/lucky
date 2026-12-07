@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type TabItem struct {
@@ -76,10 +77,15 @@ func (s *TabStore) Put(ctx context.Context, tenantID, accountID uint64, record *
 	if err != nil {
 		return fmt.Errorf("encode console_user_tabs: %w", err)
 	}
-	return s.db.WithContext(ctx).Exec(
-		"INSERT INTO `console_user_tabs` (`tenant_id`,`account_id`,`tabs_json`,`active_path`,`created_at`,`updated_at`) "+
-			"VALUES (?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) "+
-			"ON DUPLICATE KEY UPDATE `tabs_json`=VALUES(`tabs_json`), `active_path`=VALUES(`active_path`), `updated_at`=CURRENT_TIMESTAMP",
-		tenantID, accountID, string(blob), record.ActivePath,
-	).Error
+	return s.db.WithContext(ctx).Table("console_user_tabs").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+			"tabs_json":   gorm.Expr("VALUES(tabs_json)"),
+			"active_path": gorm.Expr("VALUES(active_path)"),
+			"updated_at":  gorm.Expr("CURRENT_TIMESTAMP"),
+		})}).
+		Create(map[string]any{
+			"tenant_id": tenantID, "account_id": accountID, "tabs_json": string(blob),
+			"active_path": record.ActivePath, "created_at": gorm.Expr("CURRENT_TIMESTAMP"),
+			"updated_at": gorm.Expr("CURRENT_TIMESTAMP"),
+		}).Error
 }

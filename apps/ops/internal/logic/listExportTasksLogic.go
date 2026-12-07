@@ -35,31 +35,28 @@ func (l *ListExportTasksLogic) ListExportTasks(in *ops.ListExportTasksRequest) (
 	if pageSize > 100 {
 		pageSize = 100
 	}
-	where := "tenant_id=?"
-	args := []any{tenant}
+	query := l.svcCtx.DB.WithContext(l.ctx).Table("export_task").Where("tenant_id = ?", tenant)
 	if in.TaskType != "" {
-		where += " AND task_type=?"
-		args = append(args, in.TaskType)
+		query = query.Where("task_type = ?", in.TaskType)
 	}
 	if in.Status != StatusUnspecified {
-		where += " AND status=?"
-		args = append(args, uint32(in.Status))
+		query = query.Where("status = ?", uint32(in.Status))
 	}
-	var total struct {
-		Count int64 `gorm:"column:count"`
-	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT COUNT(*) AS count FROM export_task WHERE `+where, args...).
-		Scan(&total).Error; err != nil {
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
 		return nil, err
 	}
 	var rows []exportTaskRow
-	queryArgs := append(append([]any{}, args...), pageSize, (page-1)*pageSize)
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, task_type, task_name, status, progress,
-		filename, params, file_size, failure_reason, created_at, updated_at
-		FROM export_task WHERE `+where+` ORDER BY id DESC LIMIT ? OFFSET ?`, queryArgs...).Scan(&rows).Error; err != nil {
+	if err := query.
+		Select(`id, tenant_id, task_type, task_name, status, progress,
+			filename, params, file_size, failure_reason, created_at, updated_at`).
+		Order("id DESC").
+		Limit(pageSize).
+		Offset((page - 1) * pageSize).
+		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
-	out := &ops.ListExportTasksReply{Items: make([]*ops.ExportTask, 0, len(rows)), Total: uint64(total.Count)}
+	out := &ops.ListExportTasksReply{Items: make([]*ops.ExportTask, 0, len(rows)), Total: uint64(total)}
 	for i := range rows {
 		out.Items = append(out.Items, rows[i].toProto())
 	}

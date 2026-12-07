@@ -33,12 +33,17 @@ func (l *CreateRoleLogic) CreateRole(in *ops.CreateRoleRequest) (*ops.Role, erro
 	if code == "" || name == "" {
 		return nil, status.Error(codes.InvalidArgument, "code and name required")
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO roles (tenant_id, code, name, enabled, version, created_by)
-		VALUES (?, ?, ?, ?, 1, 0)`, tenant, code, name, repo.RoleStatusEnabled).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("roles").Create(map[string]any{
+		"tenant_id": tenant, "code": code, "name": name,
+		"enabled": repo.RoleStatusEnabled, "version": 1, "created_by": 0,
+	}).Error; err != nil {
 		return nil, err
 	}
 	var row roleRow
-	_ = l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, tenant_id, code, name, enabled, version, created_at, updated_at
-		FROM roles WHERE tenant_id=? AND code=?`, tenant, code).Scan(&row).Error
+	_ = l.svcCtx.DB.WithContext(l.ctx).Table("roles").
+		Select("id, tenant_id, code, name, enabled, version, created_at, updated_at").
+		Where("tenant_id = ? AND code = ?", tenant, code).
+		Limit(1).
+		Scan(&row).Error
 	return toRole(&row, nil), nil
 }

@@ -29,8 +29,11 @@ func (l *ListTasksLogic) ListTasks(in *ops.ListTasksRequest) (*ops.ListTasksRepl
 	var head struct {
 		CurrentVersion uint64 `gorm:"column:current_version"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(
-		`SELECT current_version FROM task_plan_head WHERE singleton_id=1`).Scan(&head).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("task_plan_head").
+		Select("current_version").
+		Where("singleton_id = 1").
+		Limit(1).
+		Scan(&head).Error; err != nil {
 		return nil, err
 	}
 	if head.CurrentVersion == 0 {
@@ -55,8 +58,9 @@ func (l *ListTasksLogic) ListTasks(in *ops.ListTasksRequest) (*ops.ListTasksRepl
 		Amount    int64  `gorm:"column:amount"`
 		Claimed   uint32 `gorm:"column:claimed_count"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT task_id, period_key, amount, claimed_count
-		FROM gacha_task.task_progress WHERE tenant_id=? AND user_id=?`, tenant, in.UserId).
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("gacha_task.task_progress").
+		Select("task_id, period_key, amount, claimed_count").
+		Where("tenant_id = ? AND user_id = ?", tenant, in.UserId).
 		Scan(&progressRows).Error; err != nil {
 		return nil, err
 	}

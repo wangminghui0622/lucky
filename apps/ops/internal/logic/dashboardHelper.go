@@ -64,8 +64,10 @@ func toDashboard(row *dashboardRow, widgets []dashboardWidgetRow) *ops.Dashboard
 
 func loadDashboard(ctx context.Context, svcCtx *svc.ServiceContext, tenant, id uint64) (*ops.Dashboard, error) {
 	var row dashboardRow
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, tenant_id, dashboard_code, title, status, version,
-		created_at, updated_at, published_at FROM reporting_dashboard WHERE tenant_id=? AND id=?`, tenant, id).
+	if err := svcCtx.DB.WithContext(ctx).Table("reporting_dashboard").
+		Select("id, tenant_id, dashboard_code, title, status, version, created_at, updated_at, published_at").
+		Where("tenant_id = ? AND id = ?", tenant, id).
+		Limit(1).
 		Scan(&row).Error; err != nil {
 		return nil, err
 	}
@@ -73,10 +75,12 @@ func loadDashboard(ctx context.Context, svcCtx *svc.ServiceContext, tenant, id u
 		return nil, gorm.ErrRecordNotFound
 	}
 	var widgets []dashboardWidgetRow
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, dashboard_id, widget_code, title, kind, metric_code,
-		grain, dimension_code, grid_x, grid_y, grid_width, grid_height, display_options, created_at, updated_at
-		FROM reporting_dashboard_widget WHERE tenant_id=? AND dashboard_id=? ORDER BY grid_y, grid_x, id`,
-		tenant, id).Scan(&widgets).Error; err != nil {
+	if err := svcCtx.DB.WithContext(ctx).Table("reporting_dashboard_widget").
+		Select(`id, dashboard_id, widget_code, title, kind, metric_code, grain, dimension_code,
+			grid_x, grid_y, grid_width, grid_height, display_options, created_at, updated_at`).
+		Where("tenant_id = ? AND dashboard_id = ?", tenant, id).
+		Order("grid_y, grid_x, id").
+		Scan(&widgets).Error; err != nil {
 		return nil, err
 	}
 	return toDashboard(&row, widgets), nil

@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"lucky/apps/ops/internal/svc"
 	"lucky/apps/ops/ops"
@@ -46,11 +47,13 @@ func (l *SaveDashboardLogic) SaveDashboard(in *ops.SaveDashboardRequest) (*ops.D
 		var capability struct {
 			SupportedGrains string `gorm:"column:supported_grains"`
 		}
-		if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT m.supported_grains
-			FROM reporting_metric_definition m
-			JOIN reporting_metric_dimension d ON d.tenant_id=m.tenant_id AND d.metric_code=m.metric_code
-			WHERE m.tenant_id=? AND m.metric_code=? AND d.dimension_code=? AND m.status=? LIMIT 1`,
-			tenant, widget.MetricCode, widget.DimensionCode, ReportingMetricStatusEnabled).Scan(&capability).Error; err != nil {
+		if err := l.svcCtx.DB.WithContext(l.ctx).Table("reporting_metric_definition AS m").
+			Select("m.supported_grains").
+			Joins("JOIN reporting_metric_dimension d ON d.tenant_id = m.tenant_id AND d.metric_code = m.metric_code").
+			Where("m.tenant_id = ? AND m.metric_code = ? AND d.dimension_code = ? AND m.status = ?",
+				tenant, widget.MetricCode, widget.DimensionCode, ReportingMetricStatusEnabled).
+			Limit(1).
+			Scan(&capability).Error; err != nil {
 			return nil, err
 		}
 		if capability.SupportedGrains == "" || !dashboardGrainSupported(capability.SupportedGrains, widget.Grain) {
@@ -60,25 +63,32 @@ func (l *SaveDashboardLogic) SaveDashboard(in *ops.SaveDashboardRequest) (*ops.D
 	var dashboardID uint64
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
 		if in.DashboardId == 0 {
-			res := tx.Exec(`INSERT INTO reporting_dashboard
-				(tenant_id, dashboard_code, title, status, version, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, NOW(3), NOW(3))`,
-				tenant, in.DashboardCode, in.Title, DashboardStatusDraft, DashboardInitialVersion)
-			if res.Error != nil {
-				return res.Error
+			dashboard := struct {
+				ID            uint64    `gorm:"column:id;primaryKey"`
+				TenantID      uint64    `gorm:"column:tenant_id"`
+				DashboardCode string    `gorm:"column:dashboard_code"`
+				Title         string    `gorm:"column:title"`
+				Status        uint32    `gorm:"column:status"`
+				Version       uint64    `gorm:"column:version"`
+				CreatedAt     time.Time `gorm:"column:created_at;autoCreateTime"`
+				UpdatedAt     time.Time `gorm:"column:updated_at;autoUpdateTime"`
+			}{
+				TenantID: tenant, DashboardCode: in.DashboardCode, Title: in.Title,
+				Status: DashboardStatusDraft, Version: DashboardInitialVersion,
 			}
-			var inserted struct {
-				ID uint64 `gorm:"column:id"`
-			}
-			if err := tx.Raw(`SELECT LAST_INSERT_ID() AS id`).Scan(&inserted).Error; err != nil {
+			if err := tx.Table("reporting_dashboard").Create(&dashboard).Error; err != nil {
 				return err
 			}
-			dashboardID = inserted.ID
+			dashboardID = dashboard.ID
 		} else {
 			dashboardID = in.DashboardId
-			res := tx.Exec(`UPDATE reporting_dashboard SET dashboard_code=?, title=?, version=version+1, updated_at=NOW(3)
-				WHERE tenant_id=? AND id=? AND version=? AND status=?`,
-				in.DashboardCode, in.Title, tenant, in.DashboardId, in.ExpectedVersion, DashboardStatusDraft)
+			res := tx.Table("reporting_dashboard").
+				Where("tenant_id = ? AND id = ? AND version = ? AND status = ?",
+					tenant, in.DashboardId, in.ExpectedVersion, DashboardStatusDraft).
+				Updates(map[string]any{
+					"dashboard_code": in.DashboardCode, "title": in.Title,
+					"version": gorm.Expr("version + 1"), "updated_at": gorm.Expr("NOW(3)"),
+				})
 			if res.Error != nil {
 				return res.Error
 			}
@@ -86,19 +96,22 @@ func (l *SaveDashboardLogic) SaveDashboard(in *ops.SaveDashboardRequest) (*ops.D
 				return status.Error(codes.Aborted, "dashboard version conflict")
 			}
 		}
-		if err := tx.Exec(`DELETE FROM reporting_dashboard_widget WHERE tenant_id=? AND dashboard_id=?`,
-			tenant, dashboardID).Error; err != nil {
+		if err := tx.Table("reporting_dashboard_widget").
+			Where("tenant_id = ? AND dashboard_id = ?", tenant, dashboardID).
+			Delete(map[string]any{}).Error; err != nil {
 			return err
 		}
 		for _, widget := range in.Widgets {
 			display := normalizeDisplayOptions(widget.DisplayOptionsJson)
-			if err := tx.Exec(`INSERT INTO reporting_dashboard_widget
-				(dashboard_id, widget_code, title, kind, metric_code, grain, dimension_code,
-				 grid_x, grid_y, grid_width, grid_height, display_options, created_at, updated_at, tenant_id)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(3), NOW(3), ?)`,
-				dashboardID, widget.WidgetCode, widget.Title, uint32(widget.Kind), widget.MetricCode,
-				uint32(widget.Grain), widget.DimensionCode, widget.GridX, widget.GridY,
-				widget.GridWidth, widget.GridHeight, display, tenant).Error; err != nil {
+			if err := tx.Table("reporting_dashboard_widget").Create(map[string]any{
+				"dashboard_id": dashboardID, "widget_code": widget.WidgetCode,
+				"title": widget.Title, "kind": uint32(widget.Kind), "metric_code": widget.MetricCode,
+				"grain": uint32(widget.Grain), "dimension_code": widget.DimensionCode,
+				"grid_x": widget.GridX, "grid_y": widget.GridY,
+				"grid_width": widget.GridWidth, "grid_height": widget.GridHeight,
+				"display_options": display, "created_at": gorm.Expr("NOW(3)"),
+				"updated_at": gorm.Expr("NOW(3)"), "tenant_id": tenant,
+			}).Error; err != nil {
 				return fmt.Errorf("insert widget %s: %w", widget.WidgetCode, err)
 			}
 		}

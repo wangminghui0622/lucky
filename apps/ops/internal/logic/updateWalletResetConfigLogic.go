@@ -7,6 +7,8 @@ import (
 	"lucky/apps/ops/ops"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type UpdateWalletResetConfigLogic struct {
@@ -28,11 +30,16 @@ func (l *UpdateWalletResetConfigLogic) UpdateWalletResetConfig(in *ops.UpdateWal
 	if in.Enabled {
 		enabled = WalletResetEnabled
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO wallet_reset_config
-		(id, tenant_id, enabled, reset_amount_fen, updated_at)
-		VALUES (1, ?, ?, ?, NOW())
-		ON DUPLICATE KEY UPDATE enabled=VALUES(enabled), reset_amount_fen=VALUES(reset_amount_fen), updated_at=NOW()`,
-		tenant, enabled, in.ResetAmountFen).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("wallet_reset_config").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+			"enabled":          gorm.Expr("VALUES(enabled)"),
+			"reset_amount_fen": gorm.Expr("VALUES(reset_amount_fen)"),
+			"updated_at":       gorm.Expr("NOW()"),
+		})}).
+		Create(map[string]any{
+			"id": 1, "tenant_id": tenant, "enabled": enabled,
+			"reset_amount_fen": in.ResetAmountFen, "updated_at": gorm.Expr("NOW()"),
+		}).Error; err != nil {
 		return nil, err
 	}
 	return loadWalletResetTask(l.ctx, l.svcCtx, tenant)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type PutPrincipalRolesLogic struct {
@@ -26,13 +27,19 @@ func (l *PutPrincipalRolesLogic) PutPrincipalRoles(in *ops.PutPrincipalRolesRequ
 		tenant = in.TenantId
 	}
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`DELETE FROM principal_roles WHERE tenant_id=? AND account_id=?`, tenant, in.PrincipalId).Error; err != nil {
+		if err := tx.Table("principal_roles").
+			Where("tenant_id = ? AND account_id = ?", tenant, in.PrincipalId).
+			Delete(map[string]any{}).Error; err != nil {
 			return err
 		}
 		for _, roleID := range in.RoleIds {
-			if err := tx.Exec(`INSERT INTO principal_roles (account_id, role_id, tenant_id)
-				VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE account_id=VALUES(account_id)`,
-				in.PrincipalId, roleID, tenant).Error; err != nil {
+			if err := tx.Table("principal_roles").
+				Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+					"account_id": gorm.Expr("VALUES(account_id)"),
+				})}).
+				Create(map[string]any{
+					"account_id": in.PrincipalId, "role_id": roleID, "tenant_id": tenant,
+				}).Error; err != nil {
 				return err
 			}
 		}
