@@ -67,7 +67,7 @@ func (l *GetBoxRevenueReportLogic) GetBoxRevenueReport(in *ops.BoxRevenueReportR
 	}
 
 	tenant := authzTenant(l.ctx)
-	rows, err := loadBoxRevenueRows(l.ctx, l.svcCtx.DB, tenant, project)
+	rows, err := loadBoxRevenueRowsCached(l.ctx, l.svcCtx, tenant, project)
 	if err != nil {
 		return nil, err
 	}

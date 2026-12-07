@@ -2367,6 +2367,13 @@ Gacha.GetPool（服务端定价）
 
 支持按项目、项目名称、已抽取占比、营收、营收率筛选，可过滤福利池并按当前筛选导出 CSV。
 
+缓存：
+
+- 服务内 L1 缓存 5 秒
+- Redis L2 缓存 60 秒，key：`ops:box-revenue:v1:<tenant>:<project>`
+- 缓存的是按赏池聚合后的原始行，筛选、排序、分页在缓存结果上执行
+- Redis 异常时自动回退数据库查询，不阻断报表
+
 ### 7.6 余额流水
 
 - 页面：`front/admin/src/views/query/BalanceFlowView.vue`
