@@ -39,8 +39,8 @@ func TestStoreOrderLifecycle(t *testing.T) {
 	requestID := fmt.Sprintf("trade-store-test-%d", time.Now().UnixNano())
 	seed := strings.Repeat("a", 64)
 	t.Cleanup(func() {
-		_ = s.db.Exec("DELETE FROM order_state_logs WHERE tenant_id = ? AND request_id = ?", 1, requestID).Error
-		_ = s.db.Exec("DELETE FROM orders WHERE tenant_id = ? AND request_id = ?", 1, requestID).Error
+		_ = s.db.Where("tenant_id = ? AND request_id = ?", 1, requestID).Delete(&OrderStateLog{}).Error
+		_ = s.db.Where("tenant_id = ? AND request_id = ?", 1, requestID).Delete(&Order{}).Error
 	})
 
 	order, err := s.Create(ctx, requestID, "key-1", "hash-1", 1001, 1000001, 1, 1, 100, 1, 0, false, "{}", "{}", seed, time.Now().Add(time.Hour))
@@ -107,8 +107,8 @@ func TestStoreFailOrder(t *testing.T) {
 	ctx := tenantctx.WithTenant(context.Background(), 1)
 	requestID := fmt.Sprintf("trade-store-fail-%d", time.Now().UnixNano())
 	t.Cleanup(func() {
-		_ = s.db.Exec("DELETE FROM order_state_logs WHERE tenant_id = ? AND request_id = ?", 1, requestID).Error
-		_ = s.db.Exec("DELETE FROM orders WHERE tenant_id = ? AND request_id = ?", 1, requestID).Error
+		_ = s.db.Where("tenant_id = ? AND request_id = ?", 1, requestID).Delete(&OrderStateLog{}).Error
+		_ = s.db.Where("tenant_id = ? AND request_id = ?", 1, requestID).Delete(&Order{}).Error
 	})
 
 	if _, err := s.Create(ctx, requestID, "key-2", "hash-2", 1002, 1000001, 1, 1, 100, 1, 0, false, "{}", "{}", strings.Repeat("b", 64), time.Now().Add(time.Hour)); err != nil {
