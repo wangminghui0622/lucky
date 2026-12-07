@@ -1021,6 +1021,24 @@ type ListStoredValueRefundsResp struct {
 	Total string                  `json:"total"`
 }
 
+type ListTaskFlowsReq struct {
+	StartAtUnixMillis int64  `form:"startAtUnixMillis,optional"`
+	EndAtUnixMillis   int64  `form:"endAtUnixMillis,optional"`
+	UserId            string `form:"userId,optional"`
+	Nickname          string `form:"nickname,optional"`
+	Phone             string `form:"phone,optional"`
+	Period            int32  `form:"period,optional"`
+	TaskId            uint64 `form:"taskId,optional"`
+	TaskName          string `form:"taskName,optional"`
+	Page              int64  `form:"page,optional"`
+	PageSize          int64  `form:"pageSize,optional"`
+}
+
+type ListTaskFlowsResp struct {
+	Items []TaskFlowItem `json:"items"`
+	Total string         `json:"total"`
+}
+
 type ListTaskPlansReq struct {
 	AfterVersion int64 `form:"afterVersion,optional"`
 	PageSize     int64 `form:"pageSize,optional"`
@@ -1819,6 +1837,24 @@ type StoredValueRefundResp struct {
 	CreatedAtUnixMillis  string `json:"createdAtUnixMillis"`
 	RefundedAtUnixMillis string `json:"refundedAtUnixMillis"`
 	Remark               string `json:"remark"`
+}
+
+type TaskFlowItem struct {
+	UserId                string `json:"userId"`
+	Nickname              string `json:"nickname"`
+	UpdatedAtUnixMillis   int64  `json:"updatedAtUnixMillis"`
+	Period                int32  `json:"period"`
+	TaskId                string `json:"taskId"`
+	TaskKey               string `json:"taskKey"`
+	TaskName              string `json:"taskName"`
+	Status                string `json:"status"`
+	CompletedAtUnixMillis int64  `json:"completedAtUnixMillis"`
+	RewardTemplateId      string `json:"rewardTemplateId"`
+	RewardCount           uint32 `json:"rewardCount"`
+	Amount                int64  `json:"amount"`
+	Target                int64  `json:"target"`
+	ClaimedCount          uint32 `json:"claimedCount"`
+	PeriodKey             string `json:"periodKey"`
 }
 
 type TaskPlanApprovalResp struct {

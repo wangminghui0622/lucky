@@ -90,6 +90,8 @@ type (
 	ListSmsRecordsRequest                 = ops.ListSmsRecordsRequest
 	ListStoredValueRefundsReply           = ops.ListStoredValueRefundsReply
 	ListStoredValueRefundsRequest         = ops.ListStoredValueRefundsRequest
+	ListTaskFlowsReply                    = ops.ListTaskFlowsReply
+	ListTaskFlowsRequest                  = ops.ListTaskFlowsRequest
 	ListTaskPlansReply                    = ops.ListTaskPlansReply
 	ListTaskPlansRequest                  = ops.ListTaskPlansRequest
 	ListTasksReply                        = ops.ListTasksReply
@@ -157,6 +159,7 @@ type (
 	StoredValueRefund                     = ops.StoredValueRefund
 	StringList                            = ops.StringList
 	TaskDefinition                        = ops.TaskDefinition
+	TaskFlowItem                          = ops.TaskFlowItem
 	TaskPlan                              = ops.TaskPlan
 	TaskPlanPublicationApproval           = ops.TaskPlanPublicationApproval
 	TaskRewardDefinition                  = ops.TaskRewardDefinition
@@ -253,6 +256,7 @@ type (
 		ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error)
 		ListBalanceFlows(ctx context.Context, in *ListBalanceFlowsRequest, opts ...grpc.CallOption) (*ListBalanceFlowsReply, error)
 		ListCouponFlows(ctx context.Context, in *ListCouponFlowsRequest, opts ...grpc.CallOption) (*ListCouponFlowsReply, error)
+		ListTaskFlows(ctx context.Context, in *ListTaskFlowsRequest, opts ...grpc.CallOption) (*ListTaskFlowsReply, error)
 		// ── 用户背包 ──
 		ListUserBagItems(ctx context.Context, in *ListUserBagItemsRequest, opts ...grpc.CallOption) (*ListUserBagItemsReply, error)
 		RecycleUserBagItems(ctx context.Context, in *RecycleUserBagItemsRequest, opts ...grpc.CallOption) (*RecycleUserBagItemsReply, error)
@@ -591,6 +595,11 @@ func (m *defaultOps) ListBalanceFlows(ctx context.Context, in *ListBalanceFlowsR
 func (m *defaultOps) ListCouponFlows(ctx context.Context, in *ListCouponFlowsRequest, opts ...grpc.CallOption) (*ListCouponFlowsReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.ListCouponFlows(ctx, in, opts...)
+}
+
+func (m *defaultOps) ListTaskFlows(ctx context.Context, in *ListTaskFlowsRequest, opts ...grpc.CallOption) (*ListTaskFlowsReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListTaskFlows(ctx, in, opts...)
 }
 
 // ── 用户背包 ──

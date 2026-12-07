@@ -67,7 +67,7 @@ func (l *GetBoxRevenueReportLogic) GetBoxRevenueReport(in *ops.BoxRevenueReportR
 	}
 
 	tenant := authzTenant(l.ctx)
-	rows, err := loadBoxRevenueRowsCached(l.ctx, l.svcCtx, tenant, project)
+	rows, err := loadBoxRevenueRowsFromCache(l.ctx, l.svcCtx, tenant)
 	if err != nil {
 		return nil, err
 	}
@@ -75,6 +75,9 @@ func (l *GetBoxRevenueReportLogic) GetBoxRevenueReport(in *ops.BoxRevenueReportR
 	keyword := strings.ToLower(strings.TrimSpace(in.Keyword))
 	filtered := make([]*ops.BoxRevenueRow, 0, len(rows))
 	for _, row := range rows {
+		if project != "" && row.Project != project {
+			continue
+		}
 		if keyword != "" && !strings.Contains(strings.ToLower(row.ProjectName), keyword) {
 			continue
 		}

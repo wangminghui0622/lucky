@@ -2369,10 +2369,10 @@ Gacha.GetPool（服务端定价）
 
 缓存：
 
-- 服务内 L1 缓存 5 秒
-- Redis L2 缓存 60 秒，key：`ops:box-revenue:v1:<tenant>:<project>`
-- 缓存的是按赏池聚合后的原始行，筛选、排序、分页在缓存结果上执行
-- Redis 异常时自动回退数据库查询，不阻断报表
+- ops 启动时预热，之后每 30 分钟定时刷新 Redis，key：`ops:box-revenue:v1:<tenant>:all`
+- Redis TTL 60 分钟，作为定时任务异常时的兜底
+- 管理端报表直接读取 Redis 中的全量赏池聚合行，项目筛选、搜索、排序、分页在内存中执行
+- 缓存缺失（冷启动）或 Redis 异常时回退数据库查询，并回写缓存
 
 ### 7.6 余额流水
 
@@ -2426,6 +2426,19 @@ Gacha.GetPool（服务端定价）
 - 数据源：`gacha_identity.user_invite_records`
 - 支持按时间、用户类型、用户ID、昵称、手机号筛选
 - 展示日期、被邀请用户ID/昵称、邀请用户ID/昵称，以及被邀请用户抽赏金额
+
+### 7.9 任务流水
+
+- 页面：`front/admin/src/views/query/TaskFlowView.vue`
+- 接口：`GET /console/v2/api/task-flows`
+- RPC：`ops.ListTaskFlows`
+- 数据源：`gacha_task.task_progress`
+- 任务名称、类型、目标值、奖励来自当前已发布任务计划 `gacha_ops.task_plan_version.config_blob`
+- 状态：
+  - `IN_PROGRESS`：进行中
+  - `CLAIMABLE`：进度达到目标，可领取
+  - `FINISHED`：达到领取次数上限
+- 支持按时间、用户ID、昵称、手机号、任务类型、任务ID、任务名称筛选
 
 ---
 

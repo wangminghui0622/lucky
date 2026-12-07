@@ -396,6 +396,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/task-flows",
+					Handler: customer.ListTaskFlowsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/user-bag-items",
 					Handler: customer.ListUserBagItemsHandler(serverCtx),
 				},

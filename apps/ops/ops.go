@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 
 	"lucky/apps/ops/internal/config"
+	"lucky/apps/ops/internal/logic"
 	"lucky/apps/ops/internal/server"
 	"lucky/apps/ops/internal/svc"
 	"lucky/apps/ops/ops"
@@ -24,6 +26,7 @@ func main() {
 	var c config.Config
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
 	ctx := svc.NewServiceContext(c)
+	logic.StartBoxRevenueCacheWarmer(context.Background(), ctx)
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		ops.RegisterOpsServer(grpcServer, server.NewOpsServer(ctx))

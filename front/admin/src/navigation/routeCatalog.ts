@@ -662,7 +662,7 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     title: 'nav.queryTaskFlow',
     showInMenu: false,
     backFallback: '/dashboard',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/query/TaskFlowView.vue'),
   },
   {
     name: 'activity-exchange',

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sync"
+	"sort"
 	"time"
 
 	"lucky/apps/ops/internal/svc"
@@ -16,75 +16,87 @@ import (
 )
 
 const (
-	boxRevenueCachePrefix = "ops:box-revenue:v1:"
-	boxRevenueRedisTTL    = time.Minute
-	boxRevenueLocalTTL    = 5 * time.Second
+	boxRevenueCachePrefix        = "ops:box-revenue:v1:"
+	boxRevenueRedisTTL           = 60 * time.Minute
+	boxRevenueRefreshInterval    = 30 * time.Minute
+	boxRevenueWarmFallbackTenant = uint64(1)
 )
 
-type boxRevenueLocalEntry struct {
-	rows      []*ops.BoxRevenueRow
-	expiresAt time.Time
+// StartBoxRevenueCacheWarmer 定时把赏箱营收聚合结果刷新到 Redis。
+// 管理端报表只读取 Redis；冷启动缓存缺失时才回源数据库。
+func StartBoxRevenueCacheWarmer(ctx context.Context, svcCtx *svc.ServiceContext) {
+	go func() {
+		warm := func() {
+			for _, tenant := range boxRevenueTenants(ctx, svcCtx) {
+				rows, err := loadBoxRevenueRows(ctx, svcCtx.DB, tenant, "")
+				if err != nil {
+					logx.WithContext(ctx).Errorf("box revenue warmer tenant=%d: %v", tenant, err)
+					continue
+				}
+				setBoxRevenueRedis(ctx, svcCtx, boxRevenueCacheKey(tenant), rows)
+				logx.WithContext(ctx).Infof("box revenue cache refreshed tenant=%d rows=%d", tenant, len(rows))
+			}
+		}
+		warm()
+		ticker := time.NewTicker(boxRevenueRefreshInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				warm()
+			}
+		}
+	}()
 }
 
-var (
-	boxRevenueLocalMu sync.RWMutex
-	boxRevenueLocal   = map[string]boxRevenueLocalEntry{}
-	boxRevenueLocks   sync.Map
-)
-
-func loadBoxRevenueRowsCached(ctx context.Context, svcCtx *svc.ServiceContext, tenant uint64, project string) ([]*ops.BoxRevenueRow, error) {
-	key := boxRevenueCacheKey(tenant, project)
-	if rows, ok := getBoxRevenueLocal(key); ok {
-		return rows, nil
-	}
+func loadBoxRevenueRowsFromCache(ctx context.Context, svcCtx *svc.ServiceContext, tenant uint64) ([]*ops.BoxRevenueRow, error) {
+	key := boxRevenueCacheKey(tenant)
 	if rows, ok := getBoxRevenueRedis(ctx, svcCtx, key); ok {
-		setBoxRevenueLocal(key, rows)
 		return rows, nil
 	}
-
-	lockValue, _ := boxRevenueLocks.LoadOrStore(key, &sync.Mutex{})
-	lock := lockValue.(*sync.Mutex)
-	lock.Lock()
-	defer lock.Unlock()
-
-	if rows, ok := getBoxRevenueLocal(key); ok {
-		return rows, nil
-	}
-	if rows, ok := getBoxRevenueRedis(ctx, svcCtx, key); ok {
-		setBoxRevenueLocal(key, rows)
-		return rows, nil
-	}
-
-	rows, err := loadBoxRevenueRows(ctx, svcCtx.DB, tenant, project)
+	// 冷启动或缓存异常时回源一次，并写入缓存等待定时任务刷新。
+	rows, err := loadBoxRevenueRows(ctx, svcCtx.DB, tenant, "")
 	if err != nil {
 		return nil, err
 	}
-	setBoxRevenueLocal(key, rows)
 	setBoxRevenueRedis(ctx, svcCtx, key, rows)
 	return rows, nil
 }
 
-func boxRevenueCacheKey(tenant uint64, project string) string {
-	if project == "" {
-		project = "all"
-	}
-	return fmt.Sprintf("%s%d:%s", boxRevenueCachePrefix, tenant, project)
+func boxRevenueCacheKey(tenant uint64) string {
+	return fmt.Sprintf("%s%d:all", boxRevenueCachePrefix, tenant)
 }
 
-func getBoxRevenueLocal(key string) ([]*ops.BoxRevenueRow, bool) {
-	boxRevenueLocalMu.RLock()
-	entry, ok := boxRevenueLocal[key]
-	boxRevenueLocalMu.RUnlock()
-	if !ok || time.Now().After(entry.expiresAt) {
-		return nil, false
+func boxRevenueTenants(ctx context.Context, svcCtx *svc.ServiceContext) []uint64 {
+	tables := []string{
+		"gacha_play.gashapon_pools",
+		"gacha_play.infinite_pools",
+		"gacha_play.match_pools",
 	}
-	return entry.rows, true
-}
-
-func setBoxRevenueLocal(key string, rows []*ops.BoxRevenueRow) {
-	boxRevenueLocalMu.Lock()
-	boxRevenueLocal[key] = boxRevenueLocalEntry{rows: rows, expiresAt: time.Now().Add(boxRevenueLocalTTL)}
-	boxRevenueLocalMu.Unlock()
+	seen := make(map[uint64]struct{})
+	for _, table := range tables {
+		var tenants []uint64
+		if err := svcCtx.DB.WithContext(ctx).Table(table).Distinct("tenant_id").Pluck("tenant_id", &tenants).Error; err != nil {
+			logx.WithContext(ctx).Errorf("box revenue tenant scan %s: %v", table, err)
+			continue
+		}
+		for _, tenant := range tenants {
+			if tenant > 0 {
+				seen[tenant] = struct{}{}
+			}
+		}
+	}
+	if len(seen) == 0 {
+		seen[boxRevenueWarmFallbackTenant] = struct{}{}
+	}
+	out := make([]uint64, 0, len(seen))
+	for tenant := range seen {
+		out = append(out, tenant)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
 }
 
 func getBoxRevenueRedis(ctx context.Context, svcCtx *svc.ServiceContext, key string) ([]*ops.BoxRevenueRow, bool) {

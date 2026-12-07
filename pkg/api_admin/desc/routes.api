@@ -235,6 +235,9 @@ service gateway-api {
 	@handler ListCouponFlows
 	get /coupon-flows (Empty) returns (Empty)
 
+	@handler ListTaskFlows
+	get /task-flows (Empty) returns (Empty)
+
 	@handler ListStoredValueRefunds
 	get /stored-refunds (Empty) returns (Empty)
 

@@ -341,6 +341,11 @@ func (s *OpsServer) ListCouponFlows(ctx context.Context, in *ops.ListCouponFlows
 	return l.ListCouponFlows(in)
 }
 
+func (s *OpsServer) ListTaskFlows(ctx context.Context, in *ops.ListTaskFlowsRequest) (*ops.ListTaskFlowsReply, error) {
+	l := logic.NewListTaskFlowsLogic(ctx, s.svcCtx)
+	return l.ListTaskFlows(in)
+}
+
 // ── 用户背包 ──
 func (s *OpsServer) ListUserBagItems(ctx context.Context, in *ops.ListUserBagItemsRequest) (*ops.ListUserBagItemsReply, error) {
 	l := logic.NewListUserBagItemsLogic(ctx, s.svcCtx)
