@@ -47,7 +47,7 @@ func parseRequiredFacts(raw string) []string {
 }
 
 // evalEligibilityExpression 只实现后台当前使用的轻量表达式子集：
-// facts.x >= n、facts.x < n、facts.x == "v"、has(facts.x, "v")、facts.x in ["a","b"]。
+// facts.x >= n、facts.x < n、facts.x == "v"、facts.x == true、has(facts.x, "v")、facts.x in ["a","b"]。
 // 未支持的表达式返回错误，调用方按“跳过策略”处理，避免错误策略阻断交易。
 func evalEligibilityExpression(expression string, facts map[string]any) (bool, error) {
 	expression = strings.TrimSpace(expression)
@@ -166,6 +166,20 @@ func compareFact(value any, op, right string) (bool, error) {
 			return false, fmt.Errorf("operator %s not supported for string", op)
 		}
 	}
+	if expected, ok := boolLiteral(right); ok {
+		actual, err := boolValue(value)
+		if err != nil {
+			return false, err
+		}
+		switch op {
+		case "==", "=":
+			return actual == expected, nil
+		case "!=":
+			return actual != expected, nil
+		default:
+			return false, fmt.Errorf("operator %s not supported for bool", op)
+		}
+	}
 	rightNumber, err := strconv.ParseFloat(strings.TrimSpace(right), 64)
 	if err != nil {
 		return false, fmt.Errorf("invalid number: %s", right)
@@ -208,6 +222,26 @@ func numberValue(value any) (float64, error) {
 		return float64(v), nil
 	default:
 		return 0, fmt.Errorf("fact is not numeric: %T", value)
+	}
+}
+
+func boolLiteral(raw string) (bool, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "true":
+		return true, true
+	case "false":
+		return false, true
+	default:
+		return false, false
+	}
+}
+
+func boolValue(value any) (bool, error) {
+	switch v := value.(type) {
+	case bool:
+		return v, nil
+	default:
+		return false, fmt.Errorf("fact is not bool: %T", value)
 	}
 }
 

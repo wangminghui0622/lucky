@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"time"
 
 	"lucky/apps/base/internal/svc"
 
@@ -19,6 +20,37 @@ func loadEligibilityFacts(ctx context.Context, svcCtx *svc.ServiceContext, tenan
 	}
 	db := svcCtx.DB.WithContext(ctx)
 	need := func(key string) bool { return needed[key] }
+
+	if need(riskFactAllowedKey) || need(riskFactDeviceTrustKey) {
+		var riskFacts []struct {
+			FactKey     string `gorm:"column:fact_key"`
+			ValueType   uint8  `gorm:"column:value_type"`
+			IntValue    int64  `gorm:"column:int_value"`
+			StringValue string `gorm:"column:string_value"`
+			BoolValue   int8   `gorm:"column:bool_value"`
+		}
+		res := db.Raw(`SELECT fact_key, value_type, int_value, string_value, bool_value
+			FROM eligibility_user_facts
+			WHERE tenant_id=? AND user_id=? AND expires_at>? AND fact_key IN (?, ?)`,
+			tenant, userID, time.Now().UTC(), riskFactAllowedKey, riskFactDeviceTrustKey).Scan(&riskFacts)
+		if res.Error != nil {
+			logx.WithContext(ctx).Errorf("load eligibility facts risk snapshot: %v", res.Error)
+		} else {
+			for _, fact := range riskFacts {
+				if !need(fact.FactKey) {
+					continue
+				}
+				switch fact.ValueType {
+				case eligibilityFactInt:
+					facts[fact.FactKey] = fact.IntValue
+				case eligibilityFactString:
+					facts[fact.FactKey] = fact.StringValue
+				case eligibilityFactBool:
+					facts[fact.FactKey] = fact.BoolValue != 0
+				}
+			}
+		}
+	}
 
 	if need("user_level") || need("user_tags") {
 		var member struct {

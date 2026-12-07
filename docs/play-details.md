@@ -2243,6 +2243,7 @@ Payment:
 - 玩家端赏池列表会按 `DISCOVER` 绑定过滤，详情会按 `VIEW` 绑定拦截；匿名用户命中绑定场景时列表隐藏、详情要求登录
 - 支持表达式子集：
   - `facts.x >= n`、`<=`、`>`、`<`、`==`、`!=`
+  - `facts.x == true`、`facts.x == false`
   - `has(facts.x, "value")`
   - `facts.x in ["a","b"]`
   - `&&` / `||`
@@ -2254,6 +2255,8 @@ Payment:
   - `register_days`：`gacha_identity.user_users.created_at` 到当前时间的天数
   - `risk_score`：该用户未结案风控案件的最大风险分（`status IN (1,2)`）
   - `wallet_balance_fen`：`gacha_assets.wallet_accounts.available`
+  - `risk.allowed`：风控决策写入的短期放行事实，读取时自动过滤过期数据
+  - `device.trust_level`：风控决策写入的短期设备信任等级，读取时自动过滤过期数据
 - 绑定策略要求的事实缺失时直接拒绝，返回原因 `MISSING_REQUIRED_FACT`
 - 决策写入 `eligibility_decision_logs`，幂等键 `decision_no='d_'+request_id`（绑定时追加 `:eligibility:<index>`）
 - 拒绝时返回 gRPC `Aborted`，交易订单标记失败
@@ -2266,7 +2269,7 @@ Payment:
 - 支持操作符：`eq`、`neq`、`gte`、`lte`、`in`
 - 每条规则带 `action`：`ALLOW`、`OBSERVE`、`CHALLENGE`、`LIMIT`、`REVIEW`、`DENY`
 - 多条规则命中时取动作等级最高的一条，风险分取最高分，原因码收集全部命中规则
-- `ALLOW/OBSERVE` 放行；`CHALLENGE/LIMIT/REVIEW/DENY` 写 `risk_cases`（`case_no='rk_'+request_id`）和 `risk_case_events`，交易释放预占桶并标记失败
+- `ALLOW/OBSERVE` 放行；`CHALLENGE/LIMIT/REVIEW/DENY` 返回不通过，交易释放预占桶并标记失败
 - `risk_score`：支持 LOW=30、MEDIUM=60、HIGH=90，或直接配置 1-100 的数字分值
 - 种子规则与 `server_v2` 默认风控等价：
   - `device.integrity_failures >= 1` -> `CHALLENGE`，60 分
@@ -2293,6 +2296,14 @@ Payment:
   - `POST /console/v2/api/risk/canary`
   - `POST /console/v2/api/risk/shadow`
   - `GET /console/v2/api/risk/decisions`
+
+#### 风控事实快照
+
+- `eligibility_user_facts` 保存风控决策产生的短期资格事实
+- 事实与 `risk_decision_logs` 在同一事务写入，事实版本使用决策流水自增 ID；旧决策不会覆盖新决策写入的事实
+- `risk.allowed`：`ALLOW/OBSERVE` 写入 `true`，其余动作写入 `false`，有效期 1 分钟
+- `device.trust_level`：按动作写入 `trusted/observed/challenged/limited/review/denied`，有效期 5 分钟；仅 `device_id != 0` 时写入
+- 资格策略可直接引用 `facts.risk.allowed` / `facts.device.trust_level`；读取时只返回未过期事实，缺失时按策略要求处理
 
 #### 风险规则后台管理
 

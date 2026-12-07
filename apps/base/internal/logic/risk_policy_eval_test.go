@@ -1,6 +1,10 @@
 package logic
 
-import "testing"
+import (
+	"testing"
+
+	"lucky/apps/base/base"
+)
 
 func TestCanaryBucketStable(t *testing.T) {
 	first, ok := canaryBucket("DRAW", "salt-1", 100, 0)
@@ -31,5 +35,29 @@ func TestRiskDecisionIDAndHash(t *testing.T) {
 	baseInput.NumericFeatures["a"] = 2
 	if hash == riskRequestHash(baseInput) {
 		t.Fatal("request hash should change with features")
+	}
+}
+
+func TestRiskFactMapping(t *testing.T) {
+	cases := []struct {
+		action  base.RiskDecisionAction
+		allowed bool
+		trust   string
+	}{
+		{base.RiskDecisionAction_RISK_DECISION_ACTION_ALLOW, true, "trusted"},
+		{base.RiskDecisionAction_RISK_DECISION_ACTION_OBSERVE, true, "observed"},
+		{base.RiskDecisionAction_RISK_DECISION_ACTION_CHALLENGE, false, "challenged"},
+		{base.RiskDecisionAction_RISK_DECISION_ACTION_LIMIT, false, "limited"},
+		{base.RiskDecisionAction_RISK_DECISION_ACTION_REVIEW, false, "review"},
+		{base.RiskDecisionAction_RISK_DECISION_ACTION_DENY, false, "denied"},
+		{base.RiskDecisionAction_RISK_DECISION_ACTION_UNSPECIFIED, false, "unknown"},
+	}
+	for _, tc := range cases {
+		if got := riskActionAllowed(tc.action); got != tc.allowed {
+			t.Fatalf("riskActionAllowed(%v)=%v, want %v", tc.action, got, tc.allowed)
+		}
+		if got := riskTrustLevel(tc.action); got != tc.trust {
+			t.Fatalf("riskTrustLevel(%v)=%q, want %q", tc.action, got, tc.trust)
+		}
 	}
 }

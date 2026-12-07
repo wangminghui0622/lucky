@@ -33,6 +33,36 @@ func TestEligibilityExpression(t *testing.T) {
 	}
 }
 
+func TestEligibilityBoolExpression(t *testing.T) {
+	facts := map[string]any{
+		"risk_allowed": true,
+		"risk_denied":  false,
+		"user_level":   int64(3),
+	}
+	cases := []struct {
+		expr string
+		want bool
+	}{
+		{`facts.risk_allowed == true`, true},
+		{`facts.risk_allowed != false`, true},
+		{`facts.risk_denied == false`, true},
+		{`facts.risk_denied == true`, false},
+		{`facts.risk_allowed == true && facts.user_level >= 3`, true},
+	}
+	for _, tc := range cases {
+		got, err := evalEligibilityExpression(tc.expr, facts)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.expr, err)
+		}
+		if got != tc.want {
+			t.Fatalf("%s: got %v want %v", tc.expr, got, tc.want)
+		}
+	}
+	if _, err := evalEligibilityExpression(`facts.risk_allowed == 1`, facts); err == nil {
+		t.Fatal("bool fact should not compare with number")
+	}
+}
+
 func TestEligibilityExpressionMissingFact(t *testing.T) {
 	if _, err := evalEligibilityExpression(`facts.user_level >= 3`, map[string]any{}); err == nil {
 		t.Fatal("expected missing fact error")

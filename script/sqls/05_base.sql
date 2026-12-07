@@ -219,6 +219,22 @@ CREATE TABLE IF NOT EXISTS `risk_decision_logs` (
   KEY `idx_tenant_device_time` (`tenant_id`,`device_id`,`decided_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='风控决策流水';
 
+
+CREATE TABLE IF NOT EXISTS `eligibility_user_facts` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `user_id` bigint NOT NULL COMMENT '用户ID',
+  `fact_key` varchar(64) NOT NULL COMMENT '事实键',
+  `value_type` tinyint NOT NULL COMMENT '值类型：1 INT 2 STRING 3 BOOL',
+  `int_value` bigint NOT NULL DEFAULT '0' COMMENT '整数值',
+  `string_value` varchar(255) NOT NULL DEFAULT '' COMMENT '字符串值',
+  `bool_value` tinyint NOT NULL DEFAULT '0' COMMENT '布尔值',
+  `version` bigint unsigned NOT NULL DEFAULT '0' COMMENT '事实版本',
+  `expires_at` datetime(3) NOT NULL COMMENT '过期时间',
+  `updated_at` datetime(3) NOT NULL COMMENT '更新时间',
+  PRIMARY KEY (`tenant_id`,`user_id`,`fact_key`),
+  KEY `idx_tenant_expires` (`tenant_id`,`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='资格用户事实快照';
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================

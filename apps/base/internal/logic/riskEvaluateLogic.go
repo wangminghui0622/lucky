@@ -163,6 +163,13 @@ func (l *RiskEvaluateLogic) persistDecision(tenant uint64, in *base.RiskEvaluate
 			decision.DecidedAt).Error; err != nil {
 			return err
 		}
+		var decisionLogID uint64
+		if err := tx.Raw(`SELECT LAST_INSERT_ID()`).Scan(&decisionLogID).Error; err != nil {
+			return err
+		}
+		if err := upsertRiskEligibilityFacts(tx, tenant, in.UserId, in.DeviceId, decision, decisionLogID); err != nil {
+			return err
+		}
 		if decision.Action != base.RiskDecisionAction_RISK_DECISION_ACTION_REVIEW {
 			return nil
 		}
