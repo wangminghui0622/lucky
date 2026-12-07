@@ -540,6 +540,43 @@ CREATE TABLE IF NOT EXISTS `match_prizes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰奖品档位';
 
 
+CREATE TABLE IF NOT EXISTS `match_champions` (
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `pool_id` bigint NOT NULL COMMENT '赏池ID',
+  `pool_version` int NOT NULL COMMENT '赏池版本',
+  `user_id` bigint NOT NULL COMMENT '当前冠军用户ID',
+  `session_id` bigint NOT NULL COMMENT '当前冠军会话ID',
+  `total_pair_count` int NOT NULL COMMENT '冠军总碰数',
+  `pending_income_fen` bigint NOT NULL DEFAULT '0' COMMENT '待发放冠军收益（分）',
+  `version` bigint NOT NULL DEFAULT '1' COMMENT '版本号',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`tenant_id`,`pool_id`,`pool_version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰冠军';
+
+CREATE TABLE IF NOT EXISTS `match_champion_events` (
+  `session_id` bigint NOT NULL COMMENT '会话ID',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`session_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰冠军结算去重';
+
+CREATE TABLE IF NOT EXISTS `match_champion_payouts` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
+  `tenant_id` bigint NOT NULL COMMENT '租户ID',
+  `pool_id` bigint NOT NULL COMMENT '赏池ID',
+  `pool_version` int NOT NULL COMMENT '赏池版本',
+  `user_id` bigint NOT NULL COMMENT '收款用户ID',
+  `displaced_session_id` bigint NOT NULL COMMENT '被替换的冠军会话ID',
+  `amount_fen` bigint NOT NULL COMMENT '冠军收益（分）',
+  `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 待发放 1 已发放 2 发放失败',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_match_champion_payout_session` (`displaced_session_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰冠军收益发放';
+
+
 CREATE TABLE IF NOT EXISTS `match_sessions` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
   `tenant_id` bigint NOT NULL COMMENT '租户ID',

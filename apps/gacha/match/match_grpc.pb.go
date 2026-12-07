@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion7
 
 const (
 	Match_GetPool_FullMethodName                       = "/match.Match/GetPool"
+	Match_GetChampion_FullMethodName                   = "/match.Match/GetChampion"
 	Match_ListPools_FullMethodName                     = "/match.Match/ListPools"
 	Match_StartSession_FullMethodName                  = "/match.Match/StartSession"
 	Match_GetSession_FullMethodName                    = "/match.Match/GetSession"
@@ -54,6 +55,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MatchClient interface {
 	GetPool(ctx context.Context, in *GetPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
+	GetChampion(ctx context.Context, in *GetChampionRequest, opts ...grpc.CallOption) (*GetChampionResponse, error)
 	ListPools(ctx context.Context, in *ListPoolsRequest, opts ...grpc.CallOption) (*ListPoolsResponse, error)
 	StartSession(ctx context.Context, in *StartSessionRequest, opts ...grpc.CallOption) (*SessionResponse, error)
 	GetSession(ctx context.Context, in *GetSessionRequest, opts ...grpc.CallOption) (*SessionResponse, error)
@@ -95,6 +97,15 @@ func NewMatchClient(cc grpc.ClientConnInterface) MatchClient {
 func (c *matchClient) GetPool(ctx context.Context, in *GetPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error) {
 	out := new(PoolResponse)
 	err := c.cc.Invoke(ctx, Match_GetPool_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) GetChampion(ctx context.Context, in *GetChampionRequest, opts ...grpc.CallOption) (*GetChampionResponse, error) {
+	out := new(GetChampionResponse)
+	err := c.cc.Invoke(ctx, Match_GetChampion_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -349,6 +360,7 @@ func (c *matchClient) DeleteMemoryMatchAppearance(ctx context.Context, in *Delet
 // for forward compatibility
 type MatchServer interface {
 	GetPool(context.Context, *GetPoolRequest) (*PoolResponse, error)
+	GetChampion(context.Context, *GetChampionRequest) (*GetChampionResponse, error)
 	ListPools(context.Context, *ListPoolsRequest) (*ListPoolsResponse, error)
 	StartSession(context.Context, *StartSessionRequest) (*SessionResponse, error)
 	GetSession(context.Context, *GetSessionRequest) (*SessionResponse, error)
@@ -386,6 +398,9 @@ type UnimplementedMatchServer struct {
 
 func (UnimplementedMatchServer) GetPool(context.Context, *GetPoolRequest) (*PoolResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetPool not implemented")
+}
+func (UnimplementedMatchServer) GetChampion(context.Context, *GetChampionRequest) (*GetChampionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetChampion not implemented")
 }
 func (UnimplementedMatchServer) ListPools(context.Context, *ListPoolsRequest) (*ListPoolsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPools not implemented")
@@ -495,6 +510,24 @@ func _Match_GetPool_Handler(srv interface{}, ctx context.Context, dec func(inter
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MatchServer).GetPool(ctx, req.(*GetPoolRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_GetChampion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetChampionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).GetChampion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_GetChampion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).GetChampion(ctx, req.(*GetChampionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -995,6 +1028,10 @@ var Match_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPool",
 			Handler:    _Match_GetPool_Handler,
+		},
+		{
+			MethodName: "GetChampion",
+			Handler:    _Match_GetChampion_Handler,
 		},
 		{
 			MethodName: "ListPools",

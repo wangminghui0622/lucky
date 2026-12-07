@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -139,8 +140,29 @@ type roundState struct {
 }
 
 type rules struct {
-	SecondDestinyEnabled bool `json:"secondDestinyEnabled"`
-	DeckStrategy         int  `json:"deckStrategy"`
+	SecondDestinyEnabled  bool  `json:"secondDestinyEnabled"`
+	DeckStrategy          int   `json:"deckStrategy"`
+	ChampionMinTotalPairs int32 `json:"championMinTotalPairs"`
+	ChampionShareBps      int32 `json:"championShareBps"`
+}
+
+type championRow struct {
+	TenantID         int64 `gorm:"column:tenant_id"`
+	PoolID           int64 `gorm:"column:pool_id"`
+	PoolVersion      int32 `gorm:"column:pool_version"`
+	UserID           int64 `gorm:"column:user_id"`
+	SessionID        int64 `gorm:"column:session_id"`
+	TotalPairCount   int32 `gorm:"column:total_pair_count"`
+	PendingIncomeFen int64 `gorm:"column:pending_income_fen"`
+	Version          int64 `gorm:"column:version"`
+	Exists           bool  `gorm:"-"`
+}
+
+type championPayoutEvent struct {
+	PayoutID  int64  `json:"payoutId"`
+	UserID    int64  `json:"userId"`
+	AmountFen int64  `json:"amountFen"`
+	Reason    string `json:"reason"`
 }
 
 func tenantID(ctx context.Context) (int64, error) {
@@ -630,6 +652,9 @@ func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session 
 			return err
 		}
 	}
+	if err := s.applyChampion(ctx, tx, tenant, session); err != nil {
+		return err
+	}
 	rewardJSON, _ := json.Marshal(reward)
 	hash := sha256.Sum256(rewardJSON)
 	if err := tx.Exec(`INSERT INTO match_settlements
@@ -645,6 +670,108 @@ func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session 
 	}
 	return s.saveOutbox(ctx, tx, tenant, "match.final_settled:"+session.RequestID,
 		session.RequestID, "match.final_settled", reward)
+}
+
+// applyChampion 按 server_v2 规则更新对对碰冠军并生成冠军收益发放事件。
+func (s *Server) applyChampion(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow) error {
+	var r rules
+	_ = json.Unmarshal([]byte(session.RulesJSON), &r)
+	if r.ChampionMinTotalPairs <= 0 || r.ChampionShareBps <= 0 {
+		return nil
+	}
+	if r.ChampionShareBps > 10000 || session.PriceFen < 0 ||
+		(r.ChampionShareBps > 0 && session.PriceFen > math.MaxInt64/int64(r.ChampionShareBps)) {
+		return errInvalid
+	}
+	event := tx.Exec(`INSERT IGNORE INTO match_champion_events (session_id, tenant_id, created_at)
+		VALUES (?, ?, NOW())`, session.ID, tenant)
+	if event.Error != nil {
+		return event.Error
+	}
+	if event.RowsAffected == 0 {
+		return nil
+	}
+	amount := session.PriceFen * int64(r.ChampionShareBps) / 10000
+	var current championRow
+	res := tx.Raw(`SELECT tenant_id, pool_id, pool_version, user_id, session_id, total_pair_count,
+		pending_income_fen, version FROM match_champions
+		WHERE tenant_id=? AND pool_id=? AND pool_version=? FOR UPDATE`,
+		tenant, session.PoolID, session.PoolVersion).Scan(&current)
+	if res.Error != nil {
+		return res.Error
+	}
+	current.Exists = res.RowsAffected > 0
+	next := current
+	if current.Exists && current.UserID != session.UserID && current.SessionID != session.ID {
+		if amount > 0 && next.PendingIncomeFen > math.MaxInt64-amount {
+			return errInvalid
+		}
+		next.PendingIncomeFen += amount
+	}
+	qualifies := session.TotalPairCount >= r.ChampionMinTotalPairs &&
+		(!current.Exists || session.TotalPairCount > current.TotalPairCount)
+	var payoutUser, payoutSession, payoutAmount int64
+	changed := false
+	switch {
+	case qualifies && (!current.Exists || current.UserID != session.UserID):
+		if current.Exists && next.PendingIncomeFen > 0 {
+			payoutUser, payoutSession, payoutAmount = current.UserID, current.SessionID, next.PendingIncomeFen
+		}
+		next = championRow{
+			TenantID: tenant, PoolID: session.PoolID, PoolVersion: session.PoolVersion,
+			UserID: session.UserID, SessionID: session.ID, TotalPairCount: session.TotalPairCount,
+			PendingIncomeFen: 0, Exists: true,
+		}
+		changed = true
+	case qualifies:
+		next.UserID, next.SessionID, next.TotalPairCount = session.UserID, session.ID, session.TotalPairCount
+		next.Exists, changed = true, true
+	case next.PendingIncomeFen != current.PendingIncomeFen:
+		changed = true
+	}
+	if !current.Exists {
+		if next.Exists {
+			if err := tx.Exec(`INSERT INTO match_champions
+				(tenant_id, pool_id, pool_version, user_id, session_id, total_pair_count,
+				 pending_income_fen, version, created_at, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())`,
+				next.TenantID, next.PoolID, next.PoolVersion, next.UserID, next.SessionID,
+				next.TotalPairCount, next.PendingIncomeFen).Error; err != nil {
+				return err
+			}
+		}
+	} else if changed {
+		updated := tx.Exec(`UPDATE match_champions SET user_id=?, session_id=?, total_pair_count=?,
+			pending_income_fen=?, version=version+1, updated_at=NOW()
+			WHERE tenant_id=? AND pool_id=? AND pool_version=? AND version=?`,
+			next.UserID, next.SessionID, next.TotalPairCount, next.PendingIncomeFen,
+			tenant, session.PoolID, session.PoolVersion, current.Version)
+		if updated.Error != nil {
+			return updated.Error
+		}
+		if updated.RowsAffected != 1 {
+			return errConflict
+		}
+	}
+	if payoutAmount > 0 {
+		if err := tx.Exec(`INSERT INTO match_champion_payouts
+			(tenant_id, pool_id, pool_version, user_id, displaced_session_id, amount_fen, status, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), NOW())`,
+			tenant, session.PoolID, session.PoolVersion, payoutUser, payoutSession, payoutAmount).Error; err != nil {
+			return err
+		}
+		var payoutID int64
+		if err := tx.Raw(`SELECT LAST_INSERT_ID()`).Scan(&payoutID).Error; err != nil {
+			return err
+		}
+		payload := championPayoutEvent{PayoutID: payoutID, UserID: payoutUser, AmountFen: payoutAmount, Reason: "memory match champion displaced"}
+		if err := s.saveOutbox(ctx, tx, tenant,
+			fmt.Sprintf("match.champion.payout:%d", payoutSession),
+			fmt.Sprintf("%d", payoutSession), "match.champion.payout", payload); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Server) GetSession(ctx context.Context, in *matchpb.GetSessionRequest) (*matchpb.SessionResponse, error) {
@@ -936,6 +1063,33 @@ func (s *Server) GetPool(ctx context.Context, in *matchpb.GetPoolRequest) (*matc
 		return nil, err
 	}
 	return &matchpb.PoolResponse{Pool: toPool(p, prizes)}, nil
+}
+
+func (s *Server) GetChampion(ctx context.Context, in *matchpb.GetChampionRequest) (*matchpb.GetChampionResponse, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if in.PoolId <= 0 {
+		return nil, errInvalid
+	}
+	var row championRow
+	res := s.db.WithContext(ctx).Raw(`SELECT user_id, total_pair_count, pending_income_fen
+		FROM match_champions WHERE tenant_id=? AND pool_id=? ORDER BY pool_version DESC LIMIT 1`,
+		tenant, in.PoolId).Scan(&row)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return &matchpb.GetChampionResponse{Champion: &matchpb.Champion{}}, nil
+	}
+	pending := int64(0)
+	if in.UserId > 0 && in.UserId == row.UserID {
+		pending = row.PendingIncomeFen
+	}
+	return &matchpb.GetChampionResponse{Champion: &matchpb.Champion{
+		Exists: true, UserId: row.UserID, TotalPairCount: row.TotalPairCount, PendingIncomeFen: pending,
+	}}, nil
 }
 
 func (s *Server) ListPools(ctx context.Context, in *matchpb.ListPoolsRequest) (*matchpb.ListPoolsResponse, error) {

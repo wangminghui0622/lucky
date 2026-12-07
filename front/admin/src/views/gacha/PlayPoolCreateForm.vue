@@ -552,6 +552,8 @@ const mmConfig = reactive({
   roundsPerPurchase: 3,
   maxPairCount: 3,
   buffChanceBps: 10000,
+  championMinTotalPairs: 0,
+  championShareBps: 0,
 })
 
 const form = reactive({
@@ -644,15 +646,21 @@ function applyMemoryMatchConfig(raw?: string | null) {
   let rounds = 3
   let maxPairs = 3
   let buffChanceBps = 10000
+  let championMinTotalPairs = 0
+  let championShareBps = 0
   if (raw) {
     try {
-      const cfg = JSON.parse(raw) as { roundsPerPurchase?: unknown; maxPairCount?: unknown; buffChanceBps?: unknown }
+      const cfg = JSON.parse(raw) as { roundsPerPurchase?: unknown; maxPairCount?: unknown; buffChanceBps?: unknown; championMinTotalPairs?: unknown; championShareBps?: unknown }
       const r = Number(cfg.roundsPerPurchase)
       const m = Number(cfg.maxPairCount)
       const b = Number(cfg.buffChanceBps)
+      const cm = Number(cfg.championMinTotalPairs)
+      const cb = Number(cfg.championShareBps)
       if (Number.isFinite(r) && r >= 1) rounds = Math.min(100, Math.round(r))
       if (Number.isFinite(m) && m >= 1) maxPairs = Math.min(27, Math.round(m))
       if (Number.isFinite(b) && b >= 0) buffChanceBps = Math.min(10000, Math.round(b))
+      if (Number.isFinite(cm) && cm >= 0) championMinTotalPairs = Math.round(cm)
+      if (Number.isFinite(cb) && cb >= 0) championShareBps = Math.min(10000, Math.round(cb))
     } catch {
       // 配置 JSON 非法时保留默认值，提交时由后端校验
     }
@@ -660,6 +668,8 @@ function applyMemoryMatchConfig(raw?: string | null) {
   mmConfig.roundsPerPurchase = rounds
   mmConfig.maxPairCount = maxPairs
   mmConfig.buffChanceBps = buffChanceBps
+  mmConfig.championMinTotalPairs = championMinTotalPairs
+  mmConfig.championShareBps = championShareBps
 }
 
 function prizeInventorySignature(list: PlayPoolPrize[]): string {
@@ -2211,6 +2221,8 @@ async function submitMatchDraft() {
     roundsPerPurchase: Math.round(mmConfig.roundsPerPurchase),
     maxPairCount: Math.round(mmConfig.maxPairCount),
     buffChanceBps: Math.min(10000, Math.max(0, Math.round(mmConfig.buffChanceBps))),
+    championMinTotalPairs: Math.max(0, Math.round(mmConfig.championMinTotalPairs)),
+    championShareBps: Math.min(10000, Math.max(0, Math.round(mmConfig.championShareBps))),
     secondDestinyEnabled: false,
     deckStrategy: 0,
   })

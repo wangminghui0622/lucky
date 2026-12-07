@@ -375,17 +375,26 @@ func (l *MatchLogic) ListConfigs() (*types.MatchConfigListResp, error) {
 }
 
 func (l *MatchLogic) GetConfig(poolID int64) (*types.MatchConfigResp, error) {
-	_, config, err := l.configForPool(poolID)
+	pool, config, err := l.configForPool(poolID)
 	if err != nil {
 		return nil, err
 	}
 	appearance := types.MatchAppearance{OwnedFacePresetIds: []int64{}}
+	champion := types.MatchChampion{PendingIncome: "0.00"}
 	if userID, err := matchUser(l.ctx); err == nil {
 		appearance = l.appearance(userID, poolID)
+		if reply, e := l.svcCtx.MatchRpc.GetChampion(l.ctx, &matchpb.GetChampionRequest{PoolId: pool.Id, UserId: userID}); e == nil && reply.Champion != nil {
+			champion = types.MatchChampion{
+				Exists:         reply.Champion.Exists,
+				UserId:         reply.Champion.UserId,
+				TotalPairCount: reply.Champion.TotalPairCount,
+				PendingIncome:  matchYuan(reply.Champion.PendingIncomeFen),
+			}
+		}
 	}
 	return &types.MatchConfigResp{
 		Config:     config,
-		Champion:   types.MatchChampion{PendingIncome: "0.00"},
+		Champion:   champion,
 		Appearance: appearance,
 	}, nil
 }

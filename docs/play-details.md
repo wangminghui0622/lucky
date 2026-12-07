@@ -1972,7 +1972,8 @@ POST /memory-match/sessions/:sessionId/skip
 4. 更新 `match_records`：
    - `total_pair_count`
    - `status=1 COMPLETED`
-5. 写 `match.final_settled` outbox。
+5. 写 `match.final_settled` outbox；
+6. 按 `config_json.championMinTotalPairs/championShareBps` 更新冠军；被替换冠军的待发放收益写 `match.champion.payout`，由 worker 入现金钱包。
 
 worker 发奖：
 
