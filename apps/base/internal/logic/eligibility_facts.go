@@ -7,7 +7,6 @@ import (
 	"lucky/apps/base/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
-	"gorm.io/gorm"
 )
 
 // loadEligibilityFacts 从现有业务库补齐资格策略需要的事实。
@@ -29,10 +28,11 @@ func loadEligibilityFacts(ctx context.Context, svcCtx *svc.ServiceContext, tenan
 			StringValue string `gorm:"column:string_value"`
 			BoolValue   int8   `gorm:"column:bool_value"`
 		}
-		res := db.Raw(`SELECT fact_key, value_type, int_value, string_value, bool_value
-			FROM eligibility_user_facts
-			WHERE tenant_id=? AND user_id=? AND expires_at>? AND fact_key IN (?, ?)`,
-			tenant, userID, time.Now().UTC(), riskFactAllowedKey, riskFactDeviceTrustKey).Scan(&riskFacts)
+		res := db.Table("eligibility_user_facts").
+			Select("fact_key, value_type, int_value, string_value, bool_value").
+			Where("tenant_id = ? AND user_id = ? AND expires_at > ? AND fact_key IN (?, ?)",
+				tenant, userID, time.Now().UTC(), riskFactAllowedKey, riskFactDeviceTrustKey).
+			Scan(&riskFacts)
 		if res.Error != nil {
 			logx.WithContext(ctx).Errorf("load eligibility facts risk snapshot: %v", res.Error)
 		} else {
@@ -56,7 +56,11 @@ func loadEligibilityFacts(ctx context.Context, svcCtx *svc.ServiceContext, tenan
 		var member struct {
 			Level uint32 `gorm:"column:level"`
 		}
-		res := db.Raw(`SELECT level FROM gacha_task.task_member WHERE tenant_id=? AND user_id=?`, tenant, userID).Scan(&member)
+		res := db.Table("gacha_task.task_member").
+			Select("level").
+			Where("tenant_id = ? AND user_id = ?", tenant, userID).
+			Limit(1).
+			Scan(&member)
 		if res.Error != nil {
 			logx.WithContext(ctx).Errorf("load eligibility fact task_member: %v", res.Error)
 		} else if res.RowsAffected > 0 {
@@ -78,8 +82,11 @@ func loadEligibilityFacts(ctx context.Context, svcCtx *svc.ServiceContext, tenan
 		var register struct {
 			Days int64 `gorm:"column:days"`
 		}
-		res := db.Raw(`SELECT GREATEST(DATEDIFF(NOW(), created_at), 0) AS days
-			FROM gacha_identity.user_users WHERE tenant_id=? AND id=?`, tenant, userID).Scan(&register)
+		res := db.Table("gacha_identity.user_users").
+			Select("GREATEST(DATEDIFF(NOW(), created_at), 0) AS days").
+			Where("tenant_id = ? AND id = ?", tenant, userID).
+			Limit(1).
+			Scan(&register)
 		if res.Error != nil {
 			logx.WithContext(ctx).Errorf("load eligibility fact register_days: %v", res.Error)
 		} else if res.RowsAffected > 0 {
@@ -91,9 +98,11 @@ func loadEligibilityFacts(ctx context.Context, svcCtx *svc.ServiceContext, tenan
 		var risk struct {
 			RiskScore int32 `gorm:"column:risk_score"`
 		}
-		res := db.Raw(`SELECT COALESCE(MAX(risk_score), 0) AS risk_score
-			FROM gacha_base.risk_cases WHERE tenant_id=? AND user_id=? AND status IN (?, ?)`,
-			tenant, userID, riskCaseStatusOpen, riskCaseStatusInReview).Scan(&risk)
+		res := db.Table("gacha_base.risk_cases").
+			Select("COALESCE(MAX(risk_score), 0) AS risk_score").
+			Where("tenant_id = ? AND user_id = ? AND status IN (?, ?)",
+				tenant, userID, riskCaseStatusOpen, riskCaseStatusInReview).
+			Scan(&risk)
 		if res.Error != nil {
 			logx.WithContext(ctx).Errorf("load eligibility fact risk_score: %v", res.Error)
 		} else {
@@ -105,9 +114,12 @@ func loadEligibilityFacts(ctx context.Context, svcCtx *svc.ServiceContext, tenan
 		var wallet struct {
 			Available int64 `gorm:"column:available"`
 		}
-		res := db.Raw(`SELECT available FROM gacha_assets.wallet_accounts
-			WHERE tenant_id=? AND user_id=? AND wallet_kind=1`, tenant, userID).Scan(&wallet)
-		if res.Error != nil && res.Error != gorm.ErrRecordNotFound {
+		res := db.Table("gacha_assets.wallet_accounts").
+			Select("available").
+			Where("tenant_id = ? AND user_id = ? AND wallet_kind = 1", tenant, userID).
+			Limit(1).
+			Scan(&wallet)
+		if res.Error != nil {
 			logx.WithContext(ctx).Errorf("load eligibility fact wallet_balance_fen: %v", res.Error)
 		} else if res.RowsAffected > 0 {
 			facts["wallet_balance_fen"] = wallet.Available

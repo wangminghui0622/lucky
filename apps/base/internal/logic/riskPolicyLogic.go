@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type PublishRiskPolicyLogic struct {
@@ -70,30 +71,40 @@ func (l *PublishRiskPolicyLogic) PublishRiskPolicy(in *base.PublishRiskPolicyReq
 	}
 	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
 		var used int64
-		if err := tx.Raw(`SELECT COUNT(*) FROM risk_decision_logs
-			WHERE tenant_id=? AND policy_id=? AND policy_version=?`, tenant, policyID, in.Version).Scan(&used).Error; err != nil {
+		if err := tx.Table("risk_decision_logs").
+			Where("tenant_id = ? AND policy_id = ? AND policy_version = ?", tenant, policyID, in.Version).
+			Count(&used).Error; err != nil {
 			return err
 		}
 		if used > 0 {
 			return fmt.Errorf("policy version already used by decisions")
 		}
-		if err := tx.Exec(`INSERT INTO risk_policy_versions
-			(tenant_id, policy_id, version, scene_code, status, created_at, published_at)
-			VALUES (?, ?, ?, ?, ?, NOW(), NOW())
-			ON DUPLICATE KEY UPDATE scene_code=VALUES(scene_code), status=VALUES(status), published_at=NOW()`,
-			tenant, policyID, in.Version, sceneCode, uint32(in.Status)).Error; err != nil {
+		versionUpdates := clause.Assignments(map[string]any{
+			"scene_code":   gorm.Expr("VALUES(scene_code)"),
+			"status":       gorm.Expr("VALUES(status)"),
+			"published_at": gorm.Expr("NOW()"),
+		})
+		if err := tx.Table("risk_policy_versions").
+			Clauses(clause.OnConflict{DoUpdates: versionUpdates}).
+			Create(map[string]any{
+				"tenant_id": tenant, "policy_id": policyID, "version": in.Version,
+				"scene_code": sceneCode, "status": uint32(in.Status),
+				"created_at": gorm.Expr("NOW()"), "published_at": gorm.Expr("NOW()"),
+			}).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`DELETE FROM risk_policy_rules WHERE tenant_id=? AND policy_id=? AND policy_version=?`,
-			tenant, policyID, in.Version).Error; err != nil {
+		if err := tx.Table("risk_policy_rules").
+			Where("tenant_id = ? AND policy_id = ? AND policy_version = ?", tenant, policyID, in.Version).
+			Delete(map[string]any{}).Error; err != nil {
 			return err
 		}
 		for _, rule := range rules {
-			if err := tx.Exec(`INSERT INTO risk_policy_rules
-				(tenant_id, policy_id, policy_version, rule_id, feature_key, minimum_value, action, risk_score, reason_code, sort_order)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				tenant, policyID, in.Version, rule.RuleID, rule.FeatureKey, rule.MinimumValue,
-				rule.Action, rule.RiskScore, rule.ReasonCode, rule.SortOrder).Error; err != nil {
+			if err := tx.Table("risk_policy_rules").Create(map[string]any{
+				"tenant_id": tenant, "policy_id": policyID, "policy_version": in.Version,
+				"rule_id": rule.RuleID, "feature_key": rule.FeatureKey, "minimum_value": rule.MinimumValue,
+				"action": rule.Action, "risk_score": rule.RiskScore, "reason_code": rule.ReasonCode,
+				"sort_order": rule.SortOrder,
+			}).Error; err != nil {
 				return err
 			}
 		}
@@ -114,8 +125,11 @@ func (l *PublishRiskPolicyLogic) loadPolicy(tenant uint64, policyID string, vers
 		CreatedAt   time.Time `gorm:"column:created_at"`
 		PublishedAt time.Time `gorm:"column:published_at"`
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT policy_id, version, scene_code, status, created_at, published_at
-		FROM risk_policy_versions WHERE tenant_id=? AND policy_id=? AND version=?`, tenant, policyID, version).Scan(&row)
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("risk_policy_versions").
+		Select("policy_id, version, scene_code, status, created_at, published_at").
+		Where("tenant_id = ? AND policy_id = ? AND version = ?", tenant, policyID, version).
+		Limit(1).
+		Find(&row)
 	if res.Error != nil {
 		return nil, status.Error(codes.Internal, res.Error.Error())
 	}
@@ -123,9 +137,11 @@ func (l *PublishRiskPolicyLogic) loadPolicy(tenant uint64, policyID string, vers
 		return nil, status.Error(codes.NotFound, "risk policy not found")
 	}
 	var rules []riskPolicyRuleRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT rule_id, feature_key, minimum_value, action, risk_score, reason_code, sort_order
-		FROM risk_policy_rules WHERE tenant_id=? AND policy_id=? AND policy_version=? ORDER BY sort_order, rule_id`,
-		tenant, policyID, version).Scan(&rules).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("risk_policy_rules").
+		Select("rule_id, feature_key, minimum_value, action, risk_score, reason_code, sort_order").
+		Where("tenant_id = ? AND policy_id = ? AND policy_version = ?", tenant, policyID, version).
+		Order("sort_order, rule_id").
+		Scan(&rules).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	out := &base.RiskPolicyVersion{
@@ -161,8 +177,11 @@ func (l *ListRiskPoliciesLogic) ListRiskPolicies(_ *base.ListRiskPoliciesRequest
 		PolicyID string `gorm:"column:policy_id"`
 		Version  uint32 `gorm:"column:version"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT policy_id, version FROM risk_policy_versions
-		WHERE tenant_id=? ORDER BY policy_id, version DESC`, tenant).Scan(&rows).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("risk_policy_versions").
+		Select("policy_id, version").
+		Where("tenant_id = ?", tenant).
+		Order("policy_id, version DESC").
+		Scan(&rows).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	publisher := NewPublishRiskPolicyLogic(l.ctx, l.svcCtx)
@@ -203,13 +222,23 @@ func (l *SetRiskCanaryConfigLogic) SetRiskCanaryConfig(in *base.SetRiskCanaryCon
 			return nil, err
 		}
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO risk_canary_config
-		(tenant_id, scene_code, policy_id, policy_version, percentage_basis_points, salt, enabled, revision, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW())
-		ON DUPLICATE KEY UPDATE policy_id=VALUES(policy_id), policy_version=VALUES(policy_version),
-			percentage_basis_points=VALUES(percentage_basis_points), salt=VALUES(salt),
-			enabled=VALUES(enabled), revision=revision+1, updated_at=NOW()`,
-		tenant, scene, policyID, in.PolicyVersion, in.PercentageBasisPoints, salt, boolInt(in.Enabled)).Error; err != nil {
+	canaryUpdates := clause.Assignments(map[string]any{
+		"policy_id":               gorm.Expr("VALUES(policy_id)"),
+		"policy_version":          gorm.Expr("VALUES(policy_version)"),
+		"percentage_basis_points": gorm.Expr("VALUES(percentage_basis_points)"),
+		"salt":                    gorm.Expr("VALUES(salt)"),
+		"enabled":                 gorm.Expr("VALUES(enabled)"),
+		"revision":                gorm.Expr("revision + 1"),
+		"updated_at":              gorm.Expr("NOW()"),
+	})
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("risk_canary_config").
+		Clauses(clause.OnConflict{DoUpdates: canaryUpdates}).
+		Create(map[string]any{
+			"tenant_id": tenant, "scene_code": scene, "policy_id": policyID,
+			"policy_version": in.PolicyVersion, "percentage_basis_points": in.PercentageBasisPoints,
+			"salt": salt, "enabled": boolInt(in.Enabled), "revision": 1,
+			"updated_at": gorm.Expr("NOW()"),
+		}).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	return l.load(tenant, scene)
@@ -225,8 +254,11 @@ func (l *SetRiskCanaryConfigLogic) load(tenant uint64, scene string) (*base.Risk
 		Revision              uint64    `gorm:"column:revision"`
 		UpdatedAt             time.Time `gorm:"column:updated_at"`
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT policy_id, policy_version, percentage_basis_points, salt, enabled, revision, updated_at
-		FROM risk_canary_config WHERE tenant_id=? AND scene_code=?`, tenant, scene).Scan(&row)
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("risk_canary_config").
+		Select("policy_id, policy_version, percentage_basis_points, salt, enabled, revision, updated_at").
+		Where("tenant_id = ? AND scene_code = ?", tenant, scene).
+		Limit(1).
+		Find(&row)
 	if res.Error != nil {
 		return nil, status.Error(codes.Internal, res.Error.Error())
 	}
@@ -265,12 +297,20 @@ func (l *SetRiskShadowConfigLogic) SetRiskShadowConfig(in *base.SetRiskShadowCon
 			return nil, err
 		}
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO risk_shadow_config
-		(tenant_id, scene_code, policy_id, policy_version, enabled, revision, updated_at)
-		VALUES (?, ?, ?, ?, ?, 1, NOW())
-		ON DUPLICATE KEY UPDATE policy_id=VALUES(policy_id), policy_version=VALUES(policy_version),
-			enabled=VALUES(enabled), revision=revision+1, updated_at=NOW()`,
-		tenant, scene, policyID, in.PolicyVersion, boolInt(in.Enabled)).Error; err != nil {
+	shadowUpdates := clause.Assignments(map[string]any{
+		"policy_id":      gorm.Expr("VALUES(policy_id)"),
+		"policy_version": gorm.Expr("VALUES(policy_version)"),
+		"enabled":        gorm.Expr("VALUES(enabled)"),
+		"revision":       gorm.Expr("revision + 1"),
+		"updated_at":     gorm.Expr("NOW()"),
+	})
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("risk_shadow_config").
+		Clauses(clause.OnConflict{DoUpdates: shadowUpdates}).
+		Create(map[string]any{
+			"tenant_id": tenant, "scene_code": scene, "policy_id": policyID,
+			"policy_version": in.PolicyVersion, "enabled": boolInt(in.Enabled),
+			"revision": 1, "updated_at": gorm.Expr("NOW()"),
+		}).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	return l.load(tenant, scene)
@@ -284,8 +324,11 @@ func (l *SetRiskShadowConfigLogic) load(tenant uint64, scene string) (*base.Risk
 		Revision      uint64    `gorm:"column:revision"`
 		UpdatedAt     time.Time `gorm:"column:updated_at"`
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT policy_id, policy_version, enabled, revision, updated_at
-		FROM risk_shadow_config WHERE tenant_id=? AND scene_code=?`, tenant, scene).Scan(&row)
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("risk_shadow_config").
+		Select("policy_id, policy_version, enabled, revision, updated_at").
+		Where("tenant_id = ? AND scene_code = ?", tenant, scene).
+		Limit(1).
+		Find(&row)
 	if res.Error != nil {
 		return nil, status.Error(codes.Internal, res.Error.Error())
 	}
@@ -341,24 +384,19 @@ func (l *ListRiskDecisionsLogic) ListRiskDecisions(in *base.ListRiskDecisionsReq
 	if size > 100 {
 		size = 100
 	}
-	q := `SELECT id, decision_id, request_id, scene_code, user_id, device_id, action, risk_score,
-		reason_codes, policy_id, policy_version, canary_blob, shadow_blob, decided_at
-		FROM risk_decision_logs WHERE tenant_id=?`
-	args := []any{tenant}
+	q := l.svcCtx.DB.WithContext(l.ctx).Table("risk_decision_logs").
+		Select(`id, decision_id, request_id, scene_code, user_id, device_id, action, risk_score,
+			reason_codes, policy_id, policy_version, canary_blob, shadow_blob, decided_at`).
+		Where("tenant_id = ?", tenant)
 	if in.BeforeId > 0 {
-		q += " AND id < ?"
-		args = append(args, in.BeforeId)
+		q = q.Where("id < ?", in.BeforeId)
 	}
 	if scene := strings.ToUpper(strings.TrimSpace(in.SceneCode)); scene != "" {
-		q += " AND scene_code=?"
-		args = append(args, scene)
+		q = q.Where("scene_code = ?", scene)
 	}
 	if in.UserId > 0 {
-		q += " AND user_id=?"
-		args = append(args, in.UserId)
+		q = q.Where("user_id = ?", in.UserId)
 	}
-	q += " ORDER BY id DESC LIMIT ?"
-	args = append(args, size)
 	var rows []struct {
 		ID            uint64    `gorm:"column:id"`
 		DecisionID    string    `gorm:"column:decision_id"`
@@ -375,7 +413,7 @@ func (l *ListRiskDecisionsLogic) ListRiskDecisions(in *base.ListRiskDecisionsReq
 		ShadowBlob    []byte    `gorm:"column:shadow_blob"`
 		DecidedAt     time.Time `gorm:"column:decided_at"`
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(q, args...).Scan(&rows).Error; err != nil {
+	if err := q.Order("id DESC").Limit(size).Scan(&rows).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	out := &base.ListRiskDecisionsReply{Items: make([]*base.RiskDecisionItem, 0, len(rows))}
@@ -398,9 +436,10 @@ func (l *ListRiskDecisionsLogic) ListRiskDecisions(in *base.ListRiskDecisionsReq
 
 func requireRiskPolicy(ctx context.Context, svcCtx *svc.ServiceContext, tenant uint64, policyID string, version uint32, policyStatus base.RiskPolicyStatus) error {
 	var count int64
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT COUNT(*) FROM risk_policy_versions
-		WHERE tenant_id=? AND policy_id=? AND version=? AND status=? AND published_at IS NOT NULL`,
-		tenant, policyID, version, uint32(policyStatus)).Scan(&count).Error; err != nil {
+	if err := svcCtx.DB.WithContext(ctx).Table("risk_policy_versions").
+		Where("tenant_id = ? AND policy_id = ? AND version = ? AND status = ? AND published_at IS NOT NULL",
+			tenant, policyID, version, uint32(policyStatus)).
+		Count(&count).Error; err != nil {
 		return status.Error(codes.Internal, err.Error())
 	}
 	if count == 0 {

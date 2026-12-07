@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type RiskEvaluateLogic struct {
@@ -84,8 +85,11 @@ func (l *RiskEvaluateLogic) replayDecision(tenant uint64, decisionID, requestHas
 		RequestHash  string `gorm:"column:request_hash"`
 		DecisionBlob []byte `gorm:"column:decision_blob"`
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT request_hash, decision_blob FROM risk_decision_logs
-		WHERE tenant_id=? AND decision_id=?`, tenant, decisionID).Scan(&row)
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("risk_decision_logs").
+		Select("request_hash, decision_blob").
+		Where("tenant_id = ? AND decision_id = ?", tenant, decisionID).
+		Limit(1).
+		Scan(&row)
 	if res.Error != nil {
 		return nil, false, status.Error(codes.Internal, res.Error.Error())
 	}
@@ -104,9 +108,11 @@ func (l *RiskEvaluateLogic) replayDecision(tenant uint64, decisionID, requestHas
 
 func (l *RiskEvaluateLogic) evaluatePrimary(tenant uint64, in riskInput, boxID, amountFen int64) (riskDecision, error) {
 	var rules []riskRuleEvalRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, rule_no, fact_key, op, expected_value, severity, action
-		FROM risk_rules WHERE tenant_id=? AND scene=? AND enabled=? ORDER BY id`,
-		tenant, in.SceneCode, riskRuleEnabled).Scan(&rules).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("risk_rules").
+		Select("id, rule_no, fact_key, op, expected_value, severity, action").
+		Where("tenant_id = ? AND scene = ? AND enabled = ?", tenant, in.SceneCode, riskRuleEnabled).
+		Order("id").
+		Scan(&rules).Error; err != nil {
 		return riskDecision{}, status.Error(codes.Internal, err.Error())
 	}
 	facts := map[string]any{
@@ -153,20 +159,37 @@ func (l *RiskEvaluateLogic) persistDecision(tenant uint64, in *base.RiskEvaluate
 	reasons, _ := json.Marshal(decision.Reasons)
 	blob, _ := json.Marshal(decision)
 	return l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`INSERT INTO risk_decision_logs
-			(tenant_id, decision_id, request_id, request_hash, scene_code, user_id, device_id,
-			 action, risk_score, reason_codes, policy_id, policy_version, decision_blob, canary_blob, shadow_blob, decided_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			tenant, decision.ID, in.RequestId, requestHash, strings.ToUpper(strings.TrimSpace(in.Scene)),
-			in.UserId, in.DeviceId, uint32(decision.Action), decision.Score, string(reasons),
-			decision.PolicyID, decision.PolicyVersion, string(blob), nullableJSON(canaryBlob), nullableJSON(shadowBlob),
-			decision.DecidedAt).Error; err != nil {
+		logRow := struct {
+			ID            uint64    `gorm:"column:id;primaryKey"`
+			TenantID      uint64    `gorm:"column:tenant_id"`
+			DecisionID    string    `gorm:"column:decision_id"`
+			RequestID     string    `gorm:"column:request_id"`
+			RequestHash   string    `gorm:"column:request_hash"`
+			SceneCode     string    `gorm:"column:scene_code"`
+			UserID        int64     `gorm:"column:user_id"`
+			DeviceID      int64     `gorm:"column:device_id"`
+			Action        uint32    `gorm:"column:action"`
+			RiskScore     int32     `gorm:"column:risk_score"`
+			ReasonCodes   string    `gorm:"column:reason_codes"`
+			PolicyID      string    `gorm:"column:policy_id"`
+			PolicyVersion uint32    `gorm:"column:policy_version"`
+			DecisionBlob  string    `gorm:"column:decision_blob"`
+			CanaryBlob    *string   `gorm:"column:canary_blob"`
+			ShadowBlob    *string   `gorm:"column:shadow_blob"`
+			DecidedAt     time.Time `gorm:"column:decided_at"`
+		}{
+			CanaryBlob: nullableJSONPointer(canaryBlob), ShadowBlob: nullableJSONPointer(shadowBlob),
+			TenantID: tenant, DecisionID: decision.ID, RequestID: in.RequestId,
+			RequestHash: requestHash, SceneCode: strings.ToUpper(strings.TrimSpace(in.Scene)),
+			UserID: in.UserId, DeviceID: in.DeviceId, Action: uint32(decision.Action),
+			RiskScore: decision.Score, ReasonCodes: string(reasons), PolicyID: decision.PolicyID,
+			PolicyVersion: decision.PolicyVersion, DecisionBlob: string(blob),
+			DecidedAt: decision.DecidedAt,
+		}
+		if err := tx.Table("risk_decision_logs").Create(&logRow).Error; err != nil {
 			return err
 		}
-		var decisionLogID uint64
-		if err := tx.Raw(`SELECT LAST_INSERT_ID()`).Scan(&decisionLogID).Error; err != nil {
-			return err
-		}
+		decisionLogID := logRow.ID
 		if err := upsertRiskEligibilityFacts(tx, tenant, in.UserId, in.DeviceId, decision, decisionLogID); err != nil {
 			return err
 		}
@@ -178,21 +201,25 @@ func (l *RiskEvaluateLogic) persistDecision(tenant uint64, in *base.RiskEvaluate
 		if len(decision.Reasons) > 0 {
 			ruleNo = decision.Reasons[0]
 		}
-		if err := tx.Exec(`INSERT INTO risk_cases
-			(case_no, decision_id, rule_no, scene, user_id, box_id, amount_fen, risk_score, action, status,
-			 claimant, assigned_actor_id, resolution_code, resolution, created_at, updated_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, '', '', NOW(), NOW(), ?)
-			ON DUPLICATE KEY UPDATE id=id`,
-			caseID, decision.ID, ruleNo, strings.ToUpper(strings.TrimSpace(in.Scene)), in.UserId, in.BoxId,
-			in.AmountFen, decision.Score, uint32(decision.Action), riskCaseStatusOpen, tenant).Error; err != nil {
+		if err := tx.Table("risk_cases").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}).
+			Create(map[string]any{
+				"case_no": caseID, "decision_id": decision.ID, "rule_no": ruleNo,
+				"scene": strings.ToUpper(strings.TrimSpace(in.Scene)), "user_id": in.UserId,
+				"box_id": in.BoxId, "amount_fen": in.AmountFen, "risk_score": decision.Score,
+				"action": uint32(decision.Action), "status": riskCaseStatusOpen,
+				"claimant": "", "assigned_actor_id": 0, "resolution_code": "", "resolution": "",
+				"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+			}).Error; err != nil {
 			return err
 		}
-		return tx.Exec(`INSERT INTO risk_case_events
-			(event_id, case_id, event_type, from_status, to_status, actor_id, resolution_code, occurred_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, 0, '', NOW(), ?)
-			ON DUPLICATE KEY UPDATE event_id=event_id`,
-			caseID+":opened", caseID, riskCaseEventTypeOpened,
-			riskCaseStatusNone, riskCaseStatusOpen, tenant).Error
+		return tx.Table("risk_case_events").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"event_id": gorm.Expr("event_id")})}).
+			Create(map[string]any{
+				"event_id": caseID + ":opened", "case_id": caseID, "event_type": riskCaseEventTypeOpened,
+				"from_status": riskCaseStatusNone, "to_status": riskCaseStatusOpen, "actor_id": 0,
+				"resolution_code": "", "occurred_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+			}).Error
 	})
 }
 
@@ -243,9 +270,10 @@ func normalizeRiskContext(in map[string]string) map[string]string {
 	return out
 }
 
-func nullableJSON(raw json.RawMessage) any {
+func nullableJSONPointer(raw json.RawMessage) *string {
 	if len(raw) == 0 {
 		return nil
 	}
-	return string(raw)
+	value := string(raw)
+	return &value
 }

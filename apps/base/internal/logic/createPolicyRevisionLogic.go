@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type CreatePolicyRevisionLogic struct {
@@ -35,26 +36,36 @@ func (l *CreatePolicyRevisionLogic) CreatePolicyRevision(in *base.CreatePolicyRe
 		var head struct {
 			LatestVersion uint64 `gorm:"column:latest_version"`
 		}
-		if err := tx.Raw(`SELECT latest_version FROM eligibility_policies
-			WHERE tenant_id=? AND id=? FOR UPDATE`, tenant, in.PolicyId).Scan(&head).Error; err != nil {
-			return err
+		res := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Table("eligibility_policies").
+			Select("latest_version").
+			Where("tenant_id = ? AND id = ?", tenant, in.PolicyId).
+			Limit(1).
+			Find(&head)
+		if res.Error != nil {
+			return res.Error
 		}
-		latest := head.LatestVersion
-		if latest == 0 {
+		if res.RowsAffected == 0 {
 			return status.Error(codes.NotFound, "policy not found")
 		}
+		latest := head.LatestVersion
 		if latest != in.ExpectedLatestVersion {
 			return status.Error(codes.Aborted, "latest version conflict")
 		}
 		version = latest + 1
-		if err := tx.Exec(`INSERT INTO eligibility_policy_versions
-			(policy_id, version, scene, status, combination, required_facts, config_hash, created_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?)`,
-			in.PolicyId, version, in.Scene, policyStatusDraft, in.Combination, string(facts), hash, tenant).Error; err != nil {
+		if err := tx.Table("eligibility_policy_versions").Create(map[string]any{
+			"policy_id": in.PolicyId, "version": version, "scene": in.Scene,
+			"status": policyStatusDraft, "combination": in.Combination,
+			"required_facts": string(facts), "config_hash": hash,
+			"created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+		}).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE eligibility_policies SET name=?, latest_version=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, in.Name, version, tenant, in.PolicyId).Error; err != nil {
+		if err := tx.Table("eligibility_policies").
+			Where("tenant_id = ? AND id = ?", tenant, in.PolicyId).
+			Updates(map[string]any{
+				"name": in.Name, "latest_version": version, "updated_at": gorm.Expr("NOW()"),
+			}).Error; err != nil {
 			return err
 		}
 		return insertEligibilityRules(tx, tenant, in.PolicyId, version, in.Rules)

@@ -14,6 +14,7 @@ import (
 	"lucky/apps/base/base"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type riskInput struct {
@@ -137,9 +138,11 @@ func canaryBucket(scene, salt string, userID, deviceID uint64) (uint16, bool) {
 
 func evaluateRiskPolicy(ctx context.Context, tx *gorm.DB, tenant uint64, policyID string, version uint32, in riskInput) (riskDecision, error) {
 	var rules []riskPolicyRuleRow
-	if err := tx.WithContext(ctx).Raw(`SELECT rule_id, feature_key, minimum_value, action, risk_score, reason_code, sort_order
-		FROM risk_policy_rules WHERE tenant_id=? AND policy_id=? AND policy_version=?
-		ORDER BY sort_order, rule_id`, tenant, policyID, version).Scan(&rules).Error; err != nil {
+	if err := tx.WithContext(ctx).Table("risk_policy_rules").
+		Select("rule_id, feature_key, minimum_value, action, risk_score, reason_code, sort_order").
+		Where("tenant_id = ? AND policy_id = ? AND policy_version = ?", tenant, policyID, version).
+		Order("sort_order, rule_id").
+		Scan(&rules).Error; err != nil {
 		return riskDecision{}, err
 	}
 	if len(rules) == 0 {
@@ -172,13 +175,15 @@ func evaluateRiskPolicy(ctx context.Context, tx *gorm.DB, tenant uint64, policyI
 
 func loadRiskCanaryConfig(ctx context.Context, tx *gorm.DB, tenant uint64, scene string) (*riskCanaryConfigRow, error) {
 	var row riskCanaryConfigRow
-	res := tx.WithContext(ctx).Raw(`SELECT c.policy_id, c.policy_version, c.percentage_basis_points, c.salt, c.revision
-		FROM risk_canary_config c
-		JOIN risk_policy_versions p ON p.tenant_id=c.tenant_id AND p.policy_id=c.policy_id AND p.version=c.policy_version
-		WHERE c.tenant_id=? AND c.enabled=1 AND c.scene_code IN (?, '*')
-		  AND p.status=? AND p.published_at IS NOT NULL AND p.scene_code IN (?, '*')
-		ORDER BY (c.scene_code=?) DESC, c.policy_version DESC LIMIT 1`,
-		tenant, scene, uint32(base.RiskPolicyStatus_RISK_POLICY_STATUS_CANARY), scene, scene).Scan(&row)
+	res := tx.WithContext(ctx).Table("risk_canary_config AS c").
+		Select("c.policy_id, c.policy_version, c.percentage_basis_points, c.salt, c.revision").
+		Joins("JOIN risk_policy_versions p ON p.tenant_id = c.tenant_id AND p.policy_id = c.policy_id AND p.version = c.policy_version").
+		Where("c.tenant_id = ? AND c.enabled = 1 AND c.scene_code IN (?, '*')", tenant, scene).
+		Where("p.status = ? AND p.published_at IS NOT NULL AND p.scene_code IN (?, '*')",
+			uint32(base.RiskPolicyStatus_RISK_POLICY_STATUS_CANARY), scene).
+		Clauses(clause.OrderBy{Expression: clause.Expr{SQL: "(c.scene_code = ?) DESC, c.policy_version DESC", Vars: []any{scene}}}).
+		Limit(1).
+		Scan(&row)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -190,13 +195,15 @@ func loadRiskCanaryConfig(ctx context.Context, tx *gorm.DB, tenant uint64, scene
 
 func loadRiskShadowConfig(ctx context.Context, tx *gorm.DB, tenant uint64, scene string) (*riskShadowConfigRow, error) {
 	var row riskShadowConfigRow
-	res := tx.WithContext(ctx).Raw(`SELECT c.policy_id, c.policy_version, c.revision
-		FROM risk_shadow_config c
-		JOIN risk_policy_versions p ON p.tenant_id=c.tenant_id AND p.policy_id=c.policy_id AND p.version=c.policy_version
-		WHERE c.tenant_id=? AND c.enabled=1 AND c.scene_code IN (?, '*')
-		  AND p.status=? AND p.published_at IS NOT NULL AND p.scene_code IN (?, '*')
-		ORDER BY (c.scene_code=?) DESC, c.policy_version DESC LIMIT 1`,
-		tenant, scene, uint32(base.RiskPolicyStatus_RISK_POLICY_STATUS_SHADOW), scene, scene).Scan(&row)
+	res := tx.WithContext(ctx).Table("risk_shadow_config AS c").
+		Select("c.policy_id, c.policy_version, c.revision").
+		Joins("JOIN risk_policy_versions p ON p.tenant_id = c.tenant_id AND p.policy_id = c.policy_id AND p.version = c.policy_version").
+		Where("c.tenant_id = ? AND c.enabled = 1 AND c.scene_code IN (?, '*')", tenant, scene).
+		Where("p.status = ? AND p.published_at IS NOT NULL AND p.scene_code IN (?, '*')",
+			uint32(base.RiskPolicyStatus_RISK_POLICY_STATUS_SHADOW), scene).
+		Clauses(clause.OrderBy{Expression: clause.Expr{SQL: "(c.scene_code = ?) DESC, c.policy_version DESC", Vars: []any{scene}}}).
+		Limit(1).
+		Scan(&row)
 	if res.Error != nil {
 		return nil, res.Error
 	}

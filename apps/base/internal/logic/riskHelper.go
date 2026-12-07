@@ -38,8 +38,11 @@ func riskTransitionFromEvent(ctx context.Context, svcCtx *svc.ServiceContext, te
 		ActorID    uint64    `gorm:"column:actor_id"`
 		OccurredAt time.Time `gorm:"column:occurred_at"`
 	}
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT case_id, to_status, actor_id, occurred_at
-		FROM risk_case_events WHERE tenant_id=? AND event_id=?`, tenant, operationID).Scan(&row).Error; err != nil {
+	if err := svcCtx.DB.WithContext(ctx).Table("risk_case_events").
+		Select("case_id, to_status, actor_id, occurred_at").
+		Where("tenant_id = ? AND event_id = ?", tenant, operationID).
+		Limit(1).
+		Scan(&row).Error; err != nil {
 		return nil, err
 	}
 	if row.CaseID == "" {

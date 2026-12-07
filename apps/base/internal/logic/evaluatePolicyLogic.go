@@ -10,6 +10,8 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type EvaluatePolicyLogic struct {
@@ -45,8 +47,11 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 		PolicyNo string `gorm:"column:policy_no"`
 		Reason   string `gorm:"column:reason"`
 	}
-	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT result, policy_no, reason
-		FROM eligibility_decision_logs WHERE tenant_id=? AND decision_no=?`, tenant, decisionNo).Scan(&existing)
+	res := l.svcCtx.DB.WithContext(l.ctx).Table("eligibility_decision_logs").
+		Select("result, policy_no, reason").
+		Where("tenant_id = ? AND decision_no = ?", tenant, decisionNo).
+		Limit(1).
+		Scan(&existing)
 	if res.Error != nil {
 		return nil, status.Error(codes.Internal, res.Error.Error())
 	}
@@ -63,12 +68,12 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 	}
 
 	var policies []eligibilityPolicyEvalRow
-	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT p.id, p.policy_code, p.name, v.version, v.combination, v.required_facts
-		FROM eligibility_policies p
-		JOIN eligibility_policy_versions v
-		  ON v.tenant_id=p.tenant_id AND v.policy_id=p.id AND v.version=p.current_version
-		WHERE p.tenant_id=? AND v.status=? AND v.scene=?
-		ORDER BY p.id`, tenant, policyStatusPublished, sceneNo).Scan(&policies).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("eligibility_policies AS p").
+		Select("p.id, p.policy_code, p.name, v.version, v.combination, v.required_facts").
+		Joins("JOIN eligibility_policy_versions AS v ON v.tenant_id = p.tenant_id AND v.policy_id = p.id AND v.version = p.current_version").
+		Where("p.tenant_id = ? AND v.status = ? AND v.scene = ?", tenant, policyStatusPublished, sceneNo).
+		Order("p.id").
+		Scan(&policies).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 
@@ -102,10 +107,11 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 		}
 
 		var rules []eligibilityRuleEvalRow
-		if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT rule_id, expression, failure_code
-			FROM eligibility_policy_rules
-			WHERE tenant_id=? AND policy_id=? AND policy_version=?
-			ORDER BY sort_order`, tenant, policy.ID, policy.Version).Scan(&rules).Error; err != nil {
+		if err := l.svcCtx.DB.WithContext(l.ctx).Table("eligibility_policy_rules").
+			Select("rule_id, expression, failure_code").
+			Where("tenant_id = ? AND policy_id = ? AND policy_version = ?", tenant, policy.ID, policy.Version).
+			Order("sort_order").
+			Scan(&rules).Error; err != nil {
 			return nil, status.Error(codes.Internal, err.Error())
 		}
 
@@ -150,11 +156,13 @@ func (l *EvaluatePolicyLogic) EvaluatePolicy(in *base.EvaluatePolicyReq) (*base.
 	// 放行决策走批量异步审计，避免每笔购买等待一次独立事务提交；
 	// 拒绝决策同步落库，确保失败原因在返回前已经持久化。
 	if result == eligibilityDecisionRejected {
-		if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO eligibility_decision_logs
-			(decision_no, scene, policy_no, user_id, box_id, result, matched_rule_id, reason, created_at, tenant_id)
-			VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW(), ?)
-			ON DUPLICATE KEY UPDATE id=id`,
-			decisionNo, scene, policyNo, in.UserId, in.BoxId, result, reason, tenant).Error; err != nil {
+		if err := l.svcCtx.DB.WithContext(l.ctx).Table("eligibility_decision_logs").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}).
+			Create(map[string]any{
+				"decision_no": decisionNo, "scene": scene, "policy_no": policyNo, "user_id": in.UserId,
+				"box_id": in.BoxId, "result": result, "matched_rule_id": 0, "reason": reason,
+				"created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+			}).Error; err != nil {
 			return nil, status.Error(codes.Internal, err.Error())
 		}
 		return nil, status.Error(codes.Aborted, reason)
@@ -224,11 +232,13 @@ func (l *EvaluatePolicyLogic) rejectBoundPolicy(tenant uint64, decisionNo, scene
 	if len(reason) > 512 {
 		reason = reason[:512]
 	}
-	if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO eligibility_decision_logs
-		(decision_no, scene, policy_no, user_id, box_id, result, matched_rule_id, reason, created_at, tenant_id)
-		VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW(), ?)
-		ON DUPLICATE KEY UPDATE id=id`,
-		decisionNo, scene, policyNo, in.UserId, in.BoxId, eligibilityDecisionRejected, reason, tenant).Error; err != nil {
+	if err := l.svcCtx.DB.WithContext(l.ctx).Table("eligibility_decision_logs").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}).
+		Create(map[string]any{
+			"decision_no": decisionNo, "scene": scene, "policy_no": policyNo, "user_id": in.UserId,
+			"box_id": in.BoxId, "result": eligibilityDecisionRejected, "matched_rule_id": 0,
+			"reason": reason, "created_at": gorm.Expr("NOW()"), "tenant_id": tenant,
+		}).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	return nil, status.Error(codes.Aborted, reason)
