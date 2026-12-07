@@ -56,31 +56,27 @@ func (s *Store) CreateUser(ctx context.Context, username, passwordHash, nickname
 	if nickname == "" {
 		nickname = username
 	}
-	var user User
+	user := User{TenantID: tenant, Username: username, Password: passwordHash, Nickname: nickname}
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`INSERT INTO user_users (tenant_id, public_id, username, password, nickname, created_at, updated_at)
-			VALUES (?, NULL, ?, ?, ?, NOW(), NOW())`, tenant, username, passwordHash, nickname).Error; err != nil {
-			return err
-		}
-		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&user.ID).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("user_users").Create(&user).Error; err != nil {
 			return err
 		}
 		publicID, err := publicid.EncodeUserID(user.ID)
 		if err != nil {
 			return err
 		}
-		if err := tx.Exec("UPDATE user_users SET public_id=? WHERE tenant_id=? AND id=?", publicID, tenant, user.ID).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("user_users").
+			Where("tenant_id = ? AND id = ?", tenant, user.ID).
+			Update("public_id", publicID).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`INSERT INTO user_profiles (tenant_id, user_id, created_at, updated_at)
-			VALUES (?, ?, NOW(), NOW())`, tenant, user.ID).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("user_profiles").Create(map[string]any{
+			"tenant_id": tenant, "user_id": user.ID,
+			"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}).Error; err != nil {
 			return err
 		}
-		user.TenantID = tenant
 		user.PublicID = sql.NullString{String: publicID, Valid: true}
-		user.Username = username
-		user.Password = passwordHash
-		user.Nickname = nickname
 		return nil
 	})
 	if err != nil {
@@ -94,26 +90,24 @@ func (s *Store) CreateUser(ctx context.Context, username, passwordHash, nickname
 }
 
 func (s *Store) GetByUsername(ctx context.Context, username string) (*User, error) {
-	tenant, err := tenantID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return s.get(ctx, `SELECT id, tenant_id, public_id, username, password, nickname
-		FROM user_users WHERE tenant_id=? AND username=?`, tenant, username)
+	return s.get(ctx, "username", username)
 }
 
 func (s *Store) GetByID(ctx context.Context, userID int64) (*User, error) {
+	return s.get(ctx, "id", userID)
+}
+
+func (s *Store) get(ctx context.Context, column string, value any) (*User, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return s.get(ctx, `SELECT id, tenant_id, public_id, username, password, nickname
-		FROM user_users WHERE tenant_id=? AND id=?`, tenant, userID)
-}
-
-func (s *Store) get(ctx context.Context, q string, args ...any) (*User, error) {
 	var u User
-	res := s.db.WithContext(ctx).Raw(q, args...).Scan(&u)
+	res := s.db.WithContext(ctx).Table("user_users").
+		Select("id, tenant_id, public_id, username, password, nickname").
+		Where("tenant_id = ? AND "+column+" = ?", tenant, value).
+		Limit(1).
+		Find(&u)
 	if res.Error != nil {
 		return nil, res.Error
 	}

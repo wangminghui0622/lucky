@@ -54,10 +54,10 @@ func (s *Store) ListIPs(ctx context.Context, tenantID uint64, keyword string, pa
 }
 
 func (s *Store) CreateIP(ctx context.Context, tenantID uint64, name string, sortWeight int32) (*IP, error) {
-	err := s.db.WithContext(ctx).Exec(
-		"INSERT INTO catalog_ips (tenant_id, name, sort_weight, created_at, updated_at) VALUES (?,?,?,NOW(3),NOW(3))",
-		tenantID, name, sortWeight,
-	).Error
+	err := s.db.WithContext(ctx).Table("catalog_ips").Create(map[string]any{
+		"tenant_id": tenantID, "name": name, "sort_weight": sortWeight,
+		"created_at": gorm.Expr("NOW(3)"), "updated_at": gorm.Expr("NOW(3)"),
+	}).Error
 	if err != nil {
 		if isDuplicate(err) {
 			return nil, ErrDuplicate
@@ -75,10 +75,11 @@ func (s *Store) CreateIP(ctx context.Context, tenantID uint64, name string, sort
 }
 
 func (s *Store) UpdateIP(ctx context.Context, tenantID, ipID uint64, name string, sortWeight int32) (*IP, error) {
-	res := s.db.WithContext(ctx).Exec(
-		"UPDATE catalog_ips SET name=?, sort_weight=?, updated_at=NOW(3) WHERE tenant_id=? AND id=?",
-		name, sortWeight, tenantID, ipID,
-	)
+	res := s.db.WithContext(ctx).Table("catalog_ips").
+		Where("tenant_id = ? AND id = ?", tenantID, ipID).
+		Updates(map[string]any{
+			"name": name, "sort_weight": sortWeight, "updated_at": gorm.Expr("NOW(3)"),
+		})
 	if res.Error != nil {
 		if isDuplicate(res.Error) {
 			return nil, ErrDuplicate
@@ -112,10 +113,10 @@ func (s *Store) ListBrands(ctx context.Context, tenantID uint64, keyword string,
 }
 
 func (s *Store) CreateBrand(ctx context.Context, tenantID uint64, name, logo string) (*Brand, error) {
-	err := s.db.WithContext(ctx).Exec(
-		"INSERT INTO catalog_brands (tenant_id, name, logo, created_at, updated_at) VALUES (?,?,?,NOW(3),NOW(3))",
-		tenantID, name, logo,
-	).Error
+	err := s.db.WithContext(ctx).Table("catalog_brands").Create(map[string]any{
+		"tenant_id": tenantID, "name": name, "logo": logo,
+		"created_at": gorm.Expr("NOW(3)"), "updated_at": gorm.Expr("NOW(3)"),
+	}).Error
 	if err != nil {
 		if isDuplicate(err) {
 			return nil, ErrDuplicate
@@ -133,10 +134,11 @@ func (s *Store) CreateBrand(ctx context.Context, tenantID uint64, name, logo str
 }
 
 func (s *Store) UpdateBrand(ctx context.Context, tenantID, brandID uint64, name, logo string) (*Brand, error) {
-	res := s.db.WithContext(ctx).Exec(
-		"UPDATE catalog_brands SET name=?, logo=?, updated_at=NOW(3) WHERE tenant_id=? AND id=?",
-		name, logo, tenantID, brandID,
-	)
+	res := s.db.WithContext(ctx).Table("catalog_brands").
+		Where("tenant_id = ? AND id = ?", tenantID, brandID).
+		Updates(map[string]any{
+			"name": name, "logo": logo, "updated_at": gorm.Expr("NOW(3)"),
+		})
 	if res.Error != nil {
 		if isDuplicate(res.Error) {
 			return nil, ErrDuplicate

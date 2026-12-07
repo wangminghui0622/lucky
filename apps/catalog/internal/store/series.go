@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+
+	"gorm.io/gorm"
 )
 
 type Series struct {
@@ -44,10 +46,10 @@ func (s *Store) CreateSeries(ctx context.Context, tenantID, brandID uint64, name
 		Take(&brandName).Error; err != nil {
 		return nil, ErrNotFound
 	}
-	err := s.db.WithContext(ctx).Exec(
-		"INSERT INTO catalog_series (tenant_id, name, brand_id, sort_weight, created_at, updated_at) VALUES (?,?,?,?,NOW(3),NOW(3))",
-		tenantID, name, brandID, sortWeight,
-	).Error
+	err := s.db.WithContext(ctx).Table("catalog_series").Create(map[string]any{
+		"tenant_id": tenantID, "name": name, "brand_id": brandID, "sort_weight": sortWeight,
+		"created_at": gorm.Expr("NOW(3)"), "updated_at": gorm.Expr("NOW(3)"),
+	}).Error
 	if err != nil {
 		if isDuplicate(err) {
 			return nil, ErrDuplicate
@@ -72,10 +74,12 @@ func (s *Store) UpdateSeries(ctx context.Context, tenantID, seriesID, brandID ui
 		Take(&brandName).Error; err != nil {
 		return nil, ErrNotFound
 	}
-	res := s.db.WithContext(ctx).Exec(
-		"UPDATE catalog_series SET name=?, brand_id=?, sort_weight=?, updated_at=NOW(3) WHERE tenant_id=? AND id=?",
-		name, brandID, sortWeight, tenantID, seriesID,
-	)
+	res := s.db.WithContext(ctx).Table("catalog_series").
+		Where("tenant_id = ? AND id = ?", tenantID, seriesID).
+		Updates(map[string]any{
+			"name": name, "brand_id": brandID, "sort_weight": sortWeight,
+			"updated_at": gorm.Expr("NOW(3)"),
+		})
 	if res.Error != nil {
 		if isDuplicate(res.Error) {
 			return nil, ErrDuplicate

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type Payment struct {
@@ -62,11 +63,13 @@ func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amo
 	}
 
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`INSERT INTO payment_orders
-			(tenant_id, request_id, user_id, amount_fen, method, provider, provider_order_id,
-			 status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NOW(), NOW())`,
-			tenant, requestID, userID, amountFen, method, provider, providerOrderID, PaymentOrderCreated, payURL, metadata, payParams, expireAt).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("payment_orders").Create(map[string]any{
+			"tenant_id": tenant, "request_id": requestID, "user_id": userID, "amount_fen": amountFen,
+			"method": method, "provider": provider, "provider_order_id": providerOrderID,
+			"status": PaymentOrderCreated, "pay_url": payURL, "metadata_json": metadata,
+			"pay_params_json": payParams, "expire_at": expireAt, "paid_at": nil,
+			"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}).Error; err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "payment:"+requestID+":created", requestID, "payment.created", map[string]any{
@@ -92,14 +95,22 @@ func (s *Store) GetPayment(ctx context.Context, requestID string) (*Payment, err
 }
 
 func (s *Store) getPayment(ctx context.Context, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
-	q := `SELECT request_id, user_id, amount_fen, method, provider, provider_order_id,
-		status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at
-		FROM payment_orders WHERE tenant_id=? AND request_id=?`
+	return getPaymentWithDB(ctx, s.db, tenant, requestID, forUpdate)
+}
+
+func (s *Store) getPaymentTx(ctx context.Context, tx *gorm.DB, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
+	return getPaymentWithDB(ctx, tx, tenant, requestID, forUpdate)
+}
+
+func getPaymentWithDB(ctx context.Context, db *gorm.DB, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
+	query := db.WithContext(ctx).Table("payment_orders").
+		Select("request_id, user_id, amount_fen, method, provider, provider_order_id, status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at").
+		Where("tenant_id = ? AND request_id = ?", tenant, requestID)
 	if forUpdate {
-		q += " FOR UPDATE"
+		query = query.Clauses(clause.Locking{Strength: "UPDATE"})
 	}
 	var p Payment
-	res := s.db.WithContext(ctx).Raw(q, tenant, requestID).Scan(&p)
+	res := query.Limit(1).Find(&p)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -127,11 +138,13 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 
 	var paid *Payment
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`INSERT INTO payment_callbacks
-			(tenant_id, payment_id, request_id, provider, provider_event_id, payload, status, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
-			ON DUPLICATE KEY UPDATE id=id`,
-			tenant, paymentID, requestID, provider, providerEventID, payload, PaymentCallbackReceived).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("payment_callbacks").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}).
+			Create(map[string]any{
+				"tenant_id": tenant, "payment_id": paymentID, "request_id": requestID, "provider": provider,
+				"provider_event_id": providerEventID, "payload": payload, "status": PaymentCallbackReceived,
+				"created_at": gorm.Expr("NOW()"),
+			}).Error; err != nil {
 			return err
 		}
 		p, err := s.getPaymentTx(ctx, tx, tenant, requestID, true)
@@ -148,12 +161,14 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 		if p.Status != PaymentOrderCreated && p.Status != PaymentOrderPaying {
 			return ErrConflict
 		}
-		if err := tx.Exec(`UPDATE payment_orders SET status=?, paid_at=NOW(), updated_at=NOW()
-			WHERE tenant_id=? AND request_id=?`, PaymentOrderPaid, tenant, requestID).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("payment_orders").
+			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+			Updates(map[string]any{"status": PaymentOrderPaid, "paid_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE payment_callbacks SET status=?
-			WHERE tenant_id=? AND payment_id=? AND request_id=?`, PaymentCallbackProcessed, tenant, paymentID, requestID).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("payment_callbacks").
+			Where("tenant_id = ? AND payment_id = ? AND request_id = ?", tenant, paymentID, requestID).
+			Update("status", PaymentCallbackProcessed).Error; err != nil {
 			return err
 		}
 		if err := saveOutbox(ctx, tx, tenant, "payment:"+requestID+":paid", requestID, "payment.paid", map[string]any{
@@ -169,24 +184,6 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 		return nil, err
 	}
 	return paid, nil
-}
-
-func (s *Store) getPaymentTx(ctx context.Context, tx *gorm.DB, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
-	q := `SELECT request_id, user_id, amount_fen, method, provider, provider_order_id,
-		status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at
-		FROM payment_orders WHERE tenant_id=? AND request_id=?`
-	if forUpdate {
-		q += " FOR UPDATE"
-	}
-	var p Payment
-	res := tx.WithContext(ctx).Raw(q, tenant, requestID).Scan(&p)
-	if res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, ErrNotFound
-	}
-	return &p, nil
 }
 
 type Refund struct {
@@ -233,14 +230,16 @@ func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountF
 		if providerRefundID == "" {
 			providerRefundID = "mock-refund-" + requestID
 		}
-		if err := tx.Exec(`INSERT INTO refunds
-			(tenant_id, request_id, payment_id, amount_fen, status, reason, provider_refund_id, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-			tenant, requestID, paymentID, amountFen, RefundSucceeded, reason, providerRefundID).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("refunds").Create(map[string]any{
+			"tenant_id": tenant, "request_id": requestID, "payment_id": paymentID, "amount_fen": amountFen,
+			"status": RefundSucceeded, "reason": reason, "provider_refund_id": providerRefundID,
+			"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE payment_orders SET status=?, updated_at=NOW()
-			WHERE tenant_id=? AND request_id=?`, PaymentOrderRefunded, tenant, paymentID).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("payment_orders").
+			Where("tenant_id = ? AND request_id = ?", tenant, paymentID).
+			Updates(map[string]any{"status": PaymentOrderRefunded, "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "payment.refunded:"+requestID, requestID, "payment.refunded", map[string]any{
@@ -266,8 +265,11 @@ func (s *Store) GetRefund(ctx context.Context, requestID string) (*Refund, error
 
 func (s *Store) getRefund(ctx context.Context, tenant int64, requestID string) (*Refund, error) {
 	var r Refund
-	res := s.db.WithContext(ctx).Raw(`SELECT request_id, payment_id, amount_fen, status, reason, provider_refund_id, created_at
-		FROM refunds WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&r)
+	res := s.db.WithContext(ctx).Table("refunds").
+		Select("request_id, payment_id, amount_fen, status, reason, provider_refund_id, created_at").
+		Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+		Limit(1).
+		Find(&r)
 	if res.Error != nil {
 		return nil, res.Error
 	}

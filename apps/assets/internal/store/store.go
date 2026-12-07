@@ -11,6 +11,7 @@ import (
 	"lucky/pkg/utils/tenantctx"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -38,12 +39,12 @@ func tenantID(ctx context.Context) (int64, error) {
 }
 
 type Wallet struct {
-	UserID       int64
-	WalletKind   int32
-	Currency     string
-	AvailableFen int64
-	HeldFen      int64
-	Version      int64
+	UserID       int64  `gorm:"column:user_id"`
+	WalletKind   int32  `gorm:"column:wallet_kind"`
+	Currency     string `gorm:"column:currency"`
+	AvailableFen int64  `gorm:"column:available_fen"`
+	HeldFen      int64  `gorm:"column:held_fen"`
+	Version      int64  `gorm:"column:version"`
 }
 
 type HoldResult struct {
@@ -53,16 +54,25 @@ type HoldResult struct {
 	HeldFen      int64
 }
 
+type holdRow struct {
+	ID         int64 `gorm:"column:id"`
+	UserID     int64 `gorm:"column:user_id"`
+	WalletKind int32 `gorm:"column:wallet_kind"`
+	AmountFen  int64 `gorm:"column:amount_fen"`
+	Status     int32 `gorm:"column:status"`
+}
+
 func (s *Store) GetWallet(ctx context.Context, userID int64, walletKind int32) (*Wallet, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var w Wallet
-	res := s.db.WithContext(ctx).Raw(`SELECT user_id, wallet_kind, currency,
-		available AS available_fen, held AS held_fen, version
-		FROM wallet_accounts WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
-		tenant, userID, walletKind).Scan(&w)
+	res := s.db.WithContext(ctx).Table("wallet_accounts").
+		Select("user_id, wallet_kind, currency, available AS available_fen, held AS held_fen, version").
+		Where("tenant_id = ? AND user_id = ? AND wallet_kind = ?", tenant, userID, walletKind).
+		Limit(1).
+		Find(&w)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -101,11 +111,13 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// 先在唯一键上占住 request_id，只有真正插入成功的事务才扣钱包。
 		// 并发重复请求会命中 ON DUPLICATE KEY，不重复扣款，直接读回已有 Hold。
-		ins := tx.Exec(`INSERT INTO wallet_holds
-			(tenant_id, request_id, user_id, wallet_kind, amount_fen, status, biz_type, biz_id, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
-			ON DUPLICATE KEY UPDATE id=id`,
-			tenant, requestID, userID, walletKind, amount, HoldStatusHeld, bizType, bizID)
+		ins := tx.WithContext(ctx).Table("wallet_holds").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}).
+			Create(map[string]any{
+				"tenant_id": tenant, "request_id": requestID, "user_id": userID, "wallet_kind": walletKind,
+				"amount_fen": amount, "status": HoldStatusHeld, "biz_type": bizType, "biz_id": bizID,
+				"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+			})
 		if ins.Error != nil {
 			return ins.Error
 		}
@@ -124,9 +136,10 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 				Available int64 `gorm:"column:available"`
 				Held      int64 `gorm:"column:held"`
 			}
-			if err := tx.Raw(`SELECT available, held FROM wallet_accounts
-				WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
-				tenant, userID, walletKind).Scan(&acc).Error; err != nil {
+			if err := tx.WithContext(ctx).Table("wallet_accounts").
+				Select("available, held").
+				Where("tenant_id = ? AND user_id = ? AND wallet_kind = ?", tenant, userID, walletKind).
+				Find(&acc).Error; err != nil {
 				return err
 			}
 			result = &HoldResult{RequestID: requestID, Status: existing.Status, AvailableFen: acc.Available, HeldFen: acc.Held}
@@ -139,25 +152,27 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 		}
 		// 单条条件 UPDATE 同时完成“校验余额 + 扣减 + 冻结”，避免先 SELECT FOR UPDATE
 		// 再 UPDATE 造成两倍锁持有时间。单用户高并发时只有这一条语句排队。
-		upd := tx.Exec(`UPDATE wallet_accounts
-			SET available=available-?, held=held+?, version=version+1, updated_at=NOW()
-			WHERE tenant_id=? AND user_id=? AND wallet_kind=? AND available >= ?`,
-			amount, amount, tenant, userID, walletKind, amount)
+		upd := tx.WithContext(ctx).Table("wallet_accounts").
+			Where("tenant_id = ? AND user_id = ? AND wallet_kind = ? AND available >= ?", tenant, userID, walletKind, amount).
+			Updates(map[string]any{
+				"available":  gorm.Expr("available - ?", amount),
+				"held":       gorm.Expr("held + ?", amount),
+				"version":    gorm.Expr("version + 1"),
+				"updated_at": gorm.Expr("NOW()"),
+			})
 		if upd.Error != nil {
 			return upd.Error
 		}
 		if upd.RowsAffected == 0 {
 			return ErrInsufficient
 		}
-		if err := tx.Raw(`SELECT available, held FROM wallet_accounts
-			WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
-			tenant, userID, walletKind).Scan(&acc).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("wallet_accounts").
+			Select("available, held").
+			Where("tenant_id = ? AND user_id = ? AND wallet_kind = ?", tenant, userID, walletKind).
+			Find(&acc).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`INSERT INTO wallet_ledgers
-			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-			tenant, "h:"+requestID, requestID, userID, walletKind, -amount, LedgerDirectionHold, acc.Available, bizType, bizID).Error; err != nil {
+		if err := insertLedger(ctx, tx, tenant, "h:"+requestID, requestID, userID, walletKind, -amount, LedgerDirectionHold, acc.Available, bizType, bizID); err != nil {
 			return err
 		}
 		if err := saveOutbox(ctx, tx, tenant, "wallet.hold:"+requestID, requestID, "wallet.hold", map[string]any{
@@ -184,20 +199,9 @@ func (s *Store) ReleaseHold(ctx context.Context, requestID, reason string) error
 		return err
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var h struct {
-			ID         int64 `gorm:"column:id"`
-			UserID     int64 `gorm:"column:user_id"`
-			WalletKind int32 `gorm:"column:wallet_kind"`
-			AmountFen  int64 `gorm:"column:amount_fen"`
-			Status     int32 `gorm:"column:status"`
-		}
-		res := tx.Raw(`SELECT id, user_id, wallet_kind, amount_fen, status FROM wallet_holds
-			WHERE tenant_id=? AND request_id=? FOR UPDATE`, tenant, requestID).Scan(&h)
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 0 {
-			return ErrNotFound
+		h, err := lockHold(ctx, tx, tenant, requestID)
+		if err != nil {
+			return err
 		}
 		switch h.Status {
 		case HoldStatusReleased:
@@ -205,22 +209,23 @@ func (s *Store) ReleaseHold(ctx context.Context, requestID, reason string) error
 		case HoldStatusCaptured:
 			return ErrConflict
 		}
-		if err := tx.Exec(`UPDATE wallet_accounts SET available=available+?, held=held-?, version=version+1, updated_at=NOW()
-			WHERE tenant_id=? AND user_id=? AND wallet_kind=? AND held>=?`,
-			h.AmountFen, h.AmountFen, tenant, h.UserID, h.WalletKind, h.AmountFen).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("wallet_accounts").
+			Where("tenant_id = ? AND user_id = ? AND wallet_kind = ? AND held >= ?", tenant, h.UserID, h.WalletKind, h.AmountFen).
+			Updates(map[string]any{
+				"available":  gorm.Expr("available + ?", h.AmountFen),
+				"held":       gorm.Expr("held - ?", h.AmountFen),
+				"version":    gorm.Expr("version + 1"),
+				"updated_at": gorm.Expr("NOW()"),
+			}).Error; err != nil {
 			return err
 		}
-		if err := tx.Exec(`UPDATE wallet_holds SET status=?, updated_at=NOW() WHERE tenant_id=? AND id=?`,
-			HoldStatusReleased, tenant, h.ID).Error; err != nil {
+		if err := tx.WithContext(ctx).Table("wallet_holds").
+			Where("tenant_id = ? AND id = ?", tenant, h.ID).
+			Updates(map[string]any{"status": HoldStatusReleased, "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
 			return err
 		}
-		var available int64
-		_ = tx.Raw(`SELECT available FROM wallet_accounts WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
-			tenant, h.UserID, h.WalletKind).Scan(&available).Error
-		if err := tx.Exec(`INSERT INTO wallet_ledgers
-			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'release', ?, NOW())`,
-			tenant, "r:"+requestID, requestID, h.UserID, h.WalletKind, h.AmountFen, LedgerDirectionRelease, available, reason).Error; err != nil {
+		available := walletAvailable(ctx, tx, tenant, h.UserID, h.WalletKind)
+		if err := insertLedger(ctx, tx, tenant, "r:"+requestID, requestID, h.UserID, h.WalletKind, h.AmountFen, LedgerDirectionRelease, available, "release", reason); err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "wallet.release:"+requestID, requestID, "wallet.release", map[string]any{
@@ -235,20 +240,9 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 		return err
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var h struct {
-			ID         int64 `gorm:"column:id"`
-			UserID     int64 `gorm:"column:user_id"`
-			WalletKind int32 `gorm:"column:wallet_kind"`
-			AmountFen  int64 `gorm:"column:amount_fen"`
-			Status     int32 `gorm:"column:status"`
-		}
-		res := tx.Raw(`SELECT id, user_id, wallet_kind, amount_fen, status FROM wallet_holds
-			WHERE tenant_id=? AND request_id=? FOR UPDATE`, tenant, requestID).Scan(&h)
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 0 {
-			return ErrNotFound
+		h, err := lockHold(ctx, tx, tenant, requestID)
+		if err != nil {
+			return err
 		}
 		if h.Status == HoldStatusCaptured {
 			return nil
@@ -257,14 +251,18 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 			return ErrConflict
 		}
 		// 条件更新确保只有一个并发 Capture 能推进状态；后到者直接按已捕获返回。
-		upd := tx.Exec(`UPDATE wallet_holds SET status=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=? AND status=?`, HoldStatusCaptured, tenant, h.ID, HoldStatusHeld)
+		upd := tx.WithContext(ctx).Table("wallet_holds").
+			Where("tenant_id = ? AND id = ? AND status = ?", tenant, h.ID, HoldStatusHeld).
+			Updates(map[string]any{"status": HoldStatusCaptured, "updated_at": gorm.Expr("NOW()")})
 		if upd.Error != nil {
 			return upd.Error
 		}
 		if upd.RowsAffected == 0 {
 			var status int32
-			if err := tx.Raw(`SELECT status FROM wallet_holds WHERE tenant_id=? AND id=?`, tenant, h.ID).Scan(&status).Error; err != nil {
+			if err := tx.WithContext(ctx).Table("wallet_holds").
+				Select("status").
+				Where("tenant_id = ? AND id = ?", tenant, h.ID).
+				Scan(&status).Error; err != nil {
 				return err
 			}
 			if status == HoldStatusCaptured {
@@ -272,23 +270,21 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 			}
 			return ErrConflict
 		}
-		held := tx.Exec(`UPDATE wallet_accounts SET held=held-?, version=version+1, updated_at=NOW()
-			WHERE tenant_id=? AND user_id=? AND wallet_kind=? AND held>=?`,
-			h.AmountFen, tenant, h.UserID, h.WalletKind, h.AmountFen)
+		held := tx.WithContext(ctx).Table("wallet_accounts").
+			Where("tenant_id = ? AND user_id = ? AND wallet_kind = ? AND held >= ?", tenant, h.UserID, h.WalletKind, h.AmountFen).
+			Updates(map[string]any{
+				"held":       gorm.Expr("held - ?", h.AmountFen),
+				"version":    gorm.Expr("version + 1"),
+				"updated_at": gorm.Expr("NOW()"),
+			})
 		if held.Error != nil {
 			return held.Error
 		}
 		if held.RowsAffected == 0 {
 			return ErrConflict
 		}
-		var available int64
-		_ = tx.Raw(`SELECT available FROM wallet_accounts WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
-			tenant, h.UserID, h.WalletKind).Scan(&available).Error
-		if err := tx.Exec(`INSERT INTO wallet_ledgers
-			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'capture', ?, NOW())
-			ON DUPLICATE KEY UPDATE ledger_no=ledger_no`,
-			tenant, "c:"+requestID, requestID, h.UserID, h.WalletKind, LedgerDirectionCapture, available, paymentID).Error; err != nil {
+		available := walletAvailable(ctx, tx, tenant, h.UserID, h.WalletKind)
+		if err := insertLedgerCapture(ctx, tx, tenant, "c:"+requestID, requestID, h.UserID, h.WalletKind, available, paymentID); err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "wallet.capture:"+requestID, requestID, "wallet.capture", map[string]any{
@@ -309,21 +305,22 @@ func (s *Store) Credit(ctx context.Context, requestID string, userID int64, wall
 		walletKind = WalletKindCash
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		res := tx.Exec(`INSERT INTO wallet_accounts
-			(tenant_id, user_id, wallet_kind, currency, available, held, version, created_at, updated_at)
-			VALUES (?, ?, ?, 'CNY', ?, 0, 1, NOW(), NOW())
-			ON DUPLICATE KEY UPDATE available=available+VALUES(available), version=version+1, updated_at=NOW()`,
-			tenant, userID, walletKind, amount)
+		res := tx.WithContext(ctx).Table("wallet_accounts").
+			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
+				"available":  gorm.Expr("available + ?", amount),
+				"version":    gorm.Expr("version + 1"),
+				"updated_at": gorm.Expr("NOW()"),
+			})}).
+			Create(map[string]any{
+				"tenant_id": tenant, "user_id": userID, "wallet_kind": walletKind, "currency": "CNY",
+				"available": amount, "held": 0, "version": 1,
+				"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+			})
 		if res.Error != nil {
 			return res.Error
 		}
-		var available int64
-		_ = tx.Raw(`SELECT available FROM wallet_accounts WHERE tenant_id=? AND user_id=? AND wallet_kind=?`,
-			tenant, userID, walletKind).Scan(&available).Error
-		if err := tx.Exec(`INSERT INTO wallet_ledgers
-			(tenant_id, ledger_no, request_id, user_id, wallet_kind, amount_fen, direction, balance_after, biz_type, biz_id, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-			tenant, "cr:"+requestID, requestID, userID, walletKind, amount, LedgerDirectionCredit, available, bizType, bizID).Error; err != nil {
+		available := walletAvailable(ctx, tx, tenant, userID, walletKind)
+		if err := insertLedger(ctx, tx, tenant, "cr:"+requestID, requestID, userID, walletKind, amount, LedgerDirectionCredit, available, bizType, bizID); err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "wallet.credit:"+requestID, requestID, "wallet.credit", map[string]any{
@@ -332,20 +329,13 @@ func (s *Store) Credit(ctx context.Context, requestID string, userID int64, wall
 	})
 }
 
-func (s *Store) loadHold(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*struct {
-	UserID     int64
-	WalletKind int32
-	AmountFen  int64
-	Status     int32
-}, error) {
-	var h struct {
-		UserID     int64
-		WalletKind int32
-		AmountFen  int64
-		Status     int32
-	}
-	res := tx.WithContext(ctx).Raw(`SELECT user_id, wallet_kind, amount_fen, status FROM wallet_holds
-		WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&h)
+func (s *Store) loadHold(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*holdRow, error) {
+	var h holdRow
+	res := tx.WithContext(ctx).Table("wallet_holds").
+		Select("id, user_id, wallet_kind, amount_fen, status").
+		Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+		Limit(1).
+		Find(&h)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -355,14 +345,63 @@ func (s *Store) loadHold(ctx context.Context, tx *gorm.DB, tenant int64, request
 	return &h, nil
 }
 
+func lockHold(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*holdRow, error) {
+	var h holdRow
+	res := tx.WithContext(ctx).Table("wallet_holds").
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("id, user_id, wallet_kind, amount_fen, status").
+		Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+		Limit(1).
+		Find(&h)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, ErrNotFound
+	}
+	return &h, nil
+}
+
+func walletAvailable(ctx context.Context, tx *gorm.DB, tenant, userID int64, walletKind int32) int64 {
+	var available int64
+	_ = tx.WithContext(ctx).Table("wallet_accounts").
+		Select("available").
+		Where("tenant_id = ? AND user_id = ? AND wallet_kind = ?", tenant, userID, walletKind).
+		Scan(&available).Error
+	return available
+}
+
+func insertLedger(ctx context.Context, tx *gorm.DB, tenant int64, ledgerNo, requestID string, userID int64, walletKind int32, amountFen int64, direction int32, balanceAfter int64, bizType, bizID string) error {
+	return tx.WithContext(ctx).Table("wallet_ledgers").Create(map[string]any{
+		"tenant_id": tenant, "ledger_no": ledgerNo, "request_id": requestID, "user_id": userID,
+		"wallet_kind": walletKind, "amount_fen": amountFen, "direction": direction,
+		"balance_after": balanceAfter, "biz_type": bizType, "biz_id": bizID,
+		"created_at": gorm.Expr("NOW()"),
+	}).Error
+}
+
+func insertLedgerCapture(ctx context.Context, tx *gorm.DB, tenant int64, ledgerNo, requestID string, userID int64, walletKind int32, balanceAfter int64, paymentID string) error {
+	return tx.WithContext(ctx).Table("wallet_ledgers").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}).
+		Create(map[string]any{
+			"tenant_id": tenant, "ledger_no": ledgerNo, "request_id": requestID, "user_id": userID,
+			"wallet_kind": walletKind, "amount_fen": 0, "direction": LedgerDirectionCapture,
+			"balance_after": balanceAfter, "biz_type": "capture", "biz_id": paymentID,
+			"created_at": gorm.Expr("NOW()"),
+		}).Error
+}
+
 func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID, eventType string, payload any) error {
 	b, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	return tx.WithContext(ctx).Exec(`INSERT INTO outbox_events
-		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), '', NOW(), NOW())
-		ON DUPLICATE KEY UPDATE id=id`,
-		tenant, key, aggregateID, eventType, string(b), kafka.OutboxStatusPending).Error
+	return tx.WithContext(ctx).Table("outbox_events").
+		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}).
+		Create(map[string]any{
+			"tenant_id": tenant, "event_key": key, "aggregate_id": aggregateID, "event_type": eventType,
+			"payload": string(b), "status": kafka.OutboxStatusPending, "attempts": 0,
+			"next_at": gorm.Expr("NOW()"), "last_error": "",
+			"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}).Error
 }
