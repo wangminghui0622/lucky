@@ -2,6 +2,7 @@ Name: identity.rpc
 ListenOn: 0.0.0.0:9311
 Timeout: 5000
 Mode: dev
+JwtSecret: ${JWT_SECRET}
 
 Etcd:
   Hosts:

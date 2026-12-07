@@ -8,7 +8,7 @@ import (
 
 type Config struct {
 	baseconfig.GatewayConfig
-	JwtSecret    string `json:",default=lucky-dev-secret"`
+	JwtSecret    string `json:",optional"`
 	IdentityRpc  zrpc.RpcClientConf
 	TradeRpc     zrpc.RpcClientConf
 	GachaRpc     zrpc.RpcClientConf

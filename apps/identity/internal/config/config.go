@@ -8,7 +8,7 @@ import (
 
 type Config struct {
 	baseconfig.RPCConfig
-	JwtSecret        string `json:",default=lucky-dev-secret"`
+	JwtSecret        string `json:",optional"`
 	JwtExpireSeconds int64  `json:",default=86400"`
 	// PhoneLoginDevCode 本地开发手机号验证码；为空则关闭开发手机号登录。
 	PhoneLoginDevCode string `json:",optional"`

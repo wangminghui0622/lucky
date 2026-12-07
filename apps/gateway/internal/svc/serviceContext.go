@@ -33,6 +33,9 @@ type ServiceContext struct {
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
+	if c.JwtSecret == "" {
+		panic("JWT_SECRET is required")
+	}
 	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
 	gachaRpc := zrpc.MustNewClient(c.GachaRpc, interceptor)
 	return &ServiceContext{

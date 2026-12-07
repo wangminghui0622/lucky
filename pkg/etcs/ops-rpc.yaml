@@ -30,7 +30,7 @@ Console:
   AccessTtlSeconds: 86400
   RefreshTtlSeconds: 604800
   InitialAdminUsername: admin
-  InitialAdminPassword: admin12345678
+  InitialAdminPassword: ${INITIAL_ADMIN_PASSWORD}
   InitialAdminDisplayName: 超级管理员
   InitialAdminRoleCode: super_admin
   # 本地开发跳过 TOTP；生产必须 false。
