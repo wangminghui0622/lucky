@@ -23,13 +23,13 @@
 | 玩法 | 赏池表 | 奖品/库存表 | 核心抽奖模型 | 结果落点 |
 |---|---|---|---|---|
 | 吉祥赏 | `gashapon_pools` | `gashapon_prizes`、`gashapon_prize_counters`、`gashapon_buckets`、`gashapon_order_buckets` | 全局连续票号 + 奖品权重 + 奖品库存分片 | 现金/积分进钱包；商品进吉仓 |
-| 无限赏 | `infinite_pools` | `infinite_prizes`、`infinite_prize_groups`、`box_templates`、`box_drop_items` | 单层奖品权重（KUJI）+ 有限/无限库存；档位仅展示 | 现金/积分进钱包；商品/宝箱进吉仓 |
+| 无限赏 | `infinite_pools` | `infinite_prizes`、`infinite_prize_groups`、`box_templates`、`box_drop_items` | 单层概率（默认按剩余数量，可配 FIXED_WEIGHT）+ 有限库存；档位仅展示 | 现金/积分进钱包；商品/宝箱进吉仓 |
 | 对对碰 | `match_pools` | `match_prizes`、`match_global_rules`、`match_deck_templates`、`match_appearance_presets` | 回合制配对，按最终总碰数命中奖品档位 | 现金/积分进钱包；商品进吉仓 |
 
 一句话理解：
 
 - 吉祥赏是“固定票池 + 10 个分桶库存预占 + 全局连续票号 + 按剩余库存分片/权重开奖”。
-- 无限赏是“可无限补货的 KUJI 单层权重奖池 + 宝箱二次开奖”，档位只用于运营展示。
+- 无限赏是“有限库存的 KUJI 概率奖池 + 宝箱二次开奖”，档位只用于运营展示。
 - 对对碰是“先买回合，再玩配对，最后按总碰数结算”。
 
 ### 开奖内核
@@ -37,7 +37,7 @@
 - 公共概率引擎：`apps/gacha/internal/drawengine` 使用 `sha256(seed || pool || version || request_id || counter)` 取随机数、权重/库存选择和 audit hash。
 - 引擎种子：`engine_seed` 为 32 字节、64 位十六进制字符串，由客户端生成并随购买请求透传；trade 写入 `gacha_trade.orders.engine_seed`，gacha/infinite 写入各自订单表，开奖时使用客户端种子。缺失或非法直接拒绝。
 - 吉祥赏：普通奖使用 `REMAINING_TICKETS` 策略；票号使用 `gashapon_pools.ticket_next` 全局连续分配；`gashapon_buckets` 固定 10 个桶，只负责库存预占，尾部按订单跨桶拆单；特殊奖使用 `LAST / MVP / LUCKY`、`stage_order`、阶段阈值和确定性随机用户加权。
-- 无限赏：使用 `KUJI` 单层 `FIXED_WEIGHT` 权重；`infinite_prize_groups` 只用于展示/运营分组，不参与开奖。
+- 无限赏：使用 `KUJI` 单层概率，默认按剩余数量，`config_json.probabilityStrategy=FIXED_WEIGHT` 时按权重；`infinite_prize_groups` 只用于展示/运营分组，不参与开奖。
 - 对对碰：使用 `memory-match/v1/round` 种子派生、SHA256 RNG、UNIFORM/DYNAMIC/EXACT 发牌策略和命定/补牌规则。
 
 ---
@@ -1046,9 +1046,9 @@ UNIQUE KEY uk_pool_group (pool_id, group_code)
 | `name` | varchar(128) | 奖品名称 |
 | `grade` | varchar(32) | 赏别，如 超神款/欧皇款/宝箱赏 |
 | `weight` | int | 抽取权重 |
-| `stock_mode` | tinyint | `1=FINITE`、`2=UNLIMITED` |
-| `quantity` | int | 总数量，`UNLIMITED=-1` |
-| `remaining` | int | 剩余数量，`UNLIMITED=-1` |
+| `stock_mode` | tinyint | `1=FINITE` |
+| `quantity` | int | 总数量，必须 > 0 |
+| `remaining` | int | 剩余数量 |
 | `is_prize` | tinyint | 是否中奖 |
 | `prize_kind` | tinyint | `0 NONE`、`1 CASH`、`2 POINTS`、`3 COUPON`、`4 GOODS`、`5 BOX` |
 | `cash_fen` | bigint | 现金 |
@@ -1066,10 +1066,8 @@ UNIQUE KEY uk_pool_group (pool_id, group_code)
 ```sql
 UNIQUE KEY uk_pool_prize (pool_id, prize_index)
 
--- 无限库存
-(stock_mode=2 AND quantity=-1 AND remaining=-1)
 -- 有限库存
-OR (stock_mode=1 AND quantity>=0 AND remaining>=0 AND remaining<=quantity)
+(stock_mode=1 AND quantity>=1 AND remaining>=0 AND remaining<=quantity)
 ```
 
 #### `infinite_orders` 无限赏订单
@@ -1233,7 +1231,7 @@ PUT  /console/v2/api/box-templates/:templateId
 1. 写 `infinite_pools`，`status=0 DRAFT`；
 2. 如果有档位，写 `infinite_prize_groups`；
 3. 写 `infinite_prizes`；
-4. `stock_mode=2` 时强制 `quantity=-1, remaining=-1`；
+4. `stock_mode` 只允许 `1 FINITE`，`quantity>=1`、`remaining>=0`、`remaining<=quantity`；
 5. `prize_kind=5 BOX` 时强制 `box_template_id>0`。
 
 发布：
@@ -1309,13 +1307,13 @@ worker 发奖：
 
 ### 5.6 无限赏关键不变量
 
-1. `stock_mode=2` 的奖品不扣库存。
-2. `stock_mode=1` 的奖品扣库存必须条件更新，不能扣成负数。
+1. `stock_mode` 只允许 `1 FINITE`。
+2. 抽中奖品必须条件扣减 `remaining`，不能扣成负数。
 3. `prize_kind=5` 必须有 `box_template_id`。
 4. 宝箱模板必须 `status=1` 才能抽中/开箱。
 5. 同一个 `request_id` 只能生成一组 `infinite_awards`。
 6. 吉仓宝箱开箱只能成功一次（`box_open_records` 唯一键）。
-7. 开奖是 KUJI 单层奖品权重，`infinite_prize_groups.weight` 不参与抽取。
+7. 开奖是 KUJI 单层概率：默认按剩余数量，`FIXED_WEIGHT` 时按权重；`infinite_prize_groups.weight` 不参与抽取。
 
 ---
 

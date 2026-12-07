@@ -289,10 +289,10 @@ CREATE TABLE IF NOT EXISTS `infinite_prizes` (
   `prize_index` int NOT NULL COMMENT '奖池内序号',
   `name` varchar(128) NOT NULL COMMENT '奖品名称',
   `grade` varchar(32) NOT NULL DEFAULT '' COMMENT '奖品等级',
-  `weight` int NOT NULL DEFAULT '1' COMMENT '抽取权重',
-  `stock_mode` tinyint NOT NULL DEFAULT '2' COMMENT '库存模式：1 FINITE 2 UNLIMITED',
-  `quantity` int NOT NULL DEFAULT '-1' COMMENT '总数量（UNLIMITED=-1）',
-  `remaining` int NOT NULL DEFAULT '-1' COMMENT '剩余数量（UNLIMITED=-1）',
+  `weight` int NOT NULL DEFAULT '1' COMMENT 'FIXED_WEIGHT 策略下的抽取权重',
+  `stock_mode` tinyint NOT NULL DEFAULT '1' COMMENT '库存模式：1 FINITE',
+  `quantity` int NOT NULL DEFAULT '1' COMMENT '总数量（必须 > 0）',
+  `remaining` int NOT NULL DEFAULT '1' COMMENT '剩余数量',
   `is_prize` tinyint NOT NULL DEFAULT '1' COMMENT '是否中奖',
   `prize_kind` tinyint NOT NULL DEFAULT '0' COMMENT '0 NONE 1 CASH 2 POINTS 3 COUPON 4 GOODS 5 BOX',
   `cash_fen` bigint NOT NULL DEFAULT '0' COMMENT '现金（分）',
@@ -310,8 +310,7 @@ CREATE TABLE IF NOT EXISTS `infinite_prizes` (
   KEY `idx_tenant_pool_group` (`tenant_id`,`pool_id`,`group_code`),
   CONSTRAINT `chk_infinite_weight` CHECK (`weight` >= 0),
   CONSTRAINT `chk_infinite_stock` CHECK (
-    (`stock_mode` = 2 AND `quantity` = -1 AND `remaining` = -1)
-    OR (`stock_mode` = 1 AND `quantity` >= 0 AND `remaining` >= 0 AND `remaining` <= `quantity`)
+    `stock_mode` = 1 AND `quantity` >= 1 AND `remaining` >= 0 AND `remaining` <= `quantity`
   )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='无限赏奖品';
 

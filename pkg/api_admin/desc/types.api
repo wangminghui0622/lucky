@@ -485,9 +485,9 @@ type (
 		Name string `json:"name" validate:"required,max=128"`
 		Grade string `json:"grade,optional,max=32"`
 		Weight int32 `json:"weight" validate:"gte=0"`
-		StockMode int32 `json:"stockMode" validate:"oneof=1 2"`
-		Quantity int32 `json:"quantity"`
-		Remaining int32 `json:"remaining"`
+		StockMode int32 `json:"stockMode" validate:"oneof=1"`
+		Quantity int32 `json:"quantity" validate:"gte=1"`
+		Remaining int32 `json:"remaining" validate:"gte=0"`
 		IsPrize bool `json:"isPrize"`
 		PrizeKind int32 `json:"prizeKind" validate:"oneof=0 1 2 3 4 5"`
 		CashFen int64 `json:"cashFen,optional"`

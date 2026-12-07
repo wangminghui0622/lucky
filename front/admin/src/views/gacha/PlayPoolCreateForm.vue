@@ -145,6 +145,7 @@
                 :show-record="isBoxMode"
                 :show-quantity-input="isBoxMode || form.mode === 'gashapon'"
                 :quantity-editable="form.mode !== 'gashapon' || !initialPoolId"
+                :quantity-min="isBoxMode ? 1 : -1"
                 :show-lucky-stage="form.mode === 'gashapon'"
                 :special-editable="false"
                 :grade-editable="form.mode === 'gashapon'"
@@ -1034,8 +1035,8 @@ function addChestPrize(chest: InfiniteBoxTemplate) {
     childPoolId: 0,
     imageUrl: chest.imageUrl || '',
     weight: 1,
-    quantity: -1,
-    remaining: -1,
+    quantity: 1,
+    remaining: 1,
     isPrize: true,
     costFen: 0,
     extraJson: '{}',
@@ -1841,7 +1842,7 @@ function setPrizeQuantity(record: DisplayPrize, value: number | null) {
   const prize = prizes.value.find((item) => item.prizeIndex === record.prizeIndex)
   if (!prize) return
   const next = value === null || Number.isNaN(value) ? 1 : Math.trunc(value)
-  prize.quantity = next < -1 ? -1 : next
+  prize.quantity = next < 1 ? 1 : next
   prize.remaining = prize.quantity
 }
 
@@ -2086,8 +2087,8 @@ async function submitBoxDraft() {
     }
     totalWeight += weight
     const quantity = Number(prize.quantity ?? 1)
-    if (!Number.isInteger(quantity) || quantity < -1 || quantity === 0) {
-      message.warning(`第 ${i + 1} 个商品总数必须是 -1（不限量）或正整数`)
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      message.warning(`第 ${i + 1} 个商品总数必须是大于 0 的整数`)
       return
     }
   }
@@ -2128,16 +2129,15 @@ async function submitBoxDraft() {
     else if (Number(prize.cashFen ?? 0) > 0) prizeKind = 1
     else if (Number(prize.pointsAmount ?? 0) > 0) prizeKind = 2
     else if (prize.couponTemplateNo) prizeKind = 3
-    const quantity = Number(prize.quantity ?? 1)
-    const unlimited = quantity === -1
+    const quantity = Math.max(1, Number(prize.quantity ?? 1))
     return {
       prizeIndex: index + 1,
       name: String(prize.name ?? '').trim(),
       grade: prize.prizeGrade ?? '',
       weight: Number(prize.weight ?? 1),
-      stockMode: unlimited ? 2 : 1,
-      quantity: unlimited ? -1 : quantity,
-      remaining: unlimited ? -1 : Math.max(0, Math.min(Number(prize.remaining ?? quantity), quantity)),
+      stockMode: 1,
+      quantity,
+      remaining: Math.max(0, Math.min(Number(prize.remaining ?? quantity), quantity)),
       isPrize: prizeKind !== 0,
       prizeKind,
       cashFen: prizeKind === 1 ? Number(prize.cashFen ?? 0) : 0,

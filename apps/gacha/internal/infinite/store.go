@@ -32,6 +32,20 @@ type Server struct {
 	db *gorm.DB
 }
 
+// infiniteQuantityWeighted 解析奖池概率策略。
+// server_v2 的 KUJI 默认按剩余数量，只有显式配置 FIXED_WEIGHT 才按 weight。
+func infiniteQuantityWeighted(configJSON string) bool {
+	var cfg struct {
+		ProbabilityStrategy string `json:"probabilityStrategy"`
+	}
+	if err := json.Unmarshal([]byte(configJSON), &cfg); err == nil {
+		if strings.EqualFold(strings.TrimSpace(cfg.ProbabilityStrategy), "FIXED_WEIGHT") {
+			return false
+		}
+	}
+	return true
+}
+
 func NewServer(db *gorm.DB) *Server {
 	return &Server{db: db}
 }
@@ -279,8 +293,8 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		if err != nil {
 			return err
 		}
-		// KUJI 是单层权重奖池；lucky 的 group 只保留为展示/运营分组，不参与开奖。
-		awards, err := drawPrizes(ctx, tx, tenant, p.ID, uint64(p.Version), prizes, int(in.Count), in.RequestId, in.UserId, in.EngineSeed)
+		// KUJI 默认按剩余数量；config_json.probabilityStrategy=FIXED_WEIGHT 时按权重。
+		awards, err := drawPrizes(ctx, tx, tenant, p.ID, uint64(p.Version), prizes, int(in.Count), in.RequestId, in.UserId, in.EngineSeed, infiniteQuantityWeighted(p.ConfigJSON))
 		if err != nil {
 			return err
 		}
@@ -462,9 +476,7 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			stockMode := int32(p.StockMode)
 			quantity := p.Quantity
 			remaining := p.Remaining
-			if stockMode == stockUnlimited {
-				quantity, remaining = -1, -1
-			} else if stockMode != stockFinite || quantity < 0 || remaining < 0 || remaining > quantity {
+			if stockMode != stockFinite || quantity <= 0 || remaining < 0 || remaining > quantity {
 				return errInvalid
 			}
 			if p.PrizeKind == 5 && p.BoxTemplateId <= 0 {
@@ -541,9 +553,7 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 				}
 				stockMode := int32(prize.StockMode)
 				quantity, remaining := prize.Quantity, prize.Remaining
-				if stockMode == stockUnlimited {
-					quantity, remaining = -1, -1
-				} else if stockMode != stockFinite || quantity < 0 || remaining < 0 || remaining > quantity {
+				if stockMode != stockFinite || quantity <= 0 || remaining < 0 || remaining > quantity {
 					return errInvalid
 				}
 				if prize.PrizeKind == 5 && prize.BoxTemplateId <= 0 {
@@ -724,7 +734,7 @@ func infiniteSeed(seedHex string) ([]byte, error) {
 	return raw, nil
 }
 
-func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poolVersion uint64, prizes []prizeRow, count int, requestID string, userID int64, engineSeed string) ([]awardRow, error) {
+func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poolVersion uint64, prizes []prizeRow, count int, requestID string, userID int64, engineSeed string, quantityWeighted bool) ([]awardRow, error) {
 	seed, err := infiniteSeed(engineSeed)
 	if err != nil {
 		return nil, err
@@ -752,7 +762,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 	if len(entries) == 0 {
 		return nil, errPrizeExhausted
 	}
-	result, err := drawengine.Draw(requestID, uint64(poolID), poolVersion, seed, uint32(count), entries, false)
+	result, err := drawengine.Draw(requestID, uint64(poolID), poolVersion, seed, uint32(count), entries, quantityWeighted)
 	if err != nil {
 		return nil, err
 	}
@@ -775,7 +785,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 				return nil, res.Error
 			}
 			if res.RowsAffected == 0 {
-				fallback, ferr := pickPrize(ctx, tx, tenant, poolID, poolVersion, &available, fmt.Sprintf("%s:fallback:%d", requestID, unit), seed)
+				fallback, ferr := pickPrize(ctx, tx, tenant, poolID, poolVersion, &available, fmt.Sprintf("%s:fallback:%d", requestID, unit), seed, quantityWeighted)
 				if ferr != nil {
 					return nil, ferr
 				}
@@ -792,7 +802,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 	return awards, nil
 }
 
-func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poolVersion uint64, prizes *[]prizeRow, drawKey string, seed []byte) (*prizeRow, error) {
+func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poolVersion uint64, prizes *[]prizeRow, drawKey string, seed []byte, quantityWeighted bool) (*prizeRow, error) {
 	for attempt := 0; attempt <= len(*prizes)+5; attempt++ {
 		if len(*prizes) == 0 {
 			return nil, errPrizeExhausted
@@ -820,7 +830,7 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poo
 			return nil, errPrizeExhausted
 		}
 		key := drawKey + ":" + strconv.Itoa(attempt)
-		outcome, err := drawengine.Draw(key, uint64(poolID), poolVersion, seed, 1, entries, false)
+		outcome, err := drawengine.Draw(key, uint64(poolID), poolVersion, seed, 1, entries, quantityWeighted)
 		if err != nil {
 			return nil, err
 		}
@@ -862,23 +872,36 @@ func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 		PriceFen: p.PriceFen, ConfigJson: p.ConfigJSON, Version: p.Version,
 		PublishedAt: unixPtr(p.PublishedAt), CreatedAt: p.CreatedAt.Unix(), UpdatedAt: p.UpdatedAt.Unix(),
 	}
+	quantityWeighted := infiniteQuantityWeighted(p.ConfigJSON)
+	selectionWeight := func(prize prizeRow) int64 {
+		if quantityWeighted {
+			if prize.StockMode == stockFinite {
+				if prize.Remaining <= 0 {
+					return 0
+				}
+				return int64(prize.Remaining)
+			}
+			return int64(unlimitedDrawRemaining)
+		}
+		return int64(prize.Weight)
+	}
 	var totalWeight int64
 	for _, prize := range prizes {
-		if prize.Weight > 0 {
-			totalWeight += int64(prize.Weight)
+		if w := selectionWeight(prize); w > 0 {
+			totalWeight += w
 		}
 	}
-	// KUJI 单层权重：档位只做展示/运营分组，概率按全部奖品权重计算。
+	// KUJI 单层概率：档位只做展示/运营分组，概率按当前策略计算。
 	groupWeight := make(map[string]int64, len(groups))
 	for _, prize := range prizes {
-		if prize.Weight > 0 {
-			groupWeight[prize.GroupCode] += int64(prize.Weight)
+		if w := selectionWeight(prize); w > 0 {
+			groupWeight[prize.GroupCode] += w
 		}
 	}
 	groupProbability := make(map[string]string, len(groups))
 	for _, g := range groups {
 		prob := ""
-		if totalWeight > 0 && groupWeight[g.GroupCode] > 0 {
+		if totalWeight > 0 {
 			prob = fmt.Sprintf("%.2f%%", float64(groupWeight[g.GroupCode])*100/float64(totalWeight))
 		}
 		groupProbability[g.GroupCode] = prob
@@ -889,8 +912,8 @@ func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 	}
 	for _, prize := range prizes {
 		prob := ""
-		if totalWeight > 0 && prize.Weight > 0 {
-			prob = fmt.Sprintf("%.2f%%", float64(prize.Weight)*100/float64(totalWeight))
+		if totalWeight > 0 {
+			prob = fmt.Sprintf("%.2f%%", float64(selectionWeight(prize))*100/float64(totalWeight))
 		}
 		out.Prizes = append(out.Prizes, &infinitepb.Prize{
 			PrizeIndex: prize.PrizeIndex, Name: prize.Name, Grade: prize.Grade,

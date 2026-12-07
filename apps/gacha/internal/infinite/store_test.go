@@ -86,10 +86,10 @@ func cleanupInfinite(t *testing.T, s *Server, poolID int64) {
 	}
 }
 
-func TestInfiniteUnlimitedDraw(t *testing.T) {
+func TestInfiniteDrawIdempotent(t *testing.T) {
 	s := testServer(t)
-	poolID := createInfinitePool(t, s, infinitepb.StockMode_STOCK_MODE_UNLIMITED, -1)
-	req := fmt.Sprintf("infinite-unlimited-%d", time.Now().UnixNano())
+	poolID := createInfinitePool(t, s, infinitepb.StockMode_STOCK_MODE_FINITE, 5)
+	req := fmt.Sprintf("infinite-idempotent-%d", time.Now().UnixNano())
 
 	resp, err := s.Draw(testCtx(), &infinitepb.DrawRequest{
 		RequestId: req, PoolId: poolID, UserId: 1, Count: 3,
@@ -172,7 +172,7 @@ func TestInfiniteBoxAwardCreatesWarehouseItem(t *testing.T) {
 		ConfigJson: "{}",
 		Prizes: []*infinitepb.Prize{{
 			PrizeIndex: 1, Name: "BOX PRIZE", Grade: "SP", Weight: 1,
-			StockMode: infinitepb.StockMode_STOCK_MODE_UNLIMITED, Quantity: -1, Remaining: -1,
+			StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 1, Remaining: 1,
 			IsPrize: true, PrizeKind: infinitepb.PrizeKind(5), BoxTemplateId: templateID,
 		}},
 	})
@@ -215,6 +215,46 @@ func TestInfiniteBoxAwardCreatesWarehouseItem(t *testing.T) {
 	}
 }
 
+func TestInfiniteProbabilityStrategy(t *testing.T) {
+	s := testServer(t)
+	ctx := testCtx()
+	create := func(config string) int64 {
+		t.Helper()
+		resp, err := s.CreatePool(ctx, &infinitepb.CreatePoolRequest{
+			Name:       fmt.Sprintf("infinite-prob-%d", time.Now().UnixNano()),
+			PriceFen:   100,
+			ConfigJson: config,
+			Prizes: []*infinitepb.Prize{
+				{PrizeIndex: 1, Name: "A", Grade: "A", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 3, Remaining: 3, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS, PointsAmount: 10},
+				{PrizeIndex: 2, Name: "B", Grade: "B", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE, Quantity: 1, Remaining: 1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS, PointsAmount: 5},
+			},
+		})
+		if err != nil {
+			t.Fatalf("create pool: %v", err)
+		}
+		t.Cleanup(func() { cleanupInfinite(t, s, resp.Pool.Id) })
+		return resp.Pool.Id
+	}
+
+	defaultPool := create("{}")
+	detail, err := s.GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: defaultPool})
+	if err != nil {
+		t.Fatalf("get default pool: %v", err)
+	}
+	if detail.Pool.Prizes[0].Probability != "75.00%" || detail.Pool.Prizes[1].Probability != "25.00%" {
+		t.Fatalf("default strategy should be remaining quantity: %+v", detail.Pool.Prizes)
+	}
+
+	fixedPool := create(`{"probabilityStrategy":"FIXED_WEIGHT"}`)
+	detail, err = s.GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: fixedPool})
+	if err != nil {
+		t.Fatalf("get fixed pool: %v", err)
+	}
+	if detail.Pool.Prizes[0].Probability != "50.00%" || detail.Pool.Prizes[1].Probability != "50.00%" {
+		t.Fatalf("fixed strategy should use weight: %+v", detail.Pool.Prizes)
+	}
+}
+
 func TestInfinitePrizeGroups(t *testing.T) {
 	s := testServer(t)
 	ctx := testCtx()
@@ -227,11 +267,11 @@ func TestInfinitePrizeGroups(t *testing.T) {
 			{GroupCode: "B", Name: "B档", Weight: 0, SortOrder: 2},
 		},
 		Prizes: []*infinitepb.Prize{
-			{PrizeIndex: 1, Name: "A PRIZE", Grade: "A", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_UNLIMITED,
-				Quantity: -1, Remaining: -1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
+			{PrizeIndex: 1, Name: "A PRIZE", Grade: "A", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE,
+				Quantity: 1, Remaining: 1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
 				PointsAmount: 100, GroupCode: "A"},
-			{PrizeIndex: 2, Name: "B PRIZE", Grade: "B", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_UNLIMITED,
-				Quantity: -1, Remaining: -1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
+			{PrizeIndex: 2, Name: "B PRIZE", Grade: "B", Weight: 1, StockMode: infinitepb.StockMode_STOCK_MODE_FINITE,
+				Quantity: 1, Remaining: 1, IsPrize: true, PrizeKind: infinitepb.PrizeKind_PRIZE_KIND_POINTS,
 				PointsAmount: 50, GroupCode: "B"},
 		},
 	})
@@ -263,12 +303,16 @@ func TestInfinitePrizeGroups(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get pool: %v", err)
 	}
-	// 档位权重不参与开奖；组概率按组内奖品的单层权重汇总展示。
-	if len(detail.Pool.Groups) != 2 || detail.Pool.Groups[0].Probability != "50.00%" || detail.Pool.Groups[1].Probability != "50.00%" {
+	// 默认按剩余数量：抽走一个奖品后，该奖品所在组的概率变为 0，另一组为 100%。
+	wantAProb, wantBProb := "100.00%", "0.00%"
+	if drawn == "A PRIZE" {
+		wantAProb, wantBProb = "0.00%", "100.00%"
+	}
+	if len(detail.Pool.Groups) != 2 || detail.Pool.Groups[0].Probability != wantAProb || detail.Pool.Groups[1].Probability != wantBProb {
 		t.Fatalf("unexpected groups: %+v", detail.Pool.Groups)
 	}
-	if len(detail.Pool.Prizes) != 2 || detail.Pool.Prizes[0].GroupCode != "A" || detail.Pool.Prizes[0].Probability != "50.00%" ||
-		detail.Pool.Prizes[1].GroupCode != "B" || detail.Pool.Prizes[1].Probability != "50.00%" {
+	if len(detail.Pool.Prizes) != 2 || detail.Pool.Prizes[0].GroupCode != "A" || detail.Pool.Prizes[0].Probability != wantAProb ||
+		detail.Pool.Prizes[1].GroupCode != "B" || detail.Pool.Prizes[1].Probability != wantBProb {
 		t.Fatalf("unexpected grouped prizes: %+v", detail.Pool.Prizes)
 	}
 	stats, err := s.GetPoolStats(ctx, &infinitepb.PoolStatsRequest{PoolId: pool.Pool.Id})

@@ -90,7 +90,7 @@
         <a-input-number
           v-if="showQuantityInput && quantityEditable"
           :value="record.quantity ?? 1"
-          :min="-1"
+          :min="quantityMin ?? -1"
           :precision="0"
           size="small"
           :controls="false"
@@ -150,6 +150,7 @@ const props = withDefaults(
     showRecord?: boolean
     showQuantityInput?: boolean
     quantityEditable?: boolean
+    quantityMin?: number
     showLuckyStage?: boolean
     specialEditable?: boolean
     gradeEditable?: boolean

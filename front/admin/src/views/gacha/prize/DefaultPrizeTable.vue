@@ -9,6 +9,7 @@
     :show-record="showRecord"
     :show-quantity-input="showQuantityInput"
     :quantity-editable="quantityEditable"
+    :quantity-min="quantityMin"
     :show-lucky-stage="showLuckyStage"
     :special-editable="specialEditable"
     :grade-editable="gradeEditable"
@@ -45,6 +46,7 @@ defineProps<{
   showRecord?: boolean
   showQuantityInput?: boolean
   quantityEditable?: boolean
+  quantityMin?: number
   showLuckyStage?: boolean
   specialEditable?: boolean
   gradeEditable?: boolean
