@@ -29,6 +29,18 @@ const activeTab = ref<'prizes' | 'records'>('prizes')
 const detail = ref<GashaponDetailResponse | null>(null)
 const selectedCount = ref<number | null>(null)
 const fireMode = ref(false)
+const paySheetOpen = ref(false)
+const payCount = ref(1)
+const payMethod = ref<'WALLET' | 'ALIPAY' | 'WECHAT'>('WALLET')
+const payAgreed = ref(false)
+const paySkipAnimation = ref(false)
+const paySubmitting = ref(false)
+let skipNextReveal = false
+
+const payMethods = [
+  { value: 'WALLET' as const, label: '余额', icon: '¥', iconClass: 'wallet' },
+  { value: 'ALIPAY' as const, label: '支付宝', icon: '支', iconClass: 'alipay' },
+]
 const record = ref<GashaponRecordItem | null>(null)
 const records = ref<GashaponRecordItem[]>([])
 const failed = ref(false)
@@ -114,6 +126,12 @@ const countOptions = computed(() => {
   }
   return opts
 })
+const payAmount = computed(() => Number(detail.value?.price ?? 0) * payCount.value)
+const payAmountText = computed(() =>
+  Number.isInteger(payAmount.value) ? String(payAmount.value) : payAmount.value.toFixed(2),
+)
+const walletBalance = computed(() => Number(auth.balance || 0))
+const canUseWallet = computed(() => walletBalance.value >= payAmount.value)
 // 普通赏按赏别从高到低展示；未配置的赏别排在有配置的赏别之后。
 const gradeOrder = ['SP', 'SSR', 'UR', 'SS', 'SR', 'S', 'A', 'B', 'C', 'D', 'E', 'N']
 function gradeRank(grade?: string): number {
@@ -265,6 +283,14 @@ function resetPurchaseKey() {
 
 function finishWithRecord(item: GashaponRecordItem | null) {
   stopPoll()
+  if (skipNextReveal) {
+    skipNextReveal = false
+    record.value = item
+    failed.value = false
+    phase.value = 'done'
+    void refreshAll()
+    return
+  }
   phase.value = 'revealing'
   setTimeout(async () => {
     record.value = item
@@ -352,25 +378,36 @@ function startPoll(requestId: string) {
   }, 1000)
 }
 
-function selectCount(n: number) {
+function openPaySheet(count: number) {
+  if (phase.value !== 'idle' || isSettled.value || count > remaining.value) return
+  selectedCount.value = count
+  payCount.value = count
+  payAgreed.value = false
+  paySkipAnimation.value = false
+  payMethod.value = canUseWallet.value ? 'WALLET' : 'ALIPAY'
+  paySheetOpen.value = true
+}
+
+function onCountTap(n: number) {
   if (phase.value !== 'idle' || isSettled.value || n > remaining.value) return
-  selectedCount.value = selectedCount.value === n ? null : n
+  openPaySheet(n)
 }
 
 function toggleFireMode() {
   fireMode.value = !fireMode.value
   selectedCount.value = null
+  paySheetOpen.value = false
 }
 
 function onKnobClick() {
   if (phase.value !== 'idle' || isSettled.value || remaining.value <= 0) return
-  if (selectedCount.value === null) selectedCount.value = 1
-  uni.showToast({ title: t('gashapon.clickToPlay'), icon: 'none' })
+  openPaySheet(selectedCount.value ?? 1)
 }
 
-async function buy() {
-  if (selectedCount.value === null) return
-  const count = selectedCount.value
+async function buy(count = selectedCount.value ?? 0, method = payMethod.value, skip = paySkipAnimation.value) {
+  if (count < 1) return
+  selectedCount.value = count
+  skipNextReveal = skip
   sentBefore.value = new Map((detail.value?.specialPrizes ?? []).map((p) => [p.prizeIndex, p.sent]))
   phase.value = 'submitting'
   try {
@@ -396,7 +433,7 @@ async function buy() {
     }
 
     purchaseKeyUsed = true
-    const res = await gashaponApi.gashaponBuy(configId.value, count, purchaseKey, purchaseSeed)
+    const res = await gashaponApi.gashaponBuy(configId.value, count, purchaseKey, purchaseSeed, method)
     if (res.status === 'success') {
       if (await showRecordByRequest(res.requestId)) {
         resetPurchaseKey()
@@ -413,11 +450,27 @@ async function buy() {
       void refreshAll()
       return
     }
+    if (res.payment?.payUrl) {
+      openPayUrl(res.payment.payUrl)
+    }
     startPoll(res.requestId)
   } catch (err) {
     phase.value = 'idle'
     uni.showModal({ title: t('gashapon.failTitle'), content: (err as Error).message, showCancel: false })
   }
+}
+
+function openPayUrl(url: string) {
+  if (!url) return
+  // #ifdef H5
+  window.open(url, '_blank')
+  // #endif
+  // #ifndef H5
+  uni.setClipboardData({
+    data: url,
+    success: () => uni.showToast({ title: '支付链接已复制', icon: 'none' }),
+  })
+  // #endif
 }
 
 function onBuyClick() {
@@ -426,17 +479,30 @@ function onBuyClick() {
     return
   }
   if (phase.value !== 'idle' || isSettled.value || remaining.value <= 0) return
-  const unitPrice = Number(detail.value?.price ?? 0)
-  const totalPrice = (unitPrice * selectedCount.value).toFixed(2)
-  uni.showModal({
-    title: t('gashapon.confirmTitle'),
-    content: t('gashapon.confirmText', { count: selectedCount.value, price: totalPrice }),
-    confirmText: t('common.confirm'),
-    cancelText: t('common.cancel'),
-    success: (res) => {
-      if (res.confirm) void buy()
-    },
-  })
+  openPaySheet(selectedCount.value)
+}
+
+function closePaySheet() {
+  if (!paySubmitting.value) paySheetOpen.value = false
+}
+
+async function confirmPay() {
+  if (paySubmitting.value) return
+  if (!payAgreed.value) {
+    uni.showToast({ title: '请先勾选已满18岁并同意相关协议', icon: 'none' })
+    return
+  }
+  if (payMethod.value === 'WALLET' && !canUseWallet.value) {
+    uni.showToast({ title: '余额不足，请选择其他支付方式', icon: 'none' })
+    return
+  }
+  paySubmitting.value = true
+  paySheetOpen.value = false
+  try {
+    await buy(payCount.value, payMethod.value, paySkipAnimation.value)
+  } finally {
+    paySubmitting.value = false
+  }
 }
 
 function onRefresh() {
@@ -604,7 +670,7 @@ onReachBottom(() => {
               disabled: opt.disabled || phase !== 'idle' || isSettled,
               hot: index === countOptions.length - 1,
             }"
-            @click="selectCount(opt.value)"
+            @click="onCountTap(opt.value)"
           >
             {{ opt.label }}
           </view>
@@ -674,6 +740,64 @@ onReachBottom(() => {
               <view class="result-btn primary" @click="backToDraw">{{ t('gashapon.retry') }}</view>
             </view>
           </template>
+        </view>
+      </view>
+
+      <view v-if="paySheetOpen" class="pay-mask" @click="closePaySheet">
+        <view class="pay-sheet" @click.stop>
+          <view class="pay-close" @click="closePaySheet">
+            <uni-icons type="closeempty" size="20" color="#cfd8cc" />
+          </view>
+          <view class="pay-amount">¥{{ payAmountText }}</view>
+          <view class="pay-hint">⚠ 请核对支付信息无误后再支付</view>
+
+          <view class="pay-row">
+            <text class="pay-label">优惠券</text>
+            <view class="pay-value">暂无优惠券 <text class="pay-arrow">›</text></view>
+          </view>
+          <view class="pay-row">
+            <text class="pay-label">吉祥值抵扣</text>
+            <view class="pay-loyalty">
+              <text>0吉祥值</text>
+              <view class="pay-switch"><view class="pay-switch-knob" /></view>
+            </view>
+          </view>
+
+          <view class="pay-methods">
+            <view
+              v-for="m in payMethods"
+              :key="m.value"
+              class="pay-method"
+              :class="{ selected: payMethod === m.value }"
+              @click="payMethod = m.value"
+            >
+              <view class="pay-method-icon" :class="m.iconClass">{{ m.icon }}</view>
+              <text class="pay-method-label">{{ m.label }}</text>
+              <text v-if="m.value === 'WALLET'" class="pay-method-balance">
+                （¥{{ walletBalance.toFixed(2) }}）
+              </text>
+              <view class="pay-radio" :class="{ checked: payMethod === m.value }">
+                <view v-if="payMethod === m.value" class="pay-radio-dot" />
+              </view>
+            </view>
+          </view>
+
+          <view class="pay-option" @click="paySkipAnimation = !paySkipAnimation">
+            <view class="pay-check" :class="{ checked: paySkipAnimation }">
+              <text v-if="paySkipAnimation">✓</text>
+            </view>
+            <text>跳过抽赏动画（内存较小的机型建议勾选）</text>
+          </view>
+          <view class="pay-option" @click="payAgreed = !payAgreed">
+            <view class="pay-check" :class="{ checked: payAgreed }">
+              <text v-if="payAgreed">✓</text>
+            </view>
+            <text>我已满18岁，已阅读并同意《用户协议》《消费者权益保障措施说明》</text>
+          </view>
+
+          <view class="pay-confirm" :class="{ disabled: !payAgreed || paySubmitting }" @click="confirmPay">
+            确认信息并支付
+          </view>
         </view>
       </view>
     </template>
@@ -1449,6 +1573,229 @@ $bg: #050906;
       font-weight: 700;
     }
   }
+}
+
+/* 支付弹层 */
+.pay-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.pay-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 34rpx 32rpx calc(34rpx + env(safe-area-inset-bottom));
+  border-radius: 36rpx 36rpx 0 0;
+  background: #1f2326;
+  color: #f4f8f2;
+}
+
+.pay-close {
+  position: absolute;
+  top: 24rpx;
+  right: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pay-amount {
+  margin-top: 8rpx;
+  text-align: center;
+  color: #fff;
+  font-size: 72rpx;
+  font-weight: 800;
+}
+
+.pay-hint {
+  margin: 10rpx 0 30rpx;
+  text-align: center;
+  color: #c7cec4;
+  font-size: 24rpx;
+}
+
+.pay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.pay-label {
+  font-size: 28rpx;
+  color: #e8eee4;
+}
+
+.pay-value {
+  font-size: 26rpx;
+  color: #aab4a7;
+}
+
+.pay-arrow {
+  margin-left: 8rpx;
+  font-size: 32rpx;
+}
+
+.pay-loyalty {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  color: #aab4a7;
+  font-size: 26rpx;
+}
+
+.pay-switch {
+  box-sizing: border-box;
+  width: 74rpx;
+  height: 42rpx;
+  padding: 4rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.pay-switch-knob {
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.pay-methods {
+  margin: 23rpx 0 12rpx;
+  overflow: hidden;
+  border-radius: 22rpx;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pay-method {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 22rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.pay-method:last-child {
+  border-bottom: none;
+}
+
+.pay-method-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58rpx;
+  height: 58rpx;
+  border-radius: 50%;
+  font-size: 28rpx;
+  font-weight: 800;
+}
+
+.pay-method-icon.wallet {
+  background: #f5c542;
+  color: #5a4300;
+}
+
+.pay-method-icon.alipay {
+  background: #1677ff;
+  color: #fff;
+}
+
+.pay-method-icon.wechat {
+  background: #21c15e;
+  color: #fff;
+}
+
+.pay-method-label {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.pay-method-balance {
+  color: #aab4a7;
+  font-size: 24rpx;
+}
+
+.pay-radio {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  margin-left: auto;
+  border: 2rpx solid rgba(200, 255, 122, 0.4);
+  border-radius: 50%;
+}
+
+.pay-radio.checked {
+  border-color: #b6ff3b;
+  background: #b6ff3b;
+}
+
+.pay-radio-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  background: #1a2412;
+}
+
+.pay-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  margin-top: 24rpx;
+  color: #c7cec4;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.pay-check {
+  box-sizing: border-box;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  border: 2rpx solid rgba(200, 255, 122, 0.4);
+  border-radius: 50%;
+  color: #18210f;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
+.pay-check.checked {
+  border-color: #b6ff3b;
+  background: #b6ff3b;
+}
+
+.pay-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 92rpx;
+  margin-top: 30rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #d8ff9a, #b6ff3b 60%, #4dff9b);
+  color: #071007;
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.pay-confirm.disabled {
+  opacity: 0.5;
 }
 
 @keyframes shake {

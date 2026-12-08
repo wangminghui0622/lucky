@@ -64,6 +64,14 @@ interface ApiPrizeResult {
 interface ApiBuyResp {
   requestId: string
   status: string
+  paymentMethod?: string
+  payableFen?: number
+  payment?: {
+    method?: string
+    provider?: string
+    payUrl?: string
+    expireAt?: number
+  }
 }
 
 export interface GashaponOrderResponse {
@@ -198,10 +206,22 @@ export function getGashapon(configId: number): Promise<GashaponDetailResponse> {
 }
 
 /** 钱包购买（/buy，按 poolId 路由） */
-export function gashaponBuy(configId: number, count: number, idempotencyKey: string, engineSeed = ''): Promise<GashaponBuyResponse> {
-  return post<ApiBuyResp>('/buy', { poolId: configId, count, paymentMethod: 'WALLET', engineSeed }, {
+export function gashaponBuy(
+  configId: number,
+  count: number,
+  idempotencyKey: string,
+  engineSeed = '',
+  paymentMethod = 'WALLET',
+): Promise<GashaponBuyResponse> {
+  return post<ApiBuyResp>('/buy', { poolId: configId, count, paymentMethod, engineSeed }, {
     headers: { 'Idempotency-Key': idempotencyKey },
-  }).then((res) => ({ requestId: res.requestId, status: res.status }))
+  }).then((res) => ({
+    requestId: res.requestId,
+    status: res.status,
+    paymentMethod: res.paymentMethod,
+    payableFen: res.payableFen,
+    payment: res.payment,
+  }))
 }
 
 /** 订单查询：同 Key 重试前确认是否已存在订单，外部支付也用它轮询 */

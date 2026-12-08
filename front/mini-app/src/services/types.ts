@@ -560,6 +560,14 @@ export interface GashaponDetailResponse {
 export interface GashaponBuyResponse {
   requestId: string
   status: string
+  paymentMethod?: string
+  payableFen?: number
+  payment?: {
+    method?: string
+    provider?: string
+    payUrl?: string
+    expireAt?: number
+  }
 }
 
 // 与后端 GashaponRecordItem 对齐（status 1 正常 2 已撤销）
