@@ -61,8 +61,8 @@ type UpdateMatchPoolReq struct {
 	RequestId         string            `header:"Idempotency-Key,optional"`
 	Name              string            `json:"name" validate:"required,min=1,max=64"`
 	PriceFen          int64             `json:"priceFen" validate:"required,gt=0"`
-	RoundsPerPurchase int32             `json:"roundsPerPurchase" validate:"required,gte=1,lte=100"`
-	MaxPairCount      int32             `json:"maxPairCount" validate:"required,gte=1,lte=27"`
+	RoundsPerPurchase int32             `json:"roundsPerPurchase,optional" validate:"omitempty,gte=1,lte=100"`
+	MaxPairCount      int32             `json:"maxPairCount,optional" validate:"omitempty,gte=1,lte=27"`
 	ConfigJson        string            `json:"configJson,optional"`
-	Prizes            []AdminMatchPrize `json:"prizes" validate:"required,min=1"`
+	Prizes            []AdminMatchPrize `json:"prizes,optional" validate:"omitempty,min=1"`
 }

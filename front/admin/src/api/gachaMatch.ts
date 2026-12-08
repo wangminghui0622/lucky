@@ -119,6 +119,10 @@ export const gachaMatchClient = {
   UpdatePool(poolId: IntLike, payload: MatchPoolInput): Promise<MatchPool> {
     return http.put(`/console/v2/api/gacha/match/pools/${encodeURIComponent(String(poolId))}`, payload)
   },
+  // 进行中且已有牌局记录的赏池只改名称/价格，不提交奖品和牌桌配置。
+  AdminUpdate(poolId: IntLike, payload: { name: string; priceFen: number }): Promise<MatchPool> {
+    return http.put(`/console/v2/api/gacha/match/pools/${encodeURIComponent(String(poolId))}`, payload)
+  },
   PublishPool(poolId: IntLike): Promise<MatchPool> {
     return http.post(`/console/v2/api/gacha/match/pools/${encodeURIComponent(String(poolId))}/publish`, {})
   },

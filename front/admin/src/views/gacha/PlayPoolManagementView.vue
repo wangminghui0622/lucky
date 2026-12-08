@@ -751,10 +751,6 @@ async function openInfinitePoolForm(record: AdminPlayPool, kind: PoolFormKind) {
 
 async function openMatchPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
   if (!record.poolId) return
-  if (kind === 'edit' && Number(record.status) === 2) {
-    message.warning('进行中的对对碰赏池请先下线，再编辑')
-    return
-  }
   infiniteActionId.value = record.poolId
   try {
     const pool = await gachaMatchClient.GetPool(record.poolId)

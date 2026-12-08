@@ -532,6 +532,7 @@ const initialStatus = ref(0)
 const initialPrizeSignature = ref('')
 const initialMode = ref('')
 const initialConfigJson = ref<string | null>(null)
+const initialMatchSignature = ref('')
 const eligibilityBindingsJson = ref('')
 const initialGroups = ref<InfinitePrizeGroup[]>([])
 const ips = ref<IpItem[]>([])
@@ -696,6 +697,28 @@ function prizeInventorySignature(list: PlayPoolPrize[]): string {
   ]))
 }
 
+// 对对碰运行中赏池只允许改名称/价格；此签名用于判断是否改动了牌桌或奖档结构。
+function matchStructuralSignature(): string {
+  return JSON.stringify({
+    rounds: Math.round(Number(mmConfig.roundsPerPurchase ?? 0)),
+    maxPairs: Math.round(Number(mmConfig.maxPairCount ?? 0)),
+    buff: Math.round(Number(mmConfig.buffChanceBps ?? 0)),
+    championMin: Math.round(Number(mmConfig.championMinTotalPairs ?? 0)),
+    championShare: Math.round(Number(mmConfig.championShareBps ?? 0)),
+    prizes: prizes.value.map((prize) => [
+      Number(prize.targetValue ?? 0),
+      Number(prize.quantity ?? 0),
+      String(prize.name ?? '').trim(),
+      Number(prize.prizeType ?? 0),
+      Number(prize.skuId ?? 0),
+      Number(prize.cashFen ?? 0),
+      Number(prize.pointsAmount ?? 0),
+      String(prize.couponTemplateNo ?? ''),
+      String(prize.imageUrl ?? ''),
+    ]),
+  })
+}
+
 function applyInitial(initial?: PlayPoolCreateInitial | null) {
   if (!initial) return
   selectedPrizeKeys.value = []
@@ -761,11 +784,12 @@ function applyInitial(initial?: PlayPoolCreateInitial | null) {
       parentIndex: Number(prize.parentIndex ?? -1),
     }))
   }
-  initialPrizeSignature.value = prizeInventorySignature(prizes.value)
   if (initialMode.value === 'memorymatch') {
     removeMemoryMatchNoPrizeTier()
     normalizeMemoryMatchQuantities()
   }
+  initialPrizeSignature.value = prizeInventorySignature(prizes.value)
+  initialMatchSignature.value = initialMode.value === 'memorymatch' ? matchStructuralSignature() : ''
 }
 
 watch(() => props.initial, applyInitial, { immediate: true })
@@ -2230,6 +2254,28 @@ async function submitMatchDraft() {
       return
     }
     tiers.add(tier)
+  }
+  // 运行中的赏池：未改牌桌/奖档结构时只更新名称和价格，避免覆盖已售库存。
+  if (
+    initialPoolId.value &&
+    initialMode.value === 'memorymatch' &&
+    Number(initialStatus.value) === 2 &&
+    matchStructuralSignature() === initialMatchSignature.value
+  ) {
+    saving.value = true
+    try {
+      await gachaMatchClient.AdminUpdate(initialPoolId.value, {
+        name: form.name.trim(),
+        priceFen: Math.round((form.priceYuan || 0) * 100),
+      })
+      message.success('对对碰赏池已更新')
+      emit('success')
+    } catch {
+      message.error('保存失败，请检查对对碰配置')
+    } finally {
+      saving.value = false
+    }
+    return
   }
   const configJson = JSON.stringify({
     roundsPerPurchase: Math.round(mmConfig.roundsPerPurchase),

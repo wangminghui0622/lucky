@@ -909,8 +909,43 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 		if res.RowsAffected == 0 {
 			return errNotFound
 		}
-		if p.Status != MatchPoolDraft && p.Status != MatchPoolOffline {
+		if p.Status != MatchPoolDraft && p.Status != MatchPoolOffline && p.Status != MatchPoolLive {
 			return errConflict
+		}
+		// 进行中的赏池允许编辑；已有牌局记录时只允许改名称/价格，避免影响已发牌和库存。
+		if p.Status == MatchPoolLive {
+			var sessionCount int64
+			if err := tx.Raw(`SELECT COUNT(*) FROM match_sessions WHERE tenant_id=? AND pool_id=?`,
+				tenant, in.PoolId).Scan(&sessionCount).Error; err != nil {
+				return err
+			}
+			if sessionCount > 0 {
+				if in.RoundsPerPurchase > 0 && in.RoundsPerPurchase != p.RoundsPerPurchase {
+					return errConflict
+				}
+				if in.MaxPairCount > 0 && in.MaxPairCount != p.MaxPairCount {
+					return errConflict
+				}
+				if in.ConfigJson != "" && in.ConfigJson != p.ConfigJSON {
+					return errConflict
+				}
+				if len(in.Prizes) > 0 {
+					return errConflict
+				}
+				name := p.Name
+				if in.Name != "" {
+					name = strings.TrimSpace(in.Name)
+					if name == "" || len([]rune(name)) > 64 {
+						return errInvalid
+					}
+				}
+				price := p.PriceFen
+				if in.PriceFen > 0 {
+					price = in.PriceFen
+				}
+				return tx.Exec(`UPDATE match_pools SET name=?, price_fen=?, version=version+1, updated_at=NOW()
+					WHERE tenant_id=? AND id=?`, name, price, tenant, in.PoolId).Error
+			}
 		}
 		name, price := p.Name, p.PriceFen
 		rounds, maxPairs, config := p.RoundsPerPurchase, p.MaxPairCount, p.ConfigJSON
