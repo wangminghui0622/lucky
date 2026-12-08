@@ -327,7 +327,9 @@ function toPlayPoolDetail(pool: ApiPoolDetail): PlayPoolDetail {
       cashFen: prize.cashFen,
       pointsAmount: prize.pointsAmount,
       couponTemplateNo: prize.couponTemplateNo,
-      targetValue: Number(prize.targetValue ?? 0),
+      targetValue: Number(prize.targetValue ?? 0) > 0
+        ? Number(prize.targetValue)
+        : Number(prize.stageOrder ?? 0),
     })),
   }
 }
