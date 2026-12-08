@@ -211,12 +211,15 @@ page {
 .box-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 22rpx;
+  justify-content: space-between;
   padding: 0 28rpx;
 }
 
 .grid-card {
-  width: calc((100% - 22rpx) / 2);
+  flex: 0 0 48.5%;
+  width: 48.5%;
+  box-sizing: border-box;
+  margin-bottom: 22rpx;
   display: flex;
   flex-direction: column;
   padding: 12rpx;

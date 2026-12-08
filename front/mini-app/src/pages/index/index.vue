@@ -939,11 +939,14 @@ page {
 .box-row.grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 20rpx;
+  justify-content: space-between;
+  gap: 0;
 }
 
 .box-row.grid .box-card {
-  width: calc((100% - 20rpx) / 2);
+  flex: 0 0 48.5%;
+  width: 48.5%;
+  margin-bottom: 20rpx;
 }
 
 .box-row.grid .box-art-wrap {

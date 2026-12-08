@@ -102,11 +102,13 @@ function open(configId: number) {
 .theme-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 20rpx;
+  justify-content: space-between;
 }
 
 .theme-card {
-  width: calc((100% - 20rpx) / 2);
+  flex: 0 0 48.5%;
+  width: 48.5%;
+  margin-bottom: 20rpx;
   box-sizing: border-box;
   position: relative;
   overflow: hidden;
