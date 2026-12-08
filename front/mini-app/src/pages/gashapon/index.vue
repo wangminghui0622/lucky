@@ -582,7 +582,8 @@ onReachBottom(() => {
 
       <view class="draw-bar">
         <view class="fire-toggle" :class="{ active: fireMode }" @click="toggleFireMode">
-          {{ fireMode ? t('gashapon.normalMode') : t('gashapon.fireMode') }}
+          <text>{{ fireMode ? t('gashapon.normalMode') : t('gashapon.fireMode') }}</text>
+          <text class="route-arrow">⇄</text>
         </view>
         <view class="draw-counts">
           <view
@@ -1153,6 +1154,9 @@ $bg: #050906;
     position: absolute;
     top: -52rpx;
     right: 22rpx;
+    display: flex;
+    align-items: center;
+    gap: 6rpx;
     padding: 12rpx 24rpx;
     border-radius: 999rpx;
     background: linear-gradient(135deg, #d6ff73, #58e95f);
@@ -1165,6 +1169,12 @@ $bg: #050906;
       color: #2a1600;
       background: linear-gradient(135deg, #ffe08a, #ff9f1a);
       box-shadow: 0 0 20rpx rgba(255, 159, 26, 0.4);
+    }
+
+    .route-arrow {
+      font-size: 26rpx;
+      font-weight: 700;
+      line-height: 1;
     }
   }
 

@@ -309,7 +309,8 @@ onUnload(stopPoll)
             >{{ option }}</view>
           </view>
           <view class="count-mode" :class="{ active: fireMode }" @click="toggleFireMode">
-            {{ fireMode ? '返回' : '火力全开' }}
+            <text>{{ fireMode ? '返回' : '火力全开' }}</text>
+            <text class="route-arrow">⇄</text>
           </view>
         </view>
 
@@ -439,6 +440,9 @@ onUnload(stopPoll)
   }
 
   .count-mode {
+    display: flex;
+    align-items: center;
+    gap: 4rpx;
     margin-left: auto;
     padding: 8rpx 16rpx;
     border-radius: 999rpx;
@@ -450,6 +454,12 @@ onUnload(stopPoll)
     &.active {
       background: rgba(255, 159, 26, 0.16);
       color: #ff9f1a;
+    }
+
+    .route-arrow {
+      font-size: 26rpx;
+      font-weight: 700;
+      line-height: 1;
     }
   }
 }

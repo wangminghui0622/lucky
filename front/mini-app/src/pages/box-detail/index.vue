@@ -223,7 +223,8 @@ onShareAppMessage(() => ({
       <view class="bottom-space" />
       <view class="bottom-bar">
         <view class="all-btn" :class="{ active: fireMode }" @click="toggleFireMode">
-          {{ fireMode ? '返回' : '火力全开 ↗' }}
+          <text>{{ fireMode ? '返回' : '火力全开' }}</text>
+          <text class="route-arrow">⇄</text>
         </view>
         <view class="draw-buttons">
           <view
@@ -628,6 +629,9 @@ onShareAppMessage(() => ({
   position: absolute;
   top: -52rpx;
   right: 22rpx;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
   padding: 12rpx 24rpx;
   color: #0b210e;
   font-size: 24rpx;
@@ -641,6 +645,12 @@ onShareAppMessage(() => ({
   color: #2a1600;
   background: linear-gradient(135deg, #ffe08a, #ff9f1a);
   box-shadow: 0 0 20rpx rgba(255, 159, 26, 0.4);
+}
+
+.route-arrow {
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .draw-buttons {
