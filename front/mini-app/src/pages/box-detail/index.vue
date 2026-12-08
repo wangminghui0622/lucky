@@ -556,7 +556,7 @@ onShareAppMessage(() => ({
                 <view class="record-card-media">
                   <image v-if="card.image" class="record-card-image" :src="card.image" mode="aspectFill" />
                   <view v-else class="record-card-image record-card-image-empty">🎁</view>
-                  <text v-if="card.grade" class="record-card-grade">{{ card.grade }}</text>
+                  <text v-if="card.grade" class="record-card-grade" :class="gradeClass(card.grade)">{{ card.grade }}</text>
                 </view>
                 <view class="record-card-info">
                   <text class="record-card-name">{{ card.name }}</text>
@@ -1118,10 +1118,23 @@ onShareAppMessage(() => ({
   bottom: 0;
   padding: 4rpx 12rpx;
   border-radius: 0 10rpx 0 10rpx;
-  background: linear-gradient(90deg, #9fe7ff, #4dbbff);
   color: #041018;
   font-size: 20rpx;
   font-weight: 800;
+
+  &.grade-box {
+    background: linear-gradient(90deg, #9fe7ff, #4dbbff);
+  }
+
+  &.grade-super {
+    background: linear-gradient(90deg, #e6b8ff, #a45bff);
+    color: #fff;
+  }
+
+  &.grade-normal {
+    background: linear-gradient(90deg, #ffd98f, #ff9f1a);
+    color: #2a1500;
+  }
 }
 
 .record-card-info {
