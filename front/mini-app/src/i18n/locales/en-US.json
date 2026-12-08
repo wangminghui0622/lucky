@@ -498,6 +498,7 @@
     "skipText": "Skipping auto-resolves remaining rounds and settles the game. Continue?",
     "pairHint": "Tap matching cards to complete a pair",
     "roundTerminal": "No more pairs — finish the round",
+    "roundMaxPairs": "Maximum pairs {n} reached. Complete the round.",
     "handEmpty": "Hand is empty",
     "roundPlaying": "Playing",
     "roundResolved": "Resolved",

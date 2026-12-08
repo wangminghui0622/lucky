@@ -831,10 +831,10 @@ if (form.mode === 'memorymatch') {
   prizeDraft.prizeGrade = 'PairCard'
 }
 
-// 对对碰奖档的目标碰数必须唯一；新加的商品自动取当前未占用的最小值（从 1 开始）。
+// 对对碰奖档的目标碰数必须唯一；0 碰也必须有奖，新加商品从 0 开始取未占用值。
 function nextMemoryTargetValue(): number {
   const used = new Set(prizes.value.map((prize) => Number(prize.targetValue ?? 0)))
-  let value = 1
+  let value = 0
   while (used.has(value)) value += 1
   return value
 }

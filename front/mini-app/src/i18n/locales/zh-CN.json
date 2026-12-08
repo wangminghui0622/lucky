@@ -498,6 +498,7 @@
     "skipText": "跳过将自动结算剩余回合并终局开奖，确认？",
     "pairHint": "点击相同图案的卡牌完成一碰",
     "roundTerminal": "本回合已无牌可碰，请完成回合",
+    "roundMaxPairs": "本回合已达最大碰数 {n}，请完成回合",
     "handEmpty": "手牌已空",
     "roundPlaying": "进行中",
     "roundResolved": "已完成",

@@ -234,6 +234,16 @@ const canDestinyDraw = computed(() => {
   )
 })
 
+const roundStatusText = computed(() => {
+  const current = round.value
+  if (!current) return t('memoryMatch.pairHint')
+  if (!current.terminal) return t('memoryMatch.pairHint')
+  if (current.pairCount >= current.maxPairCount) {
+    return t('memoryMatch.roundMaxPairs', { n: current.maxPairCount })
+  }
+  return t('memoryMatch.roundTerminal')
+})
+
 // 当前生效的正面预设（会话携带 or 默认）
 const activeFacePreset = computed<MemoryMatchFacePreset | null>(() => {
   const presets = config.value?.config.facePresets ?? []
@@ -326,6 +336,42 @@ function championText(): string {
 }
 
 const championPending = computed(() => config.value?.champion.pendingIncome || '0.00')
+
+const settlementEntry = computed(() => {
+  const prize = settlement.value?.prize
+  if (!prize) return null
+  return (
+    (config.value?.config.entries ?? []).find(
+      (entry) =>
+        entry.prize.kind === prize.kind &&
+        entry.prize.skuId === prize.skuId &&
+        entry.prize.itemName === prize.itemName,
+    ) ?? null
+  )
+})
+
+const settlementImage = computed(() => settlementEntry.value?.imageUrl || '')
+const settlementPrizeText = computed(() => {
+  const prize = settlement.value?.prize
+  if (!prize || prize.kind === 0) return ''
+  return entryPrizeText(prize)
+})
+const settlementTitle = computed(() => '恭喜您抽到')
+const settlementBottomText = computed(() =>
+  settlement.value?.prize.kind === 5 ? '赏品已自动放入吉仓' : '奖励已自动发放',
+)
+const settlementEmoji = computed(() => {
+  switch (settlement.value?.prize.kind) {
+    case 1:
+      return '💰'
+    case 2:
+      return '🪙'
+    case 3:
+      return '🎟️'
+    default:
+      return '🎁'
+  }
+})
 
 // ── 读取 ──
 
@@ -790,6 +836,10 @@ function findAutoMatch(hand: number[]): number[] | null {
   return null
 }
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 async function onAutoPair() {
   if (acting.value || autoPlaying.value || !session.value || !round.value || round.value.terminal) return
   const activeSession = session.value
@@ -802,6 +852,9 @@ async function onAutoPair() {
       if (!current || current.terminal) break
       const match = findAutoMatch(current.handCardIds)
       if (!match) break
+      // 先把这一组高亮出来，让玩家看清；再提交消除并短暂停顿
+      selectedCards.value = match
+      await delay(480)
       const res: MemoryMatchRoundActionResponse = await memoryMatchApi.applyMemoryMatchPair(
         activeSession.sessionId,
         current.roundNo,
@@ -809,6 +862,8 @@ async function onAutoPair() {
       )
       round.value = res.round
       paired++
+      selectedCards.value = []
+      await delay(220)
     }
     if (paired === 0) {
       uni.showToast({ title: t('memoryMatch.autoPairNone'), icon: 'none' })
@@ -827,7 +882,11 @@ function onCellClick(card: number) {
 }
 
 function onCardClick(card: number) {
-  if (acting.value || !round.value || round.value.terminal) return
+  if (acting.value || !round.value) return
+  if (round.value.terminal) {
+    uni.showToast({ title: roundStatusText.value, icon: 'none' })
+    return
+  }
   if (selectedCards.value.includes(card)) {
     selectedCards.value = selectedCards.value.filter((c) => c !== card)
     return
@@ -1129,7 +1188,7 @@ onUnload(stopPaymentPoll)
         {{ session?.state === STATE_AWAITING_SECOND ? t('memoryMatch.pickSecondDestiny') : t('memoryMatch.pickDestiny') }}
       </view>
       <view v-else-if="displayMode === 'board'" class="hint">
-        {{ round?.terminal ? t('memoryMatch.roundTerminal') : t('memoryMatch.pairHint') }}
+        {{ roundStatusText }}
       </view>
 
       <!-- 底部价格与操作 -->
@@ -1369,27 +1428,24 @@ onUnload(stopPaymentPoll)
         </view>
       </view>
 
-      <view v-if="settlementOpen" class="mm-modal-mask" @click="onSettlementMask">
-        <view class="mm-modal settle-modal" @click.stop>
-          <view class="settle-title">{{ t('memoryMatch.settleTitle') }}</view>
-          <view v-if="settlement" class="settle-body">
-            <view class="settle-emoji">{{ settlement.prize.kind === 0 ? '🍂' : '🎉' }}</view>
-            <view class="settle-row">
-              <text>{{ t('memoryMatch.totalPairs') }}</text>
-              <text class="settle-strong">{{ settlement.totalPairCount }}</text>
+      <view v-if="settlementOpen" class="settle-mask" @click="onSettlementMask">
+        <view class="settle-shell" @click.stop>
+          <view class="settle-frame">
+            <view class="settle-title-banner">{{ settlementTitle }}</view>
+            <view class="settle-inner">
+              <image
+                v-if="settlementImage"
+                class="settle-prize-image"
+                :src="settlementImage"
+                mode="aspectFit"
+              />
+              <view v-else class="settle-prize-fallback">{{ settlementEmoji }}</view>
+              <text v-if="settlementPrizeText" class="settle-prize-label">{{ settlementPrizeText }}</text>
+              <view v-if="settlement" class="settle-pairs">×{{ settlement.totalPairCount }} 碰</view>
             </view>
-            <view class="settle-row">
-              <text>{{ t('memoryMatch.settlePrize') }}</text>
-              <text class="settle-strong">{{ entryPrizeText(settlement.prize) }}</text>
-            </view>
-            <view v-if="settlement.finalHash" class="settle-hash">
-              <text class="settle-hash-label">{{ t('memoryMatch.finalHash') }}</text>
-              <text class="settle-hash-value">{{ settlement.finalHash.slice(0, 16) }}…</text>
-            </view>
-            <view class="mm-champion">👑 {{ championText() }}</view>
-            <view class="start-btn" @click="closeSettlement">{{ t('memoryMatch.playAgain') }}</view>
+            <view class="settle-bottom-banner">{{ settlementBottomText }}</view>
           </view>
-          <view v-else class="settle-empty">{{ t('common.empty') }}</view>
+          <view class="settle-confirm" @click="closeSettlement">确认</view>
         </view>
       </view>
     </template>
@@ -1665,6 +1721,7 @@ $muted: #8fb39d;
     border-color: #ffe28a;
     box-shadow: 0 0 0 3rpx rgba(255, 226, 138, 0.35), 0 0 30rpx rgba(255, 210, 90, 0.45);
     transform: translateY(-3rpx);
+    animation: pair-pulse 0.48s ease-in-out;
   }
 
   &.destiny {
@@ -2492,61 +2549,136 @@ $muted: #8fb39d;
   color: $muted;
 }
 
-.settle-title {
-  margin-bottom: 20rpx;
-  font-size: 32rpx;
-  font-weight: 800;
-  text-align: center;
-  color: $gold;
-}
-
-.settle-body {
-  text-align: center;
-}
-
-.settle-emoji {
-  margin-bottom: 16rpx;
-  font-size: 96rpx;
-}
-
-.settle-row {
+.settle-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
   display: flex;
-  justify-content: space-between;
-  padding: 10rpx 6rpx;
+  align-items: center;
+  justify-content: center;
+  padding: 60rpx 40rpx;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.settle-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 660rpx;
+}
+
+.settle-frame {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 46rpx 26rpx 42rpx;
+  border: 4rpx solid #f7f2df;
+  border-radius: 38rpx;
+  background: linear-gradient(180deg, #f4efd9, #d8cfb3);
+  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.55);
+}
+
+.settle-title-banner {
+  position: absolute;
+  top: -30rpx;
+  left: 50%;
+  z-index: 2;
+  padding: 16rpx 52rpx;
+  transform: translateX(-50%);
+  border: 3rpx solid #b8ff9a;
+  border-radius: 14rpx;
+  background: linear-gradient(180deg, #5cff7a, #1dbb4a);
+  color: #fff;
+  font-size: 40rpx;
+  font-weight: 900;
+  white-space: nowrap;
+  text-shadow: 0 0 12rpx rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 26rpx rgba(92, 255, 122, 0.65);
+}
+
+.settle-inner {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 560rpx;
+  padding: 24rpx;
+  overflow: hidden;
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
+  border-radius: 26rpx;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(42, 112, 63, 0.5), transparent 60%),
+    linear-gradient(180deg, #0e2a16, #041008);
+}
+
+.settle-prize-image {
+  width: 90%;
+  height: 460rpx;
+}
+
+.settle-prize-fallback {
+  font-size: 150rpx;
+  line-height: 1;
+}
+
+.settle-prize-label {
+  margin-top: 18rpx;
+  padding: 0 16rpx;
+  color: #eaffd9;
   font-size: 26rpx;
-}
-
-.settle-strong {
-  font-weight: 800;
-  color: $gold;
-}
-
-.settle-hash {
-  padding: 10rpx 6rpx 18rpx;
-  text-align: left;
-  font-size: 22rpx;
-  color: $muted;
-}
-
-.settle-hash-label {
-  margin-right: 10rpx;
-}
-
-.settle-hash-value {
-  font-size: 20rpx;
-  word-break: break-all;
-}
-
-.settle-body .mm-champion {
-  margin: 10rpx 0 18rpx;
-  font-size: 24rpx;
-  color: $gold;
-}
-
-.settle-empty {
+  font-weight: 600;
   text-align: center;
-  color: $muted;
-  font-size: 24rpx;
+}
+
+.settle-pairs {
+  position: absolute;
+  top: 18rpx;
+  right: 18rpx;
+  padding: 4rpx 16rpx;
+  border: 1rpx solid rgba(182, 255, 59, 0.35);
+  border-radius: 999rpx;
+  background: rgba(4, 16, 8, 0.65);
+  color: #b6ff3b;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.settle-bottom-banner {
+  position: absolute;
+  bottom: -28rpx;
+  left: 50%;
+  z-index: 2;
+  padding: 12rpx 32rpx;
+  transform: translateX(-50%);
+  border: 2rpx solid #9dff6b;
+  border-radius: 10rpx;
+  background: linear-gradient(180deg, #2be06a, #0e8f3f);
+  color: #fff;
+  font-size: 26rpx;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 0 22rpx rgba(43, 224, 106, 0.5);
+}
+
+.settle-confirm {
+  width: 70%;
+  margin-top: 54rpx;
+  padding: 22rpx 0;
+  border: 2rpx solid rgba(255, 255, 255, 0.25);
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, #b8ff5a, #2be06a 60%, #0e9f43);
+  color: #041007;
+  font-size: 34rpx;
+  font-weight: 900;
+  letter-spacing: 6rpx;
+  text-align: center;
+  box-shadow:
+    0 0 28rpx rgba(92, 255, 122, 0.6),
+    inset 0 -6rpx 10rpx rgba(0, 0, 0, 0.18);
 }
 
 .empty-state {
@@ -2567,6 +2699,18 @@ $muted: #8fb39d;
   border-top-color: $green;
   border-radius: 50%;
   animation: mm-spin 0.8s linear infinite;
+}
+
+@keyframes pair-pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05) translateY(-3rpx);
+  }
+  100% {
+    transform: scale(1) translateY(-3rpx);
+  }
 }
 
 @keyframes mm-spin {

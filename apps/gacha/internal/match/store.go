@@ -621,7 +621,8 @@ func (s *Server) settle(ctx context.Context, tx *gorm.DB, tenant int64, session 
 	var p prizeRow
 	res := tx.Raw(`SELECT id, pool_id, prize_index, total_pair_count, quantity, remaining, name, grade, prize_kind,
 		cash_fen, points_amount, coupon_template_no, sku_id, image_url
-		FROM match_prizes WHERE tenant_id=? AND pool_id=? AND total_pair_count=? LIMIT 1`,
+		FROM match_prizes WHERE tenant_id=? AND pool_id=? AND total_pair_count<=?
+		ORDER BY total_pair_count DESC LIMIT 1`,
 		tenant, session.PoolID, session.TotalPairCount).Scan(&p)
 	if res.Error != nil {
 		return res.Error
@@ -1311,6 +1312,9 @@ func insertMatchPrizes(ctx context.Context, tx *gorm.DB, tenant, poolID int64, p
 		if p.TotalPairCount < 0 || p.PrizeIndex <= 0 || p.Quantity <= 0 || p.Remaining < 0 || p.Remaining > p.Quantity {
 			return errInvalid
 		}
+		if p.PrizeKind == matchpb.PrizeKind_PRIZE_KIND_NONE || strings.TrimSpace(p.Name) == "" {
+			return errInvalid
+		}
 		if _, ok := seenPair[p.TotalPairCount]; ok {
 			return errInvalid
 		}
@@ -1327,6 +1331,9 @@ func insertMatchPrizes(ctx context.Context, tx *gorm.DB, tenant, poolID int64, p
 			p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.SkuId, p.ImageUrl).Error; err != nil {
 			return err
 		}
+	}
+	if _, ok := seenPair[0]; !ok {
+		return errInvalid
 	}
 	return nil
 }

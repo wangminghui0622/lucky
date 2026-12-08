@@ -1498,7 +1498,7 @@ UNIQUE KEY uk_pool_prize (pool_id, prize_index)
 UNIQUE KEY uk_pool_pair  (pool_id, total_pair_count)
 ```
 
-> 每个档位对应一个总配对数值；结算时按 `total_pair_count` 精确匹配。没有匹配档位时，结算不产生奖品。
+> 每个档位对应一个总配对数值；结算时取 `total_pair_count <= 总碰数` 的最高档。0 碰必须有实际奖品，不支持“谢谢参与”，因此任何总碰数都会命中一个奖档。
 
 #### `match_sessions` 会话
 
@@ -1685,7 +1685,8 @@ DELETE /console/v2/api/gacha/match/appearances/:id
 - `price_fen>0`
 - `rounds_per_purchase 1..100`
 - `max_pair_count 1..27`
-- 后端强制 `total_pair_count >= 0`；建议控制在 `0..rounds_per_purchase*max_pair_count` 内
+- 后端要求 `total_pair_count >= 0`，且必须存在 0 碰奖档；
+- 所有奖档都不允许 `prizeKind=0`（谢谢参与）或空名称；
 - 同一赏池 `total_pair_count` 不能重复
 - 同一赏池 `prize_index` 不能重复
 - 同一商品 SKU 是否重复由运营规范约束，后端当前不强制去重
@@ -1911,7 +1912,7 @@ cashFen     = grossFen - couponDiscountFen - loyaltyFen
 - 两张同图案消除，碰数 +1，并补 1 张；
 - 消除两张吉祥卡时吉祥数 +1；
 - 卡桌已有 9 张且无牌可碰时，不能再用吉祥数补牌，回合结束；
-- 按总碰数精确匹配 `match_prizes.total_pair_count` 结算；
+- 按 `total_pair_count <= 总碰数` 命中最高奖档结算；0 碰必须有奖，不支持谢谢参与；
 - 结算后商品进吉仓；
 - 通过 `rounds_per_purchase` 支持多回合，最后按总碰数结算；
 - 超吉 buff 出现概率由 `config_json.buffChanceBps` 控制：`0=不出`，`10000=必出`，未配置默认 `10000`。
