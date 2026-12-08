@@ -2102,6 +2102,8 @@ $muted: #8fb39d;
 
 .mm-sheet-confirm.disabled {
   opacity: 0.5;
+  filter: grayscale(1);
+  pointer-events: none;
 }
 
 .mm-modal-mask {

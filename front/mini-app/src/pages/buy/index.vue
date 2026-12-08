@@ -951,5 +951,7 @@ onUnload(stopPoll)
 
 .pay-confirm.disabled {
   opacity: 0.5;
+  filter: grayscale(1);
+  pointer-events: none;
 }
 </style>

@@ -1269,6 +1269,8 @@ onShareAppMessage(() => ({
 
 .box-sheet-confirm.disabled {
   opacity: 0.5;
+  filter: grayscale(1);
+  pointer-events: none;
 }
 
 .box-purchase-mask {

@@ -1762,6 +1762,8 @@ $bg: #050906;
 
 .pay-confirm.disabled {
   opacity: 0.5;
+  filter: grayscale(1);
+  pointer-events: none;
 }
 
 @keyframes shake {
