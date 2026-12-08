@@ -189,6 +189,8 @@ const bannerSlides = computed<BannerSlide[]>(() => {
   ]
 })
 
+// 轮播图和快捷入口只属于“热门推荐”；吉祥赏/无限赏/对对碰只展示对应分类列表。
+const showHomeHero = computed(() => activeCategory.value === 'hot')
 const showLucky = computed(() => activeCategory.value === 'hot' || activeCategory.value === 'lucky')
 const showInfinite = computed(() => activeCategory.value === 'hot' || activeCategory.value === 'infinite')
 const showMatch = computed(() => activeCategory.value === 'hot' || activeCategory.value === 'match')
@@ -249,7 +251,7 @@ onPullDownRefresh(async () => {
 
 function onCategoryTap(key: string) {
   activeCategory.value = key as CategoryKey
-  // 分类栏是吸顶的，切换分类后回到顶部，确保轮播图和快捷入口区域可见。
+  // 分类栏吸顶：切换后回到内容顶部，避免停留在上一分类的滚动位置。
   nextTick(() => {
     uni.pageScrollTo({ scrollTop: 0, duration: 200 })
   })
@@ -389,7 +391,7 @@ function onQuickTap(key: string) {
         <view class="bg-glow bg-glow-b" />
       </view>
 
-      <view class="hero-wrap">
+      <view v-if="showHomeHero" class="hero-wrap">
       <swiper
         class="hero-swiper"
         circular
@@ -421,7 +423,7 @@ function onQuickTap(key: string) {
       </view>
     </view>
 
-    <view class="quick-row">
+    <view v-if="showHomeHero" class="quick-row">
       <view v-for="entry in quickEntries" :key="entry.key" class="quick-item" @click="onQuickTap(entry.key)">
         <view class="quick-icon" :style="{ background: entry.bg }">{{ entry.emoji }}</view>
         <text class="quick-label">{{ entry.label }}</text>
