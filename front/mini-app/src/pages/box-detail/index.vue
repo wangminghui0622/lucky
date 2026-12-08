@@ -224,7 +224,16 @@ onShareAppMessage(() => ({
       <view class="bottom-bar">
         <view class="all-btn" :class="{ active: fireMode }" @click="toggleFireMode">
           <text>{{ fireMode ? '返回' : '火力全开' }}</text>
-          <text class="route-arrow">⇄</text>
+          <view class="route-arrow">
+            <view class="route-row">
+              <view class="route-bar" />
+              <view class="route-head right" />
+            </view>
+            <view class="route-row">
+              <view class="route-head left" />
+              <view class="route-bar" />
+            </view>
+          </view>
         </view>
         <view class="draw-buttons">
           <view
@@ -648,9 +657,39 @@ onShareAppMessage(() => ({
 }
 
 .route-arrow {
-  font-size: 26rpx;
-  font-weight: 700;
-  line-height: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3rpx;
+  width: 28rpx;
+  height: 20rpx;
+}
+
+.route-row {
+  display: flex;
+  align-items: center;
+  height: 6rpx;
+}
+
+.route-bar {
+  flex: 1;
+  height: 2rpx;
+  background: currentColor;
+}
+
+.route-head {
+  width: 0;
+  height: 0;
+  border-top: 4rpx solid transparent;
+  border-bottom: 4rpx solid transparent;
+}
+
+.route-head.right {
+  border-left: 6rpx solid currentColor;
+}
+
+.route-head.left {
+  border-right: 6rpx solid currentColor;
 }
 
 .draw-buttons {
