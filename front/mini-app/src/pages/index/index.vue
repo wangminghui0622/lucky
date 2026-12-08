@@ -249,6 +249,10 @@ onPullDownRefresh(async () => {
 
 function onCategoryTap(key: string) {
   activeCategory.value = key as CategoryKey
+  // 分类栏是吸顶的，切换分类后回到顶部，确保轮播图和快捷入口区域可见。
+  nextTick(() => {
+    uni.pageScrollTo({ scrollTop: 0, duration: 200 })
+  })
 }
 
 function goSearch() {
