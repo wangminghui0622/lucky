@@ -485,6 +485,9 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			if stockMode != stockFinite || quantity <= 0 || remaining < 0 || remaining > quantity {
 				return errInvalid
 			}
+			if p.PrizeKind == 0 {
+				return errInvalid
+			}
 			if p.PrizeKind == 5 && p.BoxTemplateId <= 0 {
 				return errInvalid
 			}
@@ -565,6 +568,9 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 				stockMode := int32(prize.StockMode)
 				quantity, remaining := prize.Quantity, prize.Remaining
 				if stockMode != stockFinite || quantity <= 0 || remaining < 0 || remaining > quantity {
+					return errInvalid
+				}
+				if prize.PrizeKind == 0 {
 					return errInvalid
 				}
 				if prize.PrizeKind == 5 && prize.BoxTemplateId <= 0 {
