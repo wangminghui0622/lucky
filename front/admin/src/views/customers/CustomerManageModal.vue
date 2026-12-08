@@ -1,7 +1,7 @@
 <template>
-  <div class="customer-manage-body">
+  <div ref="bodyRef" class="customer-manage-body">
     <a-spin :spinning="loading">
-      <a-tabs v-model:activeKey="activeTab">
+      <a-tabs v-model:activeKey="activeTab" @change="resetBodyScroll">
         <a-tab-pane key="basic" tab="基本信息">
           <a-form :label-col="{ span: 4 }" :wrapper-col="{ span: 20 }" label-align="right">
             <a-form-item label="对内ID">
@@ -79,107 +79,110 @@
 
         <a-tab-pane key="finance" tab="财务管理">
           <a-spin :spinning="financeLoading">
-            <div class="finance-card">
-              <div class="finance-card-title">钱包余额</div>
-              <a-table
-                :data-source="walletRows"
-                :pagination="false"
-                :row-key="(record: WalletRow) => String(record.kind)"
-                size="middle"
-                bordered
-              >
-                <a-table-column title="钱包" data-index="label" align="center" />
-                <a-table-column title="余额" data-index="balance" align="center" />
-                <a-table-column title="状态" align="center" width="120">
-                  <template #default="{ record }">
-                    <a-tag :color="record.enabled ? 'green' : 'default'">{{ record.enabled ? '开启' : '关闭' }}</a-tag>
-                  </template>
-                </a-table-column>
-                <a-table-column title="操作" align="center" width="110">
-                  <template #default="{ record }">
-                    <a-button v-if="record.enabled" size="small" @click="toggleWallet(record)">关闭</a-button>
-                    <a-button v-else size="small" type="primary" @click="toggleWallet(record)">开启</a-button>
-                  </template>
-                </a-table-column>
-              </a-table>
-            </div>
-
-            <div class="finance-card">
-              <div class="finance-card-title">充值 / 加币</div>
-              <a-form layout="vertical">
-                <a-row :gutter="24">
-                  <a-col :xs="24" :md="12">
-                    <a-form-item :label="rechargeKind === 1 ? '金额（元）' : '数量'">
-                      <a-input v-model:value="rechargeAmount" placeholder="0" />
-                    </a-form-item>
-                  </a-col>
-                  <a-col :xs="24" :md="12">
-                    <a-form-item label="类型">
-                      <a-select v-model:value="rechargeKind" :options="rechargeTypeOptions" />
-                    </a-form-item>
-                  </a-col>
-                </a-row>
-                <a-form-item label="备注">
-                  <a-input v-model:value="rechargeRemark" placeholder="请输入加币备注" allow-clear />
-                </a-form-item>
-                <div class="finance-actions">
-                  <a-button type="primary" :loading="recharging" @click="confirmRecharge">确认充值</a-button>
+            <div class="finance-layout">
+              <div class="finance-column finance-column-wallet">
+                <div class="finance-card finance-card-wallet">
+                  <div class="finance-card-title">钱包余额</div>
+                  <div class="wallet-list">
+                    <div v-for="row in walletRows" :key="row.kind" class="wallet-item">
+                      <div class="wallet-item-head">
+                        <span class="wallet-label">{{ row.label }}</span>
+                        <a-tag :color="row.enabled ? 'green' : 'default'">{{ row.enabled ? '开启' : '关闭' }}</a-tag>
+                      </div>
+                      <div class="wallet-item-body">
+                        <span class="wallet-balance">{{ row.balance }}</span>
+                        <a-button
+                          size="small"
+                          :type="row.enabled ? 'default' : 'primary'"
+                          @click="toggleWallet(row)"
+                        >
+                          {{ row.enabled ? '关闭' : '开启' }}
+                        </a-button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </a-form>
-            </div>
+              </div>
 
-            <div class="finance-card">
-              <div class="finance-card-title">退还吉豆</div>
-              <a-form layout="vertical">
-                <a-form-item label="退还金额（吉豆）">
-                  <a-input v-model:value="refundAmount" placeholder="0" />
-                </a-form-item>
-                <div class="finance-actions">
-                  <a-button type="primary" danger :loading="refunding" @click="confirmRefund">确认退还</a-button>
+              <div class="finance-column finance-column-actions">
+                <div class="finance-card">
+                  <div class="finance-card-title">充值 / 加币</div>
+                  <a-form layout="vertical">
+                    <a-row :gutter="16">
+                      <a-col :xs="24" :md="12">
+                        <a-form-item :label="rechargeKind === 1 ? '金额（元）' : '数量'">
+                          <a-input v-model:value="rechargeAmount" placeholder="0" />
+                        </a-form-item>
+                      </a-col>
+                      <a-col :xs="24" :md="12">
+                        <a-form-item label="类型">
+                          <a-select v-model:value="rechargeKind" :options="rechargeTypeOptions" />
+                        </a-form-item>
+                      </a-col>
+                    </a-row>
+                    <a-form-item label="备注">
+                      <a-input v-model:value="rechargeRemark" placeholder="请输入加币备注" allow-clear />
+                    </a-form-item>
+                    <div class="finance-actions">
+                      <a-button type="primary" :loading="recharging" @click="confirmRecharge">确认充值</a-button>
+                    </div>
+                  </a-form>
                 </div>
-              </a-form>
-            </div>
 
-            <div class="finance-card">
-              <div class="finance-card-title">退款上限设置</div>
-              <a-row :gutter="24">
-                <a-col :xs="24" :md="12">
-                  <a-form-item label="当前生效限制(¥)">
-                    <a-input :value="effectiveLimitYuan" disabled />
-                  </a-form-item>
-                </a-col>
-                <a-col :xs="24" :md="12">
-                  <a-form-item label="管理员设置限制(¥)">
-                    <a-input-number
-                      v-model:value="adminLimitYuan"
-                      :min="0"
-                      :precision="2"
-                      :controls="false"
-                      placeholder="请输入限制金额"
-                      style="width: 100%"
-                    />
-                  </a-form-item>
-                </a-col>
-                <a-col :xs="24" :md="12">
-                  <a-form-item label="当前生效次数">
-                    <a-input :value="String(effectiveLimitCount)" disabled />
-                  </a-form-item>
-                </a-col>
-                <a-col :xs="24" :md="12">
-                  <a-form-item label="管理员设置次数">
-                    <a-input-number
-                      v-model:value="adminLimitCount"
-                      :min="0"
-                      :precision="0"
-                      :controls="false"
-                      placeholder="请输入次数"
-                      style="width: 100%"
-                    />
-                  </a-form-item>
-                </a-col>
-              </a-row>
-              <div class="finance-actions">
-                <a-button type="primary" :loading="savingLimits" @click="saveRefundLimits">保存设置</a-button>
+                <div class="finance-card">
+                  <div class="finance-card-title">退还吉豆</div>
+                  <a-form layout="vertical">
+                    <a-form-item label="退还金额（吉豆）">
+                      <a-input v-model:value="refundAmount" placeholder="0" />
+                    </a-form-item>
+                    <div class="finance-actions">
+                      <a-button type="primary" danger :loading="refunding" @click="confirmRefund">确认退还</a-button>
+                    </div>
+                  </a-form>
+                </div>
+
+                <div class="finance-card">
+                  <div class="finance-card-title">退款上限设置</div>
+                  <a-row :gutter="16">
+                    <a-col :xs="24" :md="12">
+                      <a-form-item label="当前生效限制(¥)">
+                        <a-input :value="effectiveLimitYuan" disabled />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :md="12">
+                      <a-form-item label="管理员设置限制(¥)">
+                        <a-input-number
+                          v-model:value="adminLimitYuan"
+                          :min="0"
+                          :precision="2"
+                          :controls="false"
+                          placeholder="请输入限制金额"
+                          style="width: 100%"
+                        />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :md="12">
+                      <a-form-item label="当前生效次数">
+                        <a-input :value="String(effectiveLimitCount)" disabled />
+                      </a-form-item>
+                    </a-col>
+                    <a-col :xs="24" :md="12">
+                      <a-form-item label="管理员设置次数">
+                        <a-input-number
+                          v-model:value="adminLimitCount"
+                          :min="0"
+                          :precision="0"
+                          :controls="false"
+                          placeholder="请输入次数"
+                          style="width: 100%"
+                        />
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                  <div class="finance-actions">
+                    <a-button type="primary" :loading="savingLimits" @click="saveRefundLimits">保存设置</a-button>
+                  </div>
+                </div>
               </div>
             </div>
           </a-spin>
@@ -262,8 +265,14 @@ const internalUserId = computed(() => props.user.userId || '-')
 const publicUserId = computed(() => props.user.publicUserId || '-')
 
 const activeTab = ref('basic')
+const bodyRef = ref<HTMLElement | null>(null)
 const loading = ref(false)
 const saving = ref(false)
+
+function resetBodyScroll() {
+  const body = bodyRef.value?.closest('.ant-modal-body') as HTMLElement | null
+  if (body) body.scrollTop = 0
+}
 
 const statusOptions = [
   { value: 1, label: '正常' },
@@ -673,25 +682,97 @@ onMounted(async () => {
 .manage-actions button {
   min-width: 110px;
 }
+.finance-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.finance-column {
+  min-width: 0;
+}
+.finance-column-wallet {
+  flex: 0 0 40%;
+}
+.finance-column-actions {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
 .finance-card {
-  margin-bottom: 16px;
-  padding: 16px;
+  padding: 12px;
   border: 1px solid #f0f0f0;
   border-radius: 4px;
 }
+.finance-card-wallet {
+  height: auto;
+}
 .finance-card-title {
-  margin-bottom: 14px;
+  margin-bottom: 8px;
   font-size: 15px;
   font-weight: 600;
   color: #303133;
 }
+.finance-column-actions :deep(.ant-form-item) {
+  margin-bottom: 8px;
+}
+.finance-column-actions .finance-card-title {
+  margin-bottom: 8px;
+}
 .finance-actions {
   display: flex;
   justify-content: flex-end;
-  padding-top: 4px;
+  padding-top: 0;
 }
 .finance-actions button {
   min-width: 100px;
+}
+.wallet-list {
+  display: flex;
+  flex-direction: column;
+}
+.wallet-item {
+  padding: 10px 0;
+  border-bottom: 1px dashed #f0f0f0;
+}
+.wallet-item:first-child {
+  padding-top: 2px;
+}
+.wallet-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.wallet-item-head,
+.wallet-item-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wallet-item-head {
+  margin-bottom: 6px;
+}
+.wallet-label {
+  font-weight: 500;
+  color: #303133;
+}
+.wallet-balance {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f1f1f;
+  word-break: break-all;
+}
+@media (max-width: 768px) {
+  .finance-layout {
+    flex-direction: column;
+  }
+  .finance-column-wallet {
+    flex: none;
+    width: 100%;
+  }
+  .finance-card-wallet {
+    height: auto;
+  }
 }
 .binding-toolbar {
   display: flex;

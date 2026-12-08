@@ -103,7 +103,7 @@
       :footer="null"
       :width="760"
       :style="{ maxWidth: '92vw' }"
-      :body-style="{ maxHeight: 'calc(100vh - 160px)', overflowY: 'auto' }"
+      :body-style="{ height: '711px', maxHeight: 'calc(100vh - 160px)', overflowY: 'auto' }"
       :mask-closable="false"
       centered
       destroy-on-close
