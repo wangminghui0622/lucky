@@ -90,8 +90,8 @@ const heroImage = computed(
 const heroTag = computed(() => {
   const p = luckyHero.value
   if (!p) return ''
-  const badge = specialBadge(p).replace(/赏$/, '')
-  return p.specialKind === 'LUCKY' && p.stageOrder > 0 ? `阶段${badge}` : badge
+  if (p.specialKind === 'LUCKY' && p.stageOrder > 0) return `阶段${p.stageOrder}`
+  return specialBadge(p)
 })
 const specialWon = computed(() =>
   (detail.value?.specialPrizes ?? []).filter((p) => (sentBefore.value.get(p.prizeIndex) ?? 0) < p.sent),

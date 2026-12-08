@@ -1,9 +1,11 @@
 import { get, post } from './api'
 import type {
+  DigPrizeItem,
   GashaponBuyResponse,
   GashaponDetailResponse,
   GashaponPrizeItem,
   GashaponRecordsResponse,
+  GashaponSpecialPrizeItem,
   ListPlayPoolsResponse,
   PlayPoolSummary,
 } from './types'
@@ -31,13 +33,15 @@ interface ApiPoolPrize {
   weight: number
   quantity: number
   remaining: number
-  isPrize: boolean
+  isPrize?: boolean
   prizeKind: string
   cashFen: number
   pointsAmount: number
   couponTemplateNo: string
   skuId: number
   imageUrl: string
+  specialKind?: string
+  stageOrder?: number
 }
 
 interface ApiPoolDetail extends ApiPoolItem {
@@ -96,24 +100,30 @@ function prizeKindNumber(kind: string): number {
   }
 }
 
+function toDigPrize(prize: ApiPoolPrize): DigPrizeItem {
+  return {
+    kind: prizeKindNumber(prize.prizeKind),
+    amount: yuan(prize.cashFen),
+    points: prize.pointsAmount,
+    couponTemplateNo: prize.couponTemplateNo,
+    couponName: '',
+    skuId: prize.skuId,
+    itemName: prize.name,
+  }
+}
+
 function toPrizeItem(prize: ApiPoolPrize): GashaponPrizeItem {
+  const kind = prizeKindNumber(prize.prizeKind)
   return {
     prizeIndex: prize.prizeIndex,
     prizeGrade: prize.grade,
     name: prize.name,
     quantity: prize.quantity,
     weight: prize.weight,
-    isPrize: prize.isPrize,
+    // 公共接口不再返回 isPrize，按奖品类型兜底推导。
+    isPrize: typeof prize.isPrize === 'boolean' ? prize.isPrize : kind !== 0,
     imageUrl: prize.imageUrl ?? '',
-    prize: {
-      kind: prizeKindNumber(prize.prizeKind),
-      amount: yuan(prize.cashFen),
-      points: prize.pointsAmount,
-      couponTemplateNo: prize.couponTemplateNo,
-      couponName: '',
-      skuId: prize.skuId,
-      itemName: prize.name,
-    },
+    prize: toDigPrize(prize),
   }
 }
 
@@ -149,18 +159,42 @@ export async function getDefaultGashapon(): Promise<GashaponDetailResponse | nul
 
 /** 扭蛋详情（/pools/:poolId） */
 export function getGashapon(configId: number): Promise<GashaponDetailResponse> {
-  return get<ApiPoolDetail>(`/pools/${configId}`).then((pool) => ({
-    configId: pool.poolId,
-    name: pool.name,
-    price: yuan(pool.priceFen),
-    remainingTickets: pool.remainingTickets,
-    totalTickets: pool.totalTickets,
-    participants: Math.max(0, pool.totalTickets - pool.remainingTickets),
-    status: pool.status === 'LIVE' || pool.status === 'SOLD_OUT' ? 1 : 2,
-    specialPrizes: [],
-    prizes: (pool.prizes ?? []).map(toPrizeItem),
-    coverImage: pool.coverImage ?? '',
-  }))
+  return get<ApiPoolDetail>(`/pools/${configId}`).then((pool) => {
+    const specialPrizes: GashaponSpecialPrizeItem[] = []
+    const prizes: GashaponPrizeItem[] = []
+    for (const prize of pool.prizes ?? []) {
+      const item = toPrizeItem(prize)
+      const specialKind = String(prize.specialKind ?? '').trim().toUpperCase()
+      if (specialKind) {
+        specialPrizes.push({
+          prizeIndex: item.prizeIndex,
+          specialKind,
+          quantity: item.quantity,
+          sent: Math.max(0, item.quantity - Number(prize.remaining ?? item.quantity)),
+          stageOrder: Number(prize.stageOrder ?? 0),
+          name: item.name,
+          prizeGrade: item.prizeGrade,
+          imageUrl: item.imageUrl,
+          prize: item.prize,
+        })
+        continue
+      }
+      prizes.push(item)
+    }
+    specialPrizes.sort((a, b) => a.prizeIndex - b.prizeIndex)
+    return {
+      configId: pool.poolId,
+      name: pool.name,
+      price: yuan(pool.priceFen),
+      remainingTickets: pool.remainingTickets,
+      totalTickets: pool.totalTickets,
+      participants: Math.max(0, pool.totalTickets - pool.remainingTickets),
+      status: pool.status === 'LIVE' || pool.status === 'SOLD_OUT' ? 1 : 2,
+      specialPrizes,
+      prizes,
+      coverImage: pool.coverImage ?? '',
+    }
+  })
 }
 
 /** 钱包购买（/buy，按 poolId 路由） */
