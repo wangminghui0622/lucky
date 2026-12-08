@@ -486,6 +486,10 @@ function closePaySheet() {
   if (!paySubmitting.value) paySheetOpen.value = false
 }
 
+function showCouponTip() {
+  uni.showToast({ title: '暂无可用优惠券', icon: 'none' })
+}
+
 async function confirmPay() {
   if (paySubmitting.value) return
   if (!payAgreed.value) {
@@ -751,7 +755,7 @@ onReachBottom(() => {
           <view class="pay-amount">¥{{ payAmountText }}</view>
           <view class="pay-hint">⚠ 请核对支付信息无误后再支付</view>
 
-          <view class="pay-row">
+          <view class="pay-row" @click="showCouponTip">
             <text class="pay-label">优惠券</text>
             <view class="pay-value">暂无优惠券 <text class="pay-arrow">›</text></view>
           </view>
