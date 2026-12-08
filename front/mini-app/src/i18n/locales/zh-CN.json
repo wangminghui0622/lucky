@@ -521,7 +521,11 @@
     "prizeTiers": "奖档",
     "destinyCount": "吉祥数",
     "currentPairs": "当前碰数",
-    "autoPairNone": "暂无可碰的牌，请先补牌"
+    "autoPairNone": "暂无可碰的牌，请先补牌",
+    "pairMismatch": "卡牌图案不一致",
+    "destinyNeedPair": "请先消除可碰的卡牌",
+    "destinyHandFull": "卡桌已满，无法补牌",
+    "destinyDeckEmpty": "牌堆已空，无法补牌"
   },
   "tasks": {
     "title": "任务中心",

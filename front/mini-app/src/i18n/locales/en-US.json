@@ -521,7 +521,11 @@
     "prizeTiers": "Prize tiers",
     "destinyCount": "Lucky points",
     "currentPairs": "Current pairs",
-    "autoPairNone": "No pairs available — draw a card first"
+    "autoPairNone": "No pairs available — draw a card first",
+    "pairMismatch": "Cards do not match",
+    "destinyNeedPair": "Clear available pairs first",
+    "destinyHandFull": "The board is full",
+    "destinyDeckEmpty": "The deck is empty"
   },
   "tasks": {
     "title": "Tasks",

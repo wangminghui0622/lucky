@@ -440,14 +440,14 @@ func (s *Server) ApplyPair(ctx context.Context, in *matchpb.ApplyPairRequest) (*
 			return err
 		}
 		if session.State != MatchSessionPlaying {
-			return errConflict
+			return status.Error(codes.FailedPrecondition, "session is not playing")
 		}
 		round, err := s.loadRoundForUpdate(ctx, tx, tenant, in.SessionId, in.RoundNo)
 		if err != nil {
 			return err
 		}
 		if round.State == MatchRoundResolved || round.State == MatchRoundSkipped {
-			return errConflict
+			return status.Error(codes.FailedPrecondition, "round already resolved")
 		}
 		var state roundState
 		if err := json.Unmarshal([]byte(round.StateJSON), &state); err != nil {
@@ -455,10 +455,10 @@ func (s *Server) ApplyPair(ctx context.Context, in *matchpb.ApplyPairRequest) (*
 		}
 		ia, ib := indexOf(state.Hand, in.CardA), indexOf(state.Hand, in.CardB)
 		if ia < 0 || ib < 0 || ia == ib {
-			return errInvalid
+			return status.Error(codes.InvalidArgument, "cards not in hand")
 		}
 		if patternOf(in.CardA) != patternOf(in.CardB) {
-			return errConflict
+			return status.Error(codes.FailedPrecondition, "cards do not match")
 		}
 		pattern := patternOf(in.CardA)
 		state.Hand = append(state.Hand[:max(ia, ib)], state.Hand[max(ia, ib)+1:]...)
@@ -504,14 +504,14 @@ func (s *Server) ApplyDestinyDraw(ctx context.Context, in *matchpb.ApplyDestinyD
 			return err
 		}
 		if session.State != MatchSessionPlaying {
-			return errConflict
+			return status.Error(codes.FailedPrecondition, "session is not playing")
 		}
 		round, err := s.loadRoundForUpdate(ctx, tx, tenant, in.SessionId, in.RoundNo)
 		if err != nil {
 			return err
 		}
 		if round.State == MatchRoundResolved || round.State == MatchRoundSkipped {
-			return errConflict
+			return status.Error(codes.FailedPrecondition, "round already resolved")
 		}
 		var state roundState
 		if err := json.Unmarshal([]byte(round.StateJSON), &state); err != nil {
@@ -519,7 +519,7 @@ func (s *Server) ApplyDestinyDraw(ctx context.Context, in *matchpb.ApplyDestinyD
 		}
 		// 规则页：卡桌9个位置占满且无牌可碰时，不能再用吉祥数补牌。
 		if hasPair(state.Hand) || state.AvailableDestiny <= 0 || len(state.Hand) >= 9 || state.DrawPos >= len(state.Deck) {
-			return errConflict
+			return status.Error(codes.FailedPrecondition, "destiny draw unavailable")
 		}
 		state.AvailableDestiny--
 		drawOneCard(&state, session)

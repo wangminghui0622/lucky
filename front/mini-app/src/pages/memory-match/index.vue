@@ -82,6 +82,7 @@ const settlement = ref<MemoryMatchSettlementView | null>(null)
 const settlementOpen = ref(false)
 const buffModalOpen = ref(false)
 const buffPendingPatternId = ref(0)
+const buffOptions = ref<number[]>([])
 
 // 主题页弹层
 const faceModalOpen = ref(false)
@@ -209,6 +210,30 @@ const previewCardImage = computed(() => activeBackPreset.value?.backImageUrl || 
 const displayDestiny = computed(() => (displayMode.value === 'board' ? round.value?.availableDestiny ?? 0 : 0))
 const displayPairs = computed(() => (displayMode.value === 'board' ? round.value?.pairCount ?? 0 : 0))
 
+const hasPairInHand = computed(() => {
+  const hand = round.value?.handCardIds ?? []
+  const size = pairSize.value
+  const counts = new Map<number, number>()
+  for (const card of hand) {
+    const pattern = patternOfCard(card)
+    const next = (counts.get(pattern) ?? 0) + 1
+    if (next >= size) return true
+    counts.set(pattern, next)
+  }
+  return false
+})
+
+const canDestinyDraw = computed(() => {
+  const current = round.value
+  if (!current || current.terminal) return false
+  return (
+    current.availableDestiny > 0 &&
+    !hasPairInHand.value &&
+    current.handCardIds.length < 9 &&
+    current.drawPosition < 54
+  )
+})
+
 // 当前生效的正面预设（会话携带 or 默认）
 const activeFacePreset = computed<MemoryMatchFacePreset | null>(() => {
   const presets = config.value?.config.facePresets ?? []
@@ -238,6 +263,19 @@ function patternOptions() {
     return Array.from({ length: 9 }, (_, i) => ({ patternId: i + 1, name: String(i + 1), imageUrl: '' }))
   }
   return activeFacePreset.value.faces
+}
+
+const buffBackImage = computed(
+  () => activeBackPreset.value?.backImageUrl || activeBackPreset.value?.faceBackgroundImageUrl || '',
+)
+
+function shuffleBuffOptions(): number[] {
+  const ids = patternOptions().map((p) => p.patternId)
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+  }
+  return ids
 }
 
 function prizeText(p: DigPrizeItem): string {
@@ -658,6 +696,7 @@ async function pickDestiny(patternId: number, second: boolean) {
     return
   }
   buffPendingPatternId.value = patternId
+  buffOptions.value = shuffleBuffOptions()
   // 规则页：选完吉祥卡后进入超吉BUFF互动；用户可以选择一张牌或跳过。
   buffModalOpen.value = true
 }
@@ -794,10 +833,19 @@ function onCardClick(card: number) {
     return
   }
   if (selectedCards.value.length >= pairSize.value) return
-  selectedCards.value = [...selectedCards.value, card]
-  if (selectedCards.value.length === pairSize.value) {
-    void applyPair([...selectedCards.value])
+  const next = [...selectedCards.value, card]
+  if (next.length === pairSize.value) {
+    const firstPattern = patternOfCard(next[0] ?? 0)
+    if (!next.every((item) => patternOfCard(item) === firstPattern)) {
+      selectedCards.value = []
+      uni.showToast({ title: t('memoryMatch.pairMismatch'), icon: 'none' })
+      return
+    }
+    selectedCards.value = next
+    void applyPair(next)
+    return
   }
+  selectedCards.value = next
 }
 
 async function applyPair(cards: number[]) {
@@ -820,10 +868,23 @@ async function applyPair(cards: number[]) {
 
 async function onDestinyDraw() {
   if (acting.value || !session.value || !round.value) return
-  if (round.value.availableDestiny <= 0) return // web:450 无命运资源时禁用
+  const current = round.value
+  if (current.terminal || current.availableDestiny <= 0) return
+  if (hasPairInHand.value) {
+    uni.showToast({ title: t('memoryMatch.destinyNeedPair'), icon: 'none' })
+    return
+  }
+  if (current.handCardIds.length >= 9) {
+    uni.showToast({ title: t('memoryMatch.destinyHandFull'), icon: 'none' })
+    return
+  }
+  if (current.drawPosition >= 54) {
+    uni.showToast({ title: t('memoryMatch.destinyDeckEmpty'), icon: 'none' })
+    return
+  }
   acting.value = true
   try {
-    const res = await memoryMatchApi.applyMemoryMatchDestinyDraw(session.value.sessionId, round.value.roundNo)
+    const res = await memoryMatchApi.applyMemoryMatchDestinyDraw(session.value.sessionId, current.roundNo)
     round.value = res.round
   } catch (err) {
     uni.showToast({ title: (err as Error).message, icon: 'none' })
@@ -994,7 +1055,7 @@ onUnload(stopPaymentPoll)
           <text class="stat-value">{{ displayDestiny }}</text>
           <view
             class="stat-action"
-            :class="{ disabled: displayMode !== 'board' || displayDestiny <= 0 || acting }"
+            :class="{ disabled: displayMode !== 'board' || !canDestinyDraw || acting }"
             @click="onDestinyDraw"
           >
             使用
@@ -1263,14 +1324,13 @@ onUnload(stopPaymentPoll)
           <text class="buff-modal-hint">从 9 张牌中选 1 张；若与吉祥卡一致，本局激活超吉BUFF。也可以跳过。</text>
           <view class="buff-grid">
             <view
-              v-for="p in patternOptions()"
-              :key="`buff-${p.patternId}`"
+              v-for="patternId in buffOptions"
+              :key="`buff-${patternId}`"
               class="buff-card"
-              @click="chooseBuff(p.patternId)"
+              @click="chooseBuff(patternId)"
             >
-              <image v-if="p.imageUrl" :src="p.imageUrl" class="buff-card-img" mode="aspectFill" />
-              <text v-else class="buff-card-glyph">{{ p.patternId }}</text>
-              <text class="buff-card-name">{{ p.name }}</text>
+              <image v-if="buffBackImage" :src="buffBackImage" class="buff-card-img" mode="aspectFill" />
+              <text v-else class="buff-card-glyph">?</text>
             </view>
           </view>
           <view class="buff-skip" @click="skipBuff">跳过，直接开始</view>
