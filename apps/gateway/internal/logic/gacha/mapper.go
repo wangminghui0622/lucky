@@ -284,6 +284,7 @@ func toRecord(o *gacha.Order) types.RecordItem {
 	item := types.RecordItem{
 		RequestId:   o.RequestId,
 		PoolId:      o.PoolId,
+		UserId:      o.UserId,
 		Count:       o.Count,
 		AmountFen:   o.AmountFen,
 		BucketNo:    o.BucketNo,
@@ -390,7 +391,7 @@ func toInfinitePoolDetail(pool *infinitepb.Pool) *types.InfinitePoolDetailResp {
 
 func toInfiniteRecord(order *infinitepb.Order) types.InfiniteRecordItem {
 	out := types.InfiniteRecordItem{
-		RequestId: order.RequestId, PoolId: order.PoolId, Count: order.Count,
+		RequestId: order.RequestId, PoolId: order.PoolId, UserId: order.UserId, Count: order.Count,
 		AmountFen: order.AmountFen, PaymentMethod: paymentMethodName(trade.PaymentMethod(order.PaymentMethod)),
 		Status: infiniteOrderStatus(order.Status), CreatedAt: order.CreatedAt,
 	}

@@ -183,6 +183,10 @@ type (
 		RequestId string `json:"requestId"`
 		PoolId int64 `json:"poolId"`
 		PoolName string `json:"poolName"`
+		UserId int64 `json:"-"`
+		UserNickname string `json:"userNickname,optional"`
+		UserAvatar string `json:"userAvatar,optional"`
+		DrawNo int64 `json:"drawNo,optional"`
 		Count int32 `json:"count"`
 		AmountFen int64 `json:"amountFen"`
 		PaymentMethod string `json:"paymentMethod"`
@@ -198,6 +202,7 @@ type (
 		PageReq
 		PoolId int64 `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
 		RequestId string `json:"requestId,optional" form:"requestId,optional" validate:"omitempty,min=1,max=64"`
+		Scope string `json:"scope,optional" form:"scope,optional"`
 	}
 	ListTasksReq {
 		Period int32 `form:"period,optional"`
@@ -368,6 +373,9 @@ type (
 		RequestId string `json:"requestId"`
 		PoolId int64 `json:"poolId"`
 		PoolName string `json:"poolName"`
+		UserId int64 `json:"-"`
+		UserNickname string `json:"userNickname,optional"`
+		UserAvatar string `json:"userAvatar,optional"`
 		Count int32 `json:"count"`
 		AmountFen int64 `json:"amountFen"`
 		BucketNo int32 `json:"bucketNo"`
@@ -384,6 +392,7 @@ type (
 		PageReq
 		PoolId int64 `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
 		RequestId string `json:"requestId,optional" form:"requestId,optional" validate:"omitempty,min=1,max=64"`
+		Scope string `json:"scope,optional" form:"scope,optional"`
 	}
 	RegisterReq {
 		Username string `json:"username" validate:"required,min=3,max=32,name"`

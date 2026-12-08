@@ -82,6 +82,9 @@ export interface GashaponOrderResponse {
 interface ApiRecord {
   requestId: string
   poolId: number
+  userId?: number
+  userNickname?: string
+  userAvatar?: string
   count: number
   amountFen: number
   ticketStart: number
@@ -230,10 +233,18 @@ export function getGashaponOrder(requestId: string): Promise<GashaponOrderRespon
 }
 
 /** 扭蛋记录（/records） */
-export function listGashaponRecords(params?: { requestId?: string; page?: number; pageSize?: number }): Promise<GashaponRecordsResponse> {
+export function listGashaponRecords(params?: {
+  requestId?: string
+  poolId?: number
+  scope?: string
+  page?: number
+  pageSize?: number
+}): Promise<GashaponRecordsResponse> {
   const page = params?.page ?? 1
   const pageSize = params?.pageSize ?? 20
-  const query = params?.requestId ? { requestId: params.requestId } : { page, pageSize }
+  const query = params?.requestId
+    ? { requestId: params.requestId, poolId: params.poolId, scope: params.scope }
+    : { page, pageSize, poolId: params?.poolId, scope: params?.scope }
   return get<ApiRecordList>('/records', query).then((res) => {
     const list = (res.list ?? [])
       .map((record) => ({
@@ -241,9 +252,13 @@ export function listGashaponRecords(params?: { requestId?: string; page?: number
         requestId: record.requestId,
         configId: record.poolId,
         count: record.count,
+        userId: record.userId,
+        userNickname: record.userNickname ?? '',
+        userAvatar: record.userAvatar ?? '',
         entries: (record.prizes ?? []).map((prize) => ({
           prizeIndex: prize.prizeIndex,
           name: prize.name,
+          grade: prize.grade,
           isPrize: prize.prizeKind !== '' || (prize.name !== '' && prize.name !== 'NONE'),
           imageUrl: prize.imageUrl ?? '',
         })),

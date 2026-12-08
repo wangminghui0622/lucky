@@ -22,6 +22,7 @@ const error = ref('')
 const activeTab = ref<'prizes' | 'records'>('prizes')
 const records = ref<DrawRecordItem[]>([])
 const recordsLoading = ref(false)
+const recordGrade = ref('')
 const fireMode = ref(false)
 const drawCountOptions = computed(() => (fireMode.value ? [20, 30, 100, 200] : [1, 3, 10, 50]))
 
@@ -97,6 +98,66 @@ const sortedEntries = computed(() =>
   }),
 )
 
+const recordGrades = computed(() => gradeGroups.value.map((group) => group.grade))
+watch(
+  recordGrades,
+  (grades) => {
+    if (!grades.length) {
+      recordGrade.value = ''
+      return
+    }
+    if (!grades.includes(recordGrade.value)) recordGrade.value = grades[0]
+  },
+  { immediate: true },
+)
+
+interface RecordCardView {
+  key: string
+  drawNo: number
+  grade: string
+  name: string
+  image: string
+  nickname: string
+  createdAt: number
+}
+
+const recordCards = computed<RecordCardView[]>(() => {
+  const cards: RecordCardView[] = []
+  for (const record of records.value) {
+    const nickname = record.userNickname || maskName(auth.user?.nickname)
+    const rewards = record.rewards ?? []
+    for (let i = 0; i < rewards.length; i++) {
+      const reward = rewards[i]
+      if (!reward.isPrize) continue
+      cards.push({
+        key: `${record.requestId}-${i}`,
+        drawNo: Number(record.drawNo ?? 0),
+        grade: reward.grade?.trim() || gradeForPrize(reward.prizeIndex),
+        name: reward.name,
+        image: imageForPrize(reward.prizeIndex),
+        nickname,
+        createdAt: record.createdAt,
+      })
+    }
+  }
+  return cards
+})
+
+const visibleRecordCards = computed(() =>
+  recordGrade.value ? recordCards.value.filter((card) => card.grade === recordGrade.value) : recordCards.value,
+)
+
+watch(
+  recordCards,
+  (cards) => {
+    if (!cards.length) return
+    if (cards.some((card) => card.grade === recordGrade.value)) return
+    const firstWithCards = recordGrades.value.find((grade) => cards.some((card) => card.grade === grade))
+    if (firstWithCards) recordGrade.value = firstWithCards
+  },
+  { immediate: true },
+)
+
 const totalDraws = computed(() => Number(detail.value?.totalDraws ?? 0))
 const sinceLastBox = computed(() => Number(detail.value?.sinceLastBox ?? 0))
 const sinceLastSuper = computed(() => Number(detail.value?.sinceLastSuper ?? 0))
@@ -107,6 +168,23 @@ function gradeClass(grade?: string): string {
     case '超神款': return 'grade-super'
     default: return 'grade-normal'
   }
+}
+
+function maskName(name?: string): string {
+  const chars = Array.from((name ?? '').trim())
+  if (!chars.length) return '匿名用户'
+  if (chars.length === 1) return `${chars[0]}***`
+  return `${chars[0]}***${chars[chars.length - 1]}`
+}
+
+function imageForPrize(prizeIndex?: number): string {
+  if (prizeIndex == null) return ''
+  return detail.value?.entries.find((entry) => entry.entryId === prizeIndex)?.imageUrl || ''
+}
+
+function gradeForPrize(prizeIndex?: number): string {
+  if (prizeIndex == null) return ''
+  return detail.value?.entries.find((entry) => entry.entryId === prizeIndex)?.prizeGrade?.trim() || ''
 }
 
 async function load() {
@@ -125,11 +203,9 @@ async function loadRecords() {
   if (recordsLoading.value) return
   recordsLoading.value = true
   try {
-    const res = await drawApi.listRecords(1, 50)
+    const res = await drawApi.listInfiniteRecords(boxId.value, 1, 50, 'public')
     // “中奖记录”只展示真正有奖品的记录。
-    records.value = (res.list ?? []).filter(
-      (item) => Number(item.boxId) === boxId.value && item.isPrize,
-    )
+    records.value = (res.list ?? []).filter((item) => item.isPrize)
   } catch {
     records.value = []
   } finally {
@@ -460,14 +536,41 @@ onShareAppMessage(() => ({
 
       <view v-else class="record-panel">
         <view v-if="recordsLoading" class="page-state">{{ t('common.loading') }}</view>
-        <view v-else-if="!records.length" class="page-state">暂无中奖记录</view>
-        <view v-for="record in records" :key="record.requestId" class="record-row">
-          <view class="record-main">
-            <text class="record-name">{{ record.entryName }}</text>
-            <text class="record-time">{{ formatUnix(record.createdAt) }}</text>
+        <template v-else>
+          <view v-if="recordGrades.length" class="record-grade-tabs">
+            <view
+              v-for="grade in recordGrades"
+              :key="grade"
+              class="record-grade-tab"
+              :class="{ active: recordGrade === grade }"
+              @click="recordGrade = grade"
+            >
+              {{ grade }}
+            </view>
           </view>
-          <text class="record-price">{{ formatMoney(record.price) }}</text>
-        </view>
+
+          <view v-if="visibleRecordCards.length" class="record-list">
+            <view v-for="card in visibleRecordCards" :key="card.key" class="record-card">
+              <view v-if="card.drawNo > 0" class="record-draw">第{{ card.drawNo }}抽</view>
+              <view class="record-card-main">
+                <view class="record-card-media">
+                  <image v-if="card.image" class="record-card-image" :src="card.image" mode="aspectFill" />
+                  <view v-else class="record-card-image record-card-image-empty">🎁</view>
+                  <text v-if="card.grade" class="record-card-grade">{{ card.grade }}</text>
+                </view>
+                <view class="record-card-info">
+                  <text class="record-card-name">{{ card.name }}</text>
+                  <view class="record-card-user">
+                    <image class="record-card-avatar" src="/static/art/avatar.png" mode="aspectFill" />
+                    <text>{{ card.nickname }}</text>
+                  </view>
+                </view>
+                <text class="record-card-time">{{ formatUnix(card.createdAt) }}</text>
+              </view>
+            </view>
+          </view>
+          <view v-else class="page-state">暂无中奖记录</view>
+        </template>
       </view>
 
       <view class="bottom-space" />
@@ -925,49 +1028,139 @@ onShareAppMessage(() => ({
 }
 
 .record-panel {
-  padding: 12rpx 18rpx 24rpx;
+  padding: 10rpx 18rpx 28rpx;
   background: rgba(4, 22, 10, 0.9);
   border: 3rpx solid rgba(94, 255, 118, 0.62);
   border-radius: 0 0 26rpx 26rpx;
 }
 
-.record-row {
+.record-grade-tabs {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12rpx;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid rgba(100, 255, 120, 0.14);
+  justify-content: space-around;
+  padding: 8rpx 0 0;
+  border-bottom: 1rpx solid rgba(100, 255, 120, 0.16);
 }
 
-.record-row:last-child {
-  border-bottom: none;
+.record-grade-tab {
+  padding: 10rpx 8rpx 14rpx;
+  color: rgba(234, 255, 217, 0.72);
+  font-size: 28rpx;
+  font-weight: 600;
 }
 
-.record-main {
+.record-grade-tab.active {
+  color: #ffe07a;
+  border-bottom: 4rpx solid #ffcf4a;
+  text-shadow: 0 0 12rpx rgba(255, 207, 74, 0.5);
+}
+
+.record-list {
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
+  gap: 26rpx;
+  padding-top: 18rpx;
+}
+
+.record-card {
+  position: relative;
+  padding: 22rpx 20rpx 20rpx;
+  border: 2rpx solid rgba(94, 255, 118, 0.35);
+  border-radius: 20rpx;
+  background: linear-gradient(160deg, rgba(13, 44, 22, 0.98), rgba(4, 14, 8, 0.98));
+  box-shadow: inset 0 0 24rpx rgba(63, 255, 90, 0.06);
+}
+
+.record-draw {
+  position: absolute;
+  top: -14rpx;
+  left: 16rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+  background: linear-gradient(90deg, #ff6b4a, #e43b1f);
+  color: #fff;
+  font-size: 20rpx;
+  font-weight: 700;
+  box-shadow: 0 0 12rpx rgba(255, 90, 60, 0.4);
+}
+
+.record-card-main {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.record-card-media {
+  position: relative;
+  flex-shrink: 0;
+  width: 132rpx;
+  height: 132rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(182, 255, 59, 0.3);
+  border-radius: 14rpx;
+  background: #0a1a0e;
+}
+
+.record-card-image {
+  width: 100%;
+  height: 100%;
+}
+
+.record-card-image-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56rpx;
+}
+
+.record-card-grade {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 4rpx 12rpx;
+  border-radius: 0 10rpx 0 10rpx;
+  background: linear-gradient(90deg, #9fe7ff, #4dbbff);
+  color: #041018;
+  font-size: 20rpx;
+  font-weight: 800;
+}
+
+.record-card-info {
+  flex: 1;
   min-width: 0;
 }
 
-.record-name {
+.record-card-name {
+  display: block;
   overflow: hidden;
-  color: #ecfff0;
-  font-size: 26rpx;
+  color: #f2ffe8;
+  font-size: 28rpx;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.record-time {
-  color: rgba(200, 255, 212, 0.46);
-  font-size: 20rpx;
+.record-card-user {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 16rpx;
+  color: rgba(214, 235, 202, 0.76);
+  font-size: 22rpx;
 }
 
-.record-price {
-  color: #ff9d2e;
-  font-size: 24rpx;
-  font-weight: 600;
+.record-card-avatar {
+  width: 36rpx;
+  height: 36rpx;
+  border: 1rpx solid rgba(182, 255, 59, 0.35);
+  border-radius: 50%;
+  background: #0a1a0e;
+}
+
+.record-card-time {
+  flex-shrink: 0;
+  color: rgba(125, 255, 77, 0.8);
+  font-size: 20rpx;
+  font-family: monospace;
 }
 
 .bottom-space {

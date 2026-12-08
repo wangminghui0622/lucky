@@ -98,6 +98,7 @@ function entryBadge(entry: GashaponEntryOutcome): string {
   if (special) return specialBadge(special)
   const regular = (detail.value?.prizes ?? []).find((p) => p.prizeIndex === prizeIndex)
   if (regular?.prizeGrade) return gradeBadge(regular.prizeGrade)
+  if (entry.grade) return gradeBadge(entry.grade)
   return entry.isPrize ? '赏品' : '谢谢参与'
 }
 
@@ -120,6 +121,43 @@ const specialWon = computed(() =>
 )
 const resultPrizes = computed(() => (record.value?.entries ?? []).filter((entry) => entry.isPrize))
 const resultHasPrize = computed(() => resultPrizes.value.length > 0)
+
+interface FeedRowView {
+  key: string
+  nickname: string
+  avatar: string
+  badge: string
+  name: string
+  image: string
+}
+
+const feedRows = computed<FeedRowView[]>(() => {
+  const rows: FeedRowView[] = []
+  for (const item of records.value) {
+    const nickname = item.userNickname || maskName(auth.user?.nickname)
+    const avatar = item.userAvatar || '/static/art/avatar.png'
+    for (let i = 0; i < item.entries.length; i++) {
+      const entry = item.entries[i]
+      if (!entry.isPrize) continue
+      rows.push({
+        key: `${item.recordId}-${i}`,
+        nickname,
+        avatar,
+        badge: entryBadge(entry),
+        name: entry.name,
+        image: entryImage(entry),
+      })
+    }
+  }
+  return rows
+})
+
+function maskName(name?: string): string {
+  const chars = Array.from((name ?? '').trim())
+  if (!chars.length) return '匿名用户'
+  if (chars.length === 1) return `${chars[0]}***`
+  return `${chars[0]}***${chars[chars.length - 1]}`
+}
 const countOptions = computed(() => {
   const base = fireMode.value ? [20, 30, 100, 200] : [1, 3, 10, 50]
   const opts = base.map((n) => ({
@@ -259,7 +297,14 @@ async function loadDetail() {
 
 async function loadRecords() {
   try {
-    records.value = (await gashaponApi.listGashaponRecords({ page: 1, pageSize: 20 })).items
+    records.value = (
+      await gashaponApi.listGashaponRecords({
+        page: 1,
+        pageSize: 20,
+        poolId: configId.value,
+        scope: 'public',
+      })
+    ).items
   } catch {
     // 记录列表失败不阻塞主流程
   }
@@ -642,15 +687,21 @@ onReachBottom(() => {
       </view>
 
       <view v-else class="records-panel">
-        <view v-if="records.length > 0">
-          <view v-for="r in records" :key="r.recordId" class="record-row">
-            <view class="record-main">
-              <text class="record-entries">{{ r.entries.map((e) => e.name).join('、') }}</text>
-              <text class="record-count">{{ t('gashapon.recordCount', { n: r.count }) }}</text>
+        <view v-if="feedRows.length > 0" class="feed-card">
+          <view v-for="row in feedRows" :key="row.key" class="feed-row">
+            <view class="feed-head">
+              <image class="feed-avatar" :src="row.avatar" mode="aspectFill" />
+              <text class="feed-user">{{ row.nickname }}</text>
+              <text class="feed-badge">{{ row.badge }}</text>
             </view>
-            <view class="record-sub">
-              <text class="record-price money">{{ formatMoney(r.price) }}</text>
-              <text class="record-time">{{ formatUnix(r.createdAt) }}</text>
+            <view class="feed-divider" />
+            <view class="feed-body">
+              <text class="feed-name">{{ row.name }}</text>
+              <view class="feed-side">
+                <text class="feed-count">×1</text>
+                <image v-if="row.image" class="feed-thumb" :src="row.image" mode="aspectFill" />
+                <view v-else class="feed-thumb feed-thumb-empty">🎁</view>
+              </view>
             </view>
           </view>
         </view>
@@ -1233,45 +1284,101 @@ $bg: #050906;
 
 .records-panel {
   min-height: 300rpx;
-  padding: 8rpx 4rpx;
+  padding: 0;
+}
 
-  .record-row {
-    padding: 18rpx 4rpx;
-    border-bottom: 1rpx solid rgba(182, 255, 59, 0.13);
-  }
+.feed-card {
+  padding: 6rpx 28rpx;
+  border: 2rpx solid rgba(125, 255, 77, 0.32);
+  border-radius: 28rpx;
+  background: linear-gradient(180deg, rgba(10, 42, 22, 0.96), rgba(4, 14, 8, 0.96));
+  box-shadow: inset 0 0 30rpx rgba(63, 255, 90, 0.06);
+}
 
-  .record-main,
-  .record-sub {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16rpx;
-  }
+.feed-row {
+  padding: 22rpx 0;
+  border-bottom: 1rpx dashed rgba(182, 255, 59, 0.22);
+}
 
-  .record-entries {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    color: #eaffd9;
-    font-size: 24rpx;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+.feed-row:last-child {
+  border-bottom: 0;
+}
 
-  .record-count {
-    color: rgba(214, 235, 202, 0.6);
-    font-size: 22rpx;
-  }
+.feed-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
 
-  .record-sub {
-    margin-top: 8rpx;
-    color: rgba(214, 235, 202, 0.6);
-    font-size: 20rpx;
-  }
+.feed-avatar {
+  width: 44rpx;
+  height: 44rpx;
+  border: 1rpx solid rgba(182, 255, 59, 0.4);
+  border-radius: 50%;
+  background: #0a1a0e;
+}
 
-  .money {
-    color: $orange;
-  }
+.feed-user {
+  color: #eaffd9;
+  font-size: 24rpx;
+}
+
+.feed-badge {
+  margin-left: 4rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 6rpx;
+  background: linear-gradient(90deg, #ffe08a, #ffb84d);
+  color: #2a1700;
+  font-size: 20rpx;
+  font-weight: 700;
+}
+
+.feed-divider {
+  margin: 16rpx 0;
+  border-top: 1rpx dashed rgba(182, 255, 59, 0.22);
+}
+
+.feed-body {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.feed-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #f2ffe8;
+  font-size: 28rpx;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-side {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.feed-count {
+  color: rgba(214, 235, 202, 0.7);
+  font-size: 22rpx;
+}
+
+.feed-thumb {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 10rpx;
+  background: #0a1a0e;
+}
+
+.feed-thumb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34rpx;
 }
 
 .empty-panel {

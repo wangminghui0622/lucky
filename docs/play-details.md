@@ -802,7 +802,10 @@ GET  /gacha/api/v1/pools
 GET  /gacha/api/v1/pools/:poolId
 POST /gacha/api/v1/buy
 GET  /gacha/api/v1/records
+GET  /gacha/api/v1/records?scope=public&poolId=:poolId
 ```
+
+`scope=public` 返回该赏池的全站中奖播报，按时间倒序；`userNickname` 已脱敏（保留首尾字符），原始 `userId` 不下发。不传 `scope` 时仍返回当前用户自己的记录。
 
 钱包同步购买时序（定价 -> 资格 -> 风控 -> 报价 -> 预占 -> 冻结 -> 开奖 -> 扣款 -> 提交报价）：
 

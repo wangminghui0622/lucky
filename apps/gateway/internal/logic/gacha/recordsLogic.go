@@ -2,10 +2,12 @@ package gacha
 
 import (
 	"context"
+	"strings"
 
 	"lucky/apps/gacha/gacha"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/identity/identity"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
@@ -24,12 +26,17 @@ func NewRecordsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RecordsLo
 }
 
 func (l *RecordsLogic) Records(req *types.RecordsReq) (*types.RecordListResp, error) {
-	userID, err := currentUser(l.ctx)
-	if err != nil {
-		return nil, err
+	public := strings.EqualFold(strings.TrimSpace(req.Scope), "public")
+	var userID int64
+	if !public {
+		var err error
+		userID, err = currentUser(l.ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	var orders []*gacha.Order
-	if req.RequestId != "" {
+	if req.RequestId != "" && !public {
 		resp, err := l.svcCtx.GachaRpc.GetOrder(l.ctx, &gacha.GetOrderRequest{RequestId: req.RequestId, UserId: userID})
 		if err != nil {
 			// 支付/开奖尚未产生记录时按空列表返回，前端继续轮询。
@@ -59,7 +66,27 @@ func (l *RecordsLogic) Records(req *types.RecordsReq) (*types.RecordListResp, er
 	}
 	out.Total = int64(len(out.List))
 	l.fillPoolNames(out.List)
+	l.fillUserInfo(out.List)
 	return out, nil
+}
+
+func (l *RecordsLogic) fillUserInfo(items []types.RecordItem) {
+	cache := map[int64]string{}
+	for i := range items {
+		userID := items[i].UserId
+		if userID <= 0 {
+			continue
+		}
+		nickname, ok := cache[userID]
+		if !ok {
+			resp, err := l.svcCtx.IdentityRpc.GetProfile(l.ctx, &identity.GetProfileReq{UserId: userID})
+			if err == nil && resp != nil {
+				nickname = maskNickname(resp.Nickname)
+			}
+			cache[userID] = nickname
+		}
+		items[i].UserNickname = nickname
+	}
 }
 
 func (l *RecordsLogic) fillPoolNames(items []types.RecordItem) {

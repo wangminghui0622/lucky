@@ -128,6 +128,10 @@ interface ApiInfiniteRecord {
   requestId: string
   poolId: number
   poolName: string
+  userId?: number
+  userNickname?: string
+  userAvatar?: string
+  drawNo?: number
   count: number
   amountFen: number
   status: string
@@ -192,10 +196,14 @@ function hasPrize(awards: ApiPrizeResult[]): boolean {
   return awards.some((award) => prizeKindIsWin(award.prizeKind))
 }
 
-function prizeRewards(awards: ApiPrizeResult[]): Array<{ name: string; isPrize: boolean }> {
+function prizeRewards(
+  awards: ApiPrizeResult[],
+): Array<{ name: string; isPrize: boolean; grade?: string; prizeIndex?: number }> {
   return awards.map((award) => ({
     name: award.name && award.name !== 'NONE' ? award.name : '',
     isPrize: prizeKindIsWin(award.prizeKind),
+    grade: award.grade,
+    prizeIndex: award.prizeIndex,
   }))
 }
 
@@ -223,6 +231,10 @@ function mapInfiniteRecord(record: ApiInfiniteRecord): DrawRecordItem {
     requestId: record.requestId,
     boxId: record.poolId,
     boxName: record.poolName || `赏池 ${record.poolId}`,
+    userId: record.userId,
+    userNickname: record.userNickname ?? '',
+    userAvatar: record.userAvatar ?? '',
+    drawNo: record.drawNo,
     entryName: prizeName(record.awards ?? []),
     isPrize: hasPrize(record.awards ?? []),
     price: yuan(record.amountFen),
@@ -378,6 +390,19 @@ export function listRecords(page: number, pageSize: number): Promise<RecordsList
 }
 
 /** 吉仓列表（/warehouse） */
+/** 单池无限赏中奖记录：scope=public 时返回全站公开记录 */
+export function listInfiniteRecords(
+  poolId: number,
+  page = 1,
+  pageSize = 20,
+  scope = 'public',
+): Promise<RecordsListResponse> {
+  return get<ApiInfiniteRecordList>('/infinite/records', { poolId, page, pageSize, scope }).then((res) => {
+    const list = (res.list ?? []).map(mapInfiniteRecord)
+    return { list, total: list.length + (res.nextPageToken ? 1 : 0) }
+  })
+}
+
 function mapWarehouseItem(item: ApiWarehouseItem): WarehouseItem {
   return {
     itemId: item.id,

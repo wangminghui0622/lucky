@@ -2,10 +2,12 @@ package gacha
 
 import (
 	"context"
+	"strings"
 
 	infinitepb "lucky/apps/gacha/infinite"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/identity/identity"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
@@ -23,9 +25,14 @@ func NewInfiniteRecordsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *I
 }
 
 func (l *InfiniteRecordsLogic) InfiniteRecords(req *types.InfiniteRecordsReq) (*types.InfiniteRecordListResp, error) {
-	userID, err := currentUser(l.ctx)
-	if err != nil {
-		return nil, err
+	public := strings.EqualFold(strings.TrimSpace(req.Scope), "public")
+	var userID int64
+	if !public {
+		var err error
+		userID, err = currentUser(l.ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	var orders []*infinitepb.Order
 	if req.RequestId != "" {
@@ -58,7 +65,54 @@ func (l *InfiniteRecordsLogic) InfiniteRecords(req *types.InfiniteRecordsReq) (*
 		}
 	}
 	l.fillPoolNames(out.List)
+	l.fillUserInfo(out.List)
+	if public {
+		l.fillDrawNos(out.List)
+	}
 	return out, nil
+}
+
+func (l *InfiniteRecordsLogic) fillUserInfo(items []types.InfiniteRecordItem) {
+	cache := map[int64]string{}
+	for i := range items {
+		userID := items[i].UserId
+		if userID <= 0 {
+			continue
+		}
+		nickname, ok := cache[userID]
+		if !ok {
+			resp, err := l.svcCtx.IdentityRpc.GetProfile(l.ctx, &identity.GetProfileReq{UserId: userID})
+			if err == nil && resp != nil {
+				nickname = maskNickname(resp.Nickname)
+			}
+			cache[userID] = nickname
+		}
+		items[i].UserNickname = nickname
+	}
+}
+
+func (l *InfiniteRecordsLogic) fillDrawNos(items []types.InfiniteRecordItem) {
+	cursors := map[int64]int64{}
+	for i := range items {
+		poolID := items[i].PoolId
+		cursor, ok := cursors[poolID]
+		if !ok {
+			if resp, err := l.svcCtx.GachaRpc.Infinite().GetPoolStats(l.ctx, &infinitepb.PoolStatsRequest{PoolId: poolID}); err == nil && resp.Stats != nil {
+				cursor = resp.Stats.TotalDraws
+			}
+			cursors[poolID] = cursor
+		}
+		count := int64(items[i].Count)
+		if count < 1 {
+			count = 1
+		}
+		start := cursor - count + 1
+		if start < 1 {
+			start = 1
+		}
+		items[i].DrawNo = start
+		cursors[poolID] = start - 1
+	}
 }
 
 func (l *InfiniteRecordsLogic) fillPoolNames(items []types.InfiniteRecordItem) {

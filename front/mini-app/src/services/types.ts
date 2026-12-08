@@ -190,7 +190,11 @@ export interface DrawRecordItem {
   paymentMethod?: string
   count?: number
   totalPairCount?: number
-  rewards?: Array<{ name: string; isPrize: boolean }>
+  userId?: number
+  userNickname?: string
+  userAvatar?: string
+  drawNo?: number
+  rewards?: Array<{ name: string; isPrize: boolean; grade?: string; prizeIndex?: number }>
 }
 
 // 与后端 RecordsListResp 对齐（分页固定结构 list/total）
@@ -545,6 +549,7 @@ export interface GashaponPrizeItem {
 export interface GashaponEntryOutcome {
   prizeIndex?: number
   name: string
+  grade?: string
   isPrize: boolean
   imageUrl?: string
 }
@@ -583,6 +588,9 @@ export interface GashaponRecordItem {
   requestId: string
   configId: number
   count: number
+  userId?: number
+  userNickname?: string
+  userAvatar?: string
   entries: GashaponEntryOutcome[]
   price: string
   status: number

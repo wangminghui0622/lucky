@@ -209,6 +209,10 @@ type InfiniteRecordItem struct {
 	RequestId     string        `json:"requestId"`
 	PoolId        int64         `json:"poolId"`
 	PoolName      string        `json:"poolName"`
+	UserId        int64         `json:"-"`
+	UserNickname  string        `json:"userNickname,optional"`
+	UserAvatar    string        `json:"userAvatar,optional"`
+	DrawNo        int64         `json:"drawNo,optional"`
 	Count         int32         `json:"count"`
 	AmountFen     int64         `json:"amountFen"`
 	PaymentMethod string        `json:"paymentMethod"`
@@ -226,6 +230,7 @@ type InfiniteRecordsReq struct {
 	PageReq
 	PoolId    int64  `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
 	RequestId string `json:"requestId,optional" form:"requestId,optional" validate:"omitempty,min=1,max=64"`
+	Scope     string `json:"scope,optional" form:"scope,optional"`
 }
 
 type ListTasksReq struct {
@@ -420,16 +425,19 @@ type RechargeResp struct {
 }
 
 type RecordItem struct {
-	RequestId   string        `json:"requestId"`
-	PoolId      int64         `json:"poolId"`
-	PoolName    string        `json:"poolName"`
-	Count       int32         `json:"count"`
-	AmountFen   int64         `json:"amountFen"`
-	BucketNo    int32         `json:"bucketNo"`
-	TicketStart int64         `json:"ticketStart"`
-	TicketEnd   int64         `json:"ticketEnd"`
-	Prizes      []PrizeResult `json:"prizes"`
-	CreatedAt   int64         `json:"createdAt"`
+	RequestId    string        `json:"requestId"`
+	PoolId       int64         `json:"poolId"`
+	PoolName     string        `json:"poolName"`
+	UserId       int64         `json:"-"`
+	UserNickname string        `json:"userNickname,optional"`
+	UserAvatar   string        `json:"userAvatar,optional"`
+	Count        int32         `json:"count"`
+	AmountFen    int64         `json:"amountFen"`
+	BucketNo     int32         `json:"bucketNo"`
+	TicketStart  int64         `json:"ticketStart"`
+	TicketEnd    int64         `json:"ticketEnd"`
+	Prizes       []PrizeResult `json:"prizes"`
+	CreatedAt    int64         `json:"createdAt"`
 }
 
 type RecordListResp struct {
@@ -441,6 +449,7 @@ type RecordsReq struct {
 	PageReq
 	PoolId    int64  `json:"poolId,optional" form:"poolId,optional" validate:"omitempty,gte=1"`
 	RequestId string `json:"requestId,optional" form:"requestId,optional" validate:"omitempty,min=1,max=64"`
+	Scope     string `json:"scope,optional" form:"scope,optional"`
 }
 
 type RegisterReq struct {

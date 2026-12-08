@@ -422,13 +422,17 @@ func (s *Server) ListRecords(ctx context.Context, in *infinitepb.ListRecordsRequ
 	}
 	offset := parseOffset(in.PageToken)
 	q := `SELECT id, request_id, pool_id, user_id, count, amount_fen, payment_method, status, payment_id, created_at
-		FROM infinite_orders WHERE tenant_id = ? AND user_id = ? AND status = ?`
-	args := []any{tenant, in.UserId, orderDrawn}
+		FROM infinite_orders WHERE tenant_id = ? AND status = ?`
+	args := []any{tenant, orderDrawn}
+	if in.UserId > 0 {
+		q += " AND user_id = ?"
+		args = append(args, in.UserId)
+	}
 	if in.PoolId > 0 {
 		q += " AND pool_id = ?"
 		args = append(args, in.PoolId)
 	}
-	q += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
+	q += " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
 	args = append(args, limit, offset)
 	var rows []orderRow
 	if err := s.db.WithContext(ctx).Raw(q, args...).Scan(&rows).Error; err != nil {

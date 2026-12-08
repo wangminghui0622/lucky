@@ -419,9 +419,6 @@ func (s *Store) ListRecords(ctx context.Context, userID, poolID int64, offset, l
 	if err != nil {
 		return nil, err
 	}
-	if userID <= 0 {
-		return nil, fmt.Errorf("%w: user_id is required", ErrInvalid)
-	}
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
@@ -431,8 +428,12 @@ func (s *Store) ListRecords(ctx context.Context, userID, poolID int64, offset, l
 	q := `SELECT id, request_id, request_hash, pool_id, user_id, count, amount_fen,
 		payment_method, status, ticket_start, ticket_end, bucket_no, payment_id,
 		expire_at, created_at, updated_at
-		FROM gashapon_orders WHERE tenant_id = ? AND user_id = ? AND status IN (?, ?)`
-	args := []any{tenant, userID, orderDrawn, orderGranted}
+		FROM gashapon_orders WHERE tenant_id = ? AND status IN (?, ?)`
+	args := []any{tenant, orderDrawn, orderGranted}
+	if userID > 0 {
+		q += " AND user_id = ?"
+		args = append(args, userID)
+	}
 	if poolID > 0 {
 		q += " AND pool_id = ?"
 		args = append(args, poolID)
@@ -480,14 +481,18 @@ func (s *Store) loadAwardsForRequests(ctx context.Context, tenant int64, request
 	for _, id := range requestIDs {
 		args = append(args, id)
 	}
-	args = append(args, userID)
 	q := fmt.Sprintf(`SELECT a.id, a.request_id, a.pool_id, a.user_id, a.prize_index, a.unit,
 		p.name, p.grade, a.special_kind, a.prize_kind, a.cash_fen, a.points_amount,
 		a.coupon_template_no, a.sku_id, a.grant_status, a.created_at
 		FROM gashapon_awards a
 		LEFT JOIN gashapon_prizes p
 		  ON p.tenant_id = a.tenant_id AND p.pool_id = a.pool_id AND p.prize_index = a.prize_index
-		WHERE a.tenant_id = ? AND a.request_id IN (%s) AND a.user_id = ? ORDER BY a.unit`, placeholders)
+		WHERE a.tenant_id = ? AND a.request_id IN (%s)`, placeholders)
+	if userID > 0 {
+		q += " AND a.user_id = ?"
+		args = append(args, userID)
+	}
+	q += " ORDER BY a.unit"
 	var awards []Award
 	if err := s.db.WithContext(ctx).Raw(q, args...).Scan(&awards).Error; err != nil {
 		return nil, err
