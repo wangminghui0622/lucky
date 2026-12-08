@@ -83,6 +83,7 @@ func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amo
 		}
 		return nil, err
 	}
+	notifyOutbox()
 	return s.getPayment(ctx, tenant, requestID, false)
 }
 
@@ -183,6 +184,7 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 	if err != nil {
 		return nil, err
 	}
+	notifyOutbox()
 	return paid, nil
 }
 
@@ -252,6 +254,7 @@ func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountF
 		}
 		return nil, err
 	}
+	notifyOutbox()
 	return s.getRefund(ctx, tenant, requestID)
 }
 

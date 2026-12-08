@@ -35,6 +35,20 @@ Outbox Dispatcher
 
 Kafka 是唯一发奖传输链路；outbox 保留在 MySQL，投递失败按退避重试，不丢事件。
 
+Dispatcher 的唤醒方式：
+
+```text
+业务事务提交
+  -> NotifyOutbox（本地 best-effort 通知）
+  -> Dispatcher 立即 Claim
+  -> 投递 Kafka
+
+5 秒 ticker
+  -> 兜底处理漏通知、进程崩溃、其他实例写入、外部直接写 outbox
+```
+
+通知只降低延迟，不承担可靠性；可靠性仍由 MySQL outbox、`FOR UPDATE SKIP LOCKED`、PROCESSING 超时回收和 Kafka at-least-once 保证。
+
 ---
 
 ## 2. Topic
@@ -229,6 +243,7 @@ payload 不是合法 JSON
 | `pkg/utils/kafka/config.go` | Kafka 配置、Brokers 解析 |
 | `pkg/utils/kafka/kafka.go` | Producer / Consumer Group / EnsureTopics |
 | `pkg/utils/kafka/outbox.go` | assets / trade 通用 Outbox Dispatcher |
+| `pkg/utils/kafka/notify.go` | outbox 本地唤醒通道 |
 | `apps/gacha/internal/store/kafka_outbox.go` | gacha 三张 outbox 的 Claim/重试/完成 |
 | `apps/gacha/internal/worker/kafka.go` | gacha Dispatcher、消费者、DLQ |
 | `apps/gacha/internal/worker/outbox_ops.go` | gacha 履约重试适配 |

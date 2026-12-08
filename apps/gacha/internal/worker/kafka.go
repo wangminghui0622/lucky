@@ -23,7 +23,7 @@ const (
 	kafkaSourceMatch    = "match"    // 对对碰
 
 	// outbox 扫描间隔。
-	kafkaDispatchInterval = 500 * time.Millisecond
+	kafkaDispatchInterval = 5 * time.Second
 )
 
 var kafkaSourceTables = map[string]string{
@@ -69,9 +69,15 @@ func startKafka(svcCtx *svc.ServiceContext) error {
 	go func() {
 		ticker := time.NewTicker(kafkaDispatchInterval)
 		defer ticker.Stop()
+		notify := kafka.OutboxNotify(kafka.OutboxNotifyGacha)
 		dispatchKafka(svcCtx, producer)
-		for range ticker.C {
-			dispatchKafka(svcCtx, producer)
+		for {
+			select {
+			case <-notify:
+				dispatchKafka(svcCtx, producer)
+			case <-ticker.C:
+				dispatchKafka(svcCtx, producer)
+			}
 		}
 	}()
 

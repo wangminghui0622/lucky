@@ -108,7 +108,7 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 	}
 
 	var result *HoldResult
-	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err = s.transactionWithNotify(ctx, func(tx *gorm.DB) error {
 		// 先在唯一键上占住 request_id，只有真正插入成功的事务才扣钱包。
 		// 并发重复请求会命中 ON DUPLICATE KEY，不重复扣款，直接读回已有 Hold。
 		ins := tx.WithContext(ctx).Table("wallet_holds").
@@ -198,7 +198,7 @@ func (s *Store) ReleaseHold(ctx context.Context, requestID, reason string) error
 	if err != nil {
 		return err
 	}
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return s.transactionWithNotify(ctx, func(tx *gorm.DB) error {
 		h, err := lockHold(ctx, tx, tenant, requestID)
 		if err != nil {
 			return err
@@ -239,7 +239,7 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 	if err != nil {
 		return err
 	}
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return s.transactionWithNotify(ctx, func(tx *gorm.DB) error {
 		h, err := lockHold(ctx, tx, tenant, requestID)
 		if err != nil {
 			return err
@@ -304,7 +304,7 @@ func (s *Store) Credit(ctx context.Context, requestID string, userID int64, wall
 	if walletKind == 0 {
 		walletKind = WalletKindCash
 	}
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return s.transactionWithNotify(ctx, func(tx *gorm.DB) error {
 		res := tx.WithContext(ctx).Table("wallet_accounts").
 			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
 				"available":  gorm.Expr("available + ?", amount),
@@ -389,6 +389,18 @@ func insertLedgerCapture(ctx context.Context, tx *gorm.DB, tenant int64, ledgerN
 			"balance_after": balanceAfter, "biz_type": "capture", "biz_id": paymentID,
 			"created_at": gorm.Expr("NOW()"),
 		}).Error
+}
+
+func notifyOutbox() {
+	kafka.NotifyOutbox("outbox_events")
+}
+
+func (s *Store) transactionWithNotify(ctx context.Context, fn func(tx *gorm.DB) error) error {
+	err := s.db.WithContext(ctx).Transaction(fn)
+	if err == nil {
+		notifyOutbox()
+	}
+	return err
 }
 
 func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID, eventType string, payload any) error {

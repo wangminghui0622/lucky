@@ -65,7 +65,7 @@ func StartOutboxDispatcher(ctx context.Context, cfg OutboxConfig) error {
 		return fmt.Errorf("invalid outbox table %q", cfg.Table)
 	}
 	if cfg.Interval <= 0 {
-		cfg.Interval = time.Second
+		cfg.Interval = 5 * time.Second
 	}
 	if cfg.BatchSize <= 0 || cfg.BatchSize > 100 {
 		cfg.BatchSize = 20
@@ -77,11 +77,14 @@ func StartOutboxDispatcher(ctx context.Context, cfg OutboxConfig) error {
 	go func() {
 		ticker := time.NewTicker(cfg.Interval)
 		defer ticker.Stop()
+		notify := OutboxNotify(cfg.Table)
 		dispatchOutbox(ctx, cfg)
 		for {
 			select {
 			case <-ctx.Done():
 				return
+			case <-notify:
+				dispatchOutbox(ctx, cfg)
 			case <-ticker.C:
 				dispatchOutbox(ctx, cfg)
 			}

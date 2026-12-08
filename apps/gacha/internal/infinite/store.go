@@ -364,6 +364,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		}
 		return nil, err
 	}
+	kafka.NotifyOutbox(kafka.OutboxNotifyGacha)
 	return &infinitepb.OrderResponse{Order: toOrder(out)}, nil
 }
 

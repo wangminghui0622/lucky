@@ -163,10 +163,12 @@ gacha 发奖 outbox 走 Kafka：
 
 ```text
 三张 outbox 表
-  -> Outbox Dispatcher（500ms Claim）
+  -> 事务提交后 NotifyOutbox 立即唤醒 Dispatcher
   -> Kafka: gacha.outbox
   -> Consumer Group: gacha-outbox-worker
   -> 发奖
+
+5 秒 ticker 仅作为兜底：通知丢失、进程崩溃或多实例未收到通知时补扫 outbox。
 ```
 
 - Topic：`gacha.outbox`

@@ -609,6 +609,7 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 	if err != nil {
 		return nil, err
 	}
+	kafka.NotifyOutbox(kafka.OutboxNotifyGacha)
 	session, err = s.loadSession(ctx, s.db, tenant, session.ID)
 	if err != nil {
 		return nil, err

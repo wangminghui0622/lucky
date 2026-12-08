@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"lucky/apps/gacha/internal/drawengine"
+	"lucky/pkg/utils/kafka"
 
 	"gorm.io/gorm"
 )
@@ -171,6 +172,7 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 	if err != nil {
 		return nil, nil, err
 	}
+	kafka.NotifyOutbox(kafka.OutboxNotifyGacha)
 	outOrder.RemainingTickets, _ = s.remainingTickets(ctx, s.db, tenant, outOrder.PoolID)
 	return outOrder, outAwards, nil
 }
