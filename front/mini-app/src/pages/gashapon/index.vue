@@ -92,6 +92,15 @@ function entryImage(entry: GashaponEntryOutcome): string {
   return entry.imageUrl || prizeImageMap.value.get(Number(entry.prizeIndex ?? -1)) || ''
 }
 
+function entryBadge(entry: GashaponEntryOutcome): string {
+  const prizeIndex = Number(entry.prizeIndex ?? -1)
+  const special = (detail.value?.specialPrizes ?? []).find((p) => p.prizeIndex === prizeIndex)
+  if (special) return specialBadge(special)
+  const regular = (detail.value?.prizes ?? []).find((p) => p.prizeIndex === prizeIndex)
+  if (regular?.prizeGrade) return gradeBadge(regular.prizeGrade)
+  return entry.isPrize ? '赏品' : '谢谢参与'
+}
+
 const heroImage = computed(
   () =>
     detail.value?.coverImage ||
@@ -109,6 +118,8 @@ const heroTag = computed(() => {
 const specialWon = computed(() =>
   (detail.value?.specialPrizes ?? []).filter((p) => (sentBefore.value.get(p.prizeIndex) ?? 0) < p.sent),
 )
+const resultPrizes = computed(() => (record.value?.entries ?? []).filter((entry) => entry.isPrize))
+const resultHasPrize = computed(() => resultPrizes.value.length > 0)
 const countOptions = computed(() => {
   const base = fireMode.value ? [20, 30, 100, 200] : [1, 3, 10, 50]
   const opts = base.map((n) => ({
@@ -525,9 +536,10 @@ function backToDraw() {
   void refreshAll()
 }
 
-function openRecords() {
-  activeTab.value = 'records'
+function drawAgain() {
+  const count = record.value?.count ?? selectedCount.value ?? 1
   backToDraw()
+  openPaySheet(count)
 }
 
 onLoad(async (query) => {
@@ -676,7 +688,7 @@ onReachBottom(() => {
         </view>
       </view>
 
-      <view v-if="phase !== 'idle'" class="phase-mask">
+      <view v-if="phase !== 'idle'" class="phase-mask" :class="{ 'win-mask': phase === 'done' }">
         <view v-if="phase !== 'done'" class="phase-card">
           <view class="phase-egg" :class="{ shake: phase !== 'submitting' }">🥚</view>
           <view class="phase-text">
@@ -691,22 +703,29 @@ onReachBottom(() => {
           <view v-if="phase !== 'revealing'" class="spinner"></view>
         </view>
 
-        <view v-else class="result-card">
+        <view v-else class="win-card" @click.stop>
           <template v-if="record">
-            <view class="result-emoji">{{ record.entries.some((e) => e.isPrize) ? '🎉' : '🥚' }}</view>
-            <view class="result-title">{{ t('gashapon.resultTitle') }}</view>
-            <view class="result-entries">
-              <view v-for="(e, i) in record.entries" :key="i" class="result-entry">
-                <image
-                  v-if="entryImage(e)"
-                  class="result-entry-image"
-                  :src="entryImage(e)"
-                  mode="aspectFill"
-                />
-                <text v-else>{{ e.isPrize ? '🎁' : '🥚' }}</text>
-                <text>{{ e.name }}</text>
+            <view class="win-banner">
+              <text class="win-banner-text">{{ resultHasPrize ? '恭喜您抽中' : '谢谢参与' }}</text>
+            </view>
+
+            <view class="win-subtitle">
+              <view class="win-subtitle-line" />
+              <text>{{ resultHasPrize ? '赏品已自动放入吉仓' : '本次未抽中赏品' }}</text>
+              <view class="win-subtitle-line flip" />
+            </view>
+
+            <view v-if="resultHasPrize" class="win-prizes" :class="{ single: resultPrizes.length === 1 }">
+              <view v-for="(e, i) in resultPrizes" :key="i" class="win-prize">
+                <view class="win-prize-media">
+                  <image v-if="entryImage(e)" class="win-prize-image" :src="entryImage(e)" mode="aspectFit" />
+                  <text v-else class="win-prize-fallback">🎁</text>
+                  <view class="win-prize-badge">{{ entryBadge(e) }}</view>
+                </view>
+                <text class="win-prize-name">{{ e.name }}</text>
               </view>
             </view>
+
             <view v-if="specialWon.length > 0" class="special-won">
               <view class="special-won-title">✨ {{ t('gashapon.specialTriggered') }}</view>
               <view v-for="p in specialWon" :key="p.prizeIndex" class="special-won-row">
@@ -718,17 +737,24 @@ onReachBottom(() => {
               </view>
             </view>
             <view v-if="isSettled" class="settled-tip">{{ t('gashapon.settledTip') }}</view>
-            <view class="result-actions">
-              <view class="result-btn primary" @click="backToDraw">{{ t('gashapon.backDraw') }}</view>
-              <view class="result-btn" @click="openRecords">{{ t('gashapon.records') }}</view>
+
+            <view class="win-actions">
+              <view class="win-btn primary" @click="backToDraw">确定</view>
+              <view v-if="!isSettled" class="win-btn" @click="drawAgain">再来一次</view>
             </view>
           </template>
+
           <template v-else-if="failed">
-            <view class="result-emoji">😢</view>
-            <view class="result-title">{{ t('gashapon.failTitle') }}</view>
-            <view class="result-thanks">{{ t('gashapon.failText') }}</view>
-            <view class="result-actions">
-              <view class="result-btn primary" @click="backToDraw">{{ t('gashapon.retry') }}</view>
+            <view class="win-banner">
+              <text class="win-banner-text">购买失败</text>
+            </view>
+            <view class="win-subtitle">
+              <view class="win-subtitle-line" />
+              <text>{{ t('gashapon.failText') }}</text>
+              <view class="win-subtitle-line flip" />
+            </view>
+            <view class="win-actions single">
+              <view class="win-btn primary" @click="backToDraw">确定</view>
             </view>
           </template>
         </view>
@@ -1392,6 +1418,10 @@ $bg: #050906;
   justify-content: center;
   padding: 40rpx;
   background: rgba(2, 7, 4, 0.82);
+
+  &.win-mask {
+    background: rgba(2, 7, 4, 0.55);
+  }
 }
 
 .phase-card {
@@ -1428,116 +1458,233 @@ $bg: #050906;
   }
 }
 
-.result-card {
+.win-card {
   width: 100%;
-  max-width: 600rpx;
-  max-height: 84vh;
+  max-width: 680rpx;
+  max-height: 86vh;
   overflow-y: auto;
-  padding: 34rpx 28rpx;
-  border: 1rpx solid rgba(182, 255, 59, 0.4);
-  border-radius: 28rpx;
-  background: linear-gradient(160deg, #102a19, #06100a);
+  padding: 0 26rpx 30rpx;
+  border: 3rpx solid rgba(125, 255, 77, 0.75);
+  border-radius: 34rpx;
+  background: linear-gradient(180deg, #0b2413 0%, #06120a 72%);
+  box-shadow:
+    0 0 0 2rpx rgba(125, 255, 77, 0.18),
+    0 0 42rpx rgba(63, 255, 90, 0.38),
+    inset 0 0 36rpx rgba(63, 255, 90, 0.08);
   text-align: center;
+  animation: win-pop 0.26s ease-out;
+}
 
-  .result-emoji {
-    margin-bottom: 12rpx;
-    font-size: 100rpx;
+.win-banner {
+  margin: 0 -26rpx;
+  padding: 22rpx 26rpx 20rpx;
+  border-radius: 30rpx 30rpx 0 0;
+  background: linear-gradient(180deg, #2be06a, #0e8f3f);
+}
+
+.win-banner-text {
+  display: block;
+  padding: 14rpx 32rpx;
+  border: 2rpx solid #9dff6b;
+  border-radius: 12rpx;
+  background: #041008;
+  color: #f4ffe9;
+  font-size: 40rpx;
+  font-weight: 900;
+  letter-spacing: 4rpx;
+  text-shadow: 0 0 18rpx rgba(157, 255, 107, 0.65);
+}
+
+.win-subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  margin: 24rpx 0 26rpx;
+  color: #e6ffd9;
+  font-size: 26rpx;
+}
+
+.win-subtitle-line {
+  position: relative;
+  width: 64rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, #7dff4d);
+
+  &.flip {
+    transform: scaleX(-1);
   }
 
-  .result-title {
-    margin-bottom: 20rpx;
-    color: $neon;
-    font-size: 38rpx;
-    font-weight: 700;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 10rpx;
+    height: 10rpx;
+    border-top: 2rpx solid #7dff4d;
+    border-right: 2rpx solid #7dff4d;
+    transform: translateY(-50%) rotate(45deg);
   }
+}
 
-  .result-entries {
-    display: flex;
-    flex-direction: column;
-    gap: 10rpx;
-    margin-bottom: 20rpx;
-  }
+.win-prizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 22rpx;
 
-  .result-entry {
-    display: flex;
-    align-items: center;
+  &.single {
     justify-content: center;
-    gap: 12rpx;
-    color: #f1ffe8;
-    font-size: 26rpx;
-  }
 
-  .result-entry-image {
-    width: 44rpx;
-    height: 44rpx;
-    border-radius: 8rpx;
-    flex-shrink: 0;
-  }
-
-  .special-won {
-    margin-bottom: 20rpx;
-    padding: 16rpx;
-    border: 1rpx dashed rgba(255, 159, 26, 0.6);
-    border-radius: 14rpx;
-    text-align: left;
-  }
-
-  .special-won-title {
-    margin-bottom: 10rpx;
-    color: $orange;
-    font-size: 24rpx;
-    font-weight: 600;
-  }
-
-  .special-won-row {
-    display: flex;
-    align-items: center;
-    gap: 10rpx;
-    padding: 6rpx 0;
-    color: #f1ffe8;
-    font-size: 22rpx;
-    flex-wrap: wrap;
-  }
-
-  .special-progress {
-    flex-basis: 100%;
-    height: 8rpx;
-    overflow: hidden;
-    border-radius: 999rpx;
-    background: rgba(182, 255, 59, 0.14);
-  }
-
-  .special-progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, $neon, #4dff9b);
-  }
-
-  .settled-tip,
-  .result-thanks {
-    margin-bottom: 20rpx;
-    color: rgba(234, 255, 217, 0.7);
-    font-size: 24rpx;
-  }
-
-  .result-actions {
-    display: flex;
-    gap: 16rpx;
-  }
-
-  .result-btn {
-    flex: 1;
-    padding: 18rpx 0;
-    border: 1rpx solid rgba(182, 255, 59, 0.4);
-    border-radius: 999rpx;
-    color: $neon;
-    font-size: 26rpx;
-
-    &.primary {
-      border-color: transparent;
-      background: linear-gradient(90deg, #d8ff9a, $neon 60%, #4dff9b);
-      color: #071007;
-      font-weight: 700;
+    .win-prize {
+      width: 340rpx;
     }
+
+    .win-prize-media {
+      height: 380rpx;
+    }
+  }
+}
+
+.win-prize {
+  width: calc((100% - 32rpx) / 3);
+  min-width: 0;
+}
+
+.win-prize-media {
+  position: relative;
+  width: 100%;
+  height: 200rpx;
+  overflow: hidden;
+  border: 2rpx solid rgba(157, 255, 107, 0.65);
+  border-radius: 16rpx;
+  background: linear-gradient(180deg, #f8fbf2, #e2f2d2);
+  box-shadow: inset 0 0 18rpx rgba(0, 0, 0, 0.06);
+}
+
+.win-prize-image {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 10rpx;
+}
+
+.win-prize-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 70rpx;
+}
+
+.win-prize-badge {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 6rpx 18rpx;
+  border-radius: 0 14rpx 0 14rpx;
+  background: linear-gradient(90deg, #d8ff9a, #7dff4d);
+  color: #061007;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
+.win-prize-name {
+  display: block;
+  margin-top: 10rpx;
+  overflow: hidden;
+  color: #eaffd9;
+  font-size: 22rpx;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.special-won {
+  margin: 4rpx 0 22rpx;
+  padding: 16rpx;
+  border: 1rpx dashed rgba(255, 159, 26, 0.6);
+  border-radius: 14rpx;
+  background: rgba(255, 159, 26, 0.06);
+  text-align: left;
+}
+
+.special-won-title {
+  margin-bottom: 10rpx;
+  color: $orange;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.special-won-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10rpx;
+  padding: 6rpx 0;
+  color: #f1ffe8;
+  font-size: 22rpx;
+}
+
+.special-progress {
+  flex-basis: 100%;
+  height: 8rpx;
+  overflow: hidden;
+  border-radius: 999rpx;
+  background: rgba(182, 255, 59, 0.14);
+}
+
+.special-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, $neon, #4dff9b);
+}
+
+.settled-tip {
+  margin-bottom: 18rpx;
+  color: rgba(234, 255, 217, 0.7);
+  font-size: 24rpx;
+}
+
+.win-actions {
+  display: flex;
+  gap: 18rpx;
+  margin-top: 8rpx;
+
+  &.single {
+    justify-content: center;
+
+    .win-btn {
+      flex: 0 0 70%;
+    }
+  }
+}
+
+.win-btn {
+  flex: 1;
+  padding: 20rpx 0;
+  border: 2rpx solid transparent;
+  border-radius: 999rpx;
+  background: linear-gradient(95deg, #c7ff7a, #58f07a 60%, #2fd96a);
+  color: #041007;
+  font-size: 30rpx;
+  font-weight: 800;
+  box-shadow: 0 0 18rpx rgba(88, 240, 122, 0.3);
+
+  &.primary {
+    background: linear-gradient(95deg, #f2ffb0, #c7ff5a 55%, #8dff4d);
+    box-shadow: 0 0 22rpx rgba(182, 255, 59, 0.42);
+  }
+}
+
+@keyframes win-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
