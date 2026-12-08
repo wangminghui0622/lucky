@@ -636,7 +636,7 @@ onShareAppMessage(() => ({
 
 .all-btn {
   position: absolute;
-  top: -52rpx;
+  top: -70rpx;
   right: 22rpx;
   display: flex;
   align-items: center;
