@@ -454,6 +454,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/users/:userId/finance",
 					Handler: customer.UpdateFinanceHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/users/:userId/finance/recharge",
+					Handler: customer.RechargeUserFinanceHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/users/:userId/finance/refund-beans",
+					Handler: customer.RefundUserBeansHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

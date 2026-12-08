@@ -3,6 +3,7 @@ package svc
 import (
 	"lucky/apps/admin-gateway/internal/config"
 	"lucky/apps/admin-gateway/internal/middleware"
+	assetsclient "lucky/apps/assets/assetsClient"
 	baseclient "lucky/apps/base/baseClient"
 	catalogclient "lucky/apps/catalog/catalogClient"
 	gachaclient "lucky/apps/gacha/gachaClient"
@@ -23,6 +24,7 @@ type ServiceContext struct {
 	ConsoleAuth      rest.Middleware
 	ConsoleAuthorize rest.Middleware
 	IdentityRpc      identityclient.Identity
+	AssetsRpc        assetsclient.Assets
 	BaseRpc          baseclient.Base
 	GachaRpc         gachaclient.GachaWithInfinite
 	MatchRpc         matchpb.MatchClient
@@ -42,6 +44,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		ConsoleAuth:      auth.Handle,
 		ConsoleAuthorize: middleware.NewConsoleAuthorizeMiddleware(auth).Handle,
 		IdentityRpc:      identityclient.NewIdentity(zrpc.MustNewClient(c.IdentityRpc, interceptor)),
+		AssetsRpc:        assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, interceptor)),
 		BaseRpc:          baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc, interceptor)),
 		GachaRpc:         gachaclient.NewGachaWithInfinite(gachaRpc),
 		MatchRpc:         matchpb.NewMatchClient(gachaRpc.Conn()),

@@ -12,6 +12,13 @@ IdentityRpc:
       - ${ETCD_ENDPOINTS}
     Key: identity.rpc
 
+AssetsRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: assets.rpc
+
 BaseRpc:
   Timeout: 15000
   Etcd:

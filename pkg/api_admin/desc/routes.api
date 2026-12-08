@@ -274,6 +274,12 @@ service gateway-api {
 	@handler UpdateFinance
 	put /users/:userId/finance (Empty) returns (Empty)
 
+	@handler RechargeUserFinance
+	post /users/:userId/finance/recharge (Empty) returns (Empty)
+
+	@handler RefundUserBeans
+	post /users/:userId/finance/refund-beans (Empty) returns (Empty)
+
 }
 
 @server (

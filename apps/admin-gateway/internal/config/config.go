@@ -10,6 +10,7 @@ type Config struct {
 	baseconfig.GatewayConfig
 	AdminToken   string `json:",default=dev-admin-token"`
 	IdentityRpc  zrpc.RpcClientConf
+	AssetsRpc    zrpc.RpcClientConf
 	BaseRpc      zrpc.RpcClientConf
 	GachaRpc     zrpc.RpcClientConf
 	OpsRpc       zrpc.RpcClientConf

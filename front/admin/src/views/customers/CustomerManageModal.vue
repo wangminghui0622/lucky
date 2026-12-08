@@ -109,7 +109,7 @@
               <a-form layout="vertical">
                 <a-row :gutter="24">
                   <a-col :xs="24" :md="12">
-                    <a-form-item label="金额">
+                    <a-form-item :label="rechargeKind === 1 ? '金额（元）' : '数量'">
                       <a-input v-model:value="rechargeAmount" placeholder="0" />
                     </a-form-item>
                   </a-col>
@@ -400,7 +400,7 @@ const walletRows = computed<WalletRow[]>(() => {
       kind: item.kind,
       label: item.label,
       enabled: wallet?.enabled !== false,
-      balance: formatBalance(wallet?.balance),
+      balance: formatBalance(wallet?.balance, item.kind === 1),
     }
   })
 })
@@ -423,9 +423,12 @@ function formatNumber(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')
 }
 
-function formatBalance(value: string | undefined) {
+function formatBalance(value: string | undefined, money: boolean) {
   const amount = Number(value ?? 0)
   if (!Number.isFinite(amount)) return '0'
+  if (money) {
+    return amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
   return formatNumber(amount)
 }
 

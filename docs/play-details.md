@@ -2442,6 +2442,19 @@ Gacha.GetPool（服务端定价）
   - `FINISHED`：达到领取次数上限
 - 支持按时间、用户ID、昵称、手机号、任务类型、任务ID、任务名称筛选
 
+### 7.10 用户财务管理
+
+- 页面：`front/admin/src/views/customers/CustomerManageModal.vue` 的「财务管理」页签
+- 接口：
+  - `GET /console/v2/api/users/:userId/finance`
+  - `PUT /console/v2/api/users/:userId/finance`
+  - `POST /console/v2/api/users/:userId/finance/recharge`
+  - `POST /console/v2/api/users/:userId/finance/refund-beans`
+- 钱包余额实时读取 `gacha_assets.wallet_accounts`（admin-gateway -> assets.GetWallet），钱包类型 1～5 全部展示；类型 1 现金按元展示两位小数，其余类型按整数单位展示
+- 钱包开关与退款上限存放在 `gacha_identity.user_finance_settings`
+- 充值/加币通过 assets.Credit 入账：现金类型金额按元转分，其他类型按整数数量；请求号使用 `admin-recharge:<X-Request-Id>` 作为幂等键
+- 退还吉豆通过 assets.Credit 入账到吉豆钱包，业务类型 `admin_refund_beans`
+
 ---
 
 ## 8. 状态字典

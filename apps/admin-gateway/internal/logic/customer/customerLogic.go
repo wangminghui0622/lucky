@@ -2,11 +2,16 @@ package customer
 
 import (
 	"context"
+	"fmt"
+	"strconv"
+	"strings"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	"lucky/apps/assets/assets"
 	"lucky/apps/identity/identity"
 	"lucky/pkg/utils/tenantctx"
 )
@@ -96,15 +101,158 @@ func (l *CustomerLogic) GetFinance(userID int64) (*types.UserFinance, error) {
 	if err != nil {
 		return nil, err
 	}
+	enabled := map[int32]bool{1: true, 2: true, 3: true, 4: true, 5: true}
+	for _, wallet := range resp.Wallets {
+		if wallet != nil {
+			enabled[wallet.Kind] = wallet.Enabled
+		}
+	}
 	out := &types.UserFinance{
 		UserId: resp.UserId, RefundLimitFen: resp.RefundLimitFen, RefundLimitCount: resp.RefundLimitCount,
 		EffectiveLimitFen: resp.EffectiveLimitFen, EffectiveLimitCount: resp.EffectiveLimitCount,
-		Wallets: make([]types.WalletSetting, 0, len(resp.Wallets)),
+		Wallets: make([]types.WalletSetting, 0, 5),
 	}
-	for _, wallet := range resp.Wallets {
-		out.Wallets = append(out.Wallets, types.WalletSetting{Kind: wallet.Kind, Enabled: wallet.Enabled, Balance: wallet.Balance})
+	for kind := int32(1); kind <= 5; kind++ {
+		balance, err := l.walletBalance(userID, kind)
+		if err != nil {
+			return nil, err
+		}
+		out.Wallets = append(out.Wallets, types.WalletSetting{Kind: kind, Enabled: enabled[kind], Balance: balance})
 	}
 	return out, nil
+}
+
+func (l *CustomerLogic) Recharge(req *types.RechargeUserFinanceReq) (*types.RechargeUserFinanceResp, error) {
+	amount, err := parseCreditAmount(req.Kind, req.Amount)
+	if err != nil {
+		return nil, err
+	}
+	requestID := requestIDWithScope("admin-recharge", req.RequestId)
+	remark := strings.TrimSpace(req.Remark)
+	if remark == "" {
+		remark = "管理后台充值"
+	}
+	if _, err := l.svcCtx.AssetsRpc.Credit(l.ctx, &assets.CreditRequest{
+		RequestId: requestID, UserId: req.UserId, WalletKind: assets.WalletKind(req.Kind),
+		AmountFen: amount, BizType: "admin_recharge", BizId: requestID, Remark: remark,
+	}); err != nil {
+		return nil, err
+	}
+	balance, err := l.walletBalance(req.UserId, req.Kind)
+	if err != nil {
+		return nil, err
+	}
+	return &types.RechargeUserFinanceResp{Balance: balance}, nil
+}
+
+func (l *CustomerLogic) RefundBeans(req *types.RefundUserBeansReq) (*types.RefundUserBeansResp, error) {
+	amount, err := parsePositiveInteger(req.Amount)
+	if err != nil {
+		return nil, err
+	}
+	requestID := requestIDWithScope("admin-refund-beans", req.RequestId)
+	if _, err := l.svcCtx.AssetsRpc.Credit(l.ctx, &assets.CreditRequest{
+		RequestId: requestID, UserId: req.UserId, WalletKind: assets.WalletKind_WALLET_KIND_BONUS,
+		AmountFen: amount, BizType: "admin_refund_beans", BizId: requestID, Remark: "退还吉豆",
+	}); err != nil {
+		return nil, err
+	}
+	balance, err := l.walletBalance(req.UserId, int32(assets.WalletKind_WALLET_KIND_BONUS))
+	if err != nil {
+		return nil, err
+	}
+	return &types.RefundUserBeansResp{Ok: true, Balance: balance}, nil
+}
+
+func (l *CustomerLogic) walletBalance(userID int64, kind int32) (string, error) {
+	resp, err := l.svcCtx.AssetsRpc.GetWallet(l.ctx, &assets.GetWalletRequest{
+		UserId: userID, WalletKind: assets.WalletKind(kind),
+	})
+	if err != nil {
+		return "", err
+	}
+	if resp.Wallet == nil {
+		return "0", nil
+	}
+	return walletBalanceText(kind, resp.Wallet.AvailableFen), nil
+}
+
+func walletBalanceText(kind int32, availableFen int64) string {
+	if kind != 1 {
+		return strconv.FormatInt(availableFen, 10)
+	}
+	sign := ""
+	if availableFen < 0 {
+		sign = "-"
+		availableFen = -availableFen
+	}
+	return fmt.Sprintf("%s%d.%02d", sign, availableFen/100, availableFen%100)
+}
+
+func requestIDWithScope(scope, raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		raw = uuid.NewString()
+	}
+	return scope + ":" + raw
+}
+
+func parseCreditAmount(kind int32, raw string) (int64, error) {
+	if kind == 1 {
+		return parseYuanToFen(raw)
+	}
+	return parsePositiveInteger(raw)
+}
+
+func parseYuanToFen(raw string) (int64, error) {
+	raw = strings.ReplaceAll(strings.TrimSpace(raw), ",", "")
+	parts := strings.Split(raw, ".")
+	if len(parts) > 2 {
+		return 0, fmt.Errorf("金额格式不正确")
+	}
+	intPart := parts[0]
+	if intPart == "" {
+		intPart = "0"
+	}
+	for _, r := range intPart {
+		if r < '0' || r > '9' {
+			return 0, fmt.Errorf("金额格式不正确")
+		}
+	}
+	frac := ""
+	if len(parts) == 2 {
+		frac = parts[1]
+	}
+	if len(frac) > 2 {
+		return 0, fmt.Errorf("金额最多支持两位小数")
+	}
+	for _, r := range frac {
+		if r < '0' || r > '9' {
+			return 0, fmt.Errorf("金额格式不正确")
+		}
+	}
+	for len(frac) < 2 {
+		frac += "0"
+	}
+	yuan, err := strconv.ParseInt(intPart, 10, 64)
+	if err != nil || yuan > 10_000_000 {
+		return 0, fmt.Errorf("金额超出范围")
+	}
+	fen, _ := strconv.ParseInt(frac, 10, 64)
+	amount := yuan*100 + fen
+	if amount <= 0 {
+		return 0, fmt.Errorf("金额必须大于 0")
+	}
+	return amount, nil
+}
+
+func parsePositiveInteger(raw string) (int64, error) {
+	raw = strings.ReplaceAll(strings.TrimSpace(raw), ",", "")
+	value, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || value <= 0 {
+		return 0, fmt.Errorf("数量必须为正整数")
+	}
+	return value, nil
 }
 
 func (l *CustomerLogic) UpdateFinance(req *types.UpdateUserFinanceReq) (*types.UserFinance, error) {
@@ -112,18 +260,13 @@ func (l *CustomerLogic) UpdateFinance(req *types.UpdateUserFinanceReq) (*types.U
 	for _, wallet := range req.Wallets {
 		wallets = append(wallets, &identity.WalletSetting{Kind: wallet.Kind, Enabled: wallet.Enabled, Balance: wallet.Balance})
 	}
-	resp, err := l.svcCtx.IdentityRpc.UpdateUserFinance(l.ctx, &identity.UpdateUserFinanceReq{
+	if _, err := l.svcCtx.IdentityRpc.UpdateUserFinance(l.ctx, &identity.UpdateUserFinanceReq{
 		TenantId: adminTenant(l.ctx), UserId: req.UserId, Wallets: wallets,
 		RefundLimitFen: req.RefundLimitFen, RefundLimitCount: req.RefundLimitCount,
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, err
 	}
-	out := &types.UserFinance{UserId: resp.UserId, RefundLimitFen: resp.RefundLimitFen, RefundLimitCount: resp.RefundLimitCount}
-	for _, wallet := range resp.Wallets {
-		out.Wallets = append(out.Wallets, types.WalletSetting{Kind: wallet.Kind, Enabled: wallet.Enabled, Balance: wallet.Balance})
-	}
-	return out, nil
+	return l.GetFinance(req.UserId)
 }
 
 func (l *CustomerLogic) Bindings(userID int64) (*types.UserBindings, error) {

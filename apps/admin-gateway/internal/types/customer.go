@@ -60,7 +60,7 @@ type UpdateConsoleUserReq struct {
 type WalletSetting struct {
 	Kind    int32  `json:"kind"`
 	Enabled bool   `json:"enabled"`
-	Balance string `json:"balance"`
+	Balance string `json:"balance,optional"`
 }
 
 type UserFinance struct {
@@ -77,6 +77,29 @@ type UpdateUserFinanceReq struct {
 	Wallets          []WalletSetting `json:"wallets"`
 	RefundLimitFen   int64           `json:"refundLimitFen"`
 	RefundLimitCount int32           `json:"refundLimitCount"`
+}
+
+type RechargeUserFinanceReq struct {
+	UserId    int64  `path:"userId" validate:"gte=1"`
+	Amount    string `json:"amount" validate:"required"`
+	Kind      int32  `json:"kind" validate:"required,gte=1,lte=4"`
+	Remark    string `json:"remark,optional"`
+	RequestId string `header:"X-Request-Id,optional"`
+}
+
+type RechargeUserFinanceResp struct {
+	Balance string `json:"balance"`
+}
+
+type RefundUserBeansReq struct {
+	UserId    int64  `path:"userId" validate:"gte=1"`
+	Amount    string `json:"amount" validate:"required"`
+	RequestId string `header:"X-Request-Id,optional"`
+}
+
+type RefundUserBeansResp struct {
+	Ok      bool   `json:"ok"`
+	Balance string `json:"balance"`
 }
 
 type PaymentBinding struct {
