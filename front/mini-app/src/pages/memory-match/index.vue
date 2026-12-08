@@ -53,6 +53,8 @@ const autoPlaying = ref(false)
 const coupons = ref<CouponItem[]>([])
 const couponModalOpen = ref(false)
 const paySheetOpen = ref(false)
+const payAgreed = ref(false)
+const paySkipAnimation = ref(false)
 const selectedCouponId = ref(0)
 const useLoyaltyOffset = ref(false)
 const quote = ref<MemoryMatchQuoteResponse | null>(null)
@@ -68,6 +70,7 @@ const paymentMethods = [
   { value: 'ALIPAY', labelKey: 'memoryMatch.payAlipay' },
   { value: 'WECHAT', labelKey: 'memoryMatch.payWechat' },
 ]
+const sheetPayMethods = paymentMethods.filter((m) => m.value !== 'WECHAT')
 const paymentPending = ref(false)
 const pendingPayUrl = ref('')
 const pendingPayParams = ref('')
@@ -124,6 +127,7 @@ const couponOptions = computed(() => [
 ])
 const selectedCoupon = computed(() => coupons.value.find((c) => c.id === selectedCouponId.value) ?? null)
 const payableText = computed(() => (quote.value ? formatMoney(fenToYuan(quote.value.payableFen)) : '—'))
+const sheetPayableText = computed(() => payableText.value.replace(/\.00$/, ''))
 const grossText = computed(() =>
   quote.value ? formatMoney(fenToYuan(quote.value.grossFen)) : formatMoney(config.value?.config.purchasePrice ?? '0.00'),
 )
@@ -563,6 +567,9 @@ async function openPaySheet() {
       return
     }
   }
+  if (paymentMethod.value === 'WECHAT') paymentMethod.value = 'WALLET'
+  payAgreed.value = false
+  paySkipAnimation.value = false
   paySheetOpen.value = true
 }
 
@@ -572,6 +579,10 @@ function closePaySheet() {
 
 async function confirmStart() {
   if (buying.value || !quote.value) return
+  if (!payAgreed.value) {
+    uni.showToast({ title: '请先勾选已满18岁并同意相关协议', icon: 'none' })
+    return
+  }
   // 余额支付才检查余额；支付宝/微信走外部支付，不要求钱包余额。
   if (paymentMethod.value === 'WALLET' && !canPay.value) {
     uni.showModal({
@@ -1077,63 +1088,63 @@ onUnload(stopPaymentPoll)
       <view v-if="paySheetOpen" class="mm-pay-mask" @click="closePaySheet">
         <view class="mm-pay-sheet" @click.stop>
           <view class="mm-pay-close" @click="closePaySheet">×</view>
-          <view class="pay-panel">
-            <view class="pay-row">
-              <text>可用吉祥值</text>
-              <text>{{ quote ? quote.loyaltyPointBalance : 0 }}</text>
-            </view>
-            <view class="pay-row" @click="!buying && !quoteLoading && (couponModalOpen = true)">
-              <text>优惠券</text>
-              <view class="pay-pick">{{ selectedCoupon ? selectedCoupon.name : t('buy.noCoupon') }} ›</view>
-            </view>
-            <view class="pay-row">
-              <text>吉祥值抵扣</text>
+          <view class="mm-pay-amount">{{ quoteLoading ? '报价中...' : sheetPayableText }}</view>
+          <view class="mm-pay-hint">⚠ 请核对支付信息无误后再支付</view>
+
+          <view class="mm-sheet-row" @click="!buying && !quoteLoading && (couponModalOpen = true)">
+            <text>优惠券</text>
+            <view class="mm-sheet-value">{{ selectedCoupon ? selectedCoupon.name : '暂无优惠券' }} ›</view>
+          </view>
+          <view class="mm-sheet-row">
+            <text>吉祥值抵扣</text>
+            <view class="mm-sheet-loyalty">
+              <text>{{ quote ? quote.loyaltyPointBalance : 0 }}吉祥值</text>
               <switch
                 :checked="useLoyaltyOffset"
                 :disabled="buying || quoteLoading || selectedCouponId > 0"
-                color="#f7c948"
+                color="#b6ff3b"
                 @change="onLoyaltyToggle"
               />
             </view>
-            <view class="pay-row">
-              <text>原价</text>
-              <text>{{ grossText }}</text>
-            </view>
-            <view v-if="quote && quote.couponDiscountFen > 0" class="pay-row discount">
-              <text>优惠券抵扣</text>
-              <text>-{{ formatMoney(fenToYuan(quote.couponDiscountFen)) }}</text>
-            </view>
-            <view v-if="quote && quote.loyaltyFen > 0" class="pay-row discount">
-              <text>吉祥值抵扣</text>
-              <text>-{{ formatMoney(fenToYuan(quote.loyaltyFen)) }}</text>
-            </view>
-            <view v-if="quote && quote.loyaltyFen > 0" class="pay-row">
-              <text>现金支付</text>
-              <text>{{ formatMoney(fenToYuan(quote.cashFen)) }}</text>
-            </view>
-            <view class="pay-row total">
-              <text>实付</text>
-              <text class="payable-value">{{ quoteLoading ? '报价中...' : payableText }}</text>
-            </view>
-            <view class="pay-method-title">支付方式</view>
-            <view class="pay-methods">
-              <view
-                v-for="m in paymentMethods"
-                :key="m.value"
-                class="pay-method"
-                :class="{ active: paymentMethod === m.value }"
-                @click="paymentMethod = m.value"
-              >
-                <text class="pay-method-radio">{{ paymentMethod === m.value ? '●' : '○' }}</text>
-                <text>{{ t(m.labelKey) }}</text>
+          </view>
+
+          <view class="mm-sheet-methods">
+            <view
+              v-for="m in sheetPayMethods"
+              :key="m.value"
+              class="mm-sheet-method"
+              :class="{ selected: paymentMethod === m.value }"
+              @click="paymentMethod = m.value"
+            >
+              <view class="mm-sheet-icon" :class="m.value.toLowerCase()">{{ m.value === 'WALLET' ? '¥' : '支' }}</view>
+              <text class="mm-sheet-method-label">{{ m.value === 'WALLET' ? '余额' : '支付宝' }}</text>
+              <text v-if="m.value === 'WALLET'" class="mm-sheet-balance">
+                （¥{{ Number(auth.balance || 0).toFixed(2) }}）
+              </text>
+              <view class="mm-sheet-radio" :class="{ checked: paymentMethod === m.value }">
+                <view v-if="paymentMethod === m.value" class="mm-sheet-radio-dot" />
               </view>
             </view>
-            <view v-if="quoteError" class="quote-error">{{ quoteError }}</view>
           </view>
-          <view class="start-btn" :class="{ disabled: buying || quoteLoading }" @click="confirmStart">
-            {{ t('memoryMatch.startGame') }}
+
+          <view v-if="quoteError" class="quote-error">{{ quoteError }}</view>
+
+          <view class="mm-sheet-option" @click="paySkipAnimation = !paySkipAnimation">
+            <view class="mm-sheet-check" :class="{ checked: paySkipAnimation }">
+              <text v-if="paySkipAnimation">✓</text>
+            </view>
+            <text>跳过抽赏动画（内存较小的机型建议勾选）</text>
           </view>
-          <view class="buff-link" @click="openBuff">超吉BUFF规则</view>
+          <view class="mm-sheet-option" @click="payAgreed = !payAgreed">
+            <view class="mm-sheet-check" :class="{ checked: payAgreed }">
+              <text v-if="payAgreed">✓</text>
+            </view>
+            <text>我已满18岁，已阅读并同意《用户协议》《消费者权益保障措施说明》</text>
+          </view>
+
+          <view class="mm-sheet-confirm" :class="{ disabled: !payAgreed || buying || quoteLoading }" @click="confirmStart">
+            确认信息并支付
+          </view>
         </view>
       </view>
 
@@ -1906,24 +1917,186 @@ $muted: #8fb39d;
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
-  padding: 24rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
-  border-radius: 28rpx 28rpx 0 0;
-  background: #0a0f0b;
+  padding: 34rpx 32rpx calc(34rpx + env(safe-area-inset-bottom));
+  border-radius: 36rpx 36rpx 0 0;
+  background: #1f2326;
+  color: #f4f8f2;
 }
 
 .mm-pay-close {
   position: absolute;
-  top: 18rpx;
-  right: 22rpx;
+  top: 24rpx;
+  right: 26rpx;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56rpx;
-  height: 56rpx;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
   color: #cfd8cc;
   font-size: 40rpx;
   line-height: 1;
+}
+
+.mm-pay-amount {
+  margin-top: 8rpx;
+  text-align: center;
+  color: #fff;
+  font-size: 72rpx;
+  font-weight: 800;
+}
+
+.mm-pay-hint {
+  margin: 10rpx 0 30rpx;
+  text-align: center;
+  color: #c7cec4;
+  font-size: 24rpx;
+}
+
+.mm-sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+  color: #e8eee4;
+  font-size: 28rpx;
+}
+
+.mm-sheet-value {
+  color: #aab4a7;
+  font-size: 26rpx;
+}
+
+.mm-sheet-loyalty {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  color: #aab4a7;
+  font-size: 26rpx;
+}
+
+.mm-sheet-methods {
+  margin: 23rpx 0 12rpx;
+  overflow: hidden;
+  border-radius: 22rpx;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.mm-sheet-method {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 22rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.mm-sheet-method:last-child {
+  border-bottom: none;
+}
+
+.mm-sheet-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58rpx;
+  height: 58rpx;
+  border-radius: 50%;
+  font-size: 28rpx;
+  font-weight: 800;
+}
+
+.mm-sheet-icon.wallet {
+  background: #f5c542;
+  color: #5a4300;
+}
+
+.mm-sheet-icon.alipay {
+  background: #1677ff;
+  color: #fff;
+}
+
+.mm-sheet-method-label {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.mm-sheet-balance {
+  color: #aab4a7;
+  font-size: 24rpx;
+}
+
+.mm-sheet-radio {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  margin-left: auto;
+  border: 2rpx solid rgba(200, 255, 122, 0.4);
+  border-radius: 50%;
+}
+
+.mm-sheet-radio.checked {
+  border-color: #b6ff3b;
+  background: #b6ff3b;
+}
+
+.mm-sheet-radio-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  background: #1a2412;
+}
+
+.mm-sheet-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  margin-top: 24rpx;
+  color: #c7cec4;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.mm-sheet-check {
+  box-sizing: border-box;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  border: 2rpx solid rgba(200, 255, 122, 0.4);
+  border-radius: 50%;
+  color: #18210f;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
+.mm-sheet-check.checked {
+  border-color: #b6ff3b;
+  background: #b6ff3b;
+}
+
+.mm-sheet-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 92rpx;
+  margin-top: 30rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #d8ff9a, #b6ff3b 60%, #4dff9b);
+  color: #071007;
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.mm-sheet-confirm.disabled {
+  opacity: 0.5;
 }
 
 .mm-modal-mask {
