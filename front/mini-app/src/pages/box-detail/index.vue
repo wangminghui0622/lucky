@@ -355,8 +355,14 @@ async function confirmPay() {
   await buy()
 }
 
+function closeResult() {
+  resultOpen.value = false
+  purchasePhase.value = 'idle'
+}
+
 function openResultRecords() {
   resultOpen.value = false
+  purchasePhase.value = 'idle'
   activeTab.value = 'records'
   void loadRecords()
 }
@@ -546,7 +552,7 @@ onShareAppMessage(() => ({
         </view>
       </view>
 
-      <view v-if="resultOpen" class="box-result-mask" @click="resultOpen = false">
+      <view v-if="resultOpen" class="box-result-mask" @click="closeResult">
         <view class="box-result-card" @click.stop>
           <view class="box-result-title">{{ purchaseFailed ? '购买失败' : '开奖结果' }}</view>
           <template v-if="purchaseRecord">
@@ -565,7 +571,7 @@ onShareAppMessage(() => ({
           <view v-else-if="purchaseFailed" class="box-result-fail">本次未能完成，请稍后重试</view>
           <view class="box-result-actions">
             <view class="box-result-btn" @click="openResultRecords">查看记录</view>
-            <view class="box-result-btn primary" @click="resultOpen = false">确定</view>
+            <view class="box-result-btn primary" @click="closeResult">确定</view>
           </view>
         </view>
       </view>
