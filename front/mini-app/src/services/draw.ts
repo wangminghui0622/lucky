@@ -98,7 +98,14 @@ interface ApiBuyResp {
   poolId: number
   status: string
   amountFen: number
+  payableFen?: number
   prizes?: ApiPrizeResult[]
+  payment?: {
+    method?: string
+    provider?: string
+    payUrl?: string
+    expireAt?: number
+  }
 }
 
 interface ApiDrawRecord {
@@ -311,10 +318,22 @@ export function boxDetail(boxId: number): Promise<BoxDetailResponse> {
 }
 
 /** 钱包购买：走统一 /buy，按 poolId 路由到对应玩法 */
-export function buyBox(boxId: number, idempotencyKey: string, count = 1, engineSeed = ''): Promise<BuyBoxResponse> {
-  return post<ApiBuyResp>('/buy', { poolId: boxId, count, paymentMethod: 'WALLET', engineSeed }, {
+export function buyBox(
+  boxId: number,
+  idempotencyKey: string,
+  count = 1,
+  engineSeed = '',
+  paymentMethod = 'WALLET',
+): Promise<BuyBoxResponse> {
+  return post<ApiBuyResp>('/buy', { poolId: boxId, count, paymentMethod, engineSeed }, {
     headers: { 'Idempotency-Key': idempotencyKey },
-  }).then((res) => ({ requestId: res.requestId, orderNo: res.requestId, status: res.status }))
+  }).then((res) => ({
+    requestId: res.requestId,
+    orderNo: res.requestId,
+    status: res.status,
+    payableFen: res.payableFen,
+    payment: res.payment,
+  }))
 }
 
 export interface DrawOrderStatus {

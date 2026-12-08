@@ -164,6 +164,13 @@ export interface BuyBoxResponse {
   orderId?: string
   orderNo?: string
   status: string
+  payableFen?: number
+  payment?: {
+    method?: string
+    provider?: string
+    payUrl?: string
+    expireAt?: number
+  }
 }
 
 // 与后端 DrawRecordItem 对齐
