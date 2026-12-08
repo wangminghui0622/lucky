@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
+import { computed, ref, watch } from 'vue'
+import { onLoad, onShareAppMessage, onUnload } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
 
 import * as drawApi from '@/services/draw'
+import * as userApi from '@/services/user'
+import { ApiError } from '@/services/api'
+import { useAuthStore } from '@/store/authStore'
 import { formatMoney, formatUnix } from '@/utils/format'
+import { randomSeedHex, randomUUID } from '@/utils/id'
 
 import type { BoxDetailResponse, DrawRecordItem } from '@/services/types'
 
 const { t } = useI18n()
+const auth = useAuthStore()
 
 const boxId = ref(0)
 const loading = ref(true)
@@ -19,6 +24,44 @@ const records = ref<DrawRecordItem[]>([])
 const recordsLoading = ref(false)
 const fireMode = ref(false)
 const drawCountOptions = computed(() => (fireMode.value ? [20, 30, 100, 200] : [1, 3, 10, 50]))
+
+const paySheetOpen = ref(false)
+const payCount = ref(1)
+const paymentMethod = ref<'WALLET' | 'ALIPAY'>('WALLET')
+const paymentMethodTouched = ref(false)
+const payAgreed = ref(false)
+const paySkipAnimation = ref(false)
+const paying = ref(false)
+const purchasePhase = ref<'idle' | 'submitting' | 'polling' | 'done'>('idle')
+const purchaseRecord = ref<DrawRecordItem | null>(null)
+const purchaseFailed = ref(false)
+const purchaseOrderNo = ref('')
+const resultOpen = ref(false)
+let idempotencyKey = randomUUID()
+let engineSeed = randomSeedHex()
+let purchaseKeyCount = 0
+let purchaseKeyUsed = false
+let pollTimer: ReturnType<typeof setInterval> | null = null
+let skipNextReveal = false
+
+const payAmount = computed(() => Number(detail.value?.price ?? 0) * payCount.value)
+const payAmountText = computed(() =>
+  Number.isInteger(payAmount.value) ? String(payAmount.value) : payAmount.value.toFixed(2),
+)
+const walletBalance = computed(() => Number(auth.balance || 0))
+const canUseWallet = computed(() => walletBalance.value >= payAmount.value)
+const payMethods = [
+  { value: 'WALLET' as const, label: '余额', icon: '¥', iconClass: 'wallet' },
+  { value: 'ALIPAY' as const, label: '支付宝', icon: '支', iconClass: 'alipay' },
+]
+
+watch(
+  canUseWallet,
+  (ok) => {
+    if (!paymentMethodTouched.value) paymentMethod.value = ok ? 'WALLET' : 'ALIPAY'
+  },
+  { immediate: true },
+)
 
 const cover = computed(() => detail.value?.coverImage || detail.value?.coverThumb || '')
 
@@ -121,18 +164,208 @@ function openRules() {
   })
 }
 
-function goBuy(count: number) {
+function resetPurchaseKey() {
+  idempotencyKey = randomUUID()
+  engineSeed = randomSeedHex()
+  purchaseKeyCount = 0
+  purchaseKeyUsed = false
+}
+
+function stopPoll() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+function openPaySheet(count: number) {
   if (!detail.value || detail.value.soldOut) {
     uni.showToast({ title: t('box.soldOut'), icon: 'none' })
     return
   }
-  uni.navigateTo({ url: `/pages/buy/index?boxId=${boxId.value}&count=${count}` })
+  if (paying.value || purchasePhase.value !== 'idle') return
+  payCount.value = count
+  payAgreed.value = false
+  paySkipAnimation.value = false
+  paymentMethodTouched.value = false
+  paymentMethod.value = canUseWallet.value ? 'WALLET' : 'ALIPAY'
+  paySheetOpen.value = true
+}
+
+function closePaySheet() {
+  if (!paying.value) paySheetOpen.value = false
+}
+
+function openPayUrl(url: string) {
+  if (!url) return
+  // #ifdef H5
+  window.open(url, '_blank')
+  // #endif
+  // #ifndef H5
+  uni.setClipboardData({
+    data: url,
+    success: () => uni.showToast({ title: '支付链接已复制', icon: 'none' }),
+  })
+  // #endif
+}
+
+async function refreshProfile() {
+  try {
+    auth.setUser(await userApi.getProfile())
+  } catch {
+    // 401 由请求适配器统一处理
+  }
+}
+
+function finishWithRecord(item: DrawRecordItem | null) {
+  stopPoll()
+  resetPurchaseKey()
+  purchaseRecord.value = item
+  purchaseFailed.value = false
+  resultOpen.value = true
+  purchasePhase.value = 'done'
+  paying.value = false
+  void load()
+  void loadRecords()
+  void refreshProfile()
+}
+
+function failPurchase() {
+  stopPoll()
+  resetPurchaseKey()
+  purchaseRecord.value = null
+  purchaseFailed.value = true
+  resultOpen.value = true
+  purchasePhase.value = 'done'
+  paying.value = false
+  void load()
+  void loadRecords()
+  void refreshProfile()
+}
+
+async function resolveExistingPurchase(key: string): Promise<'handled' | 'missing' | 'error'> {
+  try {
+    const order = await drawApi.getDrawOrderStatus(key)
+    if (order.status === 'success') {
+      const existing = await drawApi.getRecordByRequestId(key)
+      if (existing.list.length > 0) {
+        finishWithRecord(existing.list[0] ?? null)
+      } else {
+        startPoll(key)
+      }
+      return 'handled'
+    }
+    if (order.status === 'pending') {
+      startPoll(key)
+      return 'handled'
+    }
+    failPurchase()
+    return 'handled'
+  } catch (err) {
+    if (err instanceof ApiError && err.statusCode === 404) {
+      return 'missing'
+    }
+    purchasePhase.value = 'idle'
+    paying.value = false
+    uni.showModal({ title: '购买失败', content: (err as Error).message, showCancel: false })
+    return 'error'
+  }
+}
+
+function startPoll(requestId: string) {
+  stopPoll()
+  purchasePhase.value = 'polling'
+  let tries = 0
+  pollTimer = setInterval(async () => {
+    tries += 1
+    try {
+      const order = await drawApi.getDrawOrderStatus(requestId)
+      if (order.status === 'success') {
+        const res = await drawApi.getRecordByRequestId(requestId)
+        if (res.list.length > 0) {
+          finishWithRecord(res.list[0] ?? null)
+          return
+        }
+      } else if (order.status === 'failed' || order.status === 'refunded') {
+        failPurchase()
+        return
+      }
+    } catch {
+      // 订单尚未落库或网络抖动：继续轮询
+    }
+    if (tries >= 120) {
+      failPurchase()
+    }
+  }, 1000)
+}
+
+async function buy() {
+  if (paying.value || !detail.value) return
+  const count = payCount.value
+  paying.value = true
+  skipNextReveal = paySkipAnimation.value
+  purchasePhase.value = 'submitting'
+  purchaseOrderNo.value = ''
+  try {
+    if (purchaseKeyUsed) {
+      // 上一次请求结果未知：先按同一个 key 查单，避免重复下单。
+      const resolved = await resolveExistingPurchase(idempotencyKey)
+      if (resolved !== 'missing') return
+      if (purchaseKeyCount !== count) resetPurchaseKey()
+    } else if (purchaseKeyCount !== count) {
+      resetPurchaseKey()
+    }
+    purchaseKeyCount = count
+    purchaseKeyUsed = true
+    const res = await drawApi.buyBox(boxId.value, idempotencyKey, count, engineSeed, paymentMethod.value)
+    if (res.orderNo) purchaseOrderNo.value = res.orderNo
+    if (res.status === 'success') {
+      const existing = await drawApi.getRecordByRequestId(res.requestId)
+      if (existing.list.length > 0) {
+        finishWithRecord(existing.list[0] ?? null)
+        return
+      }
+    }
+    if (res.status === 'failed' || res.status === 'refunded') {
+      failPurchase()
+      return
+    }
+    if (res.payment?.payUrl) {
+      openPayUrl(res.payment.payUrl)
+    }
+    startPoll(res.requestId)
+  } catch (err) {
+    purchasePhase.value = 'idle'
+    paying.value = false
+    uni.showModal({ title: '购买失败', content: (err as Error).message, showCancel: false })
+  }
+}
+
+async function confirmPay() {
+  if (paying.value || !detail.value) return
+  if (!payAgreed.value) {
+    uni.showToast({ title: '请先勾选已满18岁并同意相关协议', icon: 'none' })
+    return
+  }
+  if (paymentMethod.value === 'WALLET' && !canUseWallet.value) {
+    uni.showToast({ title: '余额不足，请选择其他支付方式', icon: 'none' })
+    return
+  }
+  paySheetOpen.value = false
+  await buy()
+}
+
+function openResultRecords() {
+  resultOpen.value = false
+  activeTab.value = 'records'
+  void loadRecords()
 }
 
 onLoad((query) => {
   boxId.value = Number(query?.boxId ?? 0)
   void load()
 })
+onUnload(stopPoll)
 
 onShareAppMessage(() => ({
   title: detail.value?.boxName || '无限赏',
@@ -241,13 +474,103 @@ onShareAppMessage(() => ({
             :key="count"
             class="draw-btn"
             :class="{ hot: count === drawCountOptions[drawCountOptions.length - 1] }"
-            @click="goBuy(count)"
+            @click="openPaySheet(count)"
           >
             {{ count }}抽
           </view>
         </view>
       </view>
     </template>
+      <view v-if="paySheetOpen" class="box-pay-mask" @click="closePaySheet">
+        <view class="box-pay-sheet" @click.stop>
+          <view class="box-pay-close" @click="closePaySheet">×</view>
+          <view class="box-pay-amount">¥{{ payAmountText }}</view>
+          <view class="box-pay-count">共 {{ payCount }} 抽</view>
+          <view class="box-pay-hint">⚠ 请核对支付信息无误后再支付</view>
+
+          <view class="box-sheet-row">
+            <text>优惠券</text>
+            <text class="box-sheet-value">暂无优惠券 ›</text>
+          </view>
+          <view class="box-sheet-row">
+            <text>吉祥值抵扣</text>
+            <view class="box-sheet-loyalty">
+              <text>0吉祥值</text>
+              <view class="box-sheet-switch"><view class="box-sheet-knob" /></view>
+            </view>
+          </view>
+
+          <view class="box-sheet-methods">
+            <view
+              v-for="m in payMethods"
+              :key="m.value"
+              class="box-sheet-method"
+              :class="{ selected: paymentMethod === m.value }"
+              @click="paymentMethod = m.value; paymentMethodTouched = true"
+            >
+              <view class="box-sheet-icon" :class="m.iconClass">{{ m.icon }}</view>
+              <text class="box-sheet-method-label">{{ m.label }}</text>
+              <text v-if="m.value === 'WALLET'" class="box-sheet-balance">
+                （¥{{ walletBalance.toFixed(2) }}）
+              </text>
+              <view class="box-sheet-radio" :class="{ checked: paymentMethod === m.value }">
+                <view v-if="paymentMethod === m.value" class="box-sheet-radio-dot" />
+              </view>
+            </view>
+          </view>
+
+          <view class="box-sheet-option" @click="paySkipAnimation = !paySkipAnimation">
+            <view class="box-sheet-check" :class="{ checked: paySkipAnimation }">
+              <text v-if="paySkipAnimation">✓</text>
+            </view>
+            <text>跳过抽赏动画（内存较小的机型建议勾选）</text>
+          </view>
+          <view class="box-sheet-option" @click="payAgreed = !payAgreed">
+            <view class="box-sheet-check" :class="{ checked: payAgreed }">
+              <text v-if="payAgreed">✓</text>
+            </view>
+            <text>我已满18岁，已阅读并同意《用户协议》《消费者权益保障措施说明》</text>
+          </view>
+
+          <view class="box-sheet-confirm" :class="{ disabled: !payAgreed || paying }" @click="confirmPay">
+            确认信息并支付
+          </view>
+        </view>
+      </view>
+
+      <view v-if="purchasePhase === 'submitting' || purchasePhase === 'polling'" class="box-purchase-mask">
+        <view class="box-purchase-card">
+          <view class="box-purchase-spinner" />
+          <text>{{ purchasePhase === 'submitting' ? '提交支付...' : '等待开奖...' }}</text>
+          <text v-if="purchaseOrderNo" class="box-purchase-order">订单：{{ purchaseOrderNo }}</text>
+        </view>
+      </view>
+
+      <view v-if="resultOpen" class="box-result-mask" @click="resultOpen = false">
+        <view class="box-result-card" @click.stop>
+          <view class="box-result-title">{{ purchaseFailed ? '购买失败' : '开奖结果' }}</view>
+          <template v-if="purchaseRecord">
+            <view v-if="purchaseRecord.rewards?.length" class="box-result-rewards">
+              <view
+                v-for="(reward, idx) in purchaseRecord.rewards"
+                :key="idx"
+                class="box-result-reward"
+                :class="{ thanks: !reward.isPrize }"
+              >
+                {{ reward.isPrize ? reward.name : '谢谢参与' }}
+              </view>
+            </view>
+            <view v-else class="box-result-prize">{{ purchaseRecord.entryName }}</view>
+          </template>
+          <view v-else-if="purchaseFailed" class="box-result-fail">本次未能完成，请稍后重试</view>
+          <view class="box-result-actions">
+            <view class="box-result-btn" @click="openResultRecords">查看记录</view>
+            <view class="box-result-btn primary" @click="resultOpen = false">确定</view>
+          </view>
+        </view>
+      </view>
+
+
   </view>
 </template>
 
@@ -717,5 +1040,340 @@ onShareAppMessage(() => ({
   background: radial-gradient(circle at 30% 20%, #fff2b0, #ffb232 38%, #ff7a18 100%);
   border-color: rgba(255, 226, 150, 0.9);
   box-shadow: inset 0 -8rpx 12rpx rgba(170, 72, 0, 0.32), 0 0 22rpx rgba(255, 150, 40, 0.42);
+}
+
+/* 支付弹层 */
+.box-pay-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.box-pay-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 34rpx 32rpx calc(34rpx + env(safe-area-inset-bottom));
+  border-radius: 36rpx 36rpx 0 0;
+  background: #1f2326;
+  color: #f4f8f2;
+}
+
+.box-pay-close {
+  position: absolute;
+  top: 24rpx;
+  right: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cfd8cc;
+  font-size: 40rpx;
+  line-height: 1;
+}
+
+.box-pay-amount {
+  margin-top: 8rpx;
+  text-align: center;
+  color: #fff;
+  font-size: 72rpx;
+  font-weight: 800;
+}
+
+.box-pay-count {
+  text-align: center;
+  color: #aab4a7;
+  font-size: 24rpx;
+}
+
+.box-pay-hint {
+  margin: 10rpx 0 30rpx;
+  text-align: center;
+  color: #c7cec4;
+  font-size: 24rpx;
+}
+
+.box-sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+  color: #e8eee4;
+  font-size: 28rpx;
+}
+
+.box-sheet-value {
+  color: #aab4a7;
+  font-size: 26rpx;
+}
+
+.box-sheet-loyalty {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  color: #aab4a7;
+  font-size: 26rpx;
+}
+
+.box-sheet-switch {
+  box-sizing: border-box;
+  width: 74rpx;
+  height: 42rpx;
+  padding: 4rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.box-sheet-knob {
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.box-sheet-methods {
+  margin: 23rpx 0 12rpx;
+  overflow: hidden;
+  border-radius: 22rpx;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.box-sheet-method {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 22rpx;
+  border-bottom: 1rpx solid rgba(255, 255, 255, 0.06);
+}
+
+.box-sheet-method:last-child {
+  border-bottom: none;
+}
+
+.box-sheet-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58rpx;
+  height: 58rpx;
+  border-radius: 50%;
+  font-size: 28rpx;
+  font-weight: 800;
+}
+
+.box-sheet-icon.wallet {
+  background: #f5c542;
+  color: #5a4300;
+}
+
+.box-sheet-icon.alipay {
+  background: #1677ff;
+  color: #fff;
+}
+
+.box-sheet-method-label {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.box-sheet-balance {
+  color: #aab4a7;
+  font-size: 24rpx;
+}
+
+.box-sheet-radio {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  margin-left: auto;
+  border: 2rpx solid rgba(200, 255, 122, 0.4);
+  border-radius: 50%;
+}
+
+.box-sheet-radio.checked {
+  border-color: #b6ff3b;
+  background: #b6ff3b;
+}
+
+.box-sheet-radio-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  background: #1a2412;
+}
+
+.box-sheet-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  margin-top: 24rpx;
+  color: #c7cec4;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.box-sheet-check {
+  box-sizing: border-box;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  border: 2rpx solid rgba(200, 255, 122, 0.4);
+  border-radius: 50%;
+  color: #18210f;
+  font-size: 24rpx;
+  font-weight: 800;
+}
+
+.box-sheet-check.checked {
+  border-color: #b6ff3b;
+  background: #b6ff3b;
+}
+
+.box-sheet-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 92rpx;
+  margin-top: 30rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, #d8ff9a, #b6ff3b 60%, #4dff9b);
+  color: #071007;
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.box-sheet-confirm.disabled {
+  opacity: 0.5;
+}
+
+.box-purchase-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.box-purchase-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 36rpx 44rpx;
+  border-radius: 24rpx;
+  background: #1f2326;
+  color: #f4f8f2;
+  font-size: 26rpx;
+}
+
+.box-purchase-spinner {
+  width: 42rpx;
+  height: 42rpx;
+  border: 4rpx solid rgba(255, 255, 255, 0.2);
+  border-top-color: #b6ff3b;
+  border-radius: 50%;
+  animation: box-spin 0.8s linear infinite;
+}
+
+.box-purchase-order {
+  color: #aab4a7;
+  font-size: 22rpx;
+}
+
+.box-result-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+  background: rgba(0, 0, 0, 0.66);
+}
+
+.box-result-card {
+  width: 100%;
+  max-width: 560rpx;
+  padding: 36rpx 30rpx;
+  border-radius: 28rpx;
+  background: #1f2326;
+  color: #f4f8f2;
+  text-align: center;
+}
+
+.box-result-title {
+  margin-bottom: 24rpx;
+  font-size: 34rpx;
+  font-weight: 800;
+}
+
+.box-result-rewards {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-bottom: 24rpx;
+}
+
+.box-result-reward {
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: rgba(182, 255, 59, 0.12);
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.box-result-reward.thanks {
+  background: rgba(255, 255, 255, 0.06);
+  color: #aab4a7;
+  font-weight: 400;
+}
+
+.box-result-prize,
+.box-result-fail {
+  margin-bottom: 24rpx;
+  font-size: 28rpx;
+  color: #dce6d8;
+}
+
+.box-result-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.box-result-btn {
+  flex: 1;
+  padding: 18rpx 0;
+  border: 1rpx solid rgba(182, 255, 59, 0.4);
+  border-radius: 999rpx;
+  color: #b6ff3b;
+  font-size: 26rpx;
+}
+
+.box-result-btn.primary {
+  border-color: transparent;
+  background: linear-gradient(90deg, #d8ff9a, #b6ff3b 60%, #4dff9b);
+  color: #071007;
+  font-weight: 700;
+}
+
+@keyframes box-spin {
+  to { transform: rotate(360deg); }
 }
 </style>
