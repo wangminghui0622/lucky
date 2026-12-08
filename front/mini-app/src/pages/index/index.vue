@@ -937,13 +937,13 @@ page {
 }
 
 .box-row.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 20rpx;
 }
 
 .box-row.grid .box-card {
-  width: 100%;
+  width: calc((100% - 20rpx) / 2);
 }
 
 .box-row.grid .box-art-wrap {

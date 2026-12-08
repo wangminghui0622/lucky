@@ -100,12 +100,14 @@ function open(configId: number) {
 }
 
 .theme-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 20rpx;
 }
 
 .theme-card {
+  width: calc((100% - 20rpx) / 2);
+  box-sizing: border-box;
   position: relative;
   overflow: hidden;
   border-radius: 18rpx;

@@ -148,12 +148,14 @@ page {
 }
 
 .pool-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 20rpx;
 }
 
 .pool-card {
+  width: calc((100% - 20rpx) / 2);
+  box-sizing: border-box;
   padding: 16rpx;
   border-radius: 20rpx;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
