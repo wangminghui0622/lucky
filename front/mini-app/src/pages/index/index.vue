@@ -146,7 +146,7 @@ const matchCards = computed<MatchCard[]>(() =>
 )
 
 const luckyCards = computed<HomeCard[]>(() =>
-  gashaponPools.value.slice(0, 5).map((pool) => ({
+  gashaponPools.value.map((pool) => ({
     key: `gashapon-${pool.poolId}`,
     name: pool.name,
     price: pool.price,
@@ -156,6 +156,9 @@ const luckyCards = computed<HomeCard[]>(() =>
     poolId: pool.poolId,
   })),
 )
+
+// 热门推荐只露出前 5 个，分类页展开全部。
+const hotLuckyCards = computed(() => luckyCards.value.slice(0, 5))
 
 const bannerSlides = computed<BannerSlide[]>(() => {
   if (boxes.value.length) {
@@ -435,17 +438,26 @@ function onQuickTap(key: string) {
     </view>
 
     <template v-else>
-      <view v-if="showLucky && luckyCards.length" class="section-card lucky-section">
+      <view
+        v-if="showLucky && luckyCards.length"
+        class="section-card lucky-section"
+        :class="{ expanded: !showHomeHero }"
+      >
         <view class="section-head">
           <text class="section-title">{{ t('home.luckySection') }}</text>
-          <view class="more-link" @click="goMore('lucky')">
+          <view v-if="showHomeHero" class="more-link" @click="goMore('lucky')">
             <text>{{ t('home.viewMore') }}</text>
             <text class="more-arrow">→</text>
           </view>
         </view>
-        <HorizontalScroll class="box-scroll">
-          <view class="box-row">
-            <view v-for="card in luckyCards" :key="card.key" class="box-card" @click="goCard(card)">
+        <HorizontalScroll class="box-scroll" :wrap="!showHomeHero">
+          <view class="box-row" :class="{ grid: !showHomeHero }">
+            <view
+              v-for="card in (showHomeHero ? hotLuckyCards : luckyCards)"
+              :key="card.key"
+              class="box-card"
+              @click="goCard(card)"
+            >
               <view class="box-art-wrap">
                 <image class="box-art" :src="card.image" mode="aspectFill" />
                 <view class="new-badge">{{ t('home.newBox') }}</view>
@@ -458,16 +470,20 @@ function onQuickTap(key: string) {
         </HorizontalScroll>
       </view>
 
-      <view v-if="showInfinite && infiniteCards.length" class="section-card infinite-section">
+      <view
+        v-if="showInfinite && infiniteCards.length"
+        class="section-card infinite-section"
+        :class="{ expanded: !showHomeHero }"
+      >
         <view class="section-head">
           <text class="section-title">{{ t('home.infiniteSection') }}</text>
-          <view class="more-link" @click="goMore('infinite')">
+          <view v-if="showHomeHero" class="more-link" @click="goMore('infinite')">
             <text>{{ t('home.viewMore') }}</text>
             <text class="more-arrow">→</text>
           </view>
         </view>
-        <HorizontalScroll class="box-scroll">
-          <view class="box-row">
+        <HorizontalScroll class="box-scroll" :wrap="!showHomeHero">
+          <view class="box-row" :class="{ grid: !showHomeHero }">
             <view v-for="card in infiniteCards" :key="card.key" class="box-card" @click="goCard(card)">
               <view class="box-art-wrap">
                 <image class="box-art" :src="card.image" mode="aspectFill" />
@@ -481,16 +497,20 @@ function onQuickTap(key: string) {
         </HorizontalScroll>
       </view>
 
-      <view v-if="showMatch && matchCards.length" class="section-card match-section">
+      <view
+        v-if="showMatch && matchCards.length"
+        class="section-card match-section"
+        :class="{ expanded: !showHomeHero }"
+      >
         <view class="section-head">
           <text class="section-title">{{ t('home.categories.match') }}</text>
-          <view class="more-link" @click="goMatchList">
+          <view v-if="showHomeHero" class="more-link" @click="goMatchList">
             <text>{{ t('home.viewMore') }}</text>
             <text class="more-arrow">→</text>
           </view>
         </view>
-        <HorizontalScroll class="box-scroll">
-          <view class="box-row">
+        <HorizontalScroll class="box-scroll" :wrap="!showHomeHero">
+          <view class="box-row" :class="{ grid: !showHomeHero }">
             <view v-for="card in matchCards" :key="card.key" class="box-card" @click="goMatchCard(card)">
               <view class="box-art-wrap">
                 <image class="box-art" :src="card.image" mode="aspectFill" />
@@ -909,6 +929,26 @@ page {
 .box-row {
   display: flex;
   gap: 18rpx;
+}
+
+/* 分类页展开：两列网格，展示全部条目，不再横向滑动。 */
+.section-card.expanded {
+  padding-right: 22rpx;
+}
+
+.box-row.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20rpx;
+}
+
+.box-row.grid .box-card {
+  width: 100%;
+}
+
+.box-row.grid .box-art-wrap {
+  width: 100%;
+  height: 300rpx;
 }
 
 .box-card {
