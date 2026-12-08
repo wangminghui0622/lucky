@@ -481,6 +481,10 @@ function showCouponTip() {
   uni.showToast({ title: '暂无可用优惠券', icon: 'none' })
 }
 
+function showLoyaltyTip() {
+  uni.showToast({ title: '吉祥值不足，暂时无法抵扣', icon: 'none' })
+}
+
 async function confirmPay() {
   if (paySubmitting.value) return
   if (!payAgreed.value) {
@@ -744,7 +748,7 @@ onReachBottom(() => {
           </view>
           <view class="pay-row">
             <text class="pay-label">吉祥值抵扣</text>
-            <view class="pay-loyalty">
+            <view class="pay-loyalty" @click="showLoyaltyTip">
               <text>0吉祥值</text>
               <view class="pay-switch"><view class="pay-switch-knob" /></view>
             </view>

@@ -424,6 +424,11 @@ function pickCoupon(id: number) {
 
 function onLoyaltyToggle(e: any) {
   const enabled = !!e.detail.value
+  if (enabled && (!quote.value || Number(quote.value.loyaltyPointBalance) <= 0)) {
+    useLoyaltyOffset.value = false
+    uni.showToast({ title: '吉祥值不足，暂时无法抵扣', icon: 'none' })
+    return
+  }
   useLoyaltyOffset.value = enabled
   if (enabled) selectedCouponId.value = 0
   quote.value = null

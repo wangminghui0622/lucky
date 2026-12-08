@@ -196,6 +196,10 @@ function closePaySheet() {
   if (!paying.value) paySheetOpen.value = false
 }
 
+function showLoyaltyTip() {
+  uni.showToast({ title: '吉祥值不足，暂时无法抵扣', icon: 'none' })
+}
+
 function openPayUrl(url: string) {
   if (!url) return
   // #ifdef H5
@@ -500,7 +504,7 @@ onShareAppMessage(() => ({
           </view>
           <view class="box-sheet-row">
             <text>吉祥值抵扣</text>
-            <view class="box-sheet-loyalty">
+            <view class="box-sheet-loyalty" @click="showLoyaltyTip">
               <text>0吉祥值</text>
               <view class="box-sheet-switch"><view class="box-sheet-knob" /></view>
             </view>
