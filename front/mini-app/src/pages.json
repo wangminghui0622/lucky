@@ -40,7 +40,9 @@
 		{
 			"path": "pages/buy/index",
 			"style": {
-				"navigationBarTitleText": "购买"
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "购买",
+				"backgroundColor": "#000000"
 			}
 		},
 		{
