@@ -443,9 +443,9 @@ function onQuickTap(key: string) {
         class="section-card lucky-section"
         :class="{ expanded: !showHomeHero }"
       >
-        <view class="section-head">
+        <view v-if="showHomeHero" class="section-head">
           <text class="section-title">{{ t('home.luckySection') }}</text>
-          <view v-if="showHomeHero" class="more-link" @click="goMore('lucky')">
+          <view class="more-link" @click="goMore('lucky')">
             <text>{{ t('home.viewMore') }}</text>
             <text class="more-arrow">→</text>
           </view>
@@ -475,9 +475,9 @@ function onQuickTap(key: string) {
         class="section-card infinite-section"
         :class="{ expanded: !showHomeHero }"
       >
-        <view class="section-head">
+        <view v-if="showHomeHero" class="section-head">
           <text class="section-title">{{ t('home.infiniteSection') }}</text>
-          <view v-if="showHomeHero" class="more-link" @click="goMore('infinite')">
+          <view class="more-link" @click="goMore('infinite')">
             <text>{{ t('home.viewMore') }}</text>
             <text class="more-arrow">→</text>
           </view>
@@ -502,9 +502,9 @@ function onQuickTap(key: string) {
         class="section-card match-section"
         :class="{ expanded: !showHomeHero }"
       >
-        <view class="section-head">
+        <view v-if="showHomeHero" class="section-head">
           <text class="section-title">{{ t('home.categories.match') }}</text>
-          <view v-if="showHomeHero" class="more-link" @click="goMatchList">
+          <view class="more-link" @click="goMatchList">
             <text>{{ t('home.viewMore') }}</text>
             <text class="more-arrow">→</text>
           </view>
