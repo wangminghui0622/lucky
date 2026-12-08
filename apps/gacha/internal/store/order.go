@@ -43,8 +43,8 @@ func (s *Store) Reserve(ctx context.Context, in ReserveInput) (*Order, error) {
 	if in.PoolID <= 0 || in.UserID <= 0 {
 		return nil, fmt.Errorf("%w: pool_id and user_id are required", ErrInvalid)
 	}
-	if in.Count < 1 || in.Count > 100 {
-		return nil, fmt.Errorf("%w: count must be 1..100", ErrInvalid)
+	if in.Count < 1 || in.Count > 200 {
+		return nil, fmt.Errorf("%w: count must be 1..200", ErrInvalid)
 	}
 	if in.PaymentMethod < 1 || in.PaymentMethod > 4 {
 		return nil, fmt.Errorf("%w: invalid payment_method", ErrInvalid)

@@ -368,6 +368,9 @@
     "ruleTitle": "Draw rules",
     "rulesText": "1. Prizes and probabilities are listed in the prize overview.\n2. Results are drawn by the published probabilities after payment.\n3. Prizes are stored in your warehouse automatically.\n4. Virtual items cannot be returned after drawing.",
     "allCount": "All in",
+    "fireMode": "Full fire",
+    "normalMode": "Back",
+    "allRemaining": "All {n} draws",
     "countUnit": "{n} draws"
   },
   "comboChain": {

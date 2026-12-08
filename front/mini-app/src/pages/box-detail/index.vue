@@ -17,6 +17,8 @@ const error = ref('')
 const activeTab = ref<'prizes' | 'records'>('prizes')
 const records = ref<DrawRecordItem[]>([])
 const recordsLoading = ref(false)
+const fireMode = ref(false)
+const drawCountOptions = computed(() => (fireMode.value ? [20, 30, 100, 200] : [1, 3, 10, 50]))
 
 const cover = computed(() => detail.value?.coverImage || detail.value?.coverThumb || '')
 
@@ -95,6 +97,10 @@ async function loadRecords() {
 function switchTab(tab: 'prizes' | 'records') {
   activeTab.value = tab
   if (tab === 'records' && records.value.length === 0) void loadRecords()
+}
+
+function toggleFireMode() {
+  fireMode.value = !fireMode.value
 }
 
 function goBack() {
@@ -216,12 +222,19 @@ onShareAppMessage(() => ({
 
       <view class="bottom-space" />
       <view class="bottom-bar">
-        <view class="all-btn" @click="goBuy(50)">火力全开 ↗</view>
+        <view class="all-btn" :class="{ active: fireMode }" @click="toggleFireMode">
+          {{ fireMode ? '返回' : '火力全开 ↗' }}
+        </view>
         <view class="draw-buttons">
-          <view class="draw-btn" @click="goBuy(1)">1抽</view>
-          <view class="draw-btn" @click="goBuy(3)">3抽</view>
-          <view class="draw-btn" @click="goBuy(10)">10抽</view>
-          <view class="draw-btn hot" @click="goBuy(50)">50抽</view>
+          <view
+            v-for="count in drawCountOptions"
+            :key="count"
+            class="draw-btn"
+            :class="{ hot: count === drawCountOptions[drawCountOptions.length - 1] }"
+            @click="goBuy(count)"
+          >
+            {{ count }}抽
+          </view>
         </view>
       </view>
     </template>
@@ -622,6 +635,12 @@ onShareAppMessage(() => ({
   background: linear-gradient(135deg, #d6ff73, #58e95f);
   border-radius: 999rpx;
   box-shadow: 0 0 20rpx rgba(82, 255, 100, 0.35);
+}
+
+.all-btn.active {
+  color: #2a1600;
+  background: linear-gradient(135deg, #ffe08a, #ff9f1a);
+  box-shadow: 0 0 20rpx rgba(255, 159, 26, 0.4);
 }
 
 .draw-buttons {

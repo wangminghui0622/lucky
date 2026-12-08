@@ -28,6 +28,7 @@ const phase = ref<'idle' | 'submitting' | 'polling' | 'revealing' | 'done'>('idl
 const activeTab = ref<'prizes' | 'records'>('prizes')
 const detail = ref<GashaponDetailResponse | null>(null)
 const selectedCount = ref<number | null>(null)
+const fireMode = ref(false)
 const record = ref<GashaponRecordItem | null>(null)
 const records = ref<GashaponRecordItem[]>([])
 const failed = ref(false)
@@ -97,14 +98,19 @@ const specialWon = computed(() =>
   (detail.value?.specialPrizes ?? []).filter((p) => (sentBefore.value.get(p.prizeIndex) ?? 0) < p.sent),
 )
 const countOptions = computed(() => {
-  const base = [1, 3, 10, 50]
+  const base = fireMode.value ? [20, 30, 100, 200] : [1, 3, 10, 50]
   const opts = base.map((n) => ({
     label: t('gashapon.countUnit', { n }),
     value: n,
     disabled: n > remaining.value,
   }))
-  if (remaining.value > 0 && remaining.value <= 100 && !base.includes(remaining.value)) {
-    opts.push({ label: `${t('gashapon.allCount')} ${remaining.value}`, value: remaining.value, disabled: false })
+  const allLimit = fireMode.value ? 200 : 100
+  if (remaining.value > 0 && remaining.value <= allLimit && !base.includes(remaining.value)) {
+    opts.push({
+      label: t('gashapon.allRemaining', { n: remaining.value }),
+      value: remaining.value,
+      disabled: false,
+    })
   }
   return opts
 })
@@ -351,6 +357,11 @@ function selectCount(n: number) {
   selectedCount.value = selectedCount.value === n ? null : n
 }
 
+function toggleFireMode() {
+  fireMode.value = !fireMode.value
+  selectedCount.value = null
+}
+
 function onKnobClick() {
   if (phase.value !== 'idle' || isSettled.value || remaining.value <= 0) return
   if (selectedCount.value === null) selectedCount.value = 1
@@ -570,6 +581,9 @@ onReachBottom(() => {
       </view>
 
       <view class="draw-bar">
+        <view class="fire-toggle" :class="{ active: fireMode }" @click="toggleFireMode">
+          {{ fireMode ? t('gashapon.normalMode') : t('gashapon.fireMode') }}
+        </view>
         <view class="draw-counts">
           <view
             v-for="(opt, index) in countOptions"
@@ -1134,6 +1148,25 @@ $bg: #050906;
   border-top: 1rpx solid rgba(182, 255, 59, 0.22);
   background: rgba(4, 11, 6, 0.96);
   box-shadow: 0 -12rpx 40rpx rgba(0, 0, 0, 0.5);
+
+  .fire-toggle {
+    position: absolute;
+    top: -52rpx;
+    right: 22rpx;
+    padding: 12rpx 24rpx;
+    border-radius: 999rpx;
+    background: linear-gradient(135deg, #d6ff73, #58e95f);
+    color: #0b210e;
+    font-size: 24rpx;
+    font-weight: 700;
+    box-shadow: 0 0 20rpx rgba(82, 255, 100, 0.35);
+
+    &.active {
+      color: #2a1600;
+      background: linear-gradient(135deg, #ffe08a, #ff9f1a);
+      box-shadow: 0 0 20rpx rgba(255, 159, 26, 0.4);
+    }
+  }
 
   .draw-counts {
     display: flex;

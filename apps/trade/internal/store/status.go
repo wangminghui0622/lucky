@@ -37,4 +37,4 @@ const (
 )
 
 // 购买数量上限，与 gateway / gacha 的校验保持一致。
-const MaxPurchaseCount int32 = 100
+const MaxPurchaseCount int32 = 200

@@ -37,7 +37,16 @@ let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const resultIsPrize = computed(() => record.value?.isPrize ?? false)
 const count = ref(1)
-const countOptions = [1, 3, 10, 50]
+const normalCountOptions = [1, 3, 10, 50]
+const fireCountOptions = [20, 30, 100, 200]
+const fireMode = ref(false)
+const countOptions = computed(() => (fireMode.value ? fireCountOptions : normalCountOptions))
+
+function toggleFireMode() {
+  fireMode.value = !fireMode.value
+  count.value = fireMode.value ? fireCountOptions[0] : normalCountOptions[0]
+}
+
 const payable = computed(() => {
   const price = Number(detail.value?.price ?? 0)
   return (price * count.value).toFixed(2)
@@ -268,7 +277,8 @@ function drawAgain() {
 onLoad((query) => {
   boxId.value = Number(query?.boxId ?? 0)
   const initialCount = Number(query?.count ?? 1)
-  if (countOptions.includes(initialCount)) count.value = initialCount
+  fireMode.value = fireCountOptions.includes(initialCount)
+  if (initialCount > 0) count.value = initialCount
   void loadDetail()
   void refreshProfile()
 })
@@ -297,6 +307,9 @@ onUnload(stopPoll)
               :class="{ active: count === option }"
               @click="selectCount(option)"
             >{{ option }}</view>
+          </view>
+          <view class="count-mode" :class="{ active: fireMode }" @click="toggleFireMode">
+            {{ fireMode ? '返回' : '火力全开' }}
           </view>
         </view>
 
@@ -422,6 +435,21 @@ onUnload(stopPoll)
       background: var(--color-accent);
       color: #0b1208;
       font-weight: 600;
+    }
+  }
+
+  .count-mode {
+    margin-left: auto;
+    padding: 8rpx 16rpx;
+    border-radius: 999rpx;
+    background: rgba(182, 255, 59, 0.12);
+    color: var(--color-accent);
+    font-size: 24rpx;
+    font-weight: 600;
+
+    &.active {
+      background: rgba(255, 159, 26, 0.16);
+      color: #ff9f1a;
     }
   }
 }

@@ -254,7 +254,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		return nil, err
 	}
 	in.RequestId = strings.TrimSpace(in.RequestId)
-	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 100 {
+	if in.RequestId == "" || in.UserId <= 0 || in.PoolId <= 0 || in.Count < 1 || in.Count > 200 {
 		return nil, errInvalid
 	}
 	if in.EngineSeed == "" {
