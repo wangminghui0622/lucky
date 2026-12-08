@@ -714,10 +714,13 @@ onMounted(async () => {
   color: #303133;
 }
 .finance-column-actions :deep(.ant-form-item) {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+}
+.finance-column-actions :deep(.ant-form-item-label) {
+  padding-bottom: 4px;
 }
 .finance-column-actions .finance-card-title {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .finance-actions {
   display: flex;
