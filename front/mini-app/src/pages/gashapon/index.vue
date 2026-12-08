@@ -572,10 +572,14 @@ onReachBottom(() => {
       <view class="draw-bar">
         <view class="draw-counts">
           <view
-            v-for="opt in countOptions"
+            v-for="(opt, index) in countOptions"
             :key="opt.value"
             class="count-chip"
-            :class="{ selected: selectedCount === opt.value, disabled: opt.disabled || phase !== 'idle' || isSettled }"
+            :class="{
+              selected: selectedCount === opt.value,
+              disabled: opt.disabled || phase !== 'idle' || isSettled,
+              hot: index === countOptions.length - 1,
+            }"
             @click="selectCount(opt.value)"
           >
             {{ opt.label }}
@@ -1139,24 +1143,43 @@ $bg: #050906;
   }
 
   .count-chip {
-    min-width: 54rpx;
-    padding: 10rpx 10rpx;
-    border: 1rpx solid rgba(182, 255, 59, 0.3);
-    border-radius: 12rpx;
-    background: rgba(17, 38, 22, 0.85);
-    color: #dfffd2;
-    font-size: 22rpx;
-    text-align: center;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 88rpx;
+    height: 82rpx;
+    padding: 0 8rpx;
+    border: 2rpx solid rgba(223, 255, 170, 0.8);
+    border-radius: 999rpx;
+    background: radial-gradient(circle at 30% 20%, #f0ffc0, #b9ff58 38%, #4de85e 100%);
+    color: #0d2a12;
+    font-size: 28rpx;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 -8rpx 12rpx rgba(22, 120, 44, 0.35),
+      0 0 18rpx rgba(63, 255, 90, 0.32);
+
+    &.hot {
+      color: #fff;
+      background: radial-gradient(circle at 30% 20%, #fff2b0, #ffb232 38%, #ff7a18 100%);
+      border-color: rgba(255, 226, 150, 0.9);
+      box-shadow:
+        inset 0 -8rpx 12rpx rgba(170, 72, 0, 0.32),
+        0 0 22rpx rgba(255, 150, 40, 0.42);
+    }
 
     &.selected {
-      border-color: $orange;
-      background: radial-gradient(circle at 35% 25%, #ffd778, $orange 52%, #e06b08 100%);
-      color: #2a1600;
-      box-shadow: 0 0 18rpx rgba(255, 159, 26, 0.32);
+      border-color: #fff;
+      box-shadow:
+        0 0 0 4rpx rgba(255, 255, 255, 0.9),
+        0 0 22rpx rgba(255, 220, 120, 0.55);
     }
 
     &.disabled {
-      opacity: 0.4;
+      opacity: 0.35;
     }
   }
 
@@ -1166,7 +1189,9 @@ $bg: #050906;
     align-items: center;
     justify-content: center;
     gap: 8rpx;
+    box-sizing: border-box;
     min-width: 168rpx;
+    min-height: 82rpx;
     padding: 18rpx 14rpx;
     border-radius: 999rpx;
     background: radial-gradient(circle at 35% 25%, #ffd778, $orange 48%, #e06b08 100%);
