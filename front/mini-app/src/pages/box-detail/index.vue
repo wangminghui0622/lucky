@@ -374,6 +374,7 @@ function openResultRecords() {
 onLoad((query) => {
   boxId.value = Number(query?.boxId ?? 0)
   void load()
+  void refreshProfile()
 })
 onUnload(stopPoll)
 
