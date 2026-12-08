@@ -147,6 +147,28 @@ const visibleRecordCards = computed(() =>
   recordGrade.value ? recordCards.value.filter((card) => card.grade === recordGrade.value) : recordCards.value,
 )
 
+interface BoxResultPrizeView {
+  key: string
+  name: string
+  grade: string
+  image: string
+}
+
+const resultPrizes = computed<BoxResultPrizeView[]>(() => {
+  const record = purchaseRecord.value
+  if (!record) return []
+  return (record.rewards ?? [])
+    .filter((reward) => reward.isPrize)
+    .map((reward, index) => ({
+      key: `${record.requestId}-${index}`,
+      name: reward.name,
+      grade: reward.grade?.trim() || gradeForPrize(reward.prizeIndex),
+      image: imageForPrize(reward.prizeIndex),
+    }))
+})
+
+const resultHasPrize = computed(() => resultPrizes.value.length > 0)
+
 watch(
   recordCards,
   (cards) => {
@@ -440,11 +462,10 @@ function closeResult() {
   purchasePhase.value = 'idle'
 }
 
-function openResultRecords() {
-  resultOpen.value = false
-  purchasePhase.value = 'idle'
-  activeTab.value = 'records'
-  void loadRecords()
+function resultAgain() {
+  const count = purchaseRecord.value?.count ?? payCount.value ?? 1
+  closeResult()
+  openPaySheet(count)
 }
 
 onLoad((query) => {
@@ -667,25 +688,48 @@ onShareAppMessage(() => ({
       </view>
 
       <view v-if="resultOpen" class="box-result-mask" @click="closeResult">
-        <view class="box-result-card" @click.stop>
-          <view class="box-result-title">{{ purchaseFailed ? '购买失败' : '开奖结果' }}</view>
-          <template v-if="purchaseRecord">
-            <view v-if="purchaseRecord.rewards?.length" class="box-result-rewards">
-              <view
-                v-for="(reward, idx) in purchaseRecord.rewards"
-                :key="idx"
-                class="box-result-reward"
-                :class="{ thanks: !reward.isPrize }"
-              >
-                {{ reward.isPrize ? reward.name : '谢谢参与' }}
+        <view class="box-win-card" @click.stop>
+          <view class="box-win-banner">
+            <text class="box-win-banner-text">
+              {{ purchaseFailed ? '购买失败' : resultHasPrize ? '恭喜您抽中' : '谢谢参与' }}
+            </text>
+          </view>
+
+          <view class="box-win-subtitle">
+            <view class="box-win-subtitle-line" />
+            <text>
+              {{
+                purchaseFailed
+                  ? '本次未能完成，请稍后重试'
+                  : resultHasPrize
+                    ? '赏品已自动放入吉仓'
+                    : '本次未抽中赏品'
+              }}
+            </text>
+            <view class="box-win-subtitle-line flip" />
+          </view>
+
+          <template v-if="purchaseRecord && resultHasPrize">
+            <view class="box-win-prizes" :class="{ single: resultPrizes.length === 1 }">
+              <view v-for="prize in resultPrizes" :key="prize.key" class="box-win-prize">
+                <view class="box-win-prize-media">
+                  <image v-if="prize.image" class="box-win-prize-image" :src="prize.image" mode="aspectFit" />
+                  <view v-else class="box-win-prize-image box-win-prize-empty">🎁</view>
+                  <text v-if="prize.grade" class="box-win-prize-badge" :class="gradeClass(prize.grade)">
+                    {{ prize.grade }}
+                  </text>
+                </view>
+                <text class="box-win-prize-name">{{ prize.name }}</text>
               </view>
             </view>
-            <view v-else class="box-result-prize">{{ purchaseRecord.entryName }}</view>
+            <view class="box-win-actions">
+              <view class="box-win-btn primary" @click="closeResult">确定</view>
+              <view v-if="!detail?.soldOut" class="box-win-btn" @click="resultAgain">再来一次</view>
+            </view>
           </template>
-          <view v-else-if="purchaseFailed" class="box-result-fail">本次未能完成，请稍后重试</view>
-          <view class="box-result-actions">
-            <view class="box-result-btn" @click="openResultRecords">查看记录</view>
-            <view class="box-result-btn primary" @click="closeResult">确定</view>
+
+          <view v-else class="box-win-actions single">
+            <view class="box-win-btn primary" @click="closeResult">确定</view>
           </view>
         </view>
       </view>
@@ -1543,69 +1587,201 @@ onShareAppMessage(() => ({
   background: rgba(0, 0, 0, 0.66);
 }
 
-.box-result-card {
+.box-win-card {
   width: 100%;
-  max-width: 560rpx;
-  padding: 36rpx 30rpx;
-  border-radius: 28rpx;
-  background: #1f2326;
-  color: #f4f8f2;
+  max-width: 680rpx;
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 0 26rpx 30rpx;
+  border: 3rpx solid rgba(125, 255, 77, 0.75);
+  border-radius: 34rpx;
+  background: linear-gradient(180deg, #0b2413 0%, #06120a 72%);
+  box-shadow:
+    0 0 0 2rpx rgba(125, 255, 77, 0.18),
+    0 0 42rpx rgba(63, 255, 90, 0.38),
+    inset 0 0 36rpx rgba(63, 255, 90, 0.08);
   text-align: center;
+  animation: box-win-pop 0.26s ease-out;
 }
 
-.box-result-title {
-  margin-bottom: 24rpx;
-  font-size: 34rpx;
-  font-weight: 800;
+.box-win-banner {
+  margin: 0 -26rpx;
+  padding: 22rpx 26rpx 20rpx;
+  border-radius: 30rpx 30rpx 0 0;
+  background: linear-gradient(180deg, #2be06a, #0e8f3f);
 }
 
-.box-result-rewards {
-  display: flex;
-  flex-direction: column;
-  gap: 12rpx;
-  margin-bottom: 24rpx;
-}
-
-.box-result-reward {
-  padding: 14rpx 18rpx;
+.box-win-banner-text {
+  display: block;
+  padding: 14rpx 32rpx;
+  border: 2rpx solid #9dff6b;
   border-radius: 12rpx;
-  background: rgba(182, 255, 59, 0.12);
-  font-size: 28rpx;
-  font-weight: 600;
+  background: #041008;
+  color: #f4ffe9;
+  font-size: 40rpx;
+  font-weight: 900;
+  letter-spacing: 4rpx;
+  text-shadow: 0 0 18rpx rgba(157, 255, 107, 0.65);
 }
 
-.box-result-reward.thanks {
-  background: rgba(255, 255, 255, 0.06);
-  color: #aab4a7;
-  font-weight: 400;
-}
-
-.box-result-prize,
-.box-result-fail {
-  margin-bottom: 24rpx;
-  font-size: 28rpx;
-  color: #dce6d8;
-}
-
-.box-result-actions {
+.box-win-subtitle {
   display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 16rpx;
-}
-
-.box-result-btn {
-  flex: 1;
-  padding: 18rpx 0;
-  border: 1rpx solid rgba(182, 255, 59, 0.4);
-  border-radius: 999rpx;
-  color: #b6ff3b;
+  margin: 24rpx 0 26rpx;
+  color: #e6ffd9;
   font-size: 26rpx;
 }
 
-.box-result-btn.primary {
-  border-color: transparent;
-  background: linear-gradient(90deg, #d8ff9a, #b6ff3b 60%, #4dff9b);
-  color: #071007;
-  font-weight: 700;
+.box-win-subtitle-line {
+  position: relative;
+  width: 64rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, #7dff4d);
+
+  &.flip {
+    transform: scaleX(-1);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 10rpx;
+    height: 10rpx;
+    border-top: 2rpx solid #7dff4d;
+    border-right: 2rpx solid #7dff4d;
+    transform: translateY(-50%) rotate(45deg);
+  }
+}
+
+.box-win-prizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 22rpx;
+
+  &.single {
+    justify-content: center;
+
+    .box-win-prize {
+      width: 340rpx;
+    }
+
+    .box-win-prize-media {
+      height: 380rpx;
+    }
+  }
+}
+
+.box-win-prize {
+  width: calc((100% - 32rpx) / 3);
+  min-width: 0;
+}
+
+.box-win-prize-media {
+  position: relative;
+  width: 100%;
+  height: 200rpx;
+  overflow: hidden;
+  border: 2rpx solid rgba(157, 255, 107, 0.65);
+  border-radius: 16rpx;
+  background: linear-gradient(180deg, #f8fbf2, #e2f2d2);
+  box-shadow: inset 0 0 18rpx rgba(0, 0, 0, 0.06);
+}
+
+.box-win-prize-image {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 10rpx;
+}
+
+.box-win-prize-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 70rpx;
+}
+
+.box-win-prize-badge {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 6rpx 18rpx;
+  border-radius: 0 14rpx 0 14rpx;
+  color: #041018;
+  font-size: 24rpx;
+  font-weight: 800;
+
+  &.grade-box {
+    background: linear-gradient(90deg, #9fe7ff, #4dbbff);
+  }
+
+  &.grade-super {
+    background: linear-gradient(90deg, #e6b8ff, #a45bff);
+    color: #fff;
+  }
+
+  &.grade-normal {
+    background: linear-gradient(90deg, #ffd98f, #ff9f1a);
+    color: #2a1500;
+  }
+}
+
+.box-win-prize-name {
+  display: block;
+  margin-top: 10rpx;
+  overflow: hidden;
+  color: #eaffd9;
+  font-size: 22rpx;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.box-win-actions {
+  display: flex;
+  gap: 18rpx;
+  margin-top: 8rpx;
+
+  &.single {
+    justify-content: center;
+
+    .box-win-btn {
+      flex: 0 0 70%;
+    }
+  }
+}
+
+.box-win-btn {
+  flex: 1;
+  padding: 20rpx 0;
+  border: 2rpx solid transparent;
+  border-radius: 999rpx;
+  background: linear-gradient(95deg, #c7ff7a, #58f07a 60%, #2fd96a);
+  color: #041007;
+  font-size: 30rpx;
+  font-weight: 800;
+  box-shadow: 0 0 18rpx rgba(88, 240, 122, 0.3);
+
+  &.primary {
+    background: linear-gradient(95deg, #f2ffb0, #c7ff5a 55%, #8dff4d);
+    box-shadow: 0 0 22rpx rgba(182, 255, 59, 0.42);
+  }
+}
+
+@keyframes box-win-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes box-spin {
