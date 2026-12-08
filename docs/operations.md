@@ -76,6 +76,11 @@ cron 每 2 分钟执行一次，检查：
 
 设置 `ALERT_WEBHOOK` 后，失败时额外发送 JSON webhook。
 
+## Outbox 投递
+
+业务事务提交后通过 `NotifyOutbox` 唤醒本地 Dispatcher，正常路径无需等待轮询。  
+Dispatcher 同时保留 5 秒 ticker，用于漏通知、进程崩溃、多实例未收到通知和外部直接写 outbox 的兜底。
+
 ## 慢查询
 
 MySQL 已开启：
