@@ -473,15 +473,6 @@ function openPayUrl(url: string) {
   // #endif
 }
 
-function onBuyClick() {
-  if (selectedCount.value === null) {
-    uni.showToast({ title: t('gashapon.selectCount'), icon: 'none' })
-    return
-  }
-  if (phase.value !== 'idle' || isSettled.value || remaining.value <= 0) return
-  openPaySheet(selectedCount.value)
-}
-
 function closePaySheet() {
   if (!paySubmitting.value) paySheetOpen.value = false
 }
@@ -678,14 +669,6 @@ onReachBottom(() => {
           >
             {{ opt.label }}
           </view>
-        </view>
-        <view
-          class="draw-cta"
-          :class="{ disabled: selectedCount === null || isSettled || remaining <= 0 || phase !== 'idle' }"
-          @click="onBuyClick"
-        >
-          {{ t('gashapon.drawNow') }}
-          <text v-if="selectedCount" class="cta-price">¥{{ (Number(detail.price) * selectedCount).toFixed(2) }}</text>
         </view>
       </view>
 
@@ -1394,31 +1377,6 @@ $bg: #050906;
     }
   }
 
-  .draw-cta {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    gap: 8rpx;
-    box-sizing: border-box;
-    min-width: 168rpx;
-    min-height: 82rpx;
-    padding: 18rpx 14rpx;
-    border-radius: 999rpx;
-    background: radial-gradient(circle at 35% 25%, #ffd778, $orange 48%, #e06b08 100%);
-    color: #2a1600;
-    font-size: 26rpx;
-    font-weight: 800;
-    box-shadow: 0 6rpx 0 #a94e04;
-
-    &.disabled {
-      opacity: 0.45;
-    }
-
-    .cta-price {
-      font-size: 20rpx;
-    }
-  }
 }
 
 .phase-mask {
