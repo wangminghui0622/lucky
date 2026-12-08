@@ -52,6 +52,7 @@ const autoPlaying = ref(false)
 // 支付报价：余额 + 优惠券/吉祥值抵扣（券与吉祥值互斥）
 const coupons = ref<CouponItem[]>([])
 const couponModalOpen = ref(false)
+const paySheetOpen = ref(false)
 const selectedCouponId = ref(0)
 const useLoyaltyOffset = ref(false)
 const quote = ref<MemoryMatchQuoteResponse | null>(null)
@@ -549,10 +550,8 @@ function openPayUrl() {
   // #endif
 }
 
-async function onBuyClick() {
-  if (buying.value) return // web:554 :loading="buying" 时点击被吞，mini 行为层镜像
-  const c = config.value?.config
-  if (!c) return
+async function openPaySheet() {
+  if (buying.value) return
   if (quoteLoading.value) {
     uni.showToast({ title: t('buy.quoteLoading'), icon: 'none' })
     return
@@ -564,6 +563,15 @@ async function onBuyClick() {
       return
     }
   }
+  paySheetOpen.value = true
+}
+
+function closePaySheet() {
+  if (!buying.value) paySheetOpen.value = false
+}
+
+async function confirmStart() {
+  if (buying.value || !quote.value) return
   // 余额支付才检查余额；支付宝/微信走外部支付，不要求钱包余额。
   if (paymentMethod.value === 'WALLET' && !canPay.value) {
     uni.showModal({
@@ -580,18 +588,8 @@ async function onBuyClick() {
     })
     return
   }
-  uni.showModal({
-    title: t('memoryMatch.confirmTitle'),
-    content: t('memoryMatch.confirmText', {
-      rounds: c.roundsPerPurchase,
-      price: payableText.value,
-    }),
-    confirmText: t('common.confirm'),
-    cancelText: t('common.cancel'),
-    success: (res) => {
-      if (res.confirm) void buy()
-    },
-  })
+  paySheetOpen.value = false
+  await buy()
 }
 
 async function buy() {
@@ -1059,63 +1057,10 @@ onUnload(stopPaymentPoll)
 
       <!-- 底部价格与操作 -->
       <view class="bottom-area">
-        <view v-if="displayMode === 'preview'" class="pay-panel">
-          <view class="pay-row">
-            <text>{{ t('memoryMatch.luckyValueBalance') }}</text>
-            <text>{{ quote ? quote.loyaltyPointBalance : 0 }}</text>
-          </view>
-          <view class="pay-row" @click="!buying && !quoteLoading && (couponModalOpen = true)">
-            <text>{{ t('coupon.title') }}</text>
-            <view class="pay-pick">{{ selectedCoupon ? selectedCoupon.name : t('buy.noCoupon') }} ›</view>
-          </view>
-          <view class="pay-row">
-            <text>{{ t('memoryMatch.luckyValueOffset') }}</text>
-            <switch
-              :checked="useLoyaltyOffset"
-              :disabled="buying || quoteLoading || selectedCouponId > 0"
-              color="#f7c948"
-              @change="onLoyaltyToggle"
-            />
-          </view>
-          <view class="pay-row">
-            <text>{{ t('buy.gross') }}</text>
-            <text>{{ grossText }}</text>
-          </view>
-          <view v-if="quote && quote.couponDiscountFen > 0" class="pay-row discount">
-            <text>{{ t('buy.couponDiscount') }}</text>
-            <text>-{{ formatMoney(fenToYuan(quote.couponDiscountFen)) }}</text>
-          </view>
-          <view v-if="quote && quote.loyaltyFen > 0" class="pay-row discount">
-            <text>{{ t('memoryMatch.luckyValueDeduct') }}</text>
-            <text>-{{ formatMoney(fenToYuan(quote.loyaltyFen)) }}</text>
-          </view>
-          <view v-if="quote && quote.loyaltyFen > 0" class="pay-row">
-            <text>{{ t('buy.cash') }}</text>
-            <text>{{ formatMoney(fenToYuan(quote.cashFen)) }}</text>
-          </view>
-          <view class="pay-row total">
-            <text>{{ t('buy.payable') }}</text>
-            <text class="payable-value">{{ quoteLoading ? t('buy.quoteLoading') : payableText }}</text>
-          </view>
-          <view class="pay-method-title">{{ t('memoryMatch.paymentMethod') }}</view>
-          <view class="pay-methods">
-            <view
-              v-for="m in paymentMethods"
-              :key="m.value"
-              class="pay-method"
-              :class="{ active: paymentMethod === m.value }"
-              @click="paymentMethod = m.value"
-            >
-              <text class="pay-method-radio">{{ paymentMethod === m.value ? '●' : '○' }}</text>
-              <text>{{ t(m.labelKey) }}</text>
-            </view>
-          </view>
-          <view v-if="quoteError" class="quote-error">{{ quoteError }}</view>
-        </view>
-        <view v-else class="price-row">
+        <view v-if="displayMode !== 'preview'" class="price-row">
           <text class="price-text">{{ formatMoney(config.config.purchasePrice) }}/次</text>
         </view>
-        <view v-if="displayMode === 'preview'" class="start-btn" :class="{ disabled: buying }" @click="onBuyClick">
+        <view v-if="displayMode === 'preview'" class="start-btn" :class="{ disabled: buying }" @click="openPaySheet">
           {{ t('memoryMatch.startGame') }}
         </view>
         <view v-else-if="displayMode === 'board'" class="game-actions">
@@ -1126,8 +1071,72 @@ onUnload(stopPaymentPoll)
         <view v-else class="start-btn disabled">
           {{ displayMode === 'destiny' ? '请选择吉祥卡' : '加载中…' }}
         </view>
-        <view class="buff-link" @click="openBuff">超吉BUFF规则</view>
+        <view v-if="displayMode !== 'preview'" class="buff-link" @click="openBuff">超吉BUFF规则</view>
       </view>
+
+      <view v-if="paySheetOpen" class="mm-pay-mask" @click="closePaySheet">
+        <view class="mm-pay-sheet" @click.stop>
+          <view class="mm-pay-close" @click="closePaySheet">×</view>
+          <view class="pay-panel">
+            <view class="pay-row">
+              <text>可用吉祥值</text>
+              <text>{{ quote ? quote.loyaltyPointBalance : 0 }}</text>
+            </view>
+            <view class="pay-row" @click="!buying && !quoteLoading && (couponModalOpen = true)">
+              <text>优惠券</text>
+              <view class="pay-pick">{{ selectedCoupon ? selectedCoupon.name : t('buy.noCoupon') }} ›</view>
+            </view>
+            <view class="pay-row">
+              <text>吉祥值抵扣</text>
+              <switch
+                :checked="useLoyaltyOffset"
+                :disabled="buying || quoteLoading || selectedCouponId > 0"
+                color="#f7c948"
+                @change="onLoyaltyToggle"
+              />
+            </view>
+            <view class="pay-row">
+              <text>原价</text>
+              <text>{{ grossText }}</text>
+            </view>
+            <view v-if="quote && quote.couponDiscountFen > 0" class="pay-row discount">
+              <text>优惠券抵扣</text>
+              <text>-{{ formatMoney(fenToYuan(quote.couponDiscountFen)) }}</text>
+            </view>
+            <view v-if="quote && quote.loyaltyFen > 0" class="pay-row discount">
+              <text>吉祥值抵扣</text>
+              <text>-{{ formatMoney(fenToYuan(quote.loyaltyFen)) }}</text>
+            </view>
+            <view v-if="quote && quote.loyaltyFen > 0" class="pay-row">
+              <text>现金支付</text>
+              <text>{{ formatMoney(fenToYuan(quote.cashFen)) }}</text>
+            </view>
+            <view class="pay-row total">
+              <text>实付</text>
+              <text class="payable-value">{{ quoteLoading ? '报价中...' : payableText }}</text>
+            </view>
+            <view class="pay-method-title">支付方式</view>
+            <view class="pay-methods">
+              <view
+                v-for="m in paymentMethods"
+                :key="m.value"
+                class="pay-method"
+                :class="{ active: paymentMethod === m.value }"
+                @click="paymentMethod = m.value"
+              >
+                <text class="pay-method-radio">{{ paymentMethod === m.value ? '●' : '○' }}</text>
+                <text>{{ t(m.labelKey) }}</text>
+              </view>
+            </view>
+            <view v-if="quoteError" class="quote-error">{{ quoteError }}</view>
+          </view>
+          <view class="start-btn" :class="{ disabled: buying || quoteLoading }" @click="confirmStart">
+            {{ t('memoryMatch.startGame') }}
+          </view>
+          <view class="buff-link" @click="openBuff">超吉BUFF规则</view>
+        </view>
+      </view>
+
 
       <!-- 回合进度 -->
       <view v-if="displayMode === 'board' && session" class="rounds-strip">
@@ -1877,6 +1886,44 @@ $muted: #8fb39d;
   &.skipped {
     opacity: 0.45;
   }
+}
+
+.mm-pay-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.mm-pay-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  border-radius: 28rpx 28rpx 0 0;
+  background: #0a0f0b;
+}
+
+.mm-pay-close {
+  position: absolute;
+  top: 18rpx;
+  right: 22rpx;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56rpx;
+  height: 56rpx;
+  color: #cfd8cc;
+  font-size: 40rpx;
+  line-height: 1;
 }
 
 .mm-modal-mask {
