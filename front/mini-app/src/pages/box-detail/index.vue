@@ -81,7 +81,10 @@ async function loadRecords() {
   recordsLoading.value = true
   try {
     const res = await drawApi.listRecords(1, 50)
-    records.value = (res.list ?? []).filter((item) => Number(item.boxId) === boxId.value)
+    // “中奖记录”只展示真正有奖品的记录。
+    records.value = (res.list ?? []).filter(
+      (item) => Number(item.boxId) === boxId.value && item.isPrize,
+    )
   } catch {
     records.value = []
   } finally {

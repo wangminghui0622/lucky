@@ -168,18 +168,27 @@ function yuan(fen: number): string {
   return (fen / 100).toFixed(2)
 }
 
+function prizeKindIsWin(kind?: string): boolean {
+  const value = String(kind ?? '').trim().toUpperCase()
+  return value !== '' && value !== 'NONE' && value !== 'UNSPECIFIED'
+}
+
 function prizeName(awards: ApiPrizeResult[]): string {
-  return awards.find((award) => award.name && award.name !== 'NONE')?.name ?? '谢谢参与'
+  const names = awards
+    .filter((award) => prizeKindIsWin(award.prizeKind))
+    .map((award) => award.name)
+    .filter((name) => name && name !== 'NONE')
+  return names.length ? names.join('、') : '谢谢参与'
 }
 
 function hasPrize(awards: ApiPrizeResult[]): boolean {
-  return awards.some((award) => award.prizeKind !== '' || (award.name !== '' && award.name !== 'NONE'))
+  return awards.some((award) => prizeKindIsWin(award.prizeKind))
 }
 
 function prizeRewards(awards: ApiPrizeResult[]): Array<{ name: string; isPrize: boolean }> {
   return awards.map((award) => ({
     name: award.name && award.name !== 'NONE' ? award.name : '',
-    isPrize: award.prizeKind !== '' || (award.name !== '' && award.name !== 'NONE'),
+    isPrize: prizeKindIsWin(award.prizeKind),
   }))
 }
 
@@ -290,7 +299,8 @@ export function boxDetail(boxId: number): Promise<BoxDetailResponse> {
         name: prize.name,
         weight: prize.weight,
         remaining: prize.remaining,
-        isPrize: prize.isPrize,
+        // 公共接口不返回 isPrize，按奖品类型兜底推导。
+        isPrize: typeof prize.isPrize === 'boolean' ? prize.isPrize : prizeKindIsWin(prize.prizeKind),
         probability: effectiveProbability(prize),
         prizeGrade: prize.grade,
         imageUrl: prize.imageUrl ?? '',
