@@ -1222,22 +1222,23 @@ $bg: #050906;
     flex: 1;
     flex-wrap: wrap;
     gap: 8rpx;
+    min-width: 0;
   }
 
   .count-chip {
     display: flex;
-    flex: 1;
+    flex: 1 1 0;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    min-width: 88rpx;
+    min-width: 0;
     height: 82rpx;
-    padding: 0 8rpx;
+    padding: 0 6rpx;
     border: 2rpx solid rgba(223, 255, 170, 0.8);
     border-radius: 999rpx;
     background: radial-gradient(circle at 30% 20%, #f0ffc0, #b9ff58 38%, #4de85e 100%);
     color: #0d2a12;
-    font-size: 28rpx;
+    font-size: 26rpx;
     font-weight: 700;
     white-space: nowrap;
     box-shadow:
