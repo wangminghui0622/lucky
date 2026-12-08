@@ -385,15 +385,13 @@ onShareAppMessage(() => ({
 
 <template>
   <view class="infinite-page">
+    <view class="top-area">
     <view class="top-bar">
       <view class="round-btn" @click="goBack">‹</view>
       <text class="top-title">{{ detail?.boxName || '无限赏' }}</text>
       <button class="round-btn share-btn" open-type="share">↗</button>
     </view>
 
-    <view v-if="loading" class="page-state">{{ t('common.loading') }}</view>
-    <view v-else-if="error" class="page-state error-text">{{ error }}</view>
-    <view v-else-if="!detail" class="page-state">{{ t('common.empty') }}</view>
 
     <template v-if="detail">
       <view class="hero">
@@ -426,6 +424,14 @@ onShareAppMessage(() => ({
           中奖记录
         </view>
       </view>
+      </template>
+    </view>
+
+    <view v-if="loading" class="page-state">{{ t('common.loading') }}</view>
+    <view v-else-if="error" class="page-state error-text">{{ error }}</view>
+    <view v-else-if="!detail" class="page-state">{{ t('common.empty') }}</view>
+
+    <template v-if="detail">
 
       <view v-if="activeTab === 'prizes'" class="prize-panel">
         <view v-if="gradeGroups.length" class="grade-head">
@@ -585,6 +591,16 @@ onShareAppMessage(() => ({
 </template>
 
 <style scoped lang="scss">
+.top-area {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0 -20rpx;
+  padding: 0 20rpx;
+  background: #020704;
+  box-shadow: 0 12rpx 28rpx rgba(0, 0, 0, 0.35);
+}
+
 .infinite-page {
   min-height: 100vh;
   padding: 0 20rpx 220rpx;
