@@ -1578,8 +1578,9 @@ onUnload(() => {
             <text class="mm-modal-title prize-modal-title">赏品列表</text>
             <text class="mm-modal-close prize-modal-close" @click="prizeModalOpen = false">×</text>
           </view>
-          <view class="prize-grid">
-            <view v-for="e in config.config.entries" :key="e.entryId" class="prize-card">
+          <scroll-view scroll-y :show-scrollbar="false" class="prize-scroll">
+            <view class="prize-grid">
+              <view v-for="e in config.config.entries" :key="e.entryId" class="prize-card">
               <view class="prize-card-media">
                 <image v-if="entryImage(e)" :src="entryImage(e)" class="prize-card-img" mode="aspectFit" />
                 <view v-else class="prize-card-fallback">{{ (e.name || '赏').slice(0, 1) }}</view>
@@ -1592,6 +1593,7 @@ onUnload(() => {
               <text class="prize-prob">概率：{{ entryProbability(e) }}%</text>
             </view>
           </view>
+          </scroll-view>
         </view>
       </view>
 
@@ -2758,8 +2760,11 @@ $muted: #8fb39d;
 }
 
 .prize-modal {
+  display: flex;
+  flex-direction: column;
   max-width: 760rpx;
   max-height: 84vh;
+  overflow: hidden;
   padding: 18rpx 16rpx 24rpx;
   color: #1e2a23;
   background:
@@ -2769,12 +2774,28 @@ $muted: #8fb39d;
   box-shadow:
     inset 0 0 0 6rpx #2b3533,
     0 26rpx 80rpx rgba(0, 0, 0, 0.65);
+}
+
+.prize-scroll {
+  flex: 1;
+  min-height: 0;
+  height: 68vh;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
     display: none;
     width: 0;
     height: 0;
+  }
+
+  :deep(.uni-scroll-view) {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
   }
 }
 
