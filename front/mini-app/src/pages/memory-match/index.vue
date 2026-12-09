@@ -262,8 +262,7 @@ const roundStatusText = computed(() => {
   return t('memoryMatch.roundTerminal')
 })
 
-const destinyRevealPattern = computed(() => patternOfCard(destinyRevealCard.value))
-const destinyRevealImage = computed(() => faceOfPattern(destinyRevealPattern.value)?.imageUrl || '')
+
 
 // 当前生效的正面预设（会话携带 or 默认）
 const activeFacePreset = computed<MemoryMatchFacePreset | null>(() => {
@@ -1002,6 +1001,7 @@ async function performDestinyDraw(revealMs: number) {
   const current = round.value
   const oldHand = new Set(current.handCardIds)
   const res = await memoryMatchApi.applyMemoryMatchDestinyDraw(session.value.sessionId, current.roundNo)
+  round.value = res.round
   const newCard = res.round.handCardIds.find((card) => !oldHand.has(card))
   if (newCard) {
     destinyRevealCard.value = newCard
@@ -1013,7 +1013,6 @@ async function performDestinyDraw(revealMs: number) {
       destinyRevealOpen.value = false
     }
   }
-  round.value = res.round
 }
 
 async function onDestinyDraw() {
@@ -1071,12 +1070,12 @@ async function onComplete(): Promise<boolean> {
 
 // 回合自然结束（无牌可碰 / 吉祥数用完 / 达到最大碰数）后自动完成回合并开奖。
 async function maybeAutoComplete() {
-  if (autoCompleting || acting.value || autoPlaying.value) return
+  if (autoCompleting || acting.value || autoPlaying.value || destinyRevealOpen.value) return
   if (!session.value || !round.value?.terminal || displayMode.value !== 'board') return
   autoCompleting = true
   try {
     await delay(700)
-    if (!session.value || !round.value?.terminal || acting.value || autoPlaying.value) return
+    if (!session.value || !round.value?.terminal || acting.value || autoPlaying.value || destinyRevealOpen.value) return
     await onComplete()
   } finally {
     autoCompleting = false
@@ -1084,7 +1083,15 @@ async function maybeAutoComplete() {
 }
 
 watch(
-  () => [round.value?.terminal, round.value?.roundNo, acting.value, autoPlaying.value, displayMode.value] as const,
+  () =>
+    [
+      round.value?.terminal,
+      round.value?.roundNo,
+      acting.value,
+      autoPlaying.value,
+      displayMode.value,
+      destinyRevealOpen.value,
+    ] as const,
   () => {
     void maybeAutoComplete()
   },
@@ -1303,7 +1310,12 @@ onUnload(() => {
             v-for="slot in boardSlots"
             :key="slot.key"
             class="card-cell"
-            :class="{ filled: slot.card > 0, selected: slot.card > 0 && selectedCards.includes(slot.card) }"
+            :class="{
+              filled: slot.card > 0,
+              selected: slot.card > 0 && selectedCards.includes(slot.card),
+              drawn: destinyRevealOpen && slot.card > 0 && slot.card === destinyRevealCard,
+              lucky: destinyRevealOpen && slot.card === destinyRevealCard && destinyRevealLucky,
+            }"
             @click="onCellClick(slot.card)"
           >
             <image
@@ -1314,28 +1326,19 @@ onUnload(() => {
             />
             <text v-else-if="slot.card > 0" class="card-glyph">{{ patternOfCard(slot.card) }}</text>
             <view v-else class="card-empty"></view>
+            <view
+              v-if="destinyRevealOpen && slot.card > 0 && slot.card === destinyRevealCard"
+              class="drawn-badge"
+              :class="{ lucky: destinyRevealLucky }"
+            >
+              {{ destinyRevealLucky ? '吉祥碰 +1' : '补牌' }}
+            </view>
           </view>
         </template>
 
         <template v-else>
           <view v-for="i in 9" :key="`loading-${i}`" class="card-cell loading"></view>
         </template>
-      </view>
-
-      <view v-if="destinyRevealOpen" class="destiny-reveal-mask" @click="destinyRevealOpen = false">
-        <view class="destiny-reveal" :class="{ lucky: destinyRevealLucky }" @click.stop>
-          <view class="destiny-reveal-title">吉祥碰</view>
-          <view class="destiny-reveal-card">
-            <image
-              v-if="destinyRevealImage"
-              :src="destinyRevealImage"
-              class="destiny-reveal-img"
-              mode="aspectFill"
-            />
-            <text v-else class="destiny-reveal-glyph">{{ destinyRevealPattern }}</text>
-          </view>
-          <view class="destiny-reveal-sub">{{ destinyRevealLucky ? '✨ 吉祥数 +1' : '补牌成功' }}</view>
-        </view>
       </view>
 
       <view v-if="displayMode === 'board'" class="hint">
@@ -1895,6 +1898,24 @@ $muted: #8fb39d;
     border-color: rgba(243, 210, 122, 0.85);
   }
 
+  &.drawn {
+    z-index: 5;
+    border-color: #8dff6a;
+    box-shadow:
+      0 0 0 4rpx rgba(141, 255, 106, 0.6),
+      0 0 36rpx rgba(141, 255, 106, 0.92),
+      inset 0 0 24rpx rgba(141, 255, 106, 0.35);
+    animation: drawn-card-in 0.32s ease-out;
+  }
+
+  &.drawn.lucky {
+    border-color: #ffe28a;
+    box-shadow:
+      0 0 0 4rpx rgba(255, 226, 138, 0.7),
+      0 0 40rpx rgba(243, 210, 122, 0.95),
+      inset 0 0 26rpx rgba(243, 210, 122, 0.38);
+  }
+
   &.selected {
     border-color: #ffe28a;
     box-shadow: 0 0 0 3rpx rgba(255, 226, 138, 0.35), 0 0 30rpx rgba(255, 210, 90, 0.45);
@@ -1978,6 +1999,28 @@ $muted: #8fb39d;
   background:
     radial-gradient(circle at 50% 40%, rgba(46, 130, 80, 0.18), transparent 60%),
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0 8rpx, transparent 8rpx 16rpx);
+}
+
+.drawn-badge {
+  position: absolute;
+  top: 8rpx;
+  left: 50%;
+  z-index: 6;
+  padding: 2rpx 12rpx;
+  transform: translateX(-50%);
+  color: #041007;
+  font-size: 16rpx;
+  font-weight: 900;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #eaffd0, #8dff6a);
+  border-radius: 999rpx;
+  box-shadow: 0 0 14rpx rgba(141, 255, 106, 0.9);
+
+  &.lucky {
+    color: #3a2600;
+    background: linear-gradient(180deg, #fff1b8, #f3c14a);
+    box-shadow: 0 0 16rpx rgba(243, 210, 122, 0.95);
+  }
 }
 
 .destiny-name {
@@ -2070,89 +2113,6 @@ $muted: #8fb39d;
   color: $muted;
 }
 
-.destiny-reveal-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(2, 8, 4, 0.72);
-}
-
-.destiny-reveal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: destiny-pop 0.32s ease-out;
-}
-
-.destiny-reveal-title {
-  margin-bottom: 22rpx;
-  color: #ffe7a6;
-  font-size: 38rpx;
-  font-weight: 900;
-  letter-spacing: 4rpx;
-  text-shadow: 0 0 18rpx rgba(243, 210, 122, 0.45);
-}
-
-.destiny-reveal.lucky .destiny-reveal-title {
-  color: #8dff6a;
-  text-shadow: 0 0 24rpx rgba(141, 255, 106, 0.7);
-}
-
-.destiny-reveal-card {
-  box-sizing: border-box;
-  width: 300rpx;
-  height: 380rpx;
-  overflow: hidden;
-  background: #0b2416;
-  border: 4rpx solid #f3d27a;
-  border-radius: 20rpx;
-  box-shadow: 0 0 30rpx rgba(243, 210, 122, 0.35);
-}
-
-.destiny-reveal.lucky .destiny-reveal-card {
-  border-color: #8dff6a;
-  box-shadow: 0 0 44rpx rgba(141, 255, 106, 0.65);
-}
-
-.destiny-reveal-img {
-  width: 100%;
-  height: 100%;
-}
-
-.destiny-reveal-glyph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #f3d27a;
-  font-size: 120rpx;
-  font-weight: 900;
-}
-
-.destiny-reveal-sub {
-  margin-top: 20rpx;
-  color: #d7c08a;
-  font-size: 26rpx;
-}
-
-.destiny-reveal.lucky .destiny-reveal-sub {
-  color: #8dff6a;
-}
-
-@keyframes destiny-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.8) rotateY(25deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotateY(0);
-  }
-}
-
 @keyframes destiny-select-pulse {
   0% {
     transform: scale(1);
@@ -2190,6 +2150,17 @@ $muted: #8fb39d;
   }
   50% {
     box-shadow: 0 0 26rpx rgba(141, 255, 106, 0.8);
+  }
+}
+
+@keyframes drawn-card-in {
+  from {
+    opacity: 0.2;
+    transform: scale(0.72) translateY(20rpx);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
   }
 }
 
