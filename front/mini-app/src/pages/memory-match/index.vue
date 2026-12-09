@@ -84,6 +84,10 @@ const settlementOpen = ref(false)
 const buffModalOpen = ref(false)
 const buffPendingPatternId = ref(0)
 const buffOptions = ref<number[]>([])
+const buffRevealOpen = ref(false)
+const buffRevealPattern = ref(0)
+const buffRevealSuccess = ref(false)
+let buffRevealTimer: ReturnType<typeof setTimeout> | null = null
 const destinyRevealOpen = ref(false)
 const destinyRevealCard = ref(0)
 const destinyRevealLucky = ref(false)
@@ -287,6 +291,8 @@ function patternOptions() {
 const buffBackImage = computed(
   () => activeBackPreset.value?.backImageUrl || activeBackPreset.value?.faceBackgroundImageUrl || '',
 )
+
+const buffRevealImage = computed(() => faceOfPattern(buffRevealPattern.value)?.imageUrl || '')
 
 function shuffleBuffOptions(): number[] {
   const ids = patternOptions().map((p) => p.patternId)
@@ -768,9 +774,38 @@ async function pickDestiny(patternId: number, second: boolean) {
   }
 }
 
-async function chooseBuff(patternId: number) {
+function closeBuffModal() {
+  if (buffRevealOpen.value) return
   buffModalOpen.value = false
-  await submitDestiny(buffPendingPatternId.value, patternId, false)
+}
+
+function stopBuffRevealTimer() {
+  if (buffRevealTimer) {
+    clearTimeout(buffRevealTimer)
+    buffRevealTimer = null
+  }
+}
+
+function chooseBuff(patternId: number) {
+  if (buffRevealOpen.value) return
+  buffRevealPattern.value = patternId
+  buffRevealSuccess.value = patternId === buffPendingPatternId.value
+  buffRevealOpen.value = true
+  stopBuffRevealTimer()
+  buffRevealTimer = setTimeout(() => {
+    void finishBuffReveal()
+  }, 1600)
+}
+
+async function finishBuffReveal() {
+  if (!buffRevealOpen.value) return
+  stopBuffRevealTimer()
+  const buffPattern = buffRevealPattern.value
+  const destinyPattern = buffPendingPatternId.value
+  buffRevealOpen.value = false
+  buffModalOpen.value = false
+  if (!destinyPattern) return
+  await submitDestiny(destinyPattern, buffPattern, false)
 }
 
 async function skipBuff() {
@@ -1070,7 +1105,10 @@ onLoad(async (query?: Record<string, string | undefined>) => {
   }
 })
 
-onUnload(stopPaymentPoll)
+onUnload(() => {
+  stopPaymentPoll()
+  stopBuffRevealTimer()
+})
 </script>
 
 <template>
@@ -1431,33 +1469,51 @@ onUnload(stopPaymentPoll)
       </view>
 
       <!-- 超吉BUFF互动 -->
-      <view v-if="buffModalOpen" class="mm-modal-mask" @click="buffModalOpen = false">
+      <view v-if="buffModalOpen" class="mm-modal-mask" @click="closeBuffModal">
         <view class="mm-modal buff-modal" @click.stop>
-          <view class="mm-modal-head">
-            <text class="mm-modal-title">超吉BUFF</text>
-            <text class="mm-modal-close" @click="buffModalOpen = false">×</text>
-          </view>
-          <view class="buff-modal-title">
-            选择同款吉祥卡
-            <text class="buff-modal-accent">触发超吉BUFF</text>
-          </view>
-          <text class="buff-modal-hint">从 9 张牌中盲选 1 张，也可以跳过</text>
-          <view class="buff-grid">
-            <view
-              v-for="patternId in buffOptions"
-              :key="`buff-${patternId}`"
-              class="buff-card"
-              @click="chooseBuff(patternId)"
-            >
-              <image v-if="buffBackImage" :src="buffBackImage" class="buff-card-img" mode="aspectFill" />
-              <text v-else class="buff-card-glyph">?</text>
+          <template v-if="!buffRevealOpen">
+            <view class="mm-modal-head">
+              <text class="mm-modal-title">超吉BUFF</text>
+              <text class="mm-modal-close" @click="closeBuffModal">×</text>
             </view>
-          </view>
-          <view class="buff-skip" @click="skipBuff">跳过，直接开始</view>
+            <view class="buff-modal-title">
+              选择同款吉祥卡
+              <text class="buff-modal-accent">触发超吉BUFF</text>
+            </view>
+            <text class="buff-modal-hint">从 9 张牌中盲选 1 张，也可以跳过</text>
+            <view class="buff-grid">
+              <view
+                v-for="patternId in buffOptions"
+                :key="`buff-${patternId}`"
+                class="buff-card"
+                @click="chooseBuff(patternId)"
+              >
+                <image v-if="buffBackImage" :src="buffBackImage" class="buff-card-img" mode="aspectFill" />
+                <text v-else class="buff-card-glyph">?</text>
+              </view>
+            </view>
+            <view class="buff-skip" @click="skipBuff">跳过，直接开始</view>
+          </template>
+          <template v-else>
+            <view class="buff-result-title" :class="{ success: buffRevealSuccess }">
+              {{ buffRevealSuccess ? '恭喜您，触发超吉BUFF成功' : '很遗憾，没有触发超吉BUFF' }}
+            </view>
+            <view class="buff-result-card" :class="{ success: buffRevealSuccess }">
+              <image
+                v-if="buffRevealImage"
+                :src="buffRevealImage"
+                class="buff-result-img"
+                mode="aspectFill"
+              />
+              <text v-else class="buff-result-glyph">{{ buffRevealPattern }}</text>
+            </view>
+            <view class="buff-result-sub">即将进入牌局...</view>
+            <view class="buff-result-btn" @click="finishBuffReveal()">确定</view>
+          </template>
         </view>
       </view>
 
-      <!-- 结算弹层 -->
+
       <view v-if="paymentPending" class="mm-modal-mask">
         <view class="mm-modal pay-modal" @click.stop>
           <view class="mm-modal-head">
@@ -2702,6 +2758,84 @@ $muted: #8fb39d;
   font-size: 22rpx;
   line-height: 1.6;
   text-align: center;
+}
+
+.buff-result-title {
+  margin: 6rpx 0 24rpx;
+  color: #4a5a50;
+  font-size: 30rpx;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.buff-result-title.success {
+  color: #1f8f45;
+  text-shadow: 0 0 16rpx rgba(56, 224, 142, 0.25);
+}
+
+.buff-result-card {
+  box-sizing: border-box;
+  width: 320rpx;
+  height: 320rpx;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #0b2416;
+  border: 4rpx solid #c9a24a;
+  border-radius: 20rpx;
+  box-shadow: 0 0 28rpx rgba(243, 210, 122, 0.35);
+  animation: buff-result-pop 0.32s ease-out;
+}
+
+.buff-result-card.success {
+  border-color: #8dff6a;
+  box-shadow: 0 0 40rpx rgba(141, 255, 106, 0.65);
+}
+
+.buff-result-img {
+  width: 100%;
+  height: 100%;
+}
+
+.buff-result-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #f3d27a;
+  font-size: 120rpx;
+  font-weight: 900;
+}
+
+.buff-result-sub {
+  margin-top: 18rpx;
+  color: #8a9a8f;
+  font-size: 22rpx;
+  text-align: center;
+}
+
+.buff-result-btn {
+  width: 260rpx;
+  margin: 24rpx auto 4rpx;
+  padding: 16rpx 0;
+  color: #041007;
+  font-size: 28rpx;
+  font-weight: 800;
+  text-align: center;
+  background: linear-gradient(180deg, #b8ff5a, #2be06a);
+  border-radius: 999rpx;
+  box-shadow: 0 0 18rpx rgba(92, 255, 122, 0.45);
+}
+
+@keyframes buff-result-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .buff-grid {
