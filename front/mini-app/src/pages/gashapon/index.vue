@@ -7,6 +7,7 @@ import * as gashaponApi from '@/services/gashapon'
 import * as userApi from '@/services/user'
 import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
+import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/drawAgreement'
 import { formatMoney, formatUnix } from '@/utils/format'
 import { randomSeedHex, randomUUID } from '@/utils/id'
 
@@ -438,7 +439,7 @@ function openPaySheet(count: number) {
   if (phase.value !== 'idle' || isSettled.value || count > remaining.value) return
   selectedCount.value = count
   payCount.value = count
-  payAgreed.value = false
+  payAgreed.value = hasAcceptedDrawAgreement(auth.user?.userId)
   paySkipAnimation.value = false
   payMethod.value = canUseWallet.value ? 'WALLET' : 'ALIPAY'
   paySheetOpen.value = true
@@ -551,6 +552,7 @@ async function confirmPay() {
     uni.showToast({ title: '余额不足，请选择其他支付方式', icon: 'none' })
     return
   }
+  acceptDrawAgreement(auth.user?.userId)
   paySubmitting.value = true
   paySheetOpen.value = false
   try {

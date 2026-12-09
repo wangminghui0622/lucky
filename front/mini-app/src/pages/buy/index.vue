@@ -7,6 +7,7 @@ import * as drawApi from '@/services/draw'
 import * as userApi from '@/services/user'
 import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
+import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/drawAgreement'
 import { formatMoney } from '@/utils/format'
 import { randomSeedHex, randomUUID } from '@/utils/id'
 
@@ -293,6 +294,7 @@ function confirmPay() {
     uni.showToast({ title: '余额不足，请选择其他支付方式', icon: 'none' })
     return
   }
+  acceptDrawAgreement(auth.user?.userId)
   void buy()
 }
 
@@ -306,6 +308,7 @@ onLoad((query) => {
   boxId.value = Number(query?.boxId ?? 0)
   const initialCount = Number(query?.count ?? 1)
   if (initialCount > 0) count.value = initialCount
+  payAgreed.value = hasAcceptedDrawAgreement(auth.user?.userId)
   void loadDetail()
   void refreshProfile()
 })

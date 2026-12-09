@@ -7,6 +7,7 @@ import * as couponApi from '@/services/coupon'
 import * as memoryMatchApi from '@/services/memoryMatch'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
+import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/drawAgreement'
 import { formatMoney } from '@/utils/format'
 import { randomUUID } from '@/utils/id'
 
@@ -657,7 +658,7 @@ async function openPaySheet() {
     }
   }
   if (paymentMethod.value === 'WECHAT') paymentMethod.value = 'WALLET'
-  payAgreed.value = false
+  payAgreed.value = hasAcceptedDrawAgreement(auth.user?.userId)
   paySkipAnimation.value = false
   paySheetOpen.value = true
 }
@@ -688,6 +689,7 @@ async function confirmStart() {
     })
     return
   }
+  acceptDrawAgreement(auth.user?.userId)
   paySheetOpen.value = false
   await buy()
 }

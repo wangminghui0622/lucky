@@ -7,6 +7,7 @@ import * as drawApi from '@/services/draw'
 import * as userApi from '@/services/user'
 import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
+import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/drawAgreement'
 import { formatMoney, formatUnix } from '@/utils/format'
 import { randomSeedHex, randomUUID } from '@/utils/id'
 
@@ -283,7 +284,7 @@ function openPaySheet(count: number) {
   }
   if (paying.value || purchasePhase.value !== 'idle') return
   payCount.value = count
-  payAgreed.value = false
+  payAgreed.value = hasAcceptedDrawAgreement(auth.user?.userId)
   paySkipAnimation.value = false
   paymentMethodTouched.value = false
   paymentMethod.value = canUseWallet.value ? 'WALLET' : 'ALIPAY'
@@ -453,6 +454,7 @@ async function confirmPay() {
     uni.showToast({ title: '余额不足，请选择其他支付方式', icon: 'none' })
     return
   }
+  acceptDrawAgreement(auth.user?.userId)
   paySheetOpen.value = false
   await buy()
 }
