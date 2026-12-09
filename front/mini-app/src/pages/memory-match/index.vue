@@ -1185,6 +1185,9 @@ function onSettlementMask() {
 // ── 生命周期 ──
 
 onLoad(async (query?: Record<string, string | undefined>) => {
+  // #ifdef H5
+  document.body.classList.add('mm-page-lock')
+  // #endif
   const queryId = Number(query?.configId)
   if (Number.isFinite(queryId) && queryId > 0) {
     configId.value = queryId
@@ -1209,6 +1212,9 @@ onLoad(async (query?: Record<string, string | undefined>) => {
 })
 
 onUnload(() => {
+  // #ifdef H5
+  document.body.classList.remove('mm-page-lock')
+  // #endif
   stopPaymentPoll()
   stopBuffRevealTimer()
 })
@@ -1737,8 +1743,17 @@ $muted: #8fb39d;
 
 .mm-page {
   box-sizing: border-box;
+  height: 100vh;
   min-height: 100vh;
+  overflow-y: auto;
   padding: calc(env(safe-area-inset-top) + 12rpx) 0 calc(32rpx + env(safe-area-inset-bottom));
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
   background:
     radial-gradient(circle at 50% 0%, rgba(28, 104, 58, 0.55), transparent 45%),
     radial-gradient(circle at 10% 35%, rgba(24, 80, 44, 0.35), transparent 45%),
@@ -3540,4 +3555,26 @@ $muted: #8fb39d;
     transform: rotate(360deg);
   }
 }
+</style>
+
+<style lang="scss">
+/* #ifndef H5 */
+page {
+  height: 100%;
+  overflow: hidden;
+}
+/* #endif */
+
+/* #ifdef H5 */
+body.mm-page-lock {
+  overflow: hidden !important;
+  scrollbar-width: none;
+}
+
+body.mm-page-lock::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+/* #endif */
 </style>
