@@ -774,7 +774,7 @@ async function pickDestiny(patternId: number, second: boolean) {
     }
     buffPendingPatternId.value = patternId
     buffOptions.value = shuffleBuffOptions()
-    // 规则页：选完吉祥卡后进入超吉BUFF互动；用户可以选择一张牌或跳过
+    // 选完吉祥卡后进入超吉BUFF互动，必须选择一张同款吉祥卡
     buffSelecting.value = true
   } finally {
     destinyPicking.value = false
@@ -2040,8 +2040,12 @@ $muted: #8fb39d;
   }
 
   &.dimmed {
-    opacity: 0;
+    opacity: 0.55;
     pointer-events: none;
+
+    .card-img {
+      filter: brightness(0.55) saturate(0.7);
+    }
   }
 
   &.disabled {
