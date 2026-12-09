@@ -1606,7 +1606,12 @@ onUnload(() => {
             </view>
             <text class="records-close" @click="closeRecords">×</text>
           </view>
-          <scroll-view scroll-y class="records-scroll" @scrolltolower="onRecordsScrollToLower">
+          <scroll-view
+            scroll-y
+            :show-scrollbar="false"
+            class="records-scroll"
+            @scrolltolower="onRecordsScrollToLower"
+          >
             <view v-if="recordsLoading" class="records-state">加载中...</view>
             <view v-else-if="recordsError" class="records-state">{{ recordsError }}</view>
             <view v-else-if="!matchRecords.length" class="records-state">暂无抽赏记录</view>
@@ -2890,6 +2895,23 @@ $muted: #8fb39d;
 
 .records-scroll {
   height: 68vh;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  :deep(.uni-scroll-view) {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+  }
 }
 
 .records-list {
