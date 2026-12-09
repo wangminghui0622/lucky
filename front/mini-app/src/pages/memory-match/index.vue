@@ -87,6 +87,8 @@ const buffOptions = ref<number[]>([])
 const destinyRevealOpen = ref(false)
 const destinyRevealCard = ref(0)
 const destinyRevealLucky = ref(false)
+const destinySelectedPatternId = ref(0)
+const destinyPicking = ref(false)
 
 // 主题页弹层
 const faceModalOpen = ref(false)
@@ -444,6 +446,9 @@ async function loadSession(sessionId: number): Promise<boolean> {
       clearSessionId()
       return false
     }
+    if (s.state === STATE_AWAITING_DESTINY || s.state === STATE_AWAITING_SECOND) {
+      destinySelectedPatternId.value = 0
+    }
     session.value = s
     saveSessionId(sessionId)
     if (s.state === STATE_PLAYING && s.currentRound > 0) {
@@ -738,21 +743,29 @@ async function buy() {
 // ── 命运 ──
 
 async function pickDestiny(patternId: number, second: boolean) {
-  if (acting.value || !session.value) return
-  if (second) {
-    await submitDestiny(patternId, 0, true)
-    return
+  if (acting.value || destinyPicking.value || !session.value) return
+  destinyPicking.value = true
+  destinySelectedPatternId.value = patternId
+  if (!second) luckyPreviewPatternId.value = patternId
+  try {
+    // 先让选中勾选/其他卡变暗的动画显示出来，再进入下一步
+    await delay(320)
+    if (second) {
+      await submitDestiny(patternId, 0, true)
+      return
+    }
+    // 池配置 buffChanceBps 决定本局是否出现超吉BUFF互动
+    if (!session.value.buffOffered) {
+      await submitDestiny(patternId, 0, false)
+      return
+    }
+    buffPendingPatternId.value = patternId
+    buffOptions.value = shuffleBuffOptions()
+    // 规则页：选完吉祥卡后进入超吉BUFF互动；用户可以选择一张牌或跳过
+    buffModalOpen.value = true
+  } finally {
+    destinyPicking.value = false
   }
-  luckyPreviewPatternId.value = patternId
-  // 池配置 buffChanceBps 决定本局是否出现超吉BUFF互动。
-  if (!session.value.buffOffered) {
-    await submitDestiny(patternId, 0, false)
-    return
-  }
-  buffPendingPatternId.value = patternId
-  buffOptions.value = shuffleBuffOptions()
-  // 规则页：选完吉祥卡后进入超吉BUFF互动；用户可以选择一张牌或跳过。
-  buffModalOpen.value = true
 }
 
 async function chooseBuff(patternId: number) {
@@ -1172,12 +1185,21 @@ onUnload(stopPaymentPoll)
             v-for="p in patternOptions()"
             :key="`destiny-${p.patternId}`"
             class="card-cell destiny"
-            :class="{ disabled: acting }"
+            :class="{
+              disabled: acting || destinyPicking,
+              selected: destinySelectedPatternId === p.patternId,
+              dimmed: destinySelectedPatternId > 0 && destinySelectedPatternId !== p.patternId,
+            }"
             @click="pickDestiny(p.patternId, session?.state === STATE_AWAITING_SECOND)"
           >
             <image v-if="p.imageUrl" :src="p.imageUrl" class="card-img" mode="aspectFill" />
             <text v-else class="card-glyph">{{ p.patternId }}</text>
             <text class="destiny-name">{{ p.name }}</text>
+            <view
+              v-if="destinySelectedPatternId > 0 && destinySelectedPatternId !== p.patternId"
+              class="destiny-dim"
+            />
+            <view v-if="destinySelectedPatternId === p.patternId" class="destiny-check">✓</view>
           </view>
         </template>
 
@@ -1767,6 +1789,15 @@ $muted: #8fb39d;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+
+    &.selected {
+      border-color: #8dff6a;
+      box-shadow:
+        0 0 0 3rpx rgba(141, 255, 106, 0.45),
+        0 0 30rpx rgba(141, 255, 106, 0.5);
+      transform: translateY(-2rpx);
+      animation: destiny-select-pulse 0.32s ease-out;
+    }
   }
 
   &.disabled {
@@ -1817,6 +1848,31 @@ $muted: #8fb39d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.destiny-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(2, 8, 4, 0.62);
+}
+
+.destiny-check {
+  position: absolute;
+  right: 8rpx;
+  bottom: 34rpx;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  color: #041007;
+  font-size: 28rpx;
+  font-weight: 900;
+  background: linear-gradient(180deg, #b8ff5a, #2be06a);
+  border-radius: 50%;
+  box-shadow: 0 0 14rpx rgba(141, 255, 106, 0.75);
 }
 
 .destiny-title {
@@ -1917,6 +1973,18 @@ $muted: #8fb39d;
   to {
     opacity: 1;
     transform: scale(1) rotateY(0);
+  }
+}
+
+@keyframes destiny-select-pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04) translateY(-2rpx);
+  }
+  100% {
+    transform: scale(1) translateY(-2rpx);
   }
 }
 
