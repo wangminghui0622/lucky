@@ -42,7 +42,7 @@ func createMatchPool(t *testing.T, s *Server) int64 {
 	t.Helper()
 	resp, err := s.CreatePool(matchCtx(), &matchpb.CreatePoolRequest{
 		Name:              fmt.Sprintf("match-test-%d", time.Now().UnixNano()),
-		PriceFen:          100,
+		PriceFen:          1000,
 		RoundsPerPurchase: 1,
 		MaxPairCount:      1,
 		ConfigJson:        `{"secondDestinyEnabled":false}`,

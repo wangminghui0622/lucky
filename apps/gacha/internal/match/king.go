@@ -89,6 +89,17 @@ func kingRules(rulesJSON string) (int32, int64) {
 	return int32(tier), reward
 }
 
+// validateKingEconomics 按最保守口径（1 吉祥值最多兑 1 元）校验单抽奖励必须低于赏池售价，
+// 避免低價赏池出现“每抽奖励高于售价”的确定性亏损。
+func validateKingEconomics(configJSON string, priceFen int64) error {
+	_, reward := kingRules(configJSON)
+	if priceFen > 0 && reward >= priceFen {
+		return fmt.Errorf("%w: king reward must be below pool price (reward=%d centi-points, price=%d fen)",
+			errInvalid, reward, priceFen)
+	}
+	return nil
+}
+
 func resolveKingPrizeTier(tx *gorm.DB, tenant, poolID int64, configured int32) (int32, error) {
 	if configured > 0 {
 		return configured, nil
@@ -256,9 +267,6 @@ func creditKingReward(tx *gorm.DB, tenant, userID, rewardCenti int64) (int64, in
 		return 0, 0, errInvalid
 	}
 	total := carry + rewardCenti
-	if total < 0 {
-		total = 0
-	}
 	credit := (total + 50) / 100
 	if credit < 0 {
 		credit = 0

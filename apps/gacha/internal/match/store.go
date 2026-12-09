@@ -776,6 +776,9 @@ func (s *Server) CreatePool(ctx context.Context, in *matchpb.CreatePoolRequest) 
 	if err := validateDeckConfig(in.ConfigJson, in.MaxPairCount); err != nil {
 		return nil, err
 	}
+	if err := validateKingEconomics(in.ConfigJson, in.PriceFen); err != nil {
+		return nil, err
+	}
 	if _, _, err := poolconfig.ParseEligibilityBindings(defaultJSON(in.ConfigJson)); err != nil {
 		return nil, fmt.Errorf("%w: %v", errInvalid, err)
 	}
@@ -847,6 +850,11 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 				if in.PriceFen > 0 {
 					price = in.PriceFen
 				}
+				if price != p.PriceFen {
+					if err := validateKingEconomics(p.ConfigJSON, price); err != nil {
+						return err
+					}
+				}
 				return tx.Exec(`UPDATE match_pools SET name=?, price_fen=?, version=version+1, updated_at=NOW()
 					WHERE tenant_id=? AND id=?`, name, price, tenant, in.PoolId).Error
 			}
@@ -872,6 +880,9 @@ func (s *Server) UpdatePool(ctx context.Context, in *matchpb.UpdatePoolRequest) 
 			return errInvalid
 		}
 		if err := validateDeckConfig(config, maxPairs); err != nil {
+			return err
+		}
+		if err := validateKingEconomics(config, price); err != nil {
 			return err
 		}
 		if err := tx.Exec(`UPDATE match_pools SET name=?, price_fen=?, rounds_per_purchase=?,
