@@ -1323,27 +1323,16 @@ onUnload(() => {
         {{ roundStatusText }}
       </view>
 
-      <!-- 底部价格与操作 -->
-      <view class="bottom-area">
-        <view v-if="displayMode !== 'preview'" class="price-row">
-          <text class="price-text">{{ formatMoney(config.config.purchasePrice) }}/次</text>
-        </view>
-        <view v-if="displayMode === 'preview'" class="start-btn" :class="{ disabled: buying }" @click="openPaySheet">
+      <!-- 底部仅保留购买入口与开奖失败重试 -->
+      <view v-if="displayMode === 'preview'" class="bottom-area">
+        <view class="start-btn" :class="{ disabled: buying }" @click="openPaySheet">
           {{ t('memoryMatch.startGame') }}
         </view>
-        <template v-else-if="displayMode === 'board'">
-          <view v-if="!round?.terminal" class="game-actions">
-            <view class="game-btn" :class="{ disabled: acting || autoPlaying || !round }" @click="onAutoPair">自动碰</view>
-            <view class="game-btn danger" :class="{ disabled: acting }" @click="onSkipClick">跳过</view>
-          </view>
-          <view v-else-if="autoCompleteError" class="game-actions">
-            <view class="game-btn" @click="onComplete">重新开奖</view>
-          </view>
-        </template>
-        <view v-else class="start-btn disabled">
-          {{ displayMode === 'destiny' ? '请选择吉祥卡' : '加载中…' }}
+      </view>
+      <view v-else-if="displayMode === 'board' && autoCompleteError" class="bottom-area">
+        <view class="game-actions">
+          <view class="game-btn" @click="onComplete">重新开奖</view>
         </view>
-        <view v-if="displayMode !== 'preview'" class="buff-link" @click="openBuff">超吉BUFF规则</view>
       </view>
 
       <view v-if="paySheetOpen" class="mm-pay-mask" @click="closePaySheet">
@@ -2318,17 +2307,6 @@ $muted: #8fb39d;
   color: $gold;
 }
 
-.price-row {
-  margin-bottom: 10rpx;
-}
-
-.price-text {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: $gold;
-  letter-spacing: 1rpx;
-}
-
 .start-btn {
   width: 100%;
   line-height: 92rpx;
@@ -2364,24 +2342,9 @@ $muted: #8fb39d;
   font-size: 24rpx;
   text-align: center;
 
-  &.danger {
-    border-color: rgba(255, 120, 120, 0.45);
-    color: #ffb3b3;
-  }
-
   &.disabled {
     opacity: 0.35;
   }
-}
-
-.buff-link {
-  margin-top: 14rpx;
-  padding: 6rpx 20rpx;
-  border-radius: 999rpx;
-  border: 1rpx solid rgba(243, 210, 122, 0.4);
-  background: rgba(70, 56, 16, 0.35);
-  color: $gold;
-  font-size: 20rpx;
 }
 
 .rounds-strip {
