@@ -2278,7 +2278,18 @@ async function submitMatchDraft() {
     }
     return
   }
-  const configObject: Record<string, unknown> = {
+  let configObject: Record<string, unknown> = {}
+  if (initialConfigJson.value && initialMode.value === 'memorymatch') {
+    try {
+      const parsed = JSON.parse(initialConfigJson.value) as unknown
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        configObject = parsed as Record<string, unknown>
+      }
+    } catch {
+      configObject = {}
+    }
+  }
+  Object.assign(configObject, {
     roundsPerPurchase: Math.round(mmConfig.roundsPerPurchase),
     maxPairCount: Math.round(mmConfig.maxPairCount),
     buffChanceBps: Math.min(10000, Math.max(0, Math.round(mmConfig.buffChanceBps))),
@@ -2286,7 +2297,7 @@ async function submitMatchDraft() {
     championShareBps: Math.min(10000, Math.max(0, Math.round(mmConfig.championShareBps))),
     secondDestinyEnabled: false,
     deckStrategy: 0,
-  }
+  })
   const rawBindings = eligibilityBindingsJson.value.trim()
   if (rawBindings) {
     try {
@@ -2297,6 +2308,8 @@ async function submitMatchDraft() {
       message.warning('资格绑定必须是 JSON 数组')
       return
     }
+  } else {
+    delete configObject.eligibilityBindings
   }
   const configJson = JSON.stringify(configObject)
   const prizesPayload: MatchPoolPrize[] = prizes.value.map((prize, index) => ({
