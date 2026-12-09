@@ -781,11 +781,6 @@ async function pickDestiny(patternId: number, second: boolean) {
   }
 }
 
-function closeBuffModal() {
-  if (buffRevealOpen.value) return
-  buffModalOpen.value = false
-}
-
 function stopBuffRevealTimer() {
   if (buffRevealTimer) {
     clearTimeout(buffRevealTimer)
@@ -813,11 +808,6 @@ async function finishBuffReveal() {
   buffModalOpen.value = false
   if (!destinyPattern) return
   await submitDestiny(destinyPattern, buffPattern, false)
-}
-
-async function skipBuff() {
-  buffModalOpen.value = false
-  await submitDestiny(buffPendingPatternId.value, 0, false)
 }
 
 async function submitDestiny(patternId: number, buffChoice: number, second: boolean) {
@@ -1521,18 +1511,17 @@ onUnload(() => {
       </view>
 
       <!-- 超吉BUFF互动 -->
-      <view v-if="buffModalOpen" class="mm-modal-mask" @click="closeBuffModal">
+      <view v-if="buffModalOpen" class="mm-modal-mask">
         <view class="mm-modal buff-modal" @click.stop>
           <view class="mm-modal-head">
             <text class="mm-modal-title">超吉BUFF</text>
-            <text class="mm-modal-close" @click="closeBuffModal">×</text>
           </view>
           <template v-if="!buffRevealOpen">
             <view class="buff-modal-title">
               选择同款吉祥卡
               <text class="buff-modal-accent">触发超吉BUFF</text>
             </view>
-            <text class="buff-modal-hint">从 9 张牌中盲选 1 张，也可以跳过</text>
+            <text class="buff-modal-hint">从 9 张牌中盲选 1 张，选中后自动进入牌局</text>
           </template>
           <view v-else class="buff-inline-title" :class="{ success: buffRevealSuccess }">
             {{ buffRevealSuccess ? '恭喜您，触发超吉BUFF成功' : '很遗憾，没有触发超吉BUFF' }}
@@ -1566,7 +1555,6 @@ onUnload(() => {
             </view>
           </view>
           <view v-if="buffRevealOpen" class="buff-inline-sub">即将进入牌局...</view>
-          <view v-else class="buff-skip" @click="skipBuff">跳过，直接开始</view>
         </view>
       </view>
 
@@ -2953,15 +2941,6 @@ $muted: #8fb39d;
   text-overflow: ellipsis;
   white-space: nowrap;
   background: rgba(0, 0, 0, 0.55);
-}
-
-.buff-skip {
-  margin-top: 20rpx;
-  padding: 14rpx 0;
-  color: $muted;
-  font-size: 24rpx;
-  text-align: center;
-  border-top: 1rpx solid rgba(255, 255, 255, 0.08);
 }
 
 .champion-panel {
