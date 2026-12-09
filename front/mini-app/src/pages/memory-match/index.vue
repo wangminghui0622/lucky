@@ -93,6 +93,8 @@ const destinyRevealCard = ref(0)
 const destinyRevealLucky = ref(false)
 const destinySelectedPatternId = ref(0)
 const destinyPicking = ref(false)
+const autoCompleteError = ref(false)
+let autoCompleting = false
 
 // 主题页弹层
 const faceModalOpen = ref(false)
@@ -247,6 +249,7 @@ const canDestinyDraw = computed(() => {
 const roundStatusText = computed(() => {
   const current = round.value
   if (!current) return t('memoryMatch.pairHint')
+  if (autoCompleteError.value) return t('memoryMatch.roundAutoFailed')
   if (!current.terminal) {
     if (hasPairInHand.value) return t('memoryMatch.pairHint')
     if (canDestinyDraw.value) return '没有可碰的牌，点击「吉祥碰」消耗 1 个吉祥数补牌'
@@ -1021,27 +1024,53 @@ async function onDestinyDraw() {
   }
 }
 
-async function onComplete() {
-  if (acting.value || !session.value || !round.value) return
-  if (!round.value.terminal) return // web:458 非终局禁用完成
+async function onComplete(): Promise<boolean> {
+  if (acting.value || !session.value || !round.value) return false
+  if (!round.value.terminal) return false // web:458 非终局禁用完成
   acting.value = true
+  autoCompleteError.value = false
   try {
     const res = await memoryMatchApi.completeMemoryMatchRound(session.value.sessionId, round.value.roundNo)
     round.value = res.round
     if (res.settlement) {
       await finishWithSettlement(res.settlement)
-      return
+      return true
     }
     await loadSession(session.value.sessionId)
     if (session.value?.state === STATE_PLAYING && session.value.currentRound > 0) {
       await loadRound(session.value.sessionId, session.value.currentRound)
     }
+    return true
   } catch (err) {
+    autoCompleteError.value = true
     uni.showToast({ title: (err as Error).message, icon: 'none' })
+    return false
   } finally {
     acting.value = false
   }
 }
+
+// 回合自然结束（无牌可碰 / 吉祥数用完 / 达到最大碰数）后自动完成回合并开奖。
+async function maybeAutoComplete() {
+  if (autoCompleting || acting.value || autoPlaying.value) return
+  if (!session.value || !round.value?.terminal || displayMode.value !== 'board') return
+  autoCompleting = true
+  try {
+    await delay(700)
+    if (!session.value || !round.value?.terminal || acting.value || autoPlaying.value) return
+    await onComplete()
+  } finally {
+    autoCompleting = false
+  }
+}
+
+watch(
+  () => [round.value?.terminal, round.value?.roundNo, acting.value, autoPlaying.value, displayMode.value] as const,
+  () => {
+    void maybeAutoComplete()
+  },
+  { flush: 'post' },
+)
 
 function onSkipClick() {
   if (!session.value || acting.value) return // web:463 请求进行中禁用跳过
@@ -1302,11 +1331,15 @@ onUnload(() => {
         <view v-if="displayMode === 'preview'" class="start-btn" :class="{ disabled: buying }" @click="openPaySheet">
           {{ t('memoryMatch.startGame') }}
         </view>
-        <view v-else-if="displayMode === 'board'" class="game-actions">
-          <view class="game-btn" :class="{ disabled: acting || !round || !round.terminal }" @click="onComplete">完成回合</view>
-          <view class="game-btn" :class="{ disabled: acting || autoPlaying || !round || round.terminal }" @click="onAutoPair">自动碰</view>
-          <view class="game-btn danger" :class="{ disabled: acting }" @click="onSkipClick">跳过</view>
-        </view>
+        <template v-else-if="displayMode === 'board'">
+          <view v-if="!round?.terminal" class="game-actions">
+            <view class="game-btn" :class="{ disabled: acting || autoPlaying || !round }" @click="onAutoPair">自动碰</view>
+            <view class="game-btn danger" :class="{ disabled: acting }" @click="onSkipClick">跳过</view>
+          </view>
+          <view v-else-if="autoCompleteError" class="game-actions">
+            <view class="game-btn" @click="onComplete">重新开奖</view>
+          </view>
+        </template>
         <view v-else class="start-btn disabled">
           {{ displayMode === 'destiny' ? '请选择吉祥卡' : '加载中…' }}
         </view>
