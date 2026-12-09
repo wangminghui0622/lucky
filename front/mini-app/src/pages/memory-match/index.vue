@@ -798,7 +798,7 @@ function chooseBuff(patternId: number) {
   stopBuffRevealTimer()
   buffRevealTimer = setTimeout(() => {
     void finishBuffReveal()
-  }, 1600)
+  }, 1800)
 }
 
 async function finishBuffReveal() {
@@ -1245,6 +1245,7 @@ onUnload(() => {
               v-if="destinySelectedPatternId > 0 && destinySelectedPatternId !== p.patternId"
               class="destiny-dim"
             />
+            <view v-if="destinySelectedPatternId === p.patternId" class="destiny-selected-stamp">已选</view>
             <view v-if="destinySelectedPatternId === p.patternId" class="destiny-check">✓</view>
           </view>
         </template>
@@ -1478,48 +1479,52 @@ onUnload(() => {
       <!-- 超吉BUFF互动 -->
       <view v-if="buffModalOpen" class="mm-modal-mask" @click="closeBuffModal">
         <view class="mm-modal buff-modal" @click.stop>
+          <view class="mm-modal-head">
+            <text class="mm-modal-title">超吉BUFF</text>
+            <text class="mm-modal-close" @click="closeBuffModal">×</text>
+          </view>
           <template v-if="!buffRevealOpen">
-            <view class="mm-modal-head">
-              <text class="mm-modal-title">超吉BUFF</text>
-              <text class="mm-modal-close" @click="closeBuffModal">×</text>
-            </view>
             <view class="buff-modal-title">
               选择同款吉祥卡
               <text class="buff-modal-accent">触发超吉BUFF</text>
             </view>
             <text class="buff-modal-hint">从 9 张牌中盲选 1 张，也可以跳过</text>
-            <view class="buff-grid">
-              <view
-                v-for="patternId in buffOptions"
-                :key="`buff-${patternId}`"
-                class="buff-card"
-                @click="chooseBuff(patternId)"
-              >
-                <image v-if="buffBackImage" :src="buffBackImage" class="buff-card-img" mode="aspectFill" />
-                <text v-else class="buff-card-glyph">?</text>
-              </view>
-            </view>
-            <view class="buff-skip" @click="skipBuff">跳过，直接开始</view>
           </template>
-          <template v-else>
-            <view class="buff-result-title" :class="{ success: buffRevealSuccess }">
-              {{ buffRevealSuccess ? '恭喜您，触发超吉BUFF成功' : '很遗憾，没有触发超吉BUFF' }}
-            </view>
-            <view class="buff-result-card" :class="{ success: buffRevealSuccess }">
+          <view v-else class="buff-inline-title" :class="{ success: buffRevealSuccess }">
+            {{ buffRevealSuccess ? '恭喜您，触发超吉BUFF成功' : '很遗憾，没有触发超吉BUFF' }}
+          </view>
+          <view class="buff-grid" :class="{ revealing: buffRevealOpen }">
+            <view
+              v-for="patternId in buffOptions"
+              :key="`buff-${patternId}`"
+              class="buff-card"
+              :class="{
+                revealed: buffRevealOpen && buffRevealPattern === patternId,
+                dimmed: buffRevealOpen && buffRevealPattern !== patternId,
+                disabled: buffRevealOpen,
+              }"
+              @click="chooseBuff(patternId)"
+            >
               <image
-                v-if="buffRevealImage"
+                v-if="buffRevealOpen && buffRevealPattern === patternId && buffRevealImage"
                 :src="buffRevealImage"
-                class="buff-result-img"
+                class="buff-card-img revealed-img"
                 mode="aspectFill"
               />
-              <text v-else class="buff-result-glyph">{{ buffRevealPattern }}</text>
+              <image
+                v-else-if="buffBackImage"
+                :src="buffBackImage"
+                class="buff-card-img"
+                mode="aspectFill"
+              />
+              <text v-else class="buff-card-glyph">?</text>
+              <view v-if="buffRevealOpen && buffRevealPattern === patternId" class="buff-card-check">✓</view>
             </view>
-            <view class="buff-result-sub">即将进入牌局...</view>
-            <view class="buff-result-btn" @click="finishBuffReveal()">确定</view>
-          </template>
+          </view>
+          <view v-if="buffRevealOpen" class="buff-inline-sub">即将进入牌局...</view>
+          <view v-else class="buff-skip" @click="skipBuff">跳过，直接开始</view>
         </view>
       </view>
-
 
       <view v-if="paymentPending" class="mm-modal-mask">
         <view class="mm-modal pay-modal" @click.stop>
@@ -1863,16 +1868,38 @@ $muted: #8fb39d;
     justify-content: center;
 
     &.selected {
-      border-color: #c7ff6a;
+      z-index: 6;
+      opacity: 1;
+      border-color: #eaffb0;
+      border-width: 4rpx;
       box-shadow:
-        0 0 0 4rpx rgba(199, 255, 106, 0.65),
-        0 0 40rpx rgba(141, 255, 106, 0.78),
-        inset 0 0 26rpx rgba(199, 255, 106, 0.28);
-      transform: translateY(-2rpx);
-      animation: destiny-select-pulse 0.32s ease-out;
+        0 0 0 6rpx rgba(199, 255, 106, 0.95),
+        0 0 48rpx rgba(141, 255, 106, 1),
+        0 0 96rpx rgba(141, 255, 106, 0.72),
+        inset 0 0 38rpx rgba(199, 255, 106, 0.55);
+      transform: scale(1.06) translateY(-4rpx);
+      animation: destiny-selected-glow 1.15s ease-in-out infinite;
 
       .card-img {
-        filter: brightness(1.24) saturate(1.12) contrast(1.04);
+        filter: brightness(1.52) saturate(1.38) contrast(1.12);
+      }
+
+      .destiny-name {
+        color: #f4ffd9;
+        background: rgba(12, 48, 24, 0.92);
+      }
+    }
+
+    &.dimmed {
+      opacity: 0.5;
+      transform: scale(0.94);
+
+      .card-img {
+        filter: brightness(0.42) saturate(0.35);
+      }
+
+      .destiny-name {
+        color: #76867b;
       }
     }
   }
@@ -1917,6 +1944,7 @@ $muted: #8fb39d;
   left: 0;
   right: 0;
   bottom: 0;
+  z-index: 3;
   padding: 6rpx 0;
   background: rgba(2, 10, 6, 0.72);
   color: #d9e9df;
@@ -1930,17 +1958,39 @@ $muted: #8fb39d;
 .destiny-bright {
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.32), transparent 62%),
-    linear-gradient(180deg, rgba(199, 255, 106, 0.18), transparent 46%);
+    radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.56), transparent 60%),
+    linear-gradient(180deg, rgba(199, 255, 106, 0.42), rgba(199, 255, 106, 0.08) 52%, transparent 76%);
+  box-shadow:
+    inset 0 0 0 4rpx rgba(234, 255, 176, 0.78),
+    inset 0 0 38rpx rgba(199, 255, 106, 0.52);
 }
 
 .destiny-dim {
   position: absolute;
   inset: 0;
-  z-index: 2;
-  background: rgba(2, 8, 4, 0.62);
+  z-index: 4;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(2, 8, 4, 0.58), rgba(2, 8, 4, 0.82) 72%),
+    rgba(2, 8, 4, 0.34);
+}
+
+.destiny-selected-stamp {
+  position: absolute;
+  top: 8rpx;
+  left: 50%;
+  z-index: 5;
+  padding: 2rpx 14rpx;
+  transform: translateX(-50%);
+  color: #07180f;
+  font-size: 18rpx;
+  font-weight: 900;
+  letter-spacing: 2rpx;
+  background: linear-gradient(180deg, #eaffb0, #8dff6a);
+  border-radius: 999rpx;
+  box-shadow: 0 0 18rpx rgba(141, 255, 106, 0.9);
 }
 
 .destiny-check {
@@ -2071,6 +2121,24 @@ $muted: #8fb39d;
   }
   100% {
     transform: scale(1) translateY(-2rpx);
+  }
+}
+
+@keyframes destiny-selected-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 6rpx rgba(199, 255, 106, 0.9),
+      0 0 40rpx rgba(141, 255, 106, 0.92),
+      0 0 82rpx rgba(141, 255, 106, 0.58),
+      inset 0 0 34rpx rgba(199, 255, 106, 0.46);
+  }
+  50% {
+    box-shadow:
+      0 0 0 8rpx rgba(234, 255, 176, 1),
+      0 0 62rpx rgba(141, 255, 106, 1),
+      0 0 120rpx rgba(141, 255, 106, 0.82),
+      inset 0 0 46rpx rgba(199, 255, 106, 0.7);
   }
 }
 
@@ -2785,82 +2853,25 @@ $muted: #8fb39d;
   text-align: center;
 }
 
-.buff-result-title {
-  margin: 6rpx 0 24rpx;
-  color: #4a5a50;
-  font-size: 30rpx;
+.buff-inline-title {
+  margin: 2rpx 0 20rpx;
+  color: #b9c8be;
+  font-size: 28rpx;
   font-weight: 800;
   line-height: 1.5;
   text-align: center;
 }
 
-.buff-result-title.success {
-  color: #1f8f45;
-  text-shadow: 0 0 16rpx rgba(56, 224, 142, 0.25);
+.buff-inline-title.success {
+  color: #8dff6a;
+  text-shadow: 0 0 20rpx rgba(141, 255, 106, 0.55);
 }
 
-.buff-result-card {
-  box-sizing: border-box;
-  width: 320rpx;
-  height: 320rpx;
-  margin: 0 auto;
-  overflow: hidden;
-  background: #0b2416;
-  border: 4rpx solid #c9a24a;
-  border-radius: 20rpx;
-  box-shadow: 0 0 28rpx rgba(243, 210, 122, 0.35);
-  animation: buff-result-pop 0.32s ease-out;
-}
-
-.buff-result-card.success {
-  border-color: #8dff6a;
-  box-shadow: 0 0 40rpx rgba(141, 255, 106, 0.65);
-}
-
-.buff-result-img {
-  width: 100%;
-  height: 100%;
-}
-
-.buff-result-glyph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #f3d27a;
-  font-size: 120rpx;
-  font-weight: 900;
-}
-
-.buff-result-sub {
+.buff-inline-sub {
   margin-top: 18rpx;
   color: #8a9a8f;
   font-size: 22rpx;
   text-align: center;
-}
-
-.buff-result-btn {
-  width: 260rpx;
-  margin: 24rpx auto 4rpx;
-  padding: 16rpx 0;
-  color: #041007;
-  font-size: 28rpx;
-  font-weight: 800;
-  text-align: center;
-  background: linear-gradient(180deg, #b8ff5a, #2be06a);
-  border-radius: 999rpx;
-  box-shadow: 0 0 18rpx rgba(92, 255, 122, 0.45);
-}
-
-@keyframes buff-result-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 .buff-grid {
@@ -2879,11 +2890,62 @@ $muted: #8fb39d;
   background: rgba(255, 255, 255, 0.05);
   border: 1rpx solid rgba(243, 210, 122, 0.3);
   border-radius: 14rpx;
+
+  &.revealed {
+    z-index: 3;
+    border: 3rpx solid #c7ff6a;
+    box-shadow:
+      0 0 0 4rpx rgba(199, 255, 106, 0.55),
+      0 0 34rpx rgba(141, 255, 106, 0.9);
+    transform: scale(1.06);
+    animation: buff-card-pop 0.28s ease-out;
+  }
+
+  &.dimmed {
+    opacity: 0.24;
+    transform: scale(0.94);
+
+    .buff-card-img {
+      filter: brightness(0.45) saturate(0.4);
+    }
+  }
+
+  &.disabled {
+    pointer-events: none;
+  }
 }
 
 .buff-card-img {
   width: 100%;
   height: 100%;
+}
+
+.buff-card-check {
+  position: absolute;
+  right: 6rpx;
+  bottom: 6rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34rpx;
+  height: 34rpx;
+  color: #041007;
+  font-size: 22rpx;
+  font-weight: 900;
+  background: linear-gradient(180deg, #eaffb0, #8dff6a);
+  border-radius: 50%;
+  box-shadow: 0 0 14rpx rgba(141, 255, 106, 0.9);
+}
+
+@keyframes buff-card-pop {
+  from {
+    opacity: 0.3;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
 }
 
 .buff-card-glyph {
