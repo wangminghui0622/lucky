@@ -497,6 +497,7 @@
     "skipTitle": "Confirm skip",
     "skipText": "Skipping auto-resolves remaining rounds and settles the game. Continue?",
     "pairHint": "Tap matching cards to complete a pair",
+    "autoDestinyDraw": "No pairs left. Automatically using 1 lucky point...",
     "roundTerminal": "No more pairs, drawing now...",
     "roundMaxPairs": "Maximum pairs {n} reached. Drawing now...",
     "roundAutoFailed": "Draw failed, please retry",

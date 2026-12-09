@@ -497,6 +497,7 @@
     "skipTitle": "确认跳过",
     "skipText": "跳过将自动结算剩余回合并终局开奖，确认？",
     "pairHint": "点击相同图案的卡牌完成一碰",
+    "autoDestinyDraw": "没有可碰的牌，自动消耗 1 个吉祥数补牌...",
     "roundTerminal": "本回合已无牌可碰，正在开奖...",
     "roundMaxPairs": "本回合已达最大碰数 {n}，正在开奖...",
     "roundAutoFailed": "开奖失败，请点击重新开奖",

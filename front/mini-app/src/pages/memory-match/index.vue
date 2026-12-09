@@ -252,6 +252,7 @@ const roundStatusText = computed(() => {
   if (autoCompleteError.value) return t('memoryMatch.roundAutoFailed')
   if (!current.terminal) {
     if (hasPairInHand.value) return t('memoryMatch.pairHint')
+    if (autoPlaying.value) return t('memoryMatch.autoDestinyDraw')
     if (canDestinyDraw.value) return '没有可碰的牌，点击「吉祥碰」消耗 1 个吉祥数补牌'
     return t('memoryMatch.pairHint')
   }
@@ -910,25 +911,33 @@ async function onAutoPair() {
   acting.value = true
   try {
     let paired = 0
-    for (let step = 0; step < 100; step++) {
+    let draws = 0
+    for (let step = 0; step < 200; step++) {
       const current: MemoryMatchRoundResponse | null = round.value
       if (!current || current.terminal) break
       const match = findAutoMatch(current.handCardIds)
-      if (!match) break
-      // 先把这一组高亮出来，让玩家看清；再提交消除并短暂停顿
-      selectedCards.value = match
-      await delay(480)
-      const res: MemoryMatchRoundActionResponse = await memoryMatchApi.applyMemoryMatchPair(
-        activeSession.sessionId,
-        current.roundNo,
-        match,
-      )
-      round.value = res.round
-      paired++
-      selectedCards.value = []
-      await delay(220)
+      if (match) {
+        // 先把这一组高亮出来，让玩家看清；再提交消除并短暂停顿
+        selectedCards.value = match
+        await delay(480)
+        const res: MemoryMatchRoundActionResponse = await memoryMatchApi.applyMemoryMatchPair(
+          activeSession.sessionId,
+          current.roundNo,
+          match,
+        )
+        round.value = res.round
+        paired++
+        selectedCards.value = []
+        await delay(220)
+        continue
+      }
+      // 没有可碰的牌时，自动消耗 1 个吉祥数补牌；补牌后继续找碰。
+      if (!canDestinyDraw.value) break
+      await performDestinyDraw(650)
+      draws++
+      await delay(120)
     }
-    if (paired === 0) {
+    if (paired === 0 && draws === 0) {
       uni.showToast({ title: t('memoryMatch.autoPairNone'), icon: 'none' })
     }
     selectedCards.value = []
@@ -988,6 +997,25 @@ async function applyPair(cards: number[]) {
   }
 }
 
+async function performDestinyDraw(revealMs: number) {
+  if (!session.value || !round.value) return
+  const current = round.value
+  const oldHand = new Set(current.handCardIds)
+  const res = await memoryMatchApi.applyMemoryMatchDestinyDraw(session.value.sessionId, current.roundNo)
+  const newCard = res.round.handCardIds.find((card) => !oldHand.has(card))
+  if (newCard) {
+    destinyRevealCard.value = newCard
+    destinyRevealLucky.value = patternOfCard(newCard) === luckyPatternId.value
+    destinyRevealOpen.value = true
+    try {
+      await delay(revealMs)
+    } finally {
+      destinyRevealOpen.value = false
+    }
+  }
+  round.value = res.round
+}
+
 async function onDestinyDraw() {
   if (acting.value || !session.value || !round.value) return
   const current = round.value
@@ -1006,16 +1034,7 @@ async function onDestinyDraw() {
   }
   acting.value = true
   try {
-    const oldHand = new Set(current.handCardIds)
-    const res = await memoryMatchApi.applyMemoryMatchDestinyDraw(session.value.sessionId, current.roundNo)
-    const newCard = res.round.handCardIds.find((card) => !oldHand.has(card))
-    if (newCard) {
-      destinyRevealCard.value = newCard
-      destinyRevealLucky.value = patternOfCard(newCard) === luckyPatternId.value
-      destinyRevealOpen.value = true
-      await delay(900)
-    }
-    round.value = res.round
+    await performDestinyDraw(900)
   } catch (err) {
     uni.showToast({ title: (err as Error).message, icon: 'none' })
   } finally {
