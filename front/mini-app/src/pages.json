@@ -128,7 +128,8 @@
 				"navigationBarTitleText": "对对碰",
 				"navigationBarBackgroundColor": "#080b09",
 				"navigationBarTextStyle": "white",
-				"backgroundColor": "#080b09"
+				"backgroundColor": "#080b09",
+				"disableScroll": true
 			}
 		},
 		{

@@ -1584,7 +1584,7 @@ onUnload(() => {
             <text class="mm-modal-title prize-modal-title">赏品列表</text>
             <text class="mm-modal-close prize-modal-close" @click="prizeModalOpen = false">×</text>
           </view>
-          <scroll-view scroll-y :show-scrollbar="false" class="prize-scroll">
+          <scroll-view scroll-y enhanced :show-scrollbar="false" class="prize-scroll">
             <view class="prize-grid">
               <view v-for="e in config.config.entries" :key="e.entryId" class="prize-card">
               <view class="prize-card-media">
@@ -1616,6 +1616,7 @@ onUnload(() => {
           </view>
           <scroll-view
             scroll-y
+            enhanced
             :show-scrollbar="false"
             class="records-scroll"
             @scrolltolower="onRecordsScrollToLower"
