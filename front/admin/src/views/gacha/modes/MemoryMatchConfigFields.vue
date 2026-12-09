@@ -16,7 +16,7 @@
   </a-form-item>
   <a-form-item label="吉王单抽奖励（吉祥值）">
     <a-input-number v-model:value="kingRewardYuan" :min="0" :max="10000" :step="0.01" :precision="2" style="width: 100%" />
-    <div class="field-hint">每抽累计给当前吉王；默认 1.39 吉祥值</div>
+    <div class="field-hint">每抽累计给当前吉王；默认 1.39 吉祥值。按最保守口径需低于赏池售价。</div>
   </a-form-item>
 </template>
 

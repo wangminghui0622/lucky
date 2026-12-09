@@ -90,7 +90,7 @@ func kingRules(rulesJSON string) (int32, int64) {
 }
 
 // validateKingEconomics 按最保守口径（1 吉祥值最多兑 1 元）校验单抽奖励必须低于赏池售价，
-// 避免低價赏池出现“每抽奖励高于售价”的确定性亏损。
+// 避免低价赏池出现“每抽奖励高于售价”的确定性亏损。
 func validateKingEconomics(configJSON string, priceFen int64) error {
 	_, reward := kingRules(configJSON)
 	if priceFen > 0 && reward >= priceFen {
