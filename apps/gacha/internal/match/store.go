@@ -123,6 +123,7 @@ type awardRow struct {
 	PointsAmount     int64  `gorm:"column:points_amount"`
 	CouponTemplateNo string `gorm:"column:coupon_template_no"`
 	SkuID            int64  `gorm:"column:sku_id"`
+	ImageURL         string `gorm:"column:image_url"`
 }
 
 type appearanceRow struct {
@@ -1041,7 +1042,7 @@ func (s *Server) ListRecords(ctx context.Context, in *matchpb.ListRecordsRequest
 	offset := parseOffset(in.PageToken)
 	var total int64
 	if err := s.db.WithContext(ctx).Raw(`SELECT COUNT(*) FROM match_records
-		WHERE tenant_id=? AND user_id=?`, tenant, in.UserId).Scan(&total).Error; err != nil {
+		WHERE tenant_id=? AND user_id=? AND status=?`, tenant, in.UserId, MatchRecordCompleted).Scan(&total).Error; err != nil {
 		return nil, err
 	}
 	var rows []struct {
@@ -1061,8 +1062,8 @@ func (s *Server) ListRecords(ctx context.Context, in *matchpb.ListRecordsRequest
 		FROM match_records r
 		LEFT JOIN match_pools p ON p.tenant_id=r.tenant_id AND p.id=r.pool_id
 		LEFT JOIN match_sessions s ON s.tenant_id=r.tenant_id AND s.request_id=r.request_id
-		WHERE r.tenant_id=? AND r.user_id=?
-		ORDER BY r.id DESC LIMIT ? OFFSET ?`, tenant, in.UserId, limit, offset).Scan(&rows).Error; err != nil {
+		WHERE r.tenant_id=? AND r.user_id=? AND r.status=?
+		ORDER BY r.id DESC LIMIT ? OFFSET ?`, tenant, in.UserId, MatchRecordCompleted, limit, offset).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &matchpb.ListRecordsResponse{Total: total}
@@ -1081,6 +1082,7 @@ func (s *Server) ListRecords(ctx context.Context, in *matchpb.ListRecordsRequest
 				PrizeIndex: a.PrizeIndex, Unit: a.Unit, Name: a.Name, Grade: a.Grade,
 				PrizeKind: matchpb.PrizeKind(a.PrizeKind), CashFen: a.CashFen,
 				PointsAmount: a.PointsAmount, CouponTemplateNo: a.CouponTemplateNo, SkuId: a.SkuID,
+				ImageUrl: a.ImageURL,
 			})
 		}
 		out.Records = append(out.Records, record)
@@ -1284,7 +1286,8 @@ func (s *Server) loadRoundForUpdate(ctx context.Context, tx *gorm.DB, tenant, se
 func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string, userID int64) ([]awardRow, error) {
 	var rows []awardRow
 	err := s.db.WithContext(ctx).Raw(`SELECT a.id, a.request_id, a.pool_id, a.user_id, a.prize_index, a.unit,
-		p.name, p.grade, a.prize_kind, a.cash_fen, a.points_amount, a.coupon_template_no, a.sku_id
+		p.name, p.grade, a.prize_kind, a.cash_fen, a.points_amount, a.coupon_template_no, a.sku_id,
+		COALESCE(p.image_url, '') AS image_url
 		FROM match_awards a
 		LEFT JOIN match_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
 		WHERE a.tenant_id=? AND a.request_id=? AND a.user_id=? ORDER BY a.unit`, tenant, requestID, userID).Scan(&rows).Error
@@ -1433,6 +1436,7 @@ func toSession(s *sessionRow, awards []awardRow) *matchpb.Session {
 			PrizeIndex: a.PrizeIndex, Unit: a.Unit, Name: a.Name, Grade: a.Grade,
 			PrizeKind: matchpb.PrizeKind(a.PrizeKind), CashFen: a.CashFen,
 			PointsAmount: a.PointsAmount, CouponTemplateNo: a.CouponTemplateNo, SkuId: a.SkuID,
+			ImageUrl: a.ImageURL,
 		})
 	}
 	return out

@@ -114,6 +114,7 @@ message Award {
   int64     points_amount      = 7;
   string    coupon_template_no = 8;
   int64     sku_id             = 9;
+  string    image_url          = 10;
 }
 
 message Session {

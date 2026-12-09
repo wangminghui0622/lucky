@@ -283,6 +283,7 @@ type MatchAwardItem struct {
 	PointsAmount     int64  `json:"pointsAmount"`
 	CouponTemplateNo string `json:"couponTemplateNo"`
 	SkuId            int64  `json:"skuId"`
+	ImageUrl         string `json:"imageUrl"`
 }
 
 type MatchRecordItem struct {

@@ -814,6 +814,7 @@ type Award struct {
 	PointsAmount     int64                  `protobuf:"varint,7,opt,name=points_amount,json=pointsAmount,proto3" json:"points_amount,omitempty"`
 	CouponTemplateNo string                 `protobuf:"bytes,8,opt,name=coupon_template_no,json=couponTemplateNo,proto3" json:"coupon_template_no,omitempty"`
 	SkuId            int64                  `protobuf:"varint,9,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	ImageUrl         string                 `protobuf:"bytes,10,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -909,6 +910,13 @@ func (x *Award) GetSkuId() int64 {
 		return x.SkuId
 	}
 	return 0
+}
+
+func (x *Award) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
 }
 
 type Session struct {
@@ -4126,7 +4134,7 @@ const file_match_proto_rawDesc = "" +
 	"\x18destiny_pair_bonus_gains\x18\x0e \x01(\x05R\x15destinyPairBonusGains\x12\x18\n" +
 	"\aactions\x18\x0f \x03(\tR\aactions\x12\x1f\n" +
 	"\vresult_hash\x18\x10 \x01(\tR\n" +
-	"resultHash\"\x9c\x02\n" +
+	"resultHash\"\xb9\x02\n" +
 	"\x05Award\x12\x1f\n" +
 	"\vprize_index\x18\x01 \x01(\x05R\n" +
 	"prizeIndex\x12\x12\n" +
@@ -4138,7 +4146,9 @@ const file_match_proto_rawDesc = "" +
 	"\bcash_fen\x18\x06 \x01(\x03R\acashFen\x12#\n" +
 	"\rpoints_amount\x18\a \x01(\x03R\fpointsAmount\x12,\n" +
 	"\x12coupon_template_no\x18\b \x01(\tR\x10couponTemplateNo\x12\x15\n" +
-	"\x06sku_id\x18\t \x01(\x03R\x05skuId\"\xdd\x03\n" +
+	"\x06sku_id\x18\t \x01(\x03R\x05skuId\x12\x1b\n" +
+	"\timage_url\x18\n" +
+	" \x01(\tR\bimageUrl\"\xdd\x03\n" +
 	"\aSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +

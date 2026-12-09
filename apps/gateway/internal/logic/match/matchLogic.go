@@ -1127,6 +1127,7 @@ func (l *MatchLogic) ListRecords(req *types.MatchRecordListReq) (*types.MatchRec
 				PointsAmount:     award.PointsAmount,
 				CouponTemplateNo: award.CouponTemplateNo,
 				SkuId:            award.SkuId,
+				ImageUrl:         award.ImageUrl,
 			})
 		}
 		out.List = append(out.List, item)

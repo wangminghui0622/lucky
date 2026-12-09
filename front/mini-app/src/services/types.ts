@@ -953,6 +953,7 @@ export interface MemoryMatchRecordAward {
   pointsAmount: number
   couponTemplateNo: string
   skuId: number
+  imageUrl: string
 }
 
 export interface MemoryMatchRecordItem {

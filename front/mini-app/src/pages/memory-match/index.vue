@@ -8,7 +8,7 @@ import * as memoryMatchApi from '@/services/memoryMatch'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
 import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/storage'
-import { formatMoney } from '@/utils/format'
+import { formatMoney, formatUnix } from '@/utils/format'
 import { randomUUID } from '@/utils/id'
 
 import type {
@@ -18,6 +18,7 @@ import type {
   MemoryMatchConfigResponse,
   MemoryMatchFacePreset,
   MemoryMatchQuoteResponse,
+  MemoryMatchRecordItem,
   MemoryMatchRoundActionResponse,
   MemoryMatchRoundResponse,
   MemoryMatchSessionResponse,
@@ -101,6 +102,13 @@ const faceModalOpen = ref(false)
 const backModalOpen = ref(false)
 const prizeModalOpen = ref(false)
 const championModalOpen = ref(false)
+const recordsOpen = ref(false)
+const recordsLoading = ref(false)
+const recordsLoadingMore = ref(false)
+const recordsError = ref('')
+const matchRecords = ref<MemoryMatchRecordItem[]>([])
+const recordsPage = ref(1)
+const recordsTotal = ref(0)
 
 // 外观选择（0=默认；购买前 PUT 持久化）
 const facePresetId = ref(0)
@@ -840,8 +848,54 @@ function openBuff() {
   uni.navigateTo({ url: '/pages/memory-match/buff' })
 }
 
+function maskNickname(value?: string): string {
+  const name = (value ?? '').trim()
+  if (!name) return '玩家'
+  if (name.length <= 1) return name
+  if (name.length === 2) return `${name[0]}***`
+  return `${name[0]}***${name[name.length - 1]}`
+}
+
+function recordPrizeName(record: MemoryMatchRecordItem): string {
+  const award = (record.awards ?? []).find((item) => Number(item.prizeKind) !== 0)
+  return award?.name || record.poolName || '赏品'
+}
+
+async function loadMatchRecords(reset: boolean) {
+  if (reset) {
+    recordsLoading.value = true
+    recordsError.value = ''
+    recordsPage.value = 1
+  } else {
+    recordsLoadingMore.value = true
+  }
+  try {
+    const res = await memoryMatchApi.listMemoryMatchRecords(recordsPage.value, 20)
+    const list = res.list ?? []
+    matchRecords.value = reset ? list : [...matchRecords.value, ...list]
+    recordsTotal.value = res.total
+  } catch (err) {
+    recordsError.value = (err as Error).message
+  } finally {
+    recordsLoading.value = false
+    recordsLoadingMore.value = false
+  }
+}
+
 function openRecords() {
-  uni.navigateTo({ url: '/pages/records/index?mode=match' })
+  recordsOpen.value = true
+  void loadMatchRecords(true)
+}
+
+function closeRecords() {
+  recordsOpen.value = false
+}
+
+function onRecordsScrollToLower() {
+  if (recordsLoading.value || recordsLoadingMore.value) return
+  if (matchRecords.value.length >= recordsTotal.value) return
+  recordsPage.value += 1
+  void loadMatchRecords(false)
 }
 
 function openFacePicker() {
@@ -1538,6 +1592,56 @@ onUnload(() => {
               <text class="prize-prob">概率：{{ entryProbability(e) }}%</text>
             </view>
           </view>
+        </view>
+      </view>
+
+      <!-- 抽赏记录弹层 -->
+      <view v-if="recordsOpen" class="mm-modal-mask records-mask" @click="closeRecords">
+        <view class="records-modal" @click.stop>
+          <view class="records-head">
+            <view class="records-title-line">
+              <view class="records-title-ornament" />
+              <text class="records-title">抽赏记录</text>
+              <view class="records-title-ornament right" />
+            </view>
+            <text class="records-close" @click="closeRecords">×</text>
+          </view>
+          <scroll-view scroll-y class="records-scroll" @scrolltolower="onRecordsScrollToLower">
+            <view v-if="recordsLoading" class="records-state">加载中...</view>
+            <view v-else-if="recordsError" class="records-state">{{ recordsError }}</view>
+            <view v-else-if="!matchRecords.length" class="records-state">暂无抽赏记录</view>
+            <view v-else class="records-list">
+              <view v-for="record in matchRecords" :key="record.requestId" class="records-row">
+                <view class="records-media">
+                  <image
+                    v-if="record.awards[0]?.imageUrl"
+                    :src="record.awards[0]?.imageUrl"
+                    class="records-image"
+                    mode="aspectFit"
+                  />
+                  <view v-else class="records-image records-image-empty">🎁</view>
+                </view>
+                <view class="records-info">
+                  <text class="records-name">{{ recordPrizeName(record) }}</text>
+                  <view class="records-user">
+                    <image class="records-avatar" src="/static/art/avatar.png" mode="aspectFill" />
+                    <text>{{ maskNickname(auth.user?.nickname || auth.user?.username) }}</text>
+                  </view>
+                </view>
+                <view class="records-pair">
+                  <view class="records-pair-line">
+                    <text class="records-pair-num">{{ record.totalPairCount }}</text>
+                    <text class="records-pair-unit">碰</text>
+                  </view>
+                  <text class="records-time">{{ formatUnix(record.createdAt) }}</text>
+                </view>
+              </view>
+            </view>
+            <view v-if="recordsLoadingMore" class="records-state">加载中...</view>
+            <view v-else-if="matchRecords.length && matchRecords.length >= recordsTotal" class="records-state records-end">
+              没有更多了
+            </view>
+          </scroll-view>
         </view>
       </view>
 
@@ -2690,6 +2794,215 @@ $muted: #8fb39d;
   border: 2rpx solid #ffe0e0;
   box-shadow: 0 3rpx 0 #8e1d1d;
   transform: translateY(-50%);
+}
+
+.records-mask {
+  padding: 28rpx;
+  background: rgba(2, 8, 4, 0.66);
+}
+
+.records-modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 740rpx;
+  max-height: 84vh;
+  overflow: hidden;
+  padding: 24rpx 22rpx 18rpx;
+  color: #1e3326;
+  background:
+    linear-gradient(180deg, rgba(255, 253, 243, 0.98), rgba(239, 232, 211, 0.98)),
+    repeating-linear-gradient(0deg, rgba(66, 91, 70, 0.03) 0 2rpx, transparent 2rpx 6rpx);
+  border: 3rpx solid #d8c9a2;
+  border-radius: 26rpx;
+  box-shadow:
+    0 26rpx 80rpx rgba(0, 0, 0, 0.62),
+    inset 0 0 0 3rpx rgba(255, 255, 255, 0.7);
+}
+
+.records-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rpx 0 20rpx;
+}
+
+.records-title-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+}
+
+.records-title {
+  color: #1c6a35;
+  font-size: 40rpx;
+  font-weight: 900;
+  letter-spacing: 8rpx;
+  text-shadow: 0 2rpx 0 rgba(255, 255, 255, 0.75);
+}
+
+.records-title-ornament {
+  position: relative;
+  width: 54rpx;
+  height: 3rpx;
+  background: linear-gradient(90deg, transparent, #b99a56);
+  border-radius: 999rpx;
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    right: -4rpx;
+    width: 8rpx;
+    height: 8rpx;
+    content: '';
+    background: #b99a56;
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  &.right {
+    background: linear-gradient(90deg, #b99a56, transparent);
+
+    &::after {
+      right: auto;
+      left: -4rpx;
+    }
+  }
+}
+
+.records-close {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 48rpx;
+  height: 48rpx;
+  line-height: 44rpx;
+  transform: translateY(-50%);
+  color: #52635a;
+  font-size: 40rpx;
+  text-align: center;
+  border: 1rpx solid rgba(82, 99, 90, 0.28);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.records-scroll {
+  height: 68vh;
+}
+
+.records-list {
+  padding: 0 2rpx 12rpx;
+}
+
+.records-row {
+  display: flex;
+  align-items: center;
+  padding: 18rpx 4rpx;
+  border-bottom: 1rpx solid rgba(53, 82, 61, 0.12);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.records-media {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 146rpx;
+  height: 126rpx;
+}
+
+.records-image {
+  width: 100%;
+  height: 100%;
+}
+
+.records-image-empty {
+  font-size: 62rpx;
+}
+
+.records-info {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14rpx;
+}
+
+.records-name {
+  display: block;
+  overflow: hidden;
+  color: #203127;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.records-user {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 14rpx;
+  color: #6f7d73;
+  font-size: 22rpx;
+}
+
+.records-avatar {
+  width: 36rpx;
+  height: 36rpx;
+  background: #dfe6e0;
+  border-radius: 50%;
+}
+
+.records-pair {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 180rpx;
+}
+
+.records-pair-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+}
+
+.records-pair-num {
+  color: #2d9c47;
+  font-size: 64rpx;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  text-shadow: 0 2rpx 0 rgba(255, 255, 255, 0.8);
+}
+
+.records-pair-unit {
+  color: #2d9c47;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.records-time {
+  margin-top: 12rpx;
+  color: #8b958e;
+  font-size: 18rpx;
+  white-space: nowrap;
+}
+
+.records-state {
+  padding: 42rpx 0;
+  color: #7c8a80;
+  font-size: 24rpx;
+  text-align: center;
+}
+
+.records-end {
+  padding-top: 16rpx;
 }
 
 .prize-grid {
