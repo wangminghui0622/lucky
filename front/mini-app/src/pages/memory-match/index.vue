@@ -247,7 +247,11 @@ const canDestinyDraw = computed(() => {
 const roundStatusText = computed(() => {
   const current = round.value
   if (!current) return t('memoryMatch.pairHint')
-  if (!current.terminal) return t('memoryMatch.pairHint')
+  if (!current.terminal) {
+    if (hasPairInHand.value) return t('memoryMatch.pairHint')
+    if (canDestinyDraw.value) return '没有可碰的牌，点击「吉祥碰」消耗 1 个吉祥数补牌'
+    return t('memoryMatch.pairHint')
+  }
   if (current.pairCount >= current.maxPairCount) {
     return t('memoryMatch.roundMaxPairs', { n: current.maxPairCount })
   }
@@ -1182,10 +1186,13 @@ onUnload(() => {
           <text class="stat-value">{{ displayDestiny }}</text>
           <view
             class="stat-action"
-            :class="{ disabled: displayMode !== 'board' || !canDestinyDraw || acting }"
+            :class="{
+              disabled: displayMode !== 'board' || !canDestinyDraw || acting,
+              ready: displayMode === 'board' && canDestinyDraw && !acting,
+            }"
             @click="onDestinyDraw"
           >
-            使用
+            吉祥碰
           </view>
         </view>
         <view class="stat-card">
@@ -1268,7 +1275,7 @@ onUnload(() => {
 
       <view v-if="destinyRevealOpen" class="destiny-reveal-mask" @click="destinyRevealOpen = false">
         <view class="destiny-reveal" :class="{ lucky: destinyRevealLucky }" @click.stop>
-          <view class="destiny-reveal-title">{{ destinyRevealLucky ? '吉祥碰' : '吉祥补牌' }}</view>
+          <view class="destiny-reveal-title">吉祥碰</view>
           <view class="destiny-reveal-card">
             <image
               v-if="destinyRevealImage"
@@ -1807,6 +1814,14 @@ $muted: #8fb39d;
     color: $gold;
   }
 
+  &.ready {
+    color: #eaffd9;
+    background: linear-gradient(180deg, #2f7a3c, #1d5a2b);
+    border-color: #8dff6a;
+    box-shadow: 0 0 18rpx rgba(141, 255, 106, 0.6);
+    animation: destiny-ready 1.2s ease-in-out infinite;
+  }
+
   &.disabled {
     opacity: 0.4;
   }
@@ -2056,6 +2071,16 @@ $muted: #8fb39d;
   }
   100% {
     transform: scale(1) translateY(-2rpx);
+  }
+}
+
+@keyframes destiny-ready {
+  0%,
+  100% {
+    box-shadow: 0 0 12rpx rgba(141, 255, 106, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 26rpx rgba(141, 255, 106, 0.8);
   }
 }
 
