@@ -556,8 +556,8 @@ const mmConfig = reactive({
   roundsPerPurchase: 1,
   maxPairCount: 14,
   buffChanceBps: 10000,
-  championMinTotalPairs: 14,
-  championShareBps: 0,
+  kingPrizeTotalPairCount: 0,
+  kingRewardCentiPoints: 139,
 })
 
 const form = reactive({
@@ -650,21 +650,21 @@ function applyMemoryMatchConfig(raw?: string | null) {
   let rounds = 1
   let maxPairs = 14
   let buffChanceBps = 10000
-  let championMinTotalPairs = 14
-  let championShareBps = 0
+  let kingPrizeTotalPairCount = 0
+  let kingRewardCentiPoints = 139
   if (raw) {
     try {
-      const cfg = JSON.parse(raw) as { roundsPerPurchase?: unknown; maxPairCount?: unknown; buffChanceBps?: unknown; championMinTotalPairs?: unknown; championShareBps?: unknown }
+      const cfg = JSON.parse(raw) as { roundsPerPurchase?: unknown; maxPairCount?: unknown; buffChanceBps?: unknown; kingPrizeTotalPairCount?: unknown; kingRewardCentiPoints?: unknown }
       const r = Number(cfg.roundsPerPurchase)
       const m = Number(cfg.maxPairCount)
       const b = Number(cfg.buffChanceBps)
-      const cm = Number(cfg.championMinTotalPairs)
-      const cb = Number(cfg.championShareBps)
+      const kp = Number(cfg.kingPrizeTotalPairCount)
+      const kr = Number(cfg.kingRewardCentiPoints)
       if (Number.isFinite(r) && r >= 1) rounds = Math.min(100, Math.round(r))
       if (Number.isFinite(m) && m >= 1) maxPairs = Math.min(27, Math.round(m))
       if (Number.isFinite(b) && b >= 0) buffChanceBps = Math.min(10000, Math.round(b))
-      if (Number.isFinite(cm) && cm >= 0) championMinTotalPairs = Math.round(cm)
-      if (Number.isFinite(cb) && cb >= 0) championShareBps = Math.min(10000, Math.round(cb))
+      if (Number.isFinite(kp) && kp >= 0) kingPrizeTotalPairCount = Math.round(kp)
+      if (Number.isFinite(kr) && kr >= 0) kingRewardCentiPoints = Math.round(kr)
     } catch {
       // 配置 JSON 非法时保留默认值，提交时由后端校验
     }
@@ -672,8 +672,8 @@ function applyMemoryMatchConfig(raw?: string | null) {
   mmConfig.roundsPerPurchase = rounds
   mmConfig.maxPairCount = maxPairs
   mmConfig.buffChanceBps = buffChanceBps
-  mmConfig.championMinTotalPairs = championMinTotalPairs
-  mmConfig.championShareBps = championShareBps
+  mmConfig.kingPrizeTotalPairCount = kingPrizeTotalPairCount
+  mmConfig.kingRewardCentiPoints = kingRewardCentiPoints
 }
 
 function prizeInventorySignature(list: PlayPoolPrize[]): string {
@@ -703,8 +703,8 @@ function matchStructuralSignature(): string {
     rounds: Math.round(Number(mmConfig.roundsPerPurchase ?? 0)),
     maxPairs: Math.round(Number(mmConfig.maxPairCount ?? 0)),
     buff: Math.round(Number(mmConfig.buffChanceBps ?? 0)),
-    championMin: Math.round(Number(mmConfig.championMinTotalPairs ?? 0)),
-    championShare: Math.round(Number(mmConfig.championShareBps ?? 0)),
+    kingPrize: Math.round(Number(mmConfig.kingPrizeTotalPairCount ?? 0)),
+    kingReward: Math.round(Number(mmConfig.kingRewardCentiPoints ?? 0)),
     bindings: eligibilityBindingsJson.value.trim(),
     prizes: prizes.value.map((prize) => [
       Number(prize.targetValue ?? 0),
@@ -2293,8 +2293,8 @@ async function submitMatchDraft() {
     roundsPerPurchase: Math.round(mmConfig.roundsPerPurchase),
     maxPairCount: Math.round(mmConfig.maxPairCount),
     buffChanceBps: Math.min(10000, Math.max(0, Math.round(mmConfig.buffChanceBps))),
-    championMinTotalPairs: Math.max(0, Math.round(mmConfig.championMinTotalPairs)),
-    championShareBps: Math.min(10000, Math.max(0, Math.round(mmConfig.championShareBps))),
+    kingPrizeTotalPairCount: Math.max(0, Math.round(mmConfig.kingPrizeTotalPairCount)),
+    kingRewardCentiPoints: Math.max(0, Math.round(mmConfig.kingRewardCentiPoints)),
     secondDestinyEnabled: false,
     deckStrategy: 0,
   })

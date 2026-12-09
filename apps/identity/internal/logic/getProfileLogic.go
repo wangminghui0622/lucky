@@ -27,6 +27,7 @@ func (l *GetProfileLogic) GetProfile(in *identity.GetProfileReq) (*identity.GetP
 		return nil, status.Error(codes.NotFound, "user not found")
 	}
 	return &identity.GetProfileResp{
-		UserId: user.ID, Username: user.Username, Nickname: user.Nickname, PublicUserId: user.PublicID.String,
+		UserId: user.ID, Username: user.Username, Nickname: user.Nickname,
+		PublicUserId: user.PublicID.String, AvatarUrl: user.AvatarURL,
 	}, nil
 }

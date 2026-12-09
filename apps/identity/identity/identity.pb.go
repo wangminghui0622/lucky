@@ -507,6 +507,7 @@ type GetProfileResp struct {
 	Username      string                 `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`         // 用户名
 	Nickname      string                 `protobuf:"bytes,3,opt,name=nickname,proto3" json:"nickname,omitempty"`         // 昵称
 	PublicUserId  string                 `protobuf:"bytes,4,opt,name=publicUserId,proto3" json:"publicUserId,omitempty"` // 对外字符串用户ID
+	AvatarUrl     string                 `protobuf:"bytes,5,opt,name=avatarUrl,proto3" json:"avatarUrl,omitempty"`       // 头像URL
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -565,6 +566,13 @@ func (x *GetProfileResp) GetNickname() string {
 func (x *GetProfileResp) GetPublicUserId() string {
 	if x != nil {
 		return x.PublicUserId
+	}
+	return ""
+}
+
+func (x *GetProfileResp) GetAvatarUrl() string {
+	if x != nil {
+		return x.AvatarUrl
 	}
 	return ""
 }
@@ -3133,12 +3141,13 @@ const file_identity_proto_rawDesc = "" +
 	"\bnickname\x18\x03 \x01(\tR\bnickname\x12\"\n" +
 	"\fpublicUserId\x18\x04 \x01(\tR\fpublicUserId\"'\n" +
 	"\rGetProfileReq\x12\x16\n" +
-	"\x06userId\x18\x01 \x01(\x03R\x06userId\"\x84\x01\n" +
+	"\x06userId\x18\x01 \x01(\x03R\x06userId\"\xa2\x01\n" +
 	"\x0eGetProfileResp\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\x03R\x06userId\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x1a\n" +
 	"\bnickname\x18\x03 \x01(\tR\bnickname\x12\"\n" +
-	"\fpublicUserId\x18\x04 \x01(\tR\fpublicUserId\"*\n" +
+	"\fpublicUserId\x18\x04 \x01(\tR\fpublicUserId\x12\x1c\n" +
+	"\tavatarUrl\x18\x05 \x01(\tR\tavatarUrl\"*\n" +
 	"\x10GetInviteInfoReq\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\x03R\x06userId\"\x95\x01\n" +
 	"\x11GetInviteInfoResp\x12\x12\n" +

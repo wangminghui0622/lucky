@@ -1335,6 +1335,396 @@ func (x *GetChampionResponse) GetChampion() *Champion {
 	return nil
 }
 
+// 吉王：抽中指定赏品（默认最高档）即成为该赏池吉王；
+// 新旧吉王之间的所有抽数构成上一任吉王的收益区间。
+type KingReign struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	UserId            int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	SessionId         int64                  `protobuf:"varint,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	StartDraw         int64                  `protobuf:"varint,3,opt,name=start_draw,json=startDraw,proto3" json:"start_draw,omitempty"`
+	EndDraw           int64                  `protobuf:"varint,4,opt,name=end_draw,json=endDraw,proto3" json:"end_draw,omitempty"`
+	DrawCount         int64                  `protobuf:"varint,5,opt,name=draw_count,json=drawCount,proto3" json:"draw_count,omitempty"`
+	RewardCentiPoints int64                  `protobuf:"varint,6,opt,name=reward_centi_points,json=rewardCentiPoints,proto3" json:"reward_centi_points,omitempty"` // 收益，单位：0.01 吉祥值
+	CreditedPoints    int64                  `protobuf:"varint,7,opt,name=credited_points,json=creditedPoints,proto3" json:"credited_points,omitempty"`            // 实际入账吉祥值（整数）
+	StartedAt         int64                  `protobuf:"varint,8,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	EndedAt           int64                  `protobuf:"varint,9,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	Active            bool                   `protobuf:"varint,10,opt,name=active,proto3" json:"active,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *KingReign) Reset() {
+	*x = KingReign{}
+	mi := &file_match_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KingReign) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KingReign) ProtoMessage() {}
+
+func (x *KingReign) ProtoReflect() protoreflect.Message {
+	mi := &file_match_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KingReign.ProtoReflect.Descriptor instead.
+func (*KingReign) Descriptor() ([]byte, []int) {
+	return file_match_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *KingReign) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *KingReign) GetSessionId() int64 {
+	if x != nil {
+		return x.SessionId
+	}
+	return 0
+}
+
+func (x *KingReign) GetStartDraw() int64 {
+	if x != nil {
+		return x.StartDraw
+	}
+	return 0
+}
+
+func (x *KingReign) GetEndDraw() int64 {
+	if x != nil {
+		return x.EndDraw
+	}
+	return 0
+}
+
+func (x *KingReign) GetDrawCount() int64 {
+	if x != nil {
+		return x.DrawCount
+	}
+	return 0
+}
+
+func (x *KingReign) GetRewardCentiPoints() int64 {
+	if x != nil {
+		return x.RewardCentiPoints
+	}
+	return 0
+}
+
+func (x *KingReign) GetCreditedPoints() int64 {
+	if x != nil {
+		return x.CreditedPoints
+	}
+	return 0
+}
+
+func (x *KingReign) GetStartedAt() int64 {
+	if x != nil {
+		return x.StartedAt
+	}
+	return 0
+}
+
+func (x *KingReign) GetEndedAt() int64 {
+	if x != nil {
+		return x.EndedAt
+	}
+	return 0
+}
+
+func (x *KingReign) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+type GetKingRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PoolId        int64                  `protobuf:"varint,1,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetKingRequest) Reset() {
+	*x = GetKingRequest{}
+	mi := &file_match_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetKingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetKingRequest) ProtoMessage() {}
+
+func (x *GetKingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_match_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetKingRequest.ProtoReflect.Descriptor instead.
+func (*GetKingRequest) Descriptor() ([]byte, []int) {
+	return file_match_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetKingRequest) GetPoolId() int64 {
+	if x != nil {
+		return x.PoolId
+	}
+	return 0
+}
+
+type GetKingResponse struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	Exists                   bool                   `protobuf:"varint,1,opt,name=exists,proto3" json:"exists,omitempty"`
+	UserId                   int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	SessionId                int64                  `protobuf:"varint,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	StartDraw                int64                  `protobuf:"varint,4,opt,name=start_draw,json=startDraw,proto3" json:"start_draw,omitempty"`
+	TotalDraws               int64                  `protobuf:"varint,5,opt,name=total_draws,json=totalDraws,proto3" json:"total_draws,omitempty"`
+	PendingDrawCount         int64                  `protobuf:"varint,6,opt,name=pending_draw_count,json=pendingDrawCount,proto3" json:"pending_draw_count,omitempty"`
+	PendingRewardCentiPoints int64                  `protobuf:"varint,7,opt,name=pending_reward_centi_points,json=pendingRewardCentiPoints,proto3" json:"pending_reward_centi_points,omitempty"`
+	RewardCentiPointsPerDraw int64                  `protobuf:"varint,8,opt,name=reward_centi_points_per_draw,json=rewardCentiPointsPerDraw,proto3" json:"reward_centi_points_per_draw,omitempty"`
+	StartedAt                int64                  `protobuf:"varint,9,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *GetKingResponse) Reset() {
+	*x = GetKingResponse{}
+	mi := &file_match_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetKingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetKingResponse) ProtoMessage() {}
+
+func (x *GetKingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_match_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetKingResponse.ProtoReflect.Descriptor instead.
+func (*GetKingResponse) Descriptor() ([]byte, []int) {
+	return file_match_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetKingResponse) GetExists() bool {
+	if x != nil {
+		return x.Exists
+	}
+	return false
+}
+
+func (x *GetKingResponse) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *GetKingResponse) GetSessionId() int64 {
+	if x != nil {
+		return x.SessionId
+	}
+	return 0
+}
+
+func (x *GetKingResponse) GetStartDraw() int64 {
+	if x != nil {
+		return x.StartDraw
+	}
+	return 0
+}
+
+func (x *GetKingResponse) GetTotalDraws() int64 {
+	if x != nil {
+		return x.TotalDraws
+	}
+	return 0
+}
+
+func (x *GetKingResponse) GetPendingDrawCount() int64 {
+	if x != nil {
+		return x.PendingDrawCount
+	}
+	return 0
+}
+
+func (x *GetKingResponse) GetPendingRewardCentiPoints() int64 {
+	if x != nil {
+		return x.PendingRewardCentiPoints
+	}
+	return 0
+}
+
+func (x *GetKingResponse) GetRewardCentiPointsPerDraw() int64 {
+	if x != nil {
+		return x.RewardCentiPointsPerDraw
+	}
+	return 0
+}
+
+func (x *GetKingResponse) GetStartedAt() int64 {
+	if x != nil {
+		return x.StartedAt
+	}
+	return 0
+}
+
+type ListKingHistoryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PoolId        int64                  `protobuf:"varint,1,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListKingHistoryRequest) Reset() {
+	*x = ListKingHistoryRequest{}
+	mi := &file_match_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListKingHistoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListKingHistoryRequest) ProtoMessage() {}
+
+func (x *ListKingHistoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_match_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListKingHistoryRequest.ProtoReflect.Descriptor instead.
+func (*ListKingHistoryRequest) Descriptor() ([]byte, []int) {
+	return file_match_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListKingHistoryRequest) GetPoolId() int64 {
+	if x != nil {
+		return x.PoolId
+	}
+	return 0
+}
+
+func (x *ListKingHistoryRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListKingHistoryRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+type ListKingHistoryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reigns        []*KingReign           `protobuf:"bytes,1,rep,name=reigns,proto3" json:"reigns,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	Total         int64                  `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListKingHistoryResponse) Reset() {
+	*x = ListKingHistoryResponse{}
+	mi := &file_match_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListKingHistoryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListKingHistoryResponse) ProtoMessage() {}
+
+func (x *ListKingHistoryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_match_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListKingHistoryResponse.ProtoReflect.Descriptor instead.
+func (*ListKingHistoryResponse) Descriptor() ([]byte, []int) {
+	return file_match_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListKingHistoryResponse) GetReigns() []*KingReign {
+	if x != nil {
+		return x.Reigns
+	}
+	return nil
+}
+
+func (x *ListKingHistoryResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *ListKingHistoryResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
 type ListPoolsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PageSize      int32                  `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
@@ -1345,7 +1735,7 @@ type ListPoolsRequest struct {
 
 func (x *ListPoolsRequest) Reset() {
 	*x = ListPoolsRequest{}
-	mi := &file_match_proto_msgTypes[12]
+	mi := &file_match_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1357,7 +1747,7 @@ func (x *ListPoolsRequest) String() string {
 func (*ListPoolsRequest) ProtoMessage() {}
 
 func (x *ListPoolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[12]
+	mi := &file_match_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1370,7 +1760,7 @@ func (x *ListPoolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPoolsRequest.ProtoReflect.Descriptor instead.
 func (*ListPoolsRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{12}
+	return file_match_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListPoolsRequest) GetPageSize() int32 {
@@ -1396,7 +1786,7 @@ type PoolResponse struct {
 
 func (x *PoolResponse) Reset() {
 	*x = PoolResponse{}
-	mi := &file_match_proto_msgTypes[13]
+	mi := &file_match_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1408,7 +1798,7 @@ func (x *PoolResponse) String() string {
 func (*PoolResponse) ProtoMessage() {}
 
 func (x *PoolResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[13]
+	mi := &file_match_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1421,7 +1811,7 @@ func (x *PoolResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PoolResponse.ProtoReflect.Descriptor instead.
 func (*PoolResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{13}
+	return file_match_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PoolResponse) GetPool() *Pool {
@@ -1441,7 +1831,7 @@ type ListPoolsResponse struct {
 
 func (x *ListPoolsResponse) Reset() {
 	*x = ListPoolsResponse{}
-	mi := &file_match_proto_msgTypes[14]
+	mi := &file_match_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1453,7 +1843,7 @@ func (x *ListPoolsResponse) String() string {
 func (*ListPoolsResponse) ProtoMessage() {}
 
 func (x *ListPoolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[14]
+	mi := &file_match_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1466,7 +1856,7 @@ func (x *ListPoolsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPoolsResponse.ProtoReflect.Descriptor instead.
 func (*ListPoolsResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{14}
+	return file_match_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListPoolsResponse) GetPools() []*Pool {
@@ -1497,7 +1887,7 @@ type StartSessionRequest struct {
 
 func (x *StartSessionRequest) Reset() {
 	*x = StartSessionRequest{}
-	mi := &file_match_proto_msgTypes[15]
+	mi := &file_match_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1509,7 +1899,7 @@ func (x *StartSessionRequest) String() string {
 func (*StartSessionRequest) ProtoMessage() {}
 
 func (x *StartSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[15]
+	mi := &file_match_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1522,7 +1912,7 @@ func (x *StartSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartSessionRequest.ProtoReflect.Descriptor instead.
 func (*StartSessionRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{15}
+	return file_match_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *StartSessionRequest) GetRequestId() string {
@@ -1576,7 +1966,7 @@ type SessionResponse struct {
 
 func (x *SessionResponse) Reset() {
 	*x = SessionResponse{}
-	mi := &file_match_proto_msgTypes[16]
+	mi := &file_match_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1588,7 +1978,7 @@ func (x *SessionResponse) String() string {
 func (*SessionResponse) ProtoMessage() {}
 
 func (x *SessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[16]
+	mi := &file_match_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1601,7 +1991,7 @@ func (x *SessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionResponse.ProtoReflect.Descriptor instead.
 func (*SessionResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{16}
+	return file_match_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SessionResponse) GetSession() *Session {
@@ -1621,7 +2011,7 @@ type GetSessionRequest struct {
 
 func (x *GetSessionRequest) Reset() {
 	*x = GetSessionRequest{}
-	mi := &file_match_proto_msgTypes[17]
+	mi := &file_match_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1633,7 +2023,7 @@ func (x *GetSessionRequest) String() string {
 func (*GetSessionRequest) ProtoMessage() {}
 
 func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[17]
+	mi := &file_match_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1646,7 +2036,7 @@ func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{17}
+	return file_match_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetSessionRequest) GetSessionId() int64 {
@@ -1673,7 +2063,7 @@ type GetSessionByRequestRequest struct {
 
 func (x *GetSessionByRequestRequest) Reset() {
 	*x = GetSessionByRequestRequest{}
-	mi := &file_match_proto_msgTypes[18]
+	mi := &file_match_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1685,7 +2075,7 @@ func (x *GetSessionByRequestRequest) String() string {
 func (*GetSessionByRequestRequest) ProtoMessage() {}
 
 func (x *GetSessionByRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[18]
+	mi := &file_match_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1698,7 +2088,7 @@ func (x *GetSessionByRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionByRequestRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionByRequestRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{18}
+	return file_match_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetSessionByRequestRequest) GetRequestId() string {
@@ -1727,7 +2117,7 @@ type SelectDestinyRequest struct {
 
 func (x *SelectDestinyRequest) Reset() {
 	*x = SelectDestinyRequest{}
-	mi := &file_match_proto_msgTypes[19]
+	mi := &file_match_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1739,7 +2129,7 @@ func (x *SelectDestinyRequest) String() string {
 func (*SelectDestinyRequest) ProtoMessage() {}
 
 func (x *SelectDestinyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[19]
+	mi := &file_match_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1752,7 +2142,7 @@ func (x *SelectDestinyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SelectDestinyRequest.ProtoReflect.Descriptor instead.
 func (*SelectDestinyRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{19}
+	return file_match_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SelectDestinyRequest) GetSessionId() int64 {
@@ -1793,7 +2183,7 @@ type GetRoundRequest struct {
 
 func (x *GetRoundRequest) Reset() {
 	*x = GetRoundRequest{}
-	mi := &file_match_proto_msgTypes[20]
+	mi := &file_match_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1805,7 +2195,7 @@ func (x *GetRoundRequest) String() string {
 func (*GetRoundRequest) ProtoMessage() {}
 
 func (x *GetRoundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[20]
+	mi := &file_match_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1818,7 +2208,7 @@ func (x *GetRoundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoundRequest.ProtoReflect.Descriptor instead.
 func (*GetRoundRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{20}
+	return file_match_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetRoundRequest) GetSessionId() int64 {
@@ -1844,7 +2234,7 @@ type RoundResponse struct {
 
 func (x *RoundResponse) Reset() {
 	*x = RoundResponse{}
-	mi := &file_match_proto_msgTypes[21]
+	mi := &file_match_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1856,7 +2246,7 @@ func (x *RoundResponse) String() string {
 func (*RoundResponse) ProtoMessage() {}
 
 func (x *RoundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[21]
+	mi := &file_match_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1869,7 +2259,7 @@ func (x *RoundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoundResponse.ProtoReflect.Descriptor instead.
 func (*RoundResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{21}
+	return file_match_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RoundResponse) GetRound() *Round {
@@ -1891,7 +2281,7 @@ type ApplyPairRequest struct {
 
 func (x *ApplyPairRequest) Reset() {
 	*x = ApplyPairRequest{}
-	mi := &file_match_proto_msgTypes[22]
+	mi := &file_match_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1903,7 +2293,7 @@ func (x *ApplyPairRequest) String() string {
 func (*ApplyPairRequest) ProtoMessage() {}
 
 func (x *ApplyPairRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[22]
+	mi := &file_match_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1916,7 +2306,7 @@ func (x *ApplyPairRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyPairRequest.ProtoReflect.Descriptor instead.
 func (*ApplyPairRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{22}
+	return file_match_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ApplyPairRequest) GetSessionId() int64 {
@@ -1957,7 +2347,7 @@ type ApplyDestinyDrawRequest struct {
 
 func (x *ApplyDestinyDrawRequest) Reset() {
 	*x = ApplyDestinyDrawRequest{}
-	mi := &file_match_proto_msgTypes[23]
+	mi := &file_match_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1969,7 +2359,7 @@ func (x *ApplyDestinyDrawRequest) String() string {
 func (*ApplyDestinyDrawRequest) ProtoMessage() {}
 
 func (x *ApplyDestinyDrawRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[23]
+	mi := &file_match_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1982,7 +2372,7 @@ func (x *ApplyDestinyDrawRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDestinyDrawRequest.ProtoReflect.Descriptor instead.
 func (*ApplyDestinyDrawRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{23}
+	return file_match_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ApplyDestinyDrawRequest) GetSessionId() int64 {
@@ -2009,7 +2399,7 @@ type CompleteRoundRequest struct {
 
 func (x *CompleteRoundRequest) Reset() {
 	*x = CompleteRoundRequest{}
-	mi := &file_match_proto_msgTypes[24]
+	mi := &file_match_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2021,7 +2411,7 @@ func (x *CompleteRoundRequest) String() string {
 func (*CompleteRoundRequest) ProtoMessage() {}
 
 func (x *CompleteRoundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[24]
+	mi := &file_match_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2034,7 +2424,7 @@ func (x *CompleteRoundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteRoundRequest.ProtoReflect.Descriptor instead.
 func (*CompleteRoundRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{24}
+	return file_match_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CompleteRoundRequest) GetSessionId() int64 {
@@ -2061,7 +2451,7 @@ type SkipMatchRequest struct {
 
 func (x *SkipMatchRequest) Reset() {
 	*x = SkipMatchRequest{}
-	mi := &file_match_proto_msgTypes[25]
+	mi := &file_match_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2073,7 +2463,7 @@ func (x *SkipMatchRequest) String() string {
 func (*SkipMatchRequest) ProtoMessage() {}
 
 func (x *SkipMatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[25]
+	mi := &file_match_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2086,7 +2476,7 @@ func (x *SkipMatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkipMatchRequest.ProtoReflect.Descriptor instead.
 func (*SkipMatchRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{25}
+	return file_match_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SkipMatchRequest) GetSessionId() int64 {
@@ -2113,7 +2503,7 @@ type GetAppearanceRequest struct {
 
 func (x *GetAppearanceRequest) Reset() {
 	*x = GetAppearanceRequest{}
-	mi := &file_match_proto_msgTypes[26]
+	mi := &file_match_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2125,7 +2515,7 @@ func (x *GetAppearanceRequest) String() string {
 func (*GetAppearanceRequest) ProtoMessage() {}
 
 func (x *GetAppearanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[26]
+	mi := &file_match_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2138,7 +2528,7 @@ func (x *GetAppearanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAppearanceRequest.ProtoReflect.Descriptor instead.
 func (*GetAppearanceRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{26}
+	return file_match_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetAppearanceRequest) GetUserId() int64 {
@@ -2164,7 +2554,7 @@ type AppearanceResponse struct {
 
 func (x *AppearanceResponse) Reset() {
 	*x = AppearanceResponse{}
-	mi := &file_match_proto_msgTypes[27]
+	mi := &file_match_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2176,7 +2566,7 @@ func (x *AppearanceResponse) String() string {
 func (*AppearanceResponse) ProtoMessage() {}
 
 func (x *AppearanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[27]
+	mi := &file_match_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2189,7 +2579,7 @@ func (x *AppearanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppearanceResponse.ProtoReflect.Descriptor instead.
 func (*AppearanceResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{27}
+	return file_match_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *AppearanceResponse) GetAppearance() *Appearance {
@@ -2211,7 +2601,7 @@ type SetAppearanceRequest struct {
 
 func (x *SetAppearanceRequest) Reset() {
 	*x = SetAppearanceRequest{}
-	mi := &file_match_proto_msgTypes[28]
+	mi := &file_match_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2223,7 +2613,7 @@ func (x *SetAppearanceRequest) String() string {
 func (*SetAppearanceRequest) ProtoMessage() {}
 
 func (x *SetAppearanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[28]
+	mi := &file_match_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2236,7 +2626,7 @@ func (x *SetAppearanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAppearanceRequest.ProtoReflect.Descriptor instead.
 func (*SetAppearanceRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{28}
+	return file_match_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SetAppearanceRequest) GetUserId() int64 {
@@ -2282,7 +2672,7 @@ type CreatePoolRequest struct {
 
 func (x *CreatePoolRequest) Reset() {
 	*x = CreatePoolRequest{}
-	mi := &file_match_proto_msgTypes[29]
+	mi := &file_match_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2294,7 +2684,7 @@ func (x *CreatePoolRequest) String() string {
 func (*CreatePoolRequest) ProtoMessage() {}
 
 func (x *CreatePoolRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[29]
+	mi := &file_match_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2307,7 +2697,7 @@ func (x *CreatePoolRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePoolRequest.ProtoReflect.Descriptor instead.
 func (*CreatePoolRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{29}
+	return file_match_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CreatePoolRequest) GetRequestId() string {
@@ -2375,7 +2765,7 @@ type UpdatePoolRequest struct {
 
 func (x *UpdatePoolRequest) Reset() {
 	*x = UpdatePoolRequest{}
-	mi := &file_match_proto_msgTypes[30]
+	mi := &file_match_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2387,7 +2777,7 @@ func (x *UpdatePoolRequest) String() string {
 func (*UpdatePoolRequest) ProtoMessage() {}
 
 func (x *UpdatePoolRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[30]
+	mi := &file_match_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2400,7 +2790,7 @@ func (x *UpdatePoolRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePoolRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePoolRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{30}
+	return file_match_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *UpdatePoolRequest) GetPoolId() int64 {
@@ -2469,7 +2859,7 @@ type PoolKeyRequest struct {
 
 func (x *PoolKeyRequest) Reset() {
 	*x = PoolKeyRequest{}
-	mi := &file_match_proto_msgTypes[31]
+	mi := &file_match_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2481,7 +2871,7 @@ func (x *PoolKeyRequest) String() string {
 func (*PoolKeyRequest) ProtoMessage() {}
 
 func (x *PoolKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[31]
+	mi := &file_match_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2494,7 +2884,7 @@ func (x *PoolKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PoolKeyRequest.ProtoReflect.Descriptor instead.
 func (*PoolKeyRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{31}
+	return file_match_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *PoolKeyRequest) GetPoolId() int64 {
@@ -2522,7 +2912,7 @@ type ListAdminPoolsRequest struct {
 
 func (x *ListAdminPoolsRequest) Reset() {
 	*x = ListAdminPoolsRequest{}
-	mi := &file_match_proto_msgTypes[32]
+	mi := &file_match_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2534,7 +2924,7 @@ func (x *ListAdminPoolsRequest) String() string {
 func (*ListAdminPoolsRequest) ProtoMessage() {}
 
 func (x *ListAdminPoolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[32]
+	mi := &file_match_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2547,7 +2937,7 @@ func (x *ListAdminPoolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAdminPoolsRequest.ProtoReflect.Descriptor instead.
 func (*ListAdminPoolsRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{32}
+	return file_match_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListAdminPoolsRequest) GetPageSize() int32 {
@@ -2581,7 +2971,7 @@ type ListAdminPoolsResponse struct {
 
 func (x *ListAdminPoolsResponse) Reset() {
 	*x = ListAdminPoolsResponse{}
-	mi := &file_match_proto_msgTypes[33]
+	mi := &file_match_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2593,7 +2983,7 @@ func (x *ListAdminPoolsResponse) String() string {
 func (*ListAdminPoolsResponse) ProtoMessage() {}
 
 func (x *ListAdminPoolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[33]
+	mi := &file_match_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2606,7 +2996,7 @@ func (x *ListAdminPoolsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAdminPoolsResponse.ProtoReflect.Descriptor instead.
 func (*ListAdminPoolsResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{33}
+	return file_match_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListAdminPoolsResponse) GetPools() []*Pool {
@@ -2652,7 +3042,7 @@ type MemoryMatchGlobalRules struct {
 
 func (x *MemoryMatchGlobalRules) Reset() {
 	*x = MemoryMatchGlobalRules{}
-	mi := &file_match_proto_msgTypes[34]
+	mi := &file_match_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2664,7 +3054,7 @@ func (x *MemoryMatchGlobalRules) String() string {
 func (*MemoryMatchGlobalRules) ProtoMessage() {}
 
 func (x *MemoryMatchGlobalRules) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[34]
+	mi := &file_match_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2677,7 +3067,7 @@ func (x *MemoryMatchGlobalRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemoryMatchGlobalRules.ProtoReflect.Descriptor instead.
 func (*MemoryMatchGlobalRules) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{34}
+	return file_match_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *MemoryMatchGlobalRules) GetId() int64 {
@@ -2828,7 +3218,7 @@ type GetMemoryMatchGlobalRulesRequest struct {
 
 func (x *GetMemoryMatchGlobalRulesRequest) Reset() {
 	*x = GetMemoryMatchGlobalRulesRequest{}
-	mi := &file_match_proto_msgTypes[35]
+	mi := &file_match_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2840,7 +3230,7 @@ func (x *GetMemoryMatchGlobalRulesRequest) String() string {
 func (*GetMemoryMatchGlobalRulesRequest) ProtoMessage() {}
 
 func (x *GetMemoryMatchGlobalRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[35]
+	mi := &file_match_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2853,7 +3243,7 @@ func (x *GetMemoryMatchGlobalRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMemoryMatchGlobalRulesRequest.ProtoReflect.Descriptor instead.
 func (*GetMemoryMatchGlobalRulesRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{35}
+	return file_match_proto_rawDescGZIP(), []int{40}
 }
 
 type GetMemoryMatchGlobalRulesResponse struct {
@@ -2865,7 +3255,7 @@ type GetMemoryMatchGlobalRulesResponse struct {
 
 func (x *GetMemoryMatchGlobalRulesResponse) Reset() {
 	*x = GetMemoryMatchGlobalRulesResponse{}
-	mi := &file_match_proto_msgTypes[36]
+	mi := &file_match_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2877,7 +3267,7 @@ func (x *GetMemoryMatchGlobalRulesResponse) String() string {
 func (*GetMemoryMatchGlobalRulesResponse) ProtoMessage() {}
 
 func (x *GetMemoryMatchGlobalRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[36]
+	mi := &file_match_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2890,7 +3280,7 @@ func (x *GetMemoryMatchGlobalRulesResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetMemoryMatchGlobalRulesResponse.ProtoReflect.Descriptor instead.
 func (*GetMemoryMatchGlobalRulesResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{36}
+	return file_match_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *GetMemoryMatchGlobalRulesResponse) GetRules() *MemoryMatchGlobalRules {
@@ -2909,7 +3299,7 @@ type SaveMemoryMatchGlobalRulesRequest struct {
 
 func (x *SaveMemoryMatchGlobalRulesRequest) Reset() {
 	*x = SaveMemoryMatchGlobalRulesRequest{}
-	mi := &file_match_proto_msgTypes[37]
+	mi := &file_match_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2921,7 +3311,7 @@ func (x *SaveMemoryMatchGlobalRulesRequest) String() string {
 func (*SaveMemoryMatchGlobalRulesRequest) ProtoMessage() {}
 
 func (x *SaveMemoryMatchGlobalRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[37]
+	mi := &file_match_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2934,7 +3324,7 @@ func (x *SaveMemoryMatchGlobalRulesRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use SaveMemoryMatchGlobalRulesRequest.ProtoReflect.Descriptor instead.
 func (*SaveMemoryMatchGlobalRulesRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{37}
+	return file_match_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *SaveMemoryMatchGlobalRulesRequest) GetRules() *MemoryMatchGlobalRules {
@@ -2953,7 +3343,7 @@ type SaveMemoryMatchGlobalRulesResponse struct {
 
 func (x *SaveMemoryMatchGlobalRulesResponse) Reset() {
 	*x = SaveMemoryMatchGlobalRulesResponse{}
-	mi := &file_match_proto_msgTypes[38]
+	mi := &file_match_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2965,7 +3355,7 @@ func (x *SaveMemoryMatchGlobalRulesResponse) String() string {
 func (*SaveMemoryMatchGlobalRulesResponse) ProtoMessage() {}
 
 func (x *SaveMemoryMatchGlobalRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[38]
+	mi := &file_match_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2978,7 +3368,7 @@ func (x *SaveMemoryMatchGlobalRulesResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use SaveMemoryMatchGlobalRulesResponse.ProtoReflect.Descriptor instead.
 func (*SaveMemoryMatchGlobalRulesResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{38}
+	return file_match_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *SaveMemoryMatchGlobalRulesResponse) GetRules() *MemoryMatchGlobalRules {
@@ -3005,7 +3395,7 @@ type MemoryMatchDeckTemplate struct {
 
 func (x *MemoryMatchDeckTemplate) Reset() {
 	*x = MemoryMatchDeckTemplate{}
-	mi := &file_match_proto_msgTypes[39]
+	mi := &file_match_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3017,7 +3407,7 @@ func (x *MemoryMatchDeckTemplate) String() string {
 func (*MemoryMatchDeckTemplate) ProtoMessage() {}
 
 func (x *MemoryMatchDeckTemplate) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[39]
+	mi := &file_match_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3030,7 +3420,7 @@ func (x *MemoryMatchDeckTemplate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemoryMatchDeckTemplate.ProtoReflect.Descriptor instead.
 func (*MemoryMatchDeckTemplate) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{39}
+	return file_match_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *MemoryMatchDeckTemplate) GetId() int64 {
@@ -3101,7 +3491,7 @@ type ListMemoryMatchDeckTemplatesRequest struct {
 
 func (x *ListMemoryMatchDeckTemplatesRequest) Reset() {
 	*x = ListMemoryMatchDeckTemplatesRequest{}
-	mi := &file_match_proto_msgTypes[40]
+	mi := &file_match_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3113,7 +3503,7 @@ func (x *ListMemoryMatchDeckTemplatesRequest) String() string {
 func (*ListMemoryMatchDeckTemplatesRequest) ProtoMessage() {}
 
 func (x *ListMemoryMatchDeckTemplatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[40]
+	mi := &file_match_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3126,7 +3516,7 @@ func (x *ListMemoryMatchDeckTemplatesRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ListMemoryMatchDeckTemplatesRequest.ProtoReflect.Descriptor instead.
 func (*ListMemoryMatchDeckTemplatesRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{40}
+	return file_match_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ListMemoryMatchDeckTemplatesRequest) GetKeyword() string {
@@ -3167,7 +3557,7 @@ type ListMemoryMatchDeckTemplatesResponse struct {
 
 func (x *ListMemoryMatchDeckTemplatesResponse) Reset() {
 	*x = ListMemoryMatchDeckTemplatesResponse{}
-	mi := &file_match_proto_msgTypes[41]
+	mi := &file_match_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3179,7 +3569,7 @@ func (x *ListMemoryMatchDeckTemplatesResponse) String() string {
 func (*ListMemoryMatchDeckTemplatesResponse) ProtoMessage() {}
 
 func (x *ListMemoryMatchDeckTemplatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[41]
+	mi := &file_match_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3192,7 +3582,7 @@ func (x *ListMemoryMatchDeckTemplatesResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ListMemoryMatchDeckTemplatesResponse.ProtoReflect.Descriptor instead.
 func (*ListMemoryMatchDeckTemplatesResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{41}
+	return file_match_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ListMemoryMatchDeckTemplatesResponse) GetItems() []*MemoryMatchDeckTemplate {
@@ -3218,7 +3608,7 @@ type SaveMemoryMatchDeckTemplateRequest struct {
 
 func (x *SaveMemoryMatchDeckTemplateRequest) Reset() {
 	*x = SaveMemoryMatchDeckTemplateRequest{}
-	mi := &file_match_proto_msgTypes[42]
+	mi := &file_match_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3230,7 +3620,7 @@ func (x *SaveMemoryMatchDeckTemplateRequest) String() string {
 func (*SaveMemoryMatchDeckTemplateRequest) ProtoMessage() {}
 
 func (x *SaveMemoryMatchDeckTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[42]
+	mi := &file_match_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3243,7 +3633,7 @@ func (x *SaveMemoryMatchDeckTemplateRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use SaveMemoryMatchDeckTemplateRequest.ProtoReflect.Descriptor instead.
 func (*SaveMemoryMatchDeckTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{42}
+	return file_match_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *SaveMemoryMatchDeckTemplateRequest) GetTemplate() *MemoryMatchDeckTemplate {
@@ -3262,7 +3652,7 @@ type SaveMemoryMatchDeckTemplateResponse struct {
 
 func (x *SaveMemoryMatchDeckTemplateResponse) Reset() {
 	*x = SaveMemoryMatchDeckTemplateResponse{}
-	mi := &file_match_proto_msgTypes[43]
+	mi := &file_match_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3274,7 +3664,7 @@ func (x *SaveMemoryMatchDeckTemplateResponse) String() string {
 func (*SaveMemoryMatchDeckTemplateResponse) ProtoMessage() {}
 
 func (x *SaveMemoryMatchDeckTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[43]
+	mi := &file_match_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3287,7 +3677,7 @@ func (x *SaveMemoryMatchDeckTemplateResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use SaveMemoryMatchDeckTemplateResponse.ProtoReflect.Descriptor instead.
 func (*SaveMemoryMatchDeckTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{43}
+	return file_match_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *SaveMemoryMatchDeckTemplateResponse) GetTemplate() *MemoryMatchDeckTemplate {
@@ -3306,7 +3696,7 @@ type DeleteMemoryMatchDeckTemplateRequest struct {
 
 func (x *DeleteMemoryMatchDeckTemplateRequest) Reset() {
 	*x = DeleteMemoryMatchDeckTemplateRequest{}
-	mi := &file_match_proto_msgTypes[44]
+	mi := &file_match_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3318,7 +3708,7 @@ func (x *DeleteMemoryMatchDeckTemplateRequest) String() string {
 func (*DeleteMemoryMatchDeckTemplateRequest) ProtoMessage() {}
 
 func (x *DeleteMemoryMatchDeckTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[44]
+	mi := &file_match_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3331,7 +3721,7 @@ func (x *DeleteMemoryMatchDeckTemplateRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use DeleteMemoryMatchDeckTemplateRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMemoryMatchDeckTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{44}
+	return file_match_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *DeleteMemoryMatchDeckTemplateRequest) GetId() int64 {
@@ -3350,7 +3740,7 @@ type DeleteMemoryMatchDeckTemplateResponse struct {
 
 func (x *DeleteMemoryMatchDeckTemplateResponse) Reset() {
 	*x = DeleteMemoryMatchDeckTemplateResponse{}
-	mi := &file_match_proto_msgTypes[45]
+	mi := &file_match_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3362,7 +3752,7 @@ func (x *DeleteMemoryMatchDeckTemplateResponse) String() string {
 func (*DeleteMemoryMatchDeckTemplateResponse) ProtoMessage() {}
 
 func (x *DeleteMemoryMatchDeckTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[45]
+	mi := &file_match_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3375,7 +3765,7 @@ func (x *DeleteMemoryMatchDeckTemplateResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use DeleteMemoryMatchDeckTemplateResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMemoryMatchDeckTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{45}
+	return file_match_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *DeleteMemoryMatchDeckTemplateResponse) GetDeleted() bool {
@@ -3407,7 +3797,7 @@ type MemoryMatchAppearanceItem struct {
 
 func (x *MemoryMatchAppearanceItem) Reset() {
 	*x = MemoryMatchAppearanceItem{}
-	mi := &file_match_proto_msgTypes[46]
+	mi := &file_match_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3419,7 +3809,7 @@ func (x *MemoryMatchAppearanceItem) String() string {
 func (*MemoryMatchAppearanceItem) ProtoMessage() {}
 
 func (x *MemoryMatchAppearanceItem) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[46]
+	mi := &file_match_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3432,7 +3822,7 @@ func (x *MemoryMatchAppearanceItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemoryMatchAppearanceItem.ProtoReflect.Descriptor instead.
 func (*MemoryMatchAppearanceItem) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{46}
+	return file_match_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *MemoryMatchAppearanceItem) GetId() int64 {
@@ -3539,7 +3929,7 @@ type ListMemoryMatchAppearancesRequest struct {
 
 func (x *ListMemoryMatchAppearancesRequest) Reset() {
 	*x = ListMemoryMatchAppearancesRequest{}
-	mi := &file_match_proto_msgTypes[47]
+	mi := &file_match_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3551,7 +3941,7 @@ func (x *ListMemoryMatchAppearancesRequest) String() string {
 func (*ListMemoryMatchAppearancesRequest) ProtoMessage() {}
 
 func (x *ListMemoryMatchAppearancesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[47]
+	mi := &file_match_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3564,7 +3954,7 @@ func (x *ListMemoryMatchAppearancesRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListMemoryMatchAppearancesRequest.ProtoReflect.Descriptor instead.
 func (*ListMemoryMatchAppearancesRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{47}
+	return file_match_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ListMemoryMatchAppearancesRequest) GetType() int64 {
@@ -3612,7 +4002,7 @@ type ListMemoryMatchAppearancesResponse struct {
 
 func (x *ListMemoryMatchAppearancesResponse) Reset() {
 	*x = ListMemoryMatchAppearancesResponse{}
-	mi := &file_match_proto_msgTypes[48]
+	mi := &file_match_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3624,7 +4014,7 @@ func (x *ListMemoryMatchAppearancesResponse) String() string {
 func (*ListMemoryMatchAppearancesResponse) ProtoMessage() {}
 
 func (x *ListMemoryMatchAppearancesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[48]
+	mi := &file_match_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3637,7 +4027,7 @@ func (x *ListMemoryMatchAppearancesResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListMemoryMatchAppearancesResponse.ProtoReflect.Descriptor instead.
 func (*ListMemoryMatchAppearancesResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{48}
+	return file_match_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ListMemoryMatchAppearancesResponse) GetItems() []*MemoryMatchAppearanceItem {
@@ -3663,7 +4053,7 @@ type SaveMemoryMatchAppearanceRequest struct {
 
 func (x *SaveMemoryMatchAppearanceRequest) Reset() {
 	*x = SaveMemoryMatchAppearanceRequest{}
-	mi := &file_match_proto_msgTypes[49]
+	mi := &file_match_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3675,7 +4065,7 @@ func (x *SaveMemoryMatchAppearanceRequest) String() string {
 func (*SaveMemoryMatchAppearanceRequest) ProtoMessage() {}
 
 func (x *SaveMemoryMatchAppearanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[49]
+	mi := &file_match_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3688,7 +4078,7 @@ func (x *SaveMemoryMatchAppearanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveMemoryMatchAppearanceRequest.ProtoReflect.Descriptor instead.
 func (*SaveMemoryMatchAppearanceRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{49}
+	return file_match_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *SaveMemoryMatchAppearanceRequest) GetItem() *MemoryMatchAppearanceItem {
@@ -3707,7 +4097,7 @@ type SaveMemoryMatchAppearanceResponse struct {
 
 func (x *SaveMemoryMatchAppearanceResponse) Reset() {
 	*x = SaveMemoryMatchAppearanceResponse{}
-	mi := &file_match_proto_msgTypes[50]
+	mi := &file_match_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3719,7 +4109,7 @@ func (x *SaveMemoryMatchAppearanceResponse) String() string {
 func (*SaveMemoryMatchAppearanceResponse) ProtoMessage() {}
 
 func (x *SaveMemoryMatchAppearanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[50]
+	mi := &file_match_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3732,7 +4122,7 @@ func (x *SaveMemoryMatchAppearanceResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use SaveMemoryMatchAppearanceResponse.ProtoReflect.Descriptor instead.
 func (*SaveMemoryMatchAppearanceResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{50}
+	return file_match_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *SaveMemoryMatchAppearanceResponse) GetItem() *MemoryMatchAppearanceItem {
@@ -3751,7 +4141,7 @@ type DeleteMemoryMatchAppearanceRequest struct {
 
 func (x *DeleteMemoryMatchAppearanceRequest) Reset() {
 	*x = DeleteMemoryMatchAppearanceRequest{}
-	mi := &file_match_proto_msgTypes[51]
+	mi := &file_match_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3763,7 +4153,7 @@ func (x *DeleteMemoryMatchAppearanceRequest) String() string {
 func (*DeleteMemoryMatchAppearanceRequest) ProtoMessage() {}
 
 func (x *DeleteMemoryMatchAppearanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[51]
+	mi := &file_match_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3776,7 +4166,7 @@ func (x *DeleteMemoryMatchAppearanceRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use DeleteMemoryMatchAppearanceRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMemoryMatchAppearanceRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{51}
+	return file_match_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *DeleteMemoryMatchAppearanceRequest) GetId() int64 {
@@ -3795,7 +4185,7 @@ type DeleteMemoryMatchAppearanceResponse struct {
 
 func (x *DeleteMemoryMatchAppearanceResponse) Reset() {
 	*x = DeleteMemoryMatchAppearanceResponse{}
-	mi := &file_match_proto_msgTypes[52]
+	mi := &file_match_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3807,7 +4197,7 @@ func (x *DeleteMemoryMatchAppearanceResponse) String() string {
 func (*DeleteMemoryMatchAppearanceResponse) ProtoMessage() {}
 
 func (x *DeleteMemoryMatchAppearanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[52]
+	mi := &file_match_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3820,7 +4210,7 @@ func (x *DeleteMemoryMatchAppearanceResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use DeleteMemoryMatchAppearanceResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMemoryMatchAppearanceResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{52}
+	return file_match_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *DeleteMemoryMatchAppearanceResponse) GetDeleted() bool {
@@ -3848,7 +4238,7 @@ type Record struct {
 
 func (x *Record) Reset() {
 	*x = Record{}
-	mi := &file_match_proto_msgTypes[53]
+	mi := &file_match_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3860,7 +4250,7 @@ func (x *Record) String() string {
 func (*Record) ProtoMessage() {}
 
 func (x *Record) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[53]
+	mi := &file_match_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3873,7 +4263,7 @@ func (x *Record) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Record.ProtoReflect.Descriptor instead.
 func (*Record) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{53}
+	return file_match_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *Record) GetId() int64 {
@@ -3957,7 +4347,7 @@ type ListRecordsRequest struct {
 
 func (x *ListRecordsRequest) Reset() {
 	*x = ListRecordsRequest{}
-	mi := &file_match_proto_msgTypes[54]
+	mi := &file_match_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3969,7 +4359,7 @@ func (x *ListRecordsRequest) String() string {
 func (*ListRecordsRequest) ProtoMessage() {}
 
 func (x *ListRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[54]
+	mi := &file_match_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3982,7 +4372,7 @@ func (x *ListRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecordsRequest.ProtoReflect.Descriptor instead.
 func (*ListRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{54}
+	return file_match_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ListRecordsRequest) GetUserId() int64 {
@@ -4017,7 +4407,7 @@ type ListRecordsResponse struct {
 
 func (x *ListRecordsResponse) Reset() {
 	*x = ListRecordsResponse{}
-	mi := &file_match_proto_msgTypes[55]
+	mi := &file_match_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4029,7 +4419,7 @@ func (x *ListRecordsResponse) String() string {
 func (*ListRecordsResponse) ProtoMessage() {}
 
 func (x *ListRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_match_proto_msgTypes[55]
+	mi := &file_match_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4042,7 +4432,7 @@ func (x *ListRecordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecordsResponse.ProtoReflect.Descriptor instead.
 func (*ListRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_match_proto_rawDescGZIP(), []int{55}
+	return file_match_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ListRecordsResponse) GetRecords() []*Record {
@@ -4186,7 +4576,48 @@ const file_match_proto_rawDesc = "" +
 	"\x10total_pair_count\x18\x03 \x01(\x05R\x0etotalPairCount\x12,\n" +
 	"\x12pending_income_fen\x18\x04 \x01(\x03R\x10pendingIncomeFen\"B\n" +
 	"\x13GetChampionResponse\x12+\n" +
-	"\bchampion\x18\x01 \x01(\v2\x0f.match.ChampionR\bchampion\"N\n" +
+	"\bchampion\x18\x01 \x01(\v2\x0f.match.ChampionR\bchampion\"\xc7\x02\n" +
+	"\tKingReign\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x02 \x01(\x03R\tsessionId\x12\x1d\n" +
+	"\n" +
+	"start_draw\x18\x03 \x01(\x03R\tstartDraw\x12\x19\n" +
+	"\bend_draw\x18\x04 \x01(\x03R\aendDraw\x12\x1d\n" +
+	"\n" +
+	"draw_count\x18\x05 \x01(\x03R\tdrawCount\x12.\n" +
+	"\x13reward_centi_points\x18\x06 \x01(\x03R\x11rewardCentiPoints\x12'\n" +
+	"\x0fcredited_points\x18\a \x01(\x03R\x0ecreditedPoints\x12\x1d\n" +
+	"\n" +
+	"started_at\x18\b \x01(\x03R\tstartedAt\x12\x19\n" +
+	"\bended_at\x18\t \x01(\x03R\aendedAt\x12\x16\n" +
+	"\x06active\x18\n" +
+	" \x01(\bR\x06active\")\n" +
+	"\x0eGetKingRequest\x12\x17\n" +
+	"\apool_id\x18\x01 \x01(\x03R\x06poolId\"\xed\x02\n" +
+	"\x0fGetKingResponse\x12\x16\n" +
+	"\x06exists\x18\x01 \x01(\bR\x06exists\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x03 \x01(\x03R\tsessionId\x12\x1d\n" +
+	"\n" +
+	"start_draw\x18\x04 \x01(\x03R\tstartDraw\x12\x1f\n" +
+	"\vtotal_draws\x18\x05 \x01(\x03R\n" +
+	"totalDraws\x12,\n" +
+	"\x12pending_draw_count\x18\x06 \x01(\x03R\x10pendingDrawCount\x12=\n" +
+	"\x1bpending_reward_centi_points\x18\a \x01(\x03R\x18pendingRewardCentiPoints\x12>\n" +
+	"\x1creward_centi_points_per_draw\x18\b \x01(\x03R\x18rewardCentiPointsPerDraw\x12\x1d\n" +
+	"\n" +
+	"started_at\x18\t \x01(\x03R\tstartedAt\"m\n" +
+	"\x16ListKingHistoryRequest\x12\x17\n" +
+	"\apool_id\x18\x01 \x01(\x03R\x06poolId\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\"\x81\x01\n" +
+	"\x17ListKingHistoryResponse\x12(\n" +
+	"\x06reigns\x18\x01 \x03(\v2\x10.match.KingReignR\x06reigns\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x14\n" +
+	"\x05total\x18\x03 \x01(\x03R\x05total\"N\n" +
 	"\x10ListPoolsRequest\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
@@ -4437,10 +4868,12 @@ const file_match_proto_rawDesc = "" +
 	"\x0fPRIZE_KIND_CASH\x10\x01\x12\x15\n" +
 	"\x11PRIZE_KIND_POINTS\x10\x02\x12\x15\n" +
 	"\x11PRIZE_KIND_COUPON\x10\x03\x12\x14\n" +
-	"\x10PRIZE_KIND_GOODS\x10\x042\xae\x12\n" +
+	"\x10PRIZE_KIND_GOODS\x10\x042\xba\x13\n" +
 	"\x05Match\x125\n" +
 	"\aGetPool\x12\x15.match.GetPoolRequest\x1a\x13.match.PoolResponse\x12D\n" +
-	"\vGetChampion\x12\x19.match.GetChampionRequest\x1a\x1a.match.GetChampionResponse\x12>\n" +
+	"\vGetChampion\x12\x19.match.GetChampionRequest\x1a\x1a.match.GetChampionResponse\x128\n" +
+	"\aGetKing\x12\x15.match.GetKingRequest\x1a\x16.match.GetKingResponse\x12P\n" +
+	"\x0fListKingHistory\x12\x1d.match.ListKingHistoryRequest\x1a\x1e.match.ListKingHistoryResponse\x12>\n" +
 	"\tListPools\x12\x17.match.ListPoolsRequest\x1a\x18.match.ListPoolsResponse\x12B\n" +
 	"\fStartSession\x12\x1a.match.StartSessionRequest\x1a\x16.match.SessionResponse\x12>\n" +
 	"\n" +
@@ -4485,7 +4918,7 @@ func file_match_proto_rawDescGZIP() []byte {
 }
 
 var file_match_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_match_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
+var file_match_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_match_proto_goTypes = []any{
 	(PoolStatus)(0),                               // 0: match.PoolStatus
 	(SessionState)(0),                             // 1: match.SessionState
@@ -4503,50 +4936,55 @@ var file_match_proto_goTypes = []any{
 	(*GetChampionRequest)(nil),                    // 13: match.GetChampionRequest
 	(*Champion)(nil),                              // 14: match.Champion
 	(*GetChampionResponse)(nil),                   // 15: match.GetChampionResponse
-	(*ListPoolsRequest)(nil),                      // 16: match.ListPoolsRequest
-	(*PoolResponse)(nil),                          // 17: match.PoolResponse
-	(*ListPoolsResponse)(nil),                     // 18: match.ListPoolsResponse
-	(*StartSessionRequest)(nil),                   // 19: match.StartSessionRequest
-	(*SessionResponse)(nil),                       // 20: match.SessionResponse
-	(*GetSessionRequest)(nil),                     // 21: match.GetSessionRequest
-	(*GetSessionByRequestRequest)(nil),            // 22: match.GetSessionByRequestRequest
-	(*SelectDestinyRequest)(nil),                  // 23: match.SelectDestinyRequest
-	(*GetRoundRequest)(nil),                       // 24: match.GetRoundRequest
-	(*RoundResponse)(nil),                         // 25: match.RoundResponse
-	(*ApplyPairRequest)(nil),                      // 26: match.ApplyPairRequest
-	(*ApplyDestinyDrawRequest)(nil),               // 27: match.ApplyDestinyDrawRequest
-	(*CompleteRoundRequest)(nil),                  // 28: match.CompleteRoundRequest
-	(*SkipMatchRequest)(nil),                      // 29: match.SkipMatchRequest
-	(*GetAppearanceRequest)(nil),                  // 30: match.GetAppearanceRequest
-	(*AppearanceResponse)(nil),                    // 31: match.AppearanceResponse
-	(*SetAppearanceRequest)(nil),                  // 32: match.SetAppearanceRequest
-	(*CreatePoolRequest)(nil),                     // 33: match.CreatePoolRequest
-	(*UpdatePoolRequest)(nil),                     // 34: match.UpdatePoolRequest
-	(*PoolKeyRequest)(nil),                        // 35: match.PoolKeyRequest
-	(*ListAdminPoolsRequest)(nil),                 // 36: match.ListAdminPoolsRequest
-	(*ListAdminPoolsResponse)(nil),                // 37: match.ListAdminPoolsResponse
-	(*MemoryMatchGlobalRules)(nil),                // 38: match.MemoryMatchGlobalRules
-	(*GetMemoryMatchGlobalRulesRequest)(nil),      // 39: match.GetMemoryMatchGlobalRulesRequest
-	(*GetMemoryMatchGlobalRulesResponse)(nil),     // 40: match.GetMemoryMatchGlobalRulesResponse
-	(*SaveMemoryMatchGlobalRulesRequest)(nil),     // 41: match.SaveMemoryMatchGlobalRulesRequest
-	(*SaveMemoryMatchGlobalRulesResponse)(nil),    // 42: match.SaveMemoryMatchGlobalRulesResponse
-	(*MemoryMatchDeckTemplate)(nil),               // 43: match.MemoryMatchDeckTemplate
-	(*ListMemoryMatchDeckTemplatesRequest)(nil),   // 44: match.ListMemoryMatchDeckTemplatesRequest
-	(*ListMemoryMatchDeckTemplatesResponse)(nil),  // 45: match.ListMemoryMatchDeckTemplatesResponse
-	(*SaveMemoryMatchDeckTemplateRequest)(nil),    // 46: match.SaveMemoryMatchDeckTemplateRequest
-	(*SaveMemoryMatchDeckTemplateResponse)(nil),   // 47: match.SaveMemoryMatchDeckTemplateResponse
-	(*DeleteMemoryMatchDeckTemplateRequest)(nil),  // 48: match.DeleteMemoryMatchDeckTemplateRequest
-	(*DeleteMemoryMatchDeckTemplateResponse)(nil), // 49: match.DeleteMemoryMatchDeckTemplateResponse
-	(*MemoryMatchAppearanceItem)(nil),             // 50: match.MemoryMatchAppearanceItem
-	(*ListMemoryMatchAppearancesRequest)(nil),     // 51: match.ListMemoryMatchAppearancesRequest
-	(*ListMemoryMatchAppearancesResponse)(nil),    // 52: match.ListMemoryMatchAppearancesResponse
-	(*SaveMemoryMatchAppearanceRequest)(nil),      // 53: match.SaveMemoryMatchAppearanceRequest
-	(*SaveMemoryMatchAppearanceResponse)(nil),     // 54: match.SaveMemoryMatchAppearanceResponse
-	(*DeleteMemoryMatchAppearanceRequest)(nil),    // 55: match.DeleteMemoryMatchAppearanceRequest
-	(*DeleteMemoryMatchAppearanceResponse)(nil),   // 56: match.DeleteMemoryMatchAppearanceResponse
-	(*Record)(nil),                                // 57: match.Record
-	(*ListRecordsRequest)(nil),                    // 58: match.ListRecordsRequest
-	(*ListRecordsResponse)(nil),                   // 59: match.ListRecordsResponse
+	(*KingReign)(nil),                             // 16: match.KingReign
+	(*GetKingRequest)(nil),                        // 17: match.GetKingRequest
+	(*GetKingResponse)(nil),                       // 18: match.GetKingResponse
+	(*ListKingHistoryRequest)(nil),                // 19: match.ListKingHistoryRequest
+	(*ListKingHistoryResponse)(nil),               // 20: match.ListKingHistoryResponse
+	(*ListPoolsRequest)(nil),                      // 21: match.ListPoolsRequest
+	(*PoolResponse)(nil),                          // 22: match.PoolResponse
+	(*ListPoolsResponse)(nil),                     // 23: match.ListPoolsResponse
+	(*StartSessionRequest)(nil),                   // 24: match.StartSessionRequest
+	(*SessionResponse)(nil),                       // 25: match.SessionResponse
+	(*GetSessionRequest)(nil),                     // 26: match.GetSessionRequest
+	(*GetSessionByRequestRequest)(nil),            // 27: match.GetSessionByRequestRequest
+	(*SelectDestinyRequest)(nil),                  // 28: match.SelectDestinyRequest
+	(*GetRoundRequest)(nil),                       // 29: match.GetRoundRequest
+	(*RoundResponse)(nil),                         // 30: match.RoundResponse
+	(*ApplyPairRequest)(nil),                      // 31: match.ApplyPairRequest
+	(*ApplyDestinyDrawRequest)(nil),               // 32: match.ApplyDestinyDrawRequest
+	(*CompleteRoundRequest)(nil),                  // 33: match.CompleteRoundRequest
+	(*SkipMatchRequest)(nil),                      // 34: match.SkipMatchRequest
+	(*GetAppearanceRequest)(nil),                  // 35: match.GetAppearanceRequest
+	(*AppearanceResponse)(nil),                    // 36: match.AppearanceResponse
+	(*SetAppearanceRequest)(nil),                  // 37: match.SetAppearanceRequest
+	(*CreatePoolRequest)(nil),                     // 38: match.CreatePoolRequest
+	(*UpdatePoolRequest)(nil),                     // 39: match.UpdatePoolRequest
+	(*PoolKeyRequest)(nil),                        // 40: match.PoolKeyRequest
+	(*ListAdminPoolsRequest)(nil),                 // 41: match.ListAdminPoolsRequest
+	(*ListAdminPoolsResponse)(nil),                // 42: match.ListAdminPoolsResponse
+	(*MemoryMatchGlobalRules)(nil),                // 43: match.MemoryMatchGlobalRules
+	(*GetMemoryMatchGlobalRulesRequest)(nil),      // 44: match.GetMemoryMatchGlobalRulesRequest
+	(*GetMemoryMatchGlobalRulesResponse)(nil),     // 45: match.GetMemoryMatchGlobalRulesResponse
+	(*SaveMemoryMatchGlobalRulesRequest)(nil),     // 46: match.SaveMemoryMatchGlobalRulesRequest
+	(*SaveMemoryMatchGlobalRulesResponse)(nil),    // 47: match.SaveMemoryMatchGlobalRulesResponse
+	(*MemoryMatchDeckTemplate)(nil),               // 48: match.MemoryMatchDeckTemplate
+	(*ListMemoryMatchDeckTemplatesRequest)(nil),   // 49: match.ListMemoryMatchDeckTemplatesRequest
+	(*ListMemoryMatchDeckTemplatesResponse)(nil),  // 50: match.ListMemoryMatchDeckTemplatesResponse
+	(*SaveMemoryMatchDeckTemplateRequest)(nil),    // 51: match.SaveMemoryMatchDeckTemplateRequest
+	(*SaveMemoryMatchDeckTemplateResponse)(nil),   // 52: match.SaveMemoryMatchDeckTemplateResponse
+	(*DeleteMemoryMatchDeckTemplateRequest)(nil),  // 53: match.DeleteMemoryMatchDeckTemplateRequest
+	(*DeleteMemoryMatchDeckTemplateResponse)(nil), // 54: match.DeleteMemoryMatchDeckTemplateResponse
+	(*MemoryMatchAppearanceItem)(nil),             // 55: match.MemoryMatchAppearanceItem
+	(*ListMemoryMatchAppearancesRequest)(nil),     // 56: match.ListMemoryMatchAppearancesRequest
+	(*ListMemoryMatchAppearancesResponse)(nil),    // 57: match.ListMemoryMatchAppearancesResponse
+	(*SaveMemoryMatchAppearanceRequest)(nil),      // 58: match.SaveMemoryMatchAppearanceRequest
+	(*SaveMemoryMatchAppearanceResponse)(nil),     // 59: match.SaveMemoryMatchAppearanceResponse
+	(*DeleteMemoryMatchAppearanceRequest)(nil),    // 60: match.DeleteMemoryMatchAppearanceRequest
+	(*DeleteMemoryMatchAppearanceResponse)(nil),   // 61: match.DeleteMemoryMatchAppearanceResponse
+	(*Record)(nil),                                // 62: match.Record
+	(*ListRecordsRequest)(nil),                    // 63: match.ListRecordsRequest
+	(*ListRecordsResponse)(nil),                   // 64: match.ListRecordsResponse
 }
 var file_match_proto_depIdxs = []int32{
 	3,  // 0: match.Prize.prize_kind:type_name -> match.PrizeKind
@@ -4559,89 +4997,94 @@ var file_match_proto_depIdxs = []int32{
 	1,  // 7: match.Session.state:type_name -> match.SessionState
 	9,  // 8: match.Session.awards:type_name -> match.Award
 	14, // 9: match.GetChampionResponse.champion:type_name -> match.Champion
-	6,  // 10: match.PoolResponse.pool:type_name -> match.Pool
-	6,  // 11: match.ListPoolsResponse.pools:type_name -> match.Pool
-	10, // 12: match.SessionResponse.session:type_name -> match.Session
-	8,  // 13: match.RoundResponse.round:type_name -> match.Round
-	11, // 14: match.AppearanceResponse.appearance:type_name -> match.Appearance
-	4,  // 15: match.CreatePoolRequest.prizes:type_name -> match.Prize
-	4,  // 16: match.UpdatePoolRequest.prizes:type_name -> match.Prize
-	0,  // 17: match.ListAdminPoolsRequest.status:type_name -> match.PoolStatus
-	6,  // 18: match.ListAdminPoolsResponse.pools:type_name -> match.Pool
-	38, // 19: match.GetMemoryMatchGlobalRulesResponse.rules:type_name -> match.MemoryMatchGlobalRules
-	38, // 20: match.SaveMemoryMatchGlobalRulesRequest.rules:type_name -> match.MemoryMatchGlobalRules
-	38, // 21: match.SaveMemoryMatchGlobalRulesResponse.rules:type_name -> match.MemoryMatchGlobalRules
-	43, // 22: match.ListMemoryMatchDeckTemplatesResponse.items:type_name -> match.MemoryMatchDeckTemplate
-	43, // 23: match.SaveMemoryMatchDeckTemplateRequest.template:type_name -> match.MemoryMatchDeckTemplate
-	43, // 24: match.SaveMemoryMatchDeckTemplateResponse.template:type_name -> match.MemoryMatchDeckTemplate
-	50, // 25: match.ListMemoryMatchAppearancesResponse.items:type_name -> match.MemoryMatchAppearanceItem
-	50, // 26: match.SaveMemoryMatchAppearanceRequest.item:type_name -> match.MemoryMatchAppearanceItem
-	50, // 27: match.SaveMemoryMatchAppearanceResponse.item:type_name -> match.MemoryMatchAppearanceItem
-	9,  // 28: match.Record.awards:type_name -> match.Award
-	57, // 29: match.ListRecordsResponse.records:type_name -> match.Record
-	12, // 30: match.Match.GetPool:input_type -> match.GetPoolRequest
-	13, // 31: match.Match.GetChampion:input_type -> match.GetChampionRequest
-	16, // 32: match.Match.ListPools:input_type -> match.ListPoolsRequest
-	19, // 33: match.Match.StartSession:input_type -> match.StartSessionRequest
-	21, // 34: match.Match.GetSession:input_type -> match.GetSessionRequest
-	22, // 35: match.Match.GetSessionByRequest:input_type -> match.GetSessionByRequestRequest
-	23, // 36: match.Match.SelectDestiny:input_type -> match.SelectDestinyRequest
-	23, // 37: match.Match.SelectSecondDestiny:input_type -> match.SelectDestinyRequest
-	24, // 38: match.Match.GetRound:input_type -> match.GetRoundRequest
-	26, // 39: match.Match.ApplyPair:input_type -> match.ApplyPairRequest
-	27, // 40: match.Match.ApplyDestinyDraw:input_type -> match.ApplyDestinyDrawRequest
-	28, // 41: match.Match.CompleteRound:input_type -> match.CompleteRoundRequest
-	29, // 42: match.Match.SkipMatch:input_type -> match.SkipMatchRequest
-	30, // 43: match.Match.GetAppearance:input_type -> match.GetAppearanceRequest
-	32, // 44: match.Match.SetAppearance:input_type -> match.SetAppearanceRequest
-	33, // 45: match.Match.CreatePool:input_type -> match.CreatePoolRequest
-	34, // 46: match.Match.UpdatePool:input_type -> match.UpdatePoolRequest
-	35, // 47: match.Match.PublishPool:input_type -> match.PoolKeyRequest
-	35, // 48: match.Match.OfflinePool:input_type -> match.PoolKeyRequest
-	36, // 49: match.Match.ListAdminPools:input_type -> match.ListAdminPoolsRequest
-	58, // 50: match.Match.ListRecords:input_type -> match.ListRecordsRequest
-	39, // 51: match.Match.GetMemoryMatchGlobalRules:input_type -> match.GetMemoryMatchGlobalRulesRequest
-	41, // 52: match.Match.SaveMemoryMatchGlobalRules:input_type -> match.SaveMemoryMatchGlobalRulesRequest
-	44, // 53: match.Match.ListMemoryMatchDeckTemplates:input_type -> match.ListMemoryMatchDeckTemplatesRequest
-	46, // 54: match.Match.SaveMemoryMatchDeckTemplate:input_type -> match.SaveMemoryMatchDeckTemplateRequest
-	48, // 55: match.Match.DeleteMemoryMatchDeckTemplate:input_type -> match.DeleteMemoryMatchDeckTemplateRequest
-	51, // 56: match.Match.ListMemoryMatchAppearances:input_type -> match.ListMemoryMatchAppearancesRequest
-	53, // 57: match.Match.SaveMemoryMatchAppearance:input_type -> match.SaveMemoryMatchAppearanceRequest
-	55, // 58: match.Match.DeleteMemoryMatchAppearance:input_type -> match.DeleteMemoryMatchAppearanceRequest
-	17, // 59: match.Match.GetPool:output_type -> match.PoolResponse
-	15, // 60: match.Match.GetChampion:output_type -> match.GetChampionResponse
-	18, // 61: match.Match.ListPools:output_type -> match.ListPoolsResponse
-	20, // 62: match.Match.StartSession:output_type -> match.SessionResponse
-	20, // 63: match.Match.GetSession:output_type -> match.SessionResponse
-	20, // 64: match.Match.GetSessionByRequest:output_type -> match.SessionResponse
-	20, // 65: match.Match.SelectDestiny:output_type -> match.SessionResponse
-	20, // 66: match.Match.SelectSecondDestiny:output_type -> match.SessionResponse
-	25, // 67: match.Match.GetRound:output_type -> match.RoundResponse
-	25, // 68: match.Match.ApplyPair:output_type -> match.RoundResponse
-	25, // 69: match.Match.ApplyDestinyDraw:output_type -> match.RoundResponse
-	20, // 70: match.Match.CompleteRound:output_type -> match.SessionResponse
-	20, // 71: match.Match.SkipMatch:output_type -> match.SessionResponse
-	31, // 72: match.Match.GetAppearance:output_type -> match.AppearanceResponse
-	31, // 73: match.Match.SetAppearance:output_type -> match.AppearanceResponse
-	17, // 74: match.Match.CreatePool:output_type -> match.PoolResponse
-	17, // 75: match.Match.UpdatePool:output_type -> match.PoolResponse
-	17, // 76: match.Match.PublishPool:output_type -> match.PoolResponse
-	17, // 77: match.Match.OfflinePool:output_type -> match.PoolResponse
-	37, // 78: match.Match.ListAdminPools:output_type -> match.ListAdminPoolsResponse
-	59, // 79: match.Match.ListRecords:output_type -> match.ListRecordsResponse
-	40, // 80: match.Match.GetMemoryMatchGlobalRules:output_type -> match.GetMemoryMatchGlobalRulesResponse
-	42, // 81: match.Match.SaveMemoryMatchGlobalRules:output_type -> match.SaveMemoryMatchGlobalRulesResponse
-	45, // 82: match.Match.ListMemoryMatchDeckTemplates:output_type -> match.ListMemoryMatchDeckTemplatesResponse
-	47, // 83: match.Match.SaveMemoryMatchDeckTemplate:output_type -> match.SaveMemoryMatchDeckTemplateResponse
-	49, // 84: match.Match.DeleteMemoryMatchDeckTemplate:output_type -> match.DeleteMemoryMatchDeckTemplateResponse
-	52, // 85: match.Match.ListMemoryMatchAppearances:output_type -> match.ListMemoryMatchAppearancesResponse
-	54, // 86: match.Match.SaveMemoryMatchAppearance:output_type -> match.SaveMemoryMatchAppearanceResponse
-	56, // 87: match.Match.DeleteMemoryMatchAppearance:output_type -> match.DeleteMemoryMatchAppearanceResponse
-	59, // [59:88] is the sub-list for method output_type
-	30, // [30:59] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	16, // 10: match.ListKingHistoryResponse.reigns:type_name -> match.KingReign
+	6,  // 11: match.PoolResponse.pool:type_name -> match.Pool
+	6,  // 12: match.ListPoolsResponse.pools:type_name -> match.Pool
+	10, // 13: match.SessionResponse.session:type_name -> match.Session
+	8,  // 14: match.RoundResponse.round:type_name -> match.Round
+	11, // 15: match.AppearanceResponse.appearance:type_name -> match.Appearance
+	4,  // 16: match.CreatePoolRequest.prizes:type_name -> match.Prize
+	4,  // 17: match.UpdatePoolRequest.prizes:type_name -> match.Prize
+	0,  // 18: match.ListAdminPoolsRequest.status:type_name -> match.PoolStatus
+	6,  // 19: match.ListAdminPoolsResponse.pools:type_name -> match.Pool
+	43, // 20: match.GetMemoryMatchGlobalRulesResponse.rules:type_name -> match.MemoryMatchGlobalRules
+	43, // 21: match.SaveMemoryMatchGlobalRulesRequest.rules:type_name -> match.MemoryMatchGlobalRules
+	43, // 22: match.SaveMemoryMatchGlobalRulesResponse.rules:type_name -> match.MemoryMatchGlobalRules
+	48, // 23: match.ListMemoryMatchDeckTemplatesResponse.items:type_name -> match.MemoryMatchDeckTemplate
+	48, // 24: match.SaveMemoryMatchDeckTemplateRequest.template:type_name -> match.MemoryMatchDeckTemplate
+	48, // 25: match.SaveMemoryMatchDeckTemplateResponse.template:type_name -> match.MemoryMatchDeckTemplate
+	55, // 26: match.ListMemoryMatchAppearancesResponse.items:type_name -> match.MemoryMatchAppearanceItem
+	55, // 27: match.SaveMemoryMatchAppearanceRequest.item:type_name -> match.MemoryMatchAppearanceItem
+	55, // 28: match.SaveMemoryMatchAppearanceResponse.item:type_name -> match.MemoryMatchAppearanceItem
+	9,  // 29: match.Record.awards:type_name -> match.Award
+	62, // 30: match.ListRecordsResponse.records:type_name -> match.Record
+	12, // 31: match.Match.GetPool:input_type -> match.GetPoolRequest
+	13, // 32: match.Match.GetChampion:input_type -> match.GetChampionRequest
+	17, // 33: match.Match.GetKing:input_type -> match.GetKingRequest
+	19, // 34: match.Match.ListKingHistory:input_type -> match.ListKingHistoryRequest
+	21, // 35: match.Match.ListPools:input_type -> match.ListPoolsRequest
+	24, // 36: match.Match.StartSession:input_type -> match.StartSessionRequest
+	26, // 37: match.Match.GetSession:input_type -> match.GetSessionRequest
+	27, // 38: match.Match.GetSessionByRequest:input_type -> match.GetSessionByRequestRequest
+	28, // 39: match.Match.SelectDestiny:input_type -> match.SelectDestinyRequest
+	28, // 40: match.Match.SelectSecondDestiny:input_type -> match.SelectDestinyRequest
+	29, // 41: match.Match.GetRound:input_type -> match.GetRoundRequest
+	31, // 42: match.Match.ApplyPair:input_type -> match.ApplyPairRequest
+	32, // 43: match.Match.ApplyDestinyDraw:input_type -> match.ApplyDestinyDrawRequest
+	33, // 44: match.Match.CompleteRound:input_type -> match.CompleteRoundRequest
+	34, // 45: match.Match.SkipMatch:input_type -> match.SkipMatchRequest
+	35, // 46: match.Match.GetAppearance:input_type -> match.GetAppearanceRequest
+	37, // 47: match.Match.SetAppearance:input_type -> match.SetAppearanceRequest
+	38, // 48: match.Match.CreatePool:input_type -> match.CreatePoolRequest
+	39, // 49: match.Match.UpdatePool:input_type -> match.UpdatePoolRequest
+	40, // 50: match.Match.PublishPool:input_type -> match.PoolKeyRequest
+	40, // 51: match.Match.OfflinePool:input_type -> match.PoolKeyRequest
+	41, // 52: match.Match.ListAdminPools:input_type -> match.ListAdminPoolsRequest
+	63, // 53: match.Match.ListRecords:input_type -> match.ListRecordsRequest
+	44, // 54: match.Match.GetMemoryMatchGlobalRules:input_type -> match.GetMemoryMatchGlobalRulesRequest
+	46, // 55: match.Match.SaveMemoryMatchGlobalRules:input_type -> match.SaveMemoryMatchGlobalRulesRequest
+	49, // 56: match.Match.ListMemoryMatchDeckTemplates:input_type -> match.ListMemoryMatchDeckTemplatesRequest
+	51, // 57: match.Match.SaveMemoryMatchDeckTemplate:input_type -> match.SaveMemoryMatchDeckTemplateRequest
+	53, // 58: match.Match.DeleteMemoryMatchDeckTemplate:input_type -> match.DeleteMemoryMatchDeckTemplateRequest
+	56, // 59: match.Match.ListMemoryMatchAppearances:input_type -> match.ListMemoryMatchAppearancesRequest
+	58, // 60: match.Match.SaveMemoryMatchAppearance:input_type -> match.SaveMemoryMatchAppearanceRequest
+	60, // 61: match.Match.DeleteMemoryMatchAppearance:input_type -> match.DeleteMemoryMatchAppearanceRequest
+	22, // 62: match.Match.GetPool:output_type -> match.PoolResponse
+	15, // 63: match.Match.GetChampion:output_type -> match.GetChampionResponse
+	18, // 64: match.Match.GetKing:output_type -> match.GetKingResponse
+	20, // 65: match.Match.ListKingHistory:output_type -> match.ListKingHistoryResponse
+	23, // 66: match.Match.ListPools:output_type -> match.ListPoolsResponse
+	25, // 67: match.Match.StartSession:output_type -> match.SessionResponse
+	25, // 68: match.Match.GetSession:output_type -> match.SessionResponse
+	25, // 69: match.Match.GetSessionByRequest:output_type -> match.SessionResponse
+	25, // 70: match.Match.SelectDestiny:output_type -> match.SessionResponse
+	25, // 71: match.Match.SelectSecondDestiny:output_type -> match.SessionResponse
+	30, // 72: match.Match.GetRound:output_type -> match.RoundResponse
+	30, // 73: match.Match.ApplyPair:output_type -> match.RoundResponse
+	30, // 74: match.Match.ApplyDestinyDraw:output_type -> match.RoundResponse
+	25, // 75: match.Match.CompleteRound:output_type -> match.SessionResponse
+	25, // 76: match.Match.SkipMatch:output_type -> match.SessionResponse
+	36, // 77: match.Match.GetAppearance:output_type -> match.AppearanceResponse
+	36, // 78: match.Match.SetAppearance:output_type -> match.AppearanceResponse
+	22, // 79: match.Match.CreatePool:output_type -> match.PoolResponse
+	22, // 80: match.Match.UpdatePool:output_type -> match.PoolResponse
+	22, // 81: match.Match.PublishPool:output_type -> match.PoolResponse
+	22, // 82: match.Match.OfflinePool:output_type -> match.PoolResponse
+	42, // 83: match.Match.ListAdminPools:output_type -> match.ListAdminPoolsResponse
+	64, // 84: match.Match.ListRecords:output_type -> match.ListRecordsResponse
+	45, // 85: match.Match.GetMemoryMatchGlobalRules:output_type -> match.GetMemoryMatchGlobalRulesResponse
+	47, // 86: match.Match.SaveMemoryMatchGlobalRules:output_type -> match.SaveMemoryMatchGlobalRulesResponse
+	50, // 87: match.Match.ListMemoryMatchDeckTemplates:output_type -> match.ListMemoryMatchDeckTemplatesResponse
+	52, // 88: match.Match.SaveMemoryMatchDeckTemplate:output_type -> match.SaveMemoryMatchDeckTemplateResponse
+	54, // 89: match.Match.DeleteMemoryMatchDeckTemplate:output_type -> match.DeleteMemoryMatchDeckTemplateResponse
+	57, // 90: match.Match.ListMemoryMatchAppearances:output_type -> match.ListMemoryMatchAppearancesResponse
+	59, // 91: match.Match.SaveMemoryMatchAppearance:output_type -> match.SaveMemoryMatchAppearanceResponse
+	61, // 92: match.Match.DeleteMemoryMatchAppearance:output_type -> match.DeleteMemoryMatchAppearanceResponse
+	62, // [62:93] is the sub-list for method output_type
+	31, // [31:62] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_match_proto_init() }
@@ -4655,7 +5098,7 @@ func file_match_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_match_proto_rawDesc), len(file_match_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   56,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

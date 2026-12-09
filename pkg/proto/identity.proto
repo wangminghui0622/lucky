@@ -80,6 +80,7 @@ message GetProfileResp {
     string username = 2; // 用户名
     string nickname = 3; // 昵称
     string publicUserId = 4; // 对外字符串用户ID
+    string avatarUrl = 5; // 头像URL
 }
 
 // ── 邀请关系 ──

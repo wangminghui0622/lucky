@@ -10,18 +10,33 @@
     <a-input-number v-model:value="config.buffChanceBps" :min="0" :max="10000" :precision="0" style="width: 100%" />
     <div class="field-hint">万分比：10000=必出，0=不出</div>
   </a-form-item>
-  <a-form-item label="冠军最低总碰数">
-    <a-input-number v-model:value="config.championMinTotalPairs" :min="0" :max="2700" :precision="0" style="width: 100%" />
-    <div class="field-hint">0=关闭冠军分成</div>
+  <a-form-item label="吉王赏档位（碰数）">
+    <a-input-number v-model:value="config.kingPrizeTotalPairCount" :min="0" :max="2700" :precision="0" style="width: 100%" />
+    <div class="field-hint">抽中该碰数奖档即成为吉王；0=自动使用最高奖档</div>
   </a-form-item>
-  <a-form-item label="冠军分成（万分比）">
-    <a-input-number v-model:value="config.championShareBps" :min="0" :max="10000" :precision="0" style="width: 100%" />
-    <div class="field-hint">每次购买价按该比例累计给当前冠军，10000=100%</div>
+  <a-form-item label="吉王单抽奖励（吉祥值）">
+    <a-input-number v-model:value="kingRewardYuan" :min="0" :max="10000" :step="0.01" :precision="2" style="width: 100%" />
+    <div class="field-hint">每抽累计给当前吉王；默认 1.39 吉祥值</div>
   </a-form-item>
 </template>
 
 <script setup lang="ts">
-const config = defineModel<{ roundsPerPurchase: number; maxPairCount: number; buffChanceBps: number; championMinTotalPairs: number; championShareBps: number }>({ required: true })
+import { computed } from 'vue'
+
+const config = defineModel<{
+  roundsPerPurchase: number
+  maxPairCount: number
+  buffChanceBps: number
+  kingPrizeTotalPairCount: number
+  kingRewardCentiPoints: number
+}>({ required: true })
+
+const kingRewardYuan = computed({
+  get: () => Math.max(0, Number(config.value.kingRewardCentiPoints || 0) / 100),
+  set: (value: number) => {
+    config.value.kingRewardCentiPoints = Math.max(0, Math.round(Number(value || 0) * 100))
+  },
+})
 </script>
 
 <style scoped>

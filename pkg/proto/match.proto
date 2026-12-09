@@ -160,6 +160,49 @@ message GetChampionResponse {
   Champion champion = 1;
 }
 
+// 吉王：抽中指定赏品（默认最高档）即成为该赏池吉王；
+// 新旧吉王之间的所有抽数构成上一任吉王的收益区间。
+message KingReign {
+  int64  user_id                = 1;
+  int64  session_id             = 2;
+  int64  start_draw             = 3;
+  int64  end_draw               = 4;
+  int64  draw_count             = 5;
+  int64  reward_centi_points    = 6; // 收益，单位：0.01 吉祥值
+  int64  credited_points        = 7; // 实际入账吉祥值（整数）
+  int64  started_at             = 8;
+  int64  ended_at               = 9;
+  bool   active                 = 10;
+}
+
+message GetKingRequest {
+  int64 pool_id = 1;
+}
+
+message GetKingResponse {
+  bool   exists                      = 1;
+  int64  user_id                     = 2;
+  int64  session_id                  = 3;
+  int64  start_draw                  = 4;
+  int64  total_draws                 = 5;
+  int64  pending_draw_count          = 6;
+  int64  pending_reward_centi_points = 7;
+  int64  reward_centi_points_per_draw = 8;
+  int64  started_at                  = 9;
+}
+
+message ListKingHistoryRequest {
+  int64  pool_id    = 1;
+  int32  page_size  = 2;
+  string page_token = 3;
+}
+
+message ListKingHistoryResponse {
+  repeated KingReign reigns         = 1;
+  string             next_page_token = 2;
+  int64              total           = 3;
+}
+
 message ListPoolsRequest {
   int32  page_size  = 1;
   string page_token = 2;
@@ -402,6 +445,8 @@ message ListRecordsResponse {
 service Match {
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
   rpc GetChampion(GetChampionRequest) returns (GetChampionResponse);
+  rpc GetKing(GetKingRequest) returns (GetKingResponse);
+  rpc ListKingHistory(ListKingHistoryRequest) returns (ListKingHistoryResponse);
   rpc ListPools(ListPoolsRequest) returns (ListPoolsResponse);
   rpc StartSession(StartSessionRequest) returns (SessionResponse);
   rpc GetSession(GetSessionRequest) returns (SessionResponse);

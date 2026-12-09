@@ -11,6 +11,7 @@ import (
 	"lucky/pkg/utils/dbx"
 	"lucky/pkg/utils/tenantctx"
 
+	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
 
@@ -64,13 +65,18 @@ func createMatchPool(t *testing.T, s *Server) int64 {
 func cleanupMatchPool(t *testing.T, s *Server, poolID int64) {
 	t.Helper()
 	ctx := context.Background()
-	_ = s.db.WithContext(ctx).Exec(`DELETE FROM match_outbox_events WHERE tenant_id=1 AND aggregate_id IN
-		(SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
+	_ = s.db.WithContext(ctx).Exec(`DELETE FROM match_outbox_events WHERE tenant_id=1 AND (
+		aggregate_id IN (SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?) OR
+		aggregate_id IN (SELECT CAST(id AS CHAR) COLLATE utf8mb4_0900_ai_ci FROM match_sessions WHERE tenant_id=1 AND pool_id=?))`,
+		poolID, poolID).Error
 	for _, q := range []string{
 		"DELETE FROM match_awards WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM match_settlements WHERE tenant_id=1 AND session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_rounds WHERE tenant_id=1 AND session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_records WHERE tenant_id=1 AND pool_id=?",
+		"DELETE FROM match_king_reigns WHERE tenant_id=1 AND pool_id=?",
+		"DELETE FROM match_king_states WHERE tenant_id=1 AND pool_id=?",
+		"DELETE FROM match_king_reward_carry WHERE tenant_id=1 AND user_id IN (SELECT user_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_champion_payouts WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM match_champions WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM match_champion_events WHERE session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
@@ -178,18 +184,19 @@ func TestMatchRoundSettlement(t *testing.T) {
 	}
 }
 
-func TestMatchChampionPayout(t *testing.T) {
+func TestMatchKingReward(t *testing.T) {
 	s := testMatchServer(t)
 	ctx := matchCtx()
-	config := `{"secondDestinyEnabled":false,"championMinTotalPairs":5,"championShareBps":1000}`
+	config := `{"secondDestinyEnabled":false,"kingPrizeTotalPairCount":14,"kingRewardCentiPoints":139}`
 	resp, err := s.CreatePool(ctx, &matchpb.CreatePoolRequest{
-		Name:              fmt.Sprintf("match-champion-%d", time.Now().UnixNano()),
-		PriceFen:          100,
+		Name:              fmt.Sprintf("match-king-%d", time.Now().UnixNano()),
+		PriceFen:          2790,
 		RoundsPerPurchase: 1,
-		MaxPairCount:      27,
+		MaxPairCount:      14,
 		ConfigJson:        config,
 		Prizes: []*matchpb.Prize{
 			{PrizeIndex: 1, TotalPairCount: 0, Quantity: 10, Remaining: 10, Name: "参与奖", Grade: "N", PrizeKind: matchpb.PrizeKind_PRIZE_KIND_CASH, CashFen: 10},
+			{PrizeIndex: 2, TotalPairCount: 14, Quantity: 10, Remaining: 10, Name: "吉王赏", Grade: "S", PrizeKind: matchpb.PrizeKind_PRIZE_KIND_CASH, CashFen: 100},
 		},
 	})
 	if err != nil {
@@ -199,65 +206,181 @@ func TestMatchChampionPayout(t *testing.T) {
 	t.Cleanup(func() { cleanupMatchPool(t, s, poolID) })
 
 	base := time.Now().UnixNano()
-	ids := []int64{base, base + 1, base + 2}
-	apply := func(sessionID, userID int64, pairs int32) {
-		t.Helper()
-		if err := s.applyChampion(ctx, s.db, 1, &sessionRow{
-			ID: sessionID, PoolID: poolID, PoolVersion: 1,
-			UserID: userID, TotalPairCount: pairs, PriceFen: 100, RulesJSON: config,
-		}); err != nil {
-			t.Fatalf("apply champion: %v", err)
-		}
-	}
-	apply(ids[0], 11, 10)
-	apply(ids[1], 22, 4)
-	apply(ids[2], 22, 12)
+	ids := []int64{base, base + 1, base + 2, base + 3}
 	t.Cleanup(func() {
-		_ = s.db.Exec(`DELETE FROM match_champion_events WHERE session_id IN (?,?,?)`, ids[0], ids[1], ids[2]).Error
 		for _, id := range ids {
-			_ = s.db.Exec(`DELETE FROM match_outbox_events WHERE tenant_id=1 AND aggregate_id=?`, fmt.Sprintf("%d", id)).Error
+			_ = s.db.Exec(`DELETE FROM match_outbox_events WHERE tenant_id=1 AND aggregate_id=?`,
+				fmt.Sprintf("%d", id)).Error
 		}
 	})
+	apply := func(sessionID, userID int64, prizeTier int32) {
+		t.Helper()
+		if err := s.applyKing(ctx, s.db, 1, &sessionRow{
+			ID: sessionID, PoolID: poolID, PoolVersion: 1, UserID: userID, RulesJSON: config,
+		}, prizeTier); err != nil {
+			t.Fatalf("apply king: %v", err)
+		}
+	}
 
-	var champion struct {
-		UserID           int64
-		TotalPairCount   int32
-		PendingIncomeFen int64
+	apply(ids[0], 11, 14) // 第 1 抽：用户 11 成为吉王
+	apply(ids[1], 22, 0)  // 第 2 抽：普通奖
+	apply(ids[2], 33, 14) // 第 3 抽：用户 33 成为新吉王，结算用户 11 的 2 抽
+
+	var state struct {
+		KingUserID    int64
+		KingStartDraw int64
+		DrawSeq       int64
 	}
-	if err := s.db.Raw(`SELECT user_id, total_pair_count, pending_income_fen
-		FROM match_champions WHERE tenant_id=1 AND pool_id=? AND pool_version=1`, poolID).Scan(&champion).Error; err != nil {
-		t.Fatalf("load champion: %v", err)
+	if err := s.db.Raw(`SELECT king_user_id, king_start_draw, draw_seq FROM match_king_states
+		WHERE tenant_id=1 AND pool_id=? AND pool_version=1`, poolID).Scan(&state).Error; err != nil {
+		t.Fatalf("load king state: %v", err)
 	}
-	if champion.UserID != 22 || champion.TotalPairCount != 12 || champion.PendingIncomeFen != 0 {
-		t.Fatalf("unexpected champion: %+v", champion)
+	if state.KingUserID != 33 || state.KingStartDraw != 3 || state.DrawSeq != 3 {
+		t.Fatalf("unexpected king state: %+v", state)
 	}
-	championResp, err := s.GetChampion(ctx, &matchpb.GetChampionRequest{PoolId: poolID, UserId: 22})
-	if err != nil {
-		t.Fatalf("get champion: %v", err)
+
+	var settled struct {
+		UserID            int64
+		DrawCount         int64
+		RewardCentiPoints int64
+		CreditedPoints    int64
+		Status            int32
+		RewardStatus      int32
 	}
-	if championResp.Champion == nil || !championResp.Champion.Exists || championResp.Champion.UserId != 22 || championResp.Champion.TotalPairCount != 12 {
-		t.Fatalf("unexpected champion response: %+v", championResp.Champion)
+	if err := s.db.Raw(`SELECT user_id, draw_count, reward_centi_points, credited_points, status, reward_status
+		FROM match_king_reigns WHERE tenant_id=1 AND session_id=?`, ids[0]).Scan(&settled).Error; err != nil {
+		t.Fatalf("load settled reign: %v", err)
 	}
-	var payout struct {
-		UserID    int64
-		AmountFen int64
-		Status    int32
+	if settled.UserID != 11 || settled.DrawCount != 2 || settled.RewardCentiPoints != 278 ||
+		settled.Status != 1 || settled.RewardStatus != 0 {
+		t.Fatalf("unexpected settled reign: %+v", settled)
 	}
-	if err := s.db.Raw(`SELECT user_id, amount_fen, status FROM match_champion_payouts
-		WHERE tenant_id=1 AND pool_id=? ORDER BY id DESC LIMIT 1`, poolID).Scan(&payout).Error; err != nil {
-		t.Fatalf("load payout: %v", err)
-	}
-	if payout.UserID != 11 || payout.AmountFen != 20 || payout.Status != 0 {
-		t.Fatalf("unexpected payout: %+v", payout)
-	}
+
 	var events int64
 	if err := s.db.Raw(`SELECT COUNT(*) FROM match_outbox_events
-		WHERE tenant_id=1 AND event_type='match.champion.payout' AND aggregate_id=?`, fmt.Sprintf("%d", ids[0])).Scan(&events).Error; err != nil {
-		t.Fatalf("count payout events: %v", err)
+		WHERE tenant_id=1 AND event_type='match.king.reward' AND aggregate_id=?`,
+		fmt.Sprintf("%d", ids[0])).Scan(&events).Error; err != nil {
+		t.Fatalf("count king reward events: %v", err)
 	}
 	if events != 1 {
-		t.Fatalf("expected 1 champion payout event, got %d", events)
+		t.Fatalf("expected 1 king reward event, got %d", events)
 	}
+
+	king, err := s.GetKing(ctx, &matchpb.GetKingRequest{PoolId: poolID})
+	if err != nil {
+		t.Fatalf("get king: %v", err)
+	}
+	if !king.Exists || king.UserId != 33 || king.StartDraw != 3 || king.TotalDraws != 3 ||
+		king.PendingDrawCount != 0 || king.RewardCentiPointsPerDraw != 139 {
+		t.Fatalf("unexpected king response: %+v", king)
+	}
+
+	// 同一用户再次抽中吉王赏：先结算上一段任期，再开启新任期。
+	apply(ids[3], 33, 14)
+	var sameUserSettled struct {
+		DrawCount         int64
+		RewardCentiPoints int64
+	}
+	if err := s.db.Raw(`SELECT draw_count, reward_centi_points FROM match_king_reigns
+		WHERE tenant_id=1 AND session_id=?`, ids[2]).Scan(&sameUserSettled).Error; err != nil {
+		t.Fatalf("load same-user reign: %v", err)
+	}
+	if sameUserSettled.DrawCount != 1 || sameUserSettled.RewardCentiPoints != 139 {
+		t.Fatalf("unexpected same-user reign: %+v", sameUserSettled)
+	}
+	history, err := s.ListKingHistory(ctx, &matchpb.ListKingHistoryRequest{PoolId: poolID})
+	if err != nil {
+		t.Fatalf("list king history: %v", err)
+	}
+	if history.Total != 3 || len(history.Reigns) != 3 || !history.Reigns[0].Active {
+		t.Fatalf("unexpected king history: %+v", history)
+	}
+}
+
+func TestMatchKingOnSettle(t *testing.T) {
+	s := testMatchServer(t)
+	ctx := matchCtx()
+	config := `{"secondDestinyEnabled":false,"kingPrizeTotalPairCount":14,"kingRewardCentiPoints":139}`
+	resp, err := s.CreatePool(ctx, &matchpb.CreatePoolRequest{
+		Name:              fmt.Sprintf("match-king-settle-%d", time.Now().UnixNano()),
+		PriceFen:          2790,
+		RoundsPerPurchase: 1,
+		MaxPairCount:      14,
+		ConfigJson:        config,
+		Prizes: []*matchpb.Prize{
+			{PrizeIndex: 1, TotalPairCount: 0, Quantity: 10, Remaining: 10, Name: "参与奖", Grade: "N", PrizeKind: matchpb.PrizeKind_PRIZE_KIND_CASH, CashFen: 10},
+			{PrizeIndex: 2, TotalPairCount: 14, Quantity: 10, Remaining: 10, Name: "吉王赏", Grade: "S", PrizeKind: matchpb.PrizeKind_PRIZE_KIND_CASH, CashFen: 100},
+		},
+	})
+	if err != nil {
+		t.Fatalf("create pool: %v", err)
+	}
+	published, err := s.PublishPool(ctx, &matchpb.PoolKeyRequest{PoolId: resp.Pool.Id})
+	if err != nil {
+		t.Fatalf("publish pool: %v", err)
+	}
+	poolID := published.Pool.Id
+	t.Cleanup(func() { cleanupMatchPool(t, s, poolID) })
+
+	awardKing := func(userID int64, requestID string) int64 {
+		t.Helper()
+		started, err := s.StartSession(ctx, &matchpb.StartSessionRequest{
+			RequestId: requestID, UserId: userID, PoolId: poolID,
+		})
+		if err != nil {
+			t.Fatalf("start session: %v", err)
+		}
+		sessionID := started.Session.Id
+		err = s.db.WithContext(context.Background()).Transaction(func(tx *gorm.DB) error {
+			sess, err := s.loadSessionForUpdate(ctx, tx, 1, sessionID)
+			if err != nil {
+				return err
+			}
+			sess.TotalPairCount = 14
+			return s.settle(ctx, tx, 1, sess)
+		})
+		if err != nil {
+			t.Fatalf("settle king session: %v", err)
+		}
+		return sessionID
+	}
+
+	requestA := fmt.Sprintf("match-king-settle-a-%d", time.Now().UnixNano())
+	awardKing(501, requestA)
+	king, err := s.GetKing(ctx, &matchpb.GetKingRequest{PoolId: poolID})
+	if err != nil {
+		t.Fatalf("get king after first settle: %v", err)
+	}
+	if !king.Exists || king.UserId != 501 || king.StartDraw != 1 || king.TotalDraws != 1 {
+		t.Fatalf("unexpected first king: %+v", king)
+	}
+
+	requestB := fmt.Sprintf("match-king-settle-b-%d", time.Now().UnixNano())
+	sessionB := awardKing(502, requestB)
+	king, err = s.GetKing(ctx, &matchpb.GetKingRequest{PoolId: poolID})
+	if err != nil {
+		t.Fatalf("get king after second settle: %v", err)
+	}
+	if !king.Exists || king.UserId != 502 || king.StartDraw != 2 || king.TotalDraws != 2 {
+		t.Fatalf("unexpected second king: %+v", king)
+	}
+	var settled struct {
+		UserID            int64
+		DrawCount         int64
+		RewardCentiPoints int64
+		CreditedPoints    int64
+		Status            int32
+	}
+	if err := s.db.Raw(`SELECT user_id, draw_count, reward_centi_points, credited_points, status
+		FROM match_king_reigns WHERE tenant_id=1 AND session_id=(SELECT id FROM match_sessions WHERE tenant_id=1 AND request_id=?)`,
+		requestA).Scan(&settled).Error; err != nil {
+		t.Fatalf("load first reign: %v", err)
+	}
+	if settled.UserID != 501 || settled.DrawCount != 1 || settled.RewardCentiPoints != 139 ||
+		settled.CreditedPoints != 1 || settled.Status != 1 {
+		t.Fatalf("unexpected first reign: %+v", settled)
+	}
+	_ = sessionB
 }
 
 func findPair(hand []*matchpb.Card) (int32, int32) {

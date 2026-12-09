@@ -6,6 +6,8 @@ import type {
   MemoryMatchCompleteResponse,
   MemoryMatchConfigListResponse,
   MemoryMatchConfigResponse,
+  MemoryMatchKingHistoryResponse,
+  MemoryMatchKingStatus,
   MemoryMatchPurchaseResponse,
   MemoryMatchQuoteResponse,
   MemoryMatchRecordListResponse,
@@ -127,4 +129,16 @@ export function skipMemoryMatch(sessionId: number): Promise<MemoryMatchSkipRespo
 
 export function listMemoryMatchRecords(page = 1, pageSize = 10): Promise<MemoryMatchRecordListResponse> {
   return get('/memory-match/records', { page, pageSize })
+}
+
+export function getMemoryMatchKing(configId: number): Promise<MemoryMatchKingStatus> {
+  return get(`/memory-match/configs/${configId}/king`)
+}
+
+export function listMemoryMatchKingHistory(
+  configId: number,
+  page = 1,
+  pageSize = 20,
+): Promise<MemoryMatchKingHistoryResponse> {
+  return get(`/memory-match/configs/${configId}/king/history`, { page, pageSize })
 }

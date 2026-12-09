@@ -17,6 +17,8 @@ import type {
   MemoryMatchBackPreset,
   MemoryMatchConfigResponse,
   MemoryMatchFacePreset,
+  MemoryMatchKingReign,
+  MemoryMatchKingStatus,
   MemoryMatchQuoteResponse,
   MemoryMatchRecordItem,
   MemoryMatchRoundActionResponse,
@@ -102,6 +104,11 @@ const faceModalOpen = ref(false)
 const backModalOpen = ref(false)
 const prizeModalOpen = ref(false)
 const championModalOpen = ref(false)
+const kingHistory = ref<MemoryMatchKingReign[]>([])
+const kingHistoryLoading = ref(false)
+const kingHistoryError = ref('')
+let kingClockTimer: ReturnType<typeof setInterval> | null = null
+const kingNow = ref(Math.floor(Date.now() / 1000))
 const recordsOpen = ref(false)
 const recordsLoading = ref(false)
 const recordsLoadingMore = ref(false)
@@ -358,14 +365,36 @@ function entryImage(e: { imageUrl?: string }): string {
   return /^https?:\/\//i.test(url) ? url : ''
 }
 
-function championText(): string {
-  const c = config.value?.champion
-  if (!c || !c.exists) return t('memoryMatch.championNone')
-  const mask = String(c.userId).slice(-4)
-  return t('memoryMatch.championLine', { user: `***${mask}`, n: c.totalPairCount })
+const king = computed<MemoryMatchKingStatus | null>(() => config.value?.king ?? null)
+
+function kingDisplayName(item?: MemoryMatchKingStatus | MemoryMatchKingReign | null): string {
+  if (!item) return t('memoryMatch.kingEmptyName')
+  if (item.userNickname) return item.userNickname
+  if (item.userId > 0) return `***${String(item.userId).slice(-4)}`
+  return t('memoryMatch.kingEmptyName')
 }
 
-const championPending = computed(() => config.value?.champion.pendingIncome || '0.00')
+function kingAvatar(item?: MemoryMatchKingStatus | MemoryMatchKingReign | null): string {
+  const url = (item?.avatarUrl ?? '').trim()
+  return /^https?:\/\//i.test(url) ? url : '/static/art/avatar.png'
+}
+
+function kingDurationText(startedAt: number, endedAt = 0): string {
+  const start = Number(startedAt) || 0
+  if (start <= 0) return '--'
+  const end = Number(endedAt) > 0 ? Number(endedAt) : kingNow.value
+  const seconds = Math.max(0, end - start)
+  if (seconds < 60) return t('memoryMatch.kingDurationJustNow')
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return t('memoryMatch.kingDurationMinute', { n: minutes })
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return t('memoryMatch.kingDurationHour', { n: hours })
+  const days = Math.floor(hours / 24)
+  const rest = hours % 24
+  return rest > 0
+    ? t('memoryMatch.kingDurationDayHour', { d: days, h: rest })
+    : t('memoryMatch.kingDurationDay', { n: days })
+}
 
 const settlementEntry = computed(() => {
   const prize = settlement.value?.prize
@@ -912,8 +941,40 @@ async function openPrizes() {
   prizeModalOpen.value = true
 }
 
-function openChampion() {
+async function openChampion() {
   championModalOpen.value = true
+  kingNow.value = Math.floor(Date.now() / 1000)
+  if (kingClockTimer) clearInterval(kingClockTimer)
+  kingClockTimer = setInterval(() => {
+    kingNow.value = Math.floor(Date.now() / 1000)
+  }, 30000)
+  await loadKingData()
+}
+
+async function loadKingData() {
+  if (!configId.value) return
+  kingHistoryLoading.value = true
+  kingHistoryError.value = ''
+  try {
+    const [status, history] = await Promise.all([
+      memoryMatchApi.getMemoryMatchKing(configId.value),
+      memoryMatchApi.listMemoryMatchKingHistory(configId.value, 1, 30),
+    ])
+    if (config.value) config.value.king = status
+    kingHistory.value = history.list ?? []
+  } catch (err) {
+    kingHistoryError.value = (err as Error).message || t('memoryMatch.kingLoadFailed')
+  } finally {
+    kingHistoryLoading.value = false
+  }
+}
+
+function closeChampion() {
+  championModalOpen.value = false
+  if (kingClockTimer) {
+    clearInterval(kingClockTimer)
+    kingClockTimer = null
+  }
 }
 
 function chooseFacePreset(id: number) {
@@ -1217,6 +1278,10 @@ onUnload(() => {
   // #endif
   stopPaymentPoll()
   stopBuffRevealTimer()
+  if (kingClockTimer) {
+    clearInterval(kingClockTimer)
+    kingClockTimer = null
+  }
 })
 </script>
 
@@ -1660,17 +1725,90 @@ onUnload(() => {
       </view>
 
       <!-- 吉王领域弹层 -->
-      <view v-if="championModalOpen" class="mm-modal-mask" @click="championModalOpen = false">
-        <view class="mm-modal" @click.stop>
-          <view class="mm-modal-head">
-            <text class="mm-modal-title">吉王领域</text>
-            <text class="mm-modal-close" @click="championModalOpen = false">×</text>
+      <view v-if="championModalOpen" class="mm-modal-mask king-mask" @click="closeChampion">
+        <view class="mm-modal king-modal" @click.stop>
+          <view class="king-head">
+            <view class="king-head-title">
+              <text class="king-title-crown">♛</text>
+              <text class="king-title">吉王领域</text>
+            </view>
+            <text class="king-subtitle">{{ t('memoryMatch.kingSubtitle') }}</text>
+            <text class="mm-modal-close king-close" @click="closeChampion">×</text>
           </view>
-          <view class="champion-panel">
-            <text class="champion-line">👑 {{ championText() }}</text>
-            <text class="champion-pending">待结算收益 ¥{{ championPending }}</text>
-            <text class="champion-tip">成为吉王后，后续每局购买的播主收益会累计到待结算收益，换王时结算。</text>
-          </view>
+
+          <scroll-view scroll-y enhanced :show-scrollbar="false" class="king-scroll">
+            <view class="king-current" :class="{ empty: !king?.exists }">
+              <view class="king-crown-badge">👑</view>
+              <view class="king-avatar-ring">
+                <image class="king-avatar" :src="kingAvatar(king)" mode="aspectFill" />
+              </view>
+              <view class="king-current-main">
+                <text class="king-current-name">{{ kingDisplayName(king) }}</text>
+                <text v-if="king?.exists" class="king-current-time">
+                  {{ t('memoryMatch.kingOccupiedFor', { duration: kingDurationText(king.startedAt) }) }}
+                </text>
+                <text v-else class="king-current-time">{{ t('memoryMatch.kingEmptyHint') }}</text>
+              </view>
+              <view v-if="king?.exists" class="king-current-reward">
+                <text class="king-reward-num">{{ king.pendingReward }}</text>
+                <text class="king-reward-unit">{{ t('memoryMatch.kingFortuneUnit') }}</text>
+              </view>
+            </view>
+
+            <view class="king-metrics">
+              <view class="king-metric">
+                <text class="king-metric-value">{{ king?.drawCount ?? 0 }}</text>
+                <text class="king-metric-label">{{ t('memoryMatch.kingDrawCount') }}</text>
+              </view>
+              <view class="king-metric">
+                <text class="king-metric-value">{{ king?.rewardPerDraw || config?.config.kingRewardPoints || '1.39' }}</text>
+                <text class="king-metric-label">{{ t('memoryMatch.kingPerDraw') }}</text>
+              </view>
+              <view class="king-metric">
+                <text class="king-metric-value">{{ king?.totalDraws ?? 0 }}</text>
+                <text class="king-metric-label">{{ t('memoryMatch.kingTotalDraws') }}</text>
+              </view>
+            </view>
+
+            <view class="king-rule">
+              <text class="king-rule-line">{{ t('memoryMatch.kingRuleLine1') }}</text>
+              <text class="king-rule-line">{{ t('memoryMatch.kingRuleLine2') }}</text>
+            </view>
+
+            <view class="king-history-head">
+              <text class="king-history-title">{{ t('memoryMatch.kingHistoryTitle') }}</text>
+              <text class="king-history-count">{{ t('memoryMatch.kingHistoryCount', { n: kingHistory.length }) }}</text>
+            </view>
+
+            <view v-if="kingHistoryLoading" class="king-state">{{ t('memoryMatch.kingLoading') }}</view>
+            <view v-else-if="kingHistoryError" class="king-state">{{ kingHistoryError }}</view>
+            <view v-else-if="!kingHistory.length" class="king-state">{{ t('memoryMatch.kingHistoryEmpty') }}</view>
+            <view
+              v-for="(reign, index) in kingHistory"
+              :key="`${reign.userId}-${reign.startDraw}-${index}`"
+              class="king-row"
+              :class="{ active: reign.active }"
+            >
+              <view class="king-row-rank" :class="`rank-${index + 1}`">{{ index + 1 }}</view>
+              <image class="king-row-avatar" :src="kingAvatar(reign)" mode="aspectFill" />
+              <view class="king-row-main">
+                <view class="king-row-top">
+                  <text class="king-row-name">{{ kingDisplayName(reign) }}</text>
+                  <text v-if="reign.active" class="king-row-badge">{{ t('memoryMatch.kingCurrentBadge') }}</text>
+                </view>
+                <text class="king-row-meta">
+                  {{ t('memoryMatch.kingRowMeta', {
+                    duration: kingDurationText(reign.startedAt, reign.endedAt),
+                    n: reign.drawCount,
+                  }) }}
+                </text>
+              </view>
+              <view class="king-row-earn">
+                <text class="king-row-earn-num">+{{ reign.rewardPoints }}</text>
+                <text class="king-row-earn-unit">{{ t('memoryMatch.kingFortuneUnit') }}</text>
+              </view>
+            </view>
+          </scroll-view>
         </view>
       </view>
 
@@ -3365,26 +3503,379 @@ $muted: #8fb39d;
   background: rgba(0, 0, 0, 0.55);
 }
 
-.champion-panel {
+.king-mask {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(243, 210, 122, 0.16), transparent 42%),
+    rgba(0, 0, 0, 0.78);
+}
+
+.king-modal {
   display: flex;
   flex-direction: column;
-  gap: 14rpx;
+  width: 100%;
+  max-width: 720rpx;
+  max-height: 86vh;
+  overflow: hidden;
+  padding: 0;
+  border: 3rpx solid rgba(243, 210, 122, 0.82);
+  border-radius: 26rpx;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 2rpx, transparent 2rpx 7rpx),
+    linear-gradient(160deg, #10291b 0%, #07130c 58%, #0b1d12 100%);
+  box-shadow:
+    0 26rpx 80rpx rgba(0, 0, 0, 0.7),
+    inset 0 0 0 2rpx rgba(243, 210, 122, 0.14),
+    inset 0 0 60rpx rgba(43, 160, 94, 0.14);
+  color: $ink;
 }
 
-.champion-line {
+.king-head {
+  box-sizing: border-box;
+  position: relative;
+  flex: none;
+  width: 100%;
+  padding: 26rpx 96rpx 18rpx;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(243, 210, 122, 0.2), transparent 70%),
+    linear-gradient(180deg, rgba(26, 70, 42, 0.75), rgba(7, 19, 12, 0));
+  border-bottom: 1rpx solid rgba(243, 210, 122, 0.2);
+}
+
+.king-head-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+}
+
+.king-title-crown {
+  color: #f7dc8f;
+  font-size: 34rpx;
+  text-shadow: 0 0 14rpx rgba(243, 210, 122, 0.7);
+}
+
+.king-title {
+  color: #f7e4a8;
+  font-size: 40rpx;
+  font-weight: 900;
+  letter-spacing: 8rpx;
+  text-shadow: 0 2rpx 0 rgba(0, 0, 0, 0.4), 0 0 18rpx rgba(243, 210, 122, 0.35);
+}
+
+.king-subtitle {
+  display: block;
+  margin-top: 8rpx;
+  color: rgba(185, 215, 198, 0.72);
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+}
+
+.king-close {
+  position: absolute;
+  top: 22rpx;
+  right: 24rpx;
+}
+
+.king-scroll {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  height: 64vh;
+  padding: 22rpx 24rpx 30rpx;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  :deep(.uni-scroll-view) {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+  }
+}
+
+.king-current {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 18rpx;
+  overflow: hidden;
+  padding: 24rpx 20rpx;
+  background:
+    linear-gradient(120deg, rgba(243, 210, 122, 0.18), transparent 42%),
+    linear-gradient(180deg, #153a24 0%, #0a1d11 100%);
+  border: 2rpx solid rgba(243, 210, 122, 0.55);
+  border-radius: 18rpx;
+  box-shadow: inset 0 0 26rpx rgba(243, 210, 122, 0.08);
+}
+
+.king-current.empty {
+  border-style: dashed;
+  border-color: rgba(185, 215, 198, 0.28);
+  background: linear-gradient(180deg, #0f2517 0%, #08140d 100%);
+}
+
+.king-crown-badge {
+  position: absolute;
+  top: 8rpx;
+  right: 14rpx;
+  font-size: 32rpx;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 10rpx rgba(243, 210, 122, 0.55));
+}
+
+.king-avatar-ring {
+  flex: none;
+  width: 104rpx;
+  height: 104rpx;
+  padding: 4rpx;
+  background: linear-gradient(145deg, #ffe7a6, #b8892e 60%, #6e4d12);
+  border-radius: 50%;
+  box-shadow: 0 0 20rpx rgba(243, 210, 122, 0.35);
+}
+
+.king-avatar {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: #0d1c12;
+}
+
+.king-current-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.king-current-name {
+  overflow: hidden;
+  color: #f8ecc8;
   font-size: 28rpx;
-  color: $gold;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.champion-pending {
-  font-size: 24rpx;
-  color: #b9d7c6;
+.king-current-time {
+  color: rgba(185, 215, 198, 0.75);
+  font-size: 20rpx;
 }
 
-.champion-tip {
+.king-current-reward {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #f7dc8f;
+}
+
+.king-reward-num {
+  font-size: 34rpx;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0 16rpx rgba(243, 210, 122, 0.4);
+}
+
+.king-reward-unit {
+  margin-top: 6rpx;
+  font-size: 18rpx;
+  color: rgba(247, 220, 143, 0.7);
+}
+
+.king-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.king-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  padding: 16rpx 8rpx;
+  background: rgba(11, 31, 19, 0.86);
+  border: 1rpx solid rgba(243, 210, 122, 0.22);
+  border-radius: 12rpx;
+}
+
+.king-metric-value {
+  color: #f7dc8f;
+  font-size: 30rpx;
+  font-weight: 900;
+}
+
+.king-metric-label {
+  color: rgba(185, 215, 198, 0.7);
+  font-size: 18rpx;
+}
+
+.king-rule {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 6rpx;
+  margin-top: 18rpx;
+  padding: 16rpx 18rpx;
+  background: rgba(4, 12, 7, 0.5);
+  border-left: 4rpx solid rgba(243, 210, 122, 0.6);
+  border-radius: 0 10rpx 10rpx 0;
+}
+
+.king-rule-line {
+  color: rgba(185, 215, 198, 0.78);
+  font-size: 20rpx;
+  line-height: 1.55;
+}
+
+.king-history-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 26rpx 4rpx 14rpx;
+}
+
+.king-history-title {
+  color: #f7e4a8;
+  font-size: 26rpx;
+  font-weight: 800;
+  letter-spacing: 2rpx;
+}
+
+.king-history-count {
+  color: rgba(185, 215, 198, 0.55);
+  font-size: 18rpx;
+}
+
+.king-state {
+  padding: 40rpx 0;
+  color: rgba(185, 215, 198, 0.6);
   font-size: 22rpx;
-  line-height: 1.6;
-  color: $muted;
+  text-align: center;
+}
+
+.king-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 14rpx;
+  margin-bottom: 12rpx;
+  padding: 16rpx;
+  background: linear-gradient(180deg, rgba(16, 41, 27, 0.92), rgba(7, 19, 12, 0.92));
+  border: 1rpx solid rgba(185, 215, 198, 0.14);
+  border-radius: 14rpx;
+}
+
+.king-row.active {
+  border-color: rgba(243, 210, 122, 0.6);
+  box-shadow: inset 0 0 24rpx rgba(243, 210, 122, 0.08);
+}
+
+.king-row-rank {
+  flex: none;
+  width: 36rpx;
+  height: 36rpx;
+  color: rgba(185, 215, 198, 0.65);
+  font-size: 20rpx;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 36rpx;
+  text-align: center;
+}
+
+.king-row-rank.rank-1 {
+  color: #ffe08a;
+  text-shadow: 0 0 12rpx rgba(243, 210, 122, 0.6);
+}
+
+.king-row-rank.rank-2 {
+  color: #d9e4ea;
+}
+
+.king-row-rank.rank-3 {
+  color: #d9a06b;
+}
+
+.king-row-avatar {
+  flex: none;
+  width: 64rpx;
+  height: 64rpx;
+  border: 2rpx solid rgba(243, 210, 122, 0.35);
+  border-radius: 50%;
+  background: #0d1c12;
+}
+
+.king-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.king-row-top {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.king-row-name {
+  overflow: hidden;
+  color: #e9f3ec;
+  font-size: 24rpx;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.king-row-badge {
+  flex: none;
+  padding: 2rpx 8rpx;
+  color: #3a2a05;
+  font-size: 16rpx;
+  font-weight: 800;
+  background: linear-gradient(180deg, #ffe7a6, #c99a3a);
+  border-radius: 6rpx;
+}
+
+.king-row-meta {
+  color: rgba(185, 215, 198, 0.6);
+  font-size: 18rpx;
+}
+
+.king-row-earn {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.king-row-earn-num {
+  color: #f7dc8f;
+  font-size: 26rpx;
+  font-weight: 900;
+}
+
+.king-row-earn-unit {
+  margin-top: 2rpx;
+  color: rgba(247, 220, 143, 0.55);
+  font-size: 16rpx;
 }
 
 .settle-mask {

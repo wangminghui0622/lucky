@@ -16,8 +16,10 @@ import (
 const (
 	// 对对碰发奖事件类型。
 	matchEventPrizeGrant = "match.prize.grant"
-	// 对对碰冠军收益发放事件类型。
+	// 对对碰冠军收益发放事件类型（历史兼容）。
 	matchEventChampionPayout = "match.champion.payout"
+	// 对对碰吉王收益发放事件类型。
+	matchEventKingReward = "match.king.reward"
 	// 对对碰发奖最大重试次数，达到后进入死信。
 	matchMaxAttempts = 5
 
@@ -62,9 +64,20 @@ type matchChampionPayout struct {
 	Reason    string `json:"reason"`
 }
 
+type matchKingReward struct {
+	ReignID           int64  `json:"reignId"`
+	UserID            int64  `json:"userId"`
+	Points            int64  `json:"points"`
+	RewardCentiPoints int64  `json:"rewardCentiPoints"`
+	Reason            string `json:"reason"`
+}
+
 func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, ops outboxOps) error {
 	if event.EventType == matchEventChampionPayout {
 		return processMatchChampionPayout(svcCtx, tenantID, event, ops)
+	}
+	if event.EventType == matchEventKingReward {
+		return processMatchKingReward(svcCtx, tenantID, event, ops)
 	}
 	ctx := context.Background()
 	failFinal := func() {
@@ -156,6 +169,45 @@ func processMatchChampionPayout(svcCtx *svc.ServiceContext, tenantID int64, even
 	}
 	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_champion_payouts SET status=1, updated_at=NOW()
 		WHERE tenant_id=? AND id=? AND status=0`, tenantID, payout.PayoutID).Error; err != nil {
+		final := event.Attempts+1 >= matchMaxAttempts
+		ops.deadLetterIfFinal(ctx, final, err.Error())
+		return ops.retry(ctx, tenantID, event.ID, event.Attempts, err.Error(), final)
+	}
+	return ops.complete(ctx, tenantID, event.ID)
+}
+
+// processMatchKingReward 发放吉王任期收益到吉祥值钱包。
+func processMatchKingReward(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, ops outboxOps) error {
+	var reward matchKingReward
+	if err := json.Unmarshal([]byte(event.Payload), &reward); err != nil {
+		final := event.Attempts+1 >= matchMaxAttempts
+		reason := "invalid king reward payload: " + err.Error()
+		ops.deadLetterIfFinal(context.Background(), final, reason)
+		return ops.retry(context.Background(), tenantID, event.ID, event.Attempts, reason, final)
+	}
+	ctx := tenantctx.Outgoing(context.Background(), tenantID)
+	if reward.Points > 0 {
+		_, err := svcCtx.Assets.Credit(ctx, &assets.CreditRequest{
+			RequestId:  fmt.Sprintf("match-king:%d", reward.ReignID),
+			UserId:     reward.UserID,
+			WalletKind: assets.WalletKind_WALLET_KIND_FORTUNE,
+			AmountFen:  reward.Points,
+			BizType:    "match_king",
+			BizId:      fmt.Sprintf("%d", reward.ReignID),
+			Remark:     "memory match king reward",
+		})
+		if err != nil {
+			final := event.Attempts+1 >= matchMaxAttempts
+			if final {
+				_ = svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_king_reigns SET reward_status=2, updated_at=NOW()
+					WHERE tenant_id=? AND id=? AND reward_status=0`, tenantID, reward.ReignID).Error
+			}
+			ops.deadLetterIfFinal(ctx, final, err.Error())
+			return ops.retry(ctx, tenantID, event.ID, event.Attempts, err.Error(), final)
+		}
+	}
+	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_king_reigns SET reward_status=1, updated_at=NOW()
+		WHERE tenant_id=? AND id=? AND reward_status=0`, tenantID, reward.ReignID).Error; err != nil {
 		final := event.Attempts+1 >= matchMaxAttempts
 		ops.deadLetterIfFinal(ctx, final, err.Error())
 		return ops.retry(ctx, tenantID, event.ID, event.Attempts, err.Error(), final)

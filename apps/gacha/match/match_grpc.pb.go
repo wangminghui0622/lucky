@@ -21,6 +21,8 @@ const _ = grpc.SupportPackageIsVersion7
 const (
 	Match_GetPool_FullMethodName                       = "/match.Match/GetPool"
 	Match_GetChampion_FullMethodName                   = "/match.Match/GetChampion"
+	Match_GetKing_FullMethodName                       = "/match.Match/GetKing"
+	Match_ListKingHistory_FullMethodName               = "/match.Match/ListKingHistory"
 	Match_ListPools_FullMethodName                     = "/match.Match/ListPools"
 	Match_StartSession_FullMethodName                  = "/match.Match/StartSession"
 	Match_GetSession_FullMethodName                    = "/match.Match/GetSession"
@@ -56,6 +58,8 @@ const (
 type MatchClient interface {
 	GetPool(ctx context.Context, in *GetPoolRequest, opts ...grpc.CallOption) (*PoolResponse, error)
 	GetChampion(ctx context.Context, in *GetChampionRequest, opts ...grpc.CallOption) (*GetChampionResponse, error)
+	GetKing(ctx context.Context, in *GetKingRequest, opts ...grpc.CallOption) (*GetKingResponse, error)
+	ListKingHistory(ctx context.Context, in *ListKingHistoryRequest, opts ...grpc.CallOption) (*ListKingHistoryResponse, error)
 	ListPools(ctx context.Context, in *ListPoolsRequest, opts ...grpc.CallOption) (*ListPoolsResponse, error)
 	StartSession(ctx context.Context, in *StartSessionRequest, opts ...grpc.CallOption) (*SessionResponse, error)
 	GetSession(ctx context.Context, in *GetSessionRequest, opts ...grpc.CallOption) (*SessionResponse, error)
@@ -106,6 +110,24 @@ func (c *matchClient) GetPool(ctx context.Context, in *GetPoolRequest, opts ...g
 func (c *matchClient) GetChampion(ctx context.Context, in *GetChampionRequest, opts ...grpc.CallOption) (*GetChampionResponse, error) {
 	out := new(GetChampionResponse)
 	err := c.cc.Invoke(ctx, Match_GetChampion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) GetKing(ctx context.Context, in *GetKingRequest, opts ...grpc.CallOption) (*GetKingResponse, error) {
+	out := new(GetKingResponse)
+	err := c.cc.Invoke(ctx, Match_GetKing_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) ListKingHistory(ctx context.Context, in *ListKingHistoryRequest, opts ...grpc.CallOption) (*ListKingHistoryResponse, error) {
+	out := new(ListKingHistoryResponse)
+	err := c.cc.Invoke(ctx, Match_ListKingHistory_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -361,6 +383,8 @@ func (c *matchClient) DeleteMemoryMatchAppearance(ctx context.Context, in *Delet
 type MatchServer interface {
 	GetPool(context.Context, *GetPoolRequest) (*PoolResponse, error)
 	GetChampion(context.Context, *GetChampionRequest) (*GetChampionResponse, error)
+	GetKing(context.Context, *GetKingRequest) (*GetKingResponse, error)
+	ListKingHistory(context.Context, *ListKingHistoryRequest) (*ListKingHistoryResponse, error)
 	ListPools(context.Context, *ListPoolsRequest) (*ListPoolsResponse, error)
 	StartSession(context.Context, *StartSessionRequest) (*SessionResponse, error)
 	GetSession(context.Context, *GetSessionRequest) (*SessionResponse, error)
@@ -401,6 +425,12 @@ func (UnimplementedMatchServer) GetPool(context.Context, *GetPoolRequest) (*Pool
 }
 func (UnimplementedMatchServer) GetChampion(context.Context, *GetChampionRequest) (*GetChampionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetChampion not implemented")
+}
+func (UnimplementedMatchServer) GetKing(context.Context, *GetKingRequest) (*GetKingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetKing not implemented")
+}
+func (UnimplementedMatchServer) ListKingHistory(context.Context, *ListKingHistoryRequest) (*ListKingHistoryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListKingHistory not implemented")
 }
 func (UnimplementedMatchServer) ListPools(context.Context, *ListPoolsRequest) (*ListPoolsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPools not implemented")
@@ -528,6 +558,42 @@ func _Match_GetChampion_Handler(srv interface{}, ctx context.Context, dec func(i
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MatchServer).GetChampion(ctx, req.(*GetChampionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_GetKing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetKingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).GetKing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_GetKing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).GetKing(ctx, req.(*GetKingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_ListKingHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListKingHistoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).ListKingHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_ListKingHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).ListKingHistory(ctx, req.(*ListKingHistoryRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1032,6 +1098,14 @@ var Match_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetChampion",
 			Handler:    _Match_GetChampion_Handler,
+		},
+		{
+			MethodName: "GetKing",
+			Handler:    _Match_GetKing_Handler,
+		},
+		{
+			MethodName: "ListKingHistory",
+			Handler:    _Match_ListKingHistory_Handler,
 		},
 		{
 			MethodName: "ListPools",

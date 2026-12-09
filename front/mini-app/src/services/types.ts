@@ -754,12 +754,39 @@ export interface MemoryMatchEntryItem {
   weight?: number
 }
 
-// 擂主信息
-export interface MemoryMatchChampionInfo {
+// 吉王状态
+export interface MemoryMatchKingStatus {
   exists: boolean
   userId: number
-  totalPairCount: number
-  pendingIncome: string
+  userNickname: string
+  avatarUrl: string
+  startDraw: number
+  totalDraws: number
+  drawCount: number
+  pendingReward: string
+  rewardPerDraw: string
+  startedAt: number
+}
+
+// 吉王任期记录
+export interface MemoryMatchKingReign {
+  userId: number
+  userNickname: string
+  avatarUrl: string
+  startDraw: number
+  endDraw: number
+  drawCount: number
+  rewardPoints: string
+  creditedPoints: number
+  startedAt: number
+  endedAt: number
+  active: boolean
+}
+
+export interface MemoryMatchKingHistoryResponse {
+  list: MemoryMatchKingReign[]
+  nextPageToken: string
+  total: number
 }
 
 // 外观视图
@@ -787,8 +814,8 @@ export interface MemoryMatchConfigDetail {
   backPresets: MemoryMatchBackPreset[]
   defaultFacePresetId: number
   defaultBackPresetId: number
-  championMinTotalPairs: number
-  championShareBps: number
+  kingPrizeTotalPairCount: number
+  kingRewardPoints: string
   status: number
   entries: MemoryMatchEntryItem[]
   initialHandSize: number
@@ -804,7 +831,7 @@ export interface MemoryMatchConfigDetail {
 
 export interface MemoryMatchConfigResponse {
   config: MemoryMatchConfigDetail
-  champion: MemoryMatchChampionInfo
+  king: MemoryMatchKingStatus
   appearance: MemoryMatchAppearanceView
 }
 

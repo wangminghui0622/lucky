@@ -39,6 +39,40 @@ func GetConfigHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	}
 }
 
+func KingHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req types.MatchPoolReq
+		if err := httpx.Parse(r, &req); err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		l := matchlogic.NewMatchLogic(r.Context(), svcCtx)
+		resp, err := l.GetConfig(req.ConfigId)
+		if err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		httpx.OkJsonCtx(r.Context(), w, resp.King)
+	}
+}
+
+func KingHistoryHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req types.MatchKingHistoryReq
+		if err := httpx.Parse(r, &req); err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		l := matchlogic.NewMatchLogic(r.Context(), svcCtx)
+		resp, err := l.KingHistory(req.ConfigId, req.Page, req.PageSize)
+		if err != nil {
+			httpx.ErrorCtx(r.Context(), w, err)
+			return
+		}
+		httpx.OkJsonCtx(r.Context(), w, resp)
+	}
+}
+
 func QuoteHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req types.MatchQuoteReq

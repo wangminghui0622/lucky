@@ -28,12 +28,13 @@ func New(db *gorm.DB) *Store {
 }
 
 type User struct {
-	ID       int64          `gorm:"column:id"`
-	TenantID int64          `gorm:"column:tenant_id"`
-	PublicID sql.NullString `gorm:"column:public_id"`
-	Username string         `gorm:"column:username"`
-	Password string         `gorm:"column:password"`
-	Nickname string         `gorm:"column:nickname"`
+	ID        int64          `gorm:"column:id"`
+	TenantID  int64          `gorm:"column:tenant_id"`
+	PublicID  sql.NullString `gorm:"column:public_id"`
+	Username  string         `gorm:"column:username"`
+	Password  string         `gorm:"column:password"`
+	Nickname  string         `gorm:"column:nickname"`
+	AvatarURL string         `gorm:"column:avatar_url"`
 }
 
 func tenantID(ctx context.Context) (int64, error) {
@@ -104,7 +105,7 @@ func (s *Store) get(ctx context.Context, column string, value any) (*User, error
 	}
 	var u User
 	res := s.db.WithContext(ctx).Table("user_users").
-		Select("id, tenant_id, public_id, username, password, nickname").
+		Select("id, tenant_id, public_id, username, password, nickname, avatar_url").
 		Where("tenant_id = ? AND "+column+" = ?", tenant, value).
 		Limit(1).
 		Find(&u)

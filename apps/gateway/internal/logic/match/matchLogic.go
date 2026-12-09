@@ -17,6 +17,7 @@ import (
 	matchpb "lucky/apps/gacha/match"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/identity/identity"
 	"lucky/apps/marketing/marketing"
 	"lucky/pkg/utils/pagination"
 	"lucky/pkg/utils/tenantctx"
@@ -101,44 +102,44 @@ func matchPrizeFromAward(a *matchpb.Award) types.MatchPrize {
 }
 
 type matchRules struct {
-	FollowGlobal          *bool   `json:"followGlobal"`
-	SecondDestinyEnabled  *bool   `json:"secondDestinyEnabled"`
-	DeckStrategy          *int32  `json:"deckStrategy"`
-	PatternWeights        []int32 `json:"patternWeights"`
-	InitialHandSize       *int32  `json:"initialHandSize"`
-	PairSize              *int32  `json:"pairSize"`
-	ReplenishCount        *int32  `json:"replenishCount"`
-	DestinyDoubleEnabled  *bool   `json:"destinyDoubleEnabled"`
-	DestinyIncome         *int64  `json:"destinyIncome"`
-	DoubleDestinyBuff     *int32  `json:"doubleDestinyBuff"`
-	DestinyReplenishCost  *int32  `json:"destinyReplenishCost"`
-	ResumeEnabled         *bool   `json:"resumeEnabled"`
-	HostModeEnabled       *bool   `json:"hostModeEnabled"`
-	HostMinPairs          *int32  `json:"hostMinPairs"`
-	HostShareBps          *int32  `json:"hostShareBps"`
-	ChampionMinTotalPairs *int32  `json:"championMinTotalPairs"`
-	ChampionShareBps      *int32  `json:"championShareBps"`
+	FollowGlobal            *bool   `json:"followGlobal"`
+	SecondDestinyEnabled    *bool   `json:"secondDestinyEnabled"`
+	DeckStrategy            *int32  `json:"deckStrategy"`
+	PatternWeights          []int32 `json:"patternWeights"`
+	InitialHandSize         *int32  `json:"initialHandSize"`
+	PairSize                *int32  `json:"pairSize"`
+	ReplenishCount          *int32  `json:"replenishCount"`
+	DestinyDoubleEnabled    *bool   `json:"destinyDoubleEnabled"`
+	DestinyIncome           *int64  `json:"destinyIncome"`
+	DoubleDestinyBuff       *int32  `json:"doubleDestinyBuff"`
+	DestinyReplenishCost    *int32  `json:"destinyReplenishCost"`
+	ResumeEnabled           *bool   `json:"resumeEnabled"`
+	HostModeEnabled         *bool   `json:"hostModeEnabled"`
+	HostMinPairs            *int32  `json:"hostMinPairs"`
+	HostShareBps            *int32  `json:"hostShareBps"`
+	KingPrizeTotalPairCount *int32  `json:"kingPrizeTotalPairCount"`
+	KingRewardCentiPoints   *int64  `json:"kingRewardCentiPoints"`
 }
 
 func defaultMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 	return types.MatchConfig{
-		ConfigId:              pool.Id,
-		Name:                  pool.Name,
-		RoundsPerPurchase:     pool.RoundsPerPurchase,
-		MaxPairCount:          pool.MaxPairCount,
-		PurchasePrice:         matchYuan(pool.PriceFen),
-		WalletKind:            1,
-		PatternWeights:        []int32{1, 1, 1, 1, 1, 1, 1, 1, 1},
-		FacePresets:           []types.MatchFacePreset{},
-		BackPresets:           []types.MatchBackPreset{},
-		Status:                int32(pool.Status),
-		Entries:               []types.MatchEntry{},
-		InitialHandSize:       9,
-		PairSize:              2,
-		ReplenishCount:        0,
-		ResumeEnabled:         true,
-		ChampionMinTotalPairs: 0,
-		ChampionShareBps:      0,
+		ConfigId:                pool.Id,
+		Name:                    pool.Name,
+		RoundsPerPurchase:       pool.RoundsPerPurchase,
+		MaxPairCount:            pool.MaxPairCount,
+		PurchasePrice:           matchYuan(pool.PriceFen),
+		WalletKind:              1,
+		PatternWeights:          []int32{1, 1, 1, 1, 1, 1, 1, 1, 1},
+		FacePresets:             []types.MatchFacePreset{},
+		BackPresets:             []types.MatchBackPreset{},
+		Status:                  int32(pool.Status),
+		Entries:                 []types.MatchEntry{},
+		InitialHandSize:         9,
+		PairSize:                2,
+		ReplenishCount:          0,
+		ResumeEnabled:           true,
+		KingRewardPoints:        "1.39",
+		KingPrizeTotalPairCount: 0,
 	}
 }
 
@@ -159,8 +160,6 @@ func (l *MatchLogic) buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 			config.DestinyReplenishCost = int32(r.DestinyReplenishCost)
 			config.ResumeEnabled = r.ResumeEnabled != 0
 			config.HostModeEnabled = r.HostModeEnabled != 0
-			config.ChampionMinTotalPairs = int32(r.HostMinPairs)
-			config.ChampionShareBps = int32(r.HostShareBps)
 		}
 	}
 	if rules.SecondDestinyEnabled != nil {
@@ -199,17 +198,11 @@ func (l *MatchLogic) buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 	if rules.HostModeEnabled != nil {
 		config.HostModeEnabled = *rules.HostModeEnabled
 	}
-	if rules.HostMinPairs != nil {
-		config.ChampionMinTotalPairs = *rules.HostMinPairs
+	if rules.KingPrizeTotalPairCount != nil {
+		config.KingPrizeTotalPairCount = *rules.KingPrizeTotalPairCount
 	}
-	if rules.HostShareBps != nil {
-		config.ChampionShareBps = *rules.HostShareBps
-	}
-	if rules.ChampionMinTotalPairs != nil {
-		config.ChampionMinTotalPairs = *rules.ChampionMinTotalPairs
-	}
-	if rules.ChampionShareBps != nil {
-		config.ChampionShareBps = *rules.ChampionShareBps
+	if rules.KingRewardCentiPoints != nil && *rules.KingRewardCentiPoints > 0 {
+		config.KingRewardPoints = formatCentiPoints(*rules.KingRewardCentiPoints)
 	}
 
 	// 外观池：取 9 张启用的卡面组成默认卡面预设，第一张启用的卡背组成默认卡背预设。
@@ -382,6 +375,43 @@ func (l *MatchLogic) ListConfigs() (*types.MatchConfigListResp, error) {
 	return out, nil
 }
 
+func formatCentiPoints(value int64) string {
+	if value < 0 {
+		value = 0
+	}
+	return fmt.Sprintf("%d.%02d", value/100, value%100)
+}
+
+func maskMatchNickname(name string) string {
+	name = strings.TrimSpace(name)
+	runes := []rune(name)
+	if len(runes) == 0 {
+		return "匿名用户"
+	}
+	if len(runes) == 1 {
+		return string(runes[0]) + "***"
+	}
+	return string(runes[0]) + "***" + string(runes[len(runes)-1])
+}
+
+func (l *MatchLogic) kingProfile(userID int64) (string, string) {
+	if userID <= 0 {
+		return "", ""
+	}
+	resp, err := l.svcCtx.IdentityRpc.GetProfile(l.ctx, &identity.GetProfileReq{UserId: userID})
+	if err != nil || resp == nil {
+		return "", ""
+	}
+	return maskMatchNickname(resp.Nickname), resp.AvatarUrl
+}
+
+func (l *MatchLogic) fillKingStatus(king *types.MatchKingStatus) {
+	if king == nil || !king.Exists {
+		return
+	}
+	king.UserNickname, king.AvatarUrl = l.kingProfile(king.UserId)
+}
+
 func (l *MatchLogic) GetConfig(poolID int64) (*types.MatchConfigResp, error) {
 	pool, config, err := l.configForPool(poolID)
 	if err != nil {
@@ -399,23 +429,72 @@ func (l *MatchLogic) GetConfig(poolID int64) (*types.MatchConfigResp, error) {
 		return nil, status.Error(codes.NotFound, "pool not found")
 	}
 	appearance := types.MatchAppearance{OwnedFacePresetIds: []int64{}}
-	champion := types.MatchChampion{PendingIncome: "0.00"}
+	king := types.MatchKingStatus{PendingReward: "0.00", RewardPerDraw: config.KingRewardPoints}
 	if userID, err := matchUser(l.ctx); err == nil {
 		appearance = l.appearance(userID, poolID)
-		if reply, e := l.svcCtx.MatchRpc.GetChampion(l.ctx, &matchpb.GetChampionRequest{PoolId: pool.Id, UserId: userID}); e == nil && reply.Champion != nil {
-			champion = types.MatchChampion{
-				Exists:         reply.Champion.Exists,
-				UserId:         reply.Champion.UserId,
-				TotalPairCount: reply.Champion.TotalPairCount,
-				PendingIncome:  matchYuan(reply.Champion.PendingIncomeFen),
-			}
+	}
+	if reply, e := l.svcCtx.MatchRpc.GetKing(l.ctx, &matchpb.GetKingRequest{PoolId: pool.Id}); e == nil && reply != nil {
+		king = types.MatchKingStatus{
+			Exists:        reply.Exists,
+			UserId:        reply.UserId,
+			StartDraw:     reply.StartDraw,
+			TotalDraws:    reply.TotalDraws,
+			DrawCount:     reply.PendingDrawCount,
+			PendingReward: formatCentiPoints(reply.PendingRewardCentiPoints),
+			RewardPerDraw: formatCentiPoints(reply.RewardCentiPointsPerDraw),
+			StartedAt:     reply.StartedAt,
 		}
+		l.fillKingStatus(&king)
 	}
 	return &types.MatchConfigResp{
 		Config:     config,
-		Champion:   champion,
+		King:       king,
 		Appearance: appearance,
 	}, nil
+}
+
+func (l *MatchLogic) KingHistory(configID int64, page, pageSize int32) (*types.MatchKingHistoryResp, error) {
+	pageNo, size := pagination.NormalizeInt(int(page), int(pageSize), 20)
+	pageToken := ""
+	if pageNo > 1 {
+		pageToken = fmt.Sprintf("%d", (pageNo-1)*size)
+	}
+	reply, err := l.svcCtx.MatchRpc.ListKingHistory(l.ctx, &matchpb.ListKingHistoryRequest{
+		PoolId: configID, PageSize: int32(size), PageToken: pageToken,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := &types.MatchKingHistoryResp{
+		List:          make([]types.MatchKingReign, 0, len(reply.Reigns)),
+		NextPageToken: reply.NextPageToken,
+		Total:         reply.Total,
+	}
+	profiles := make(map[int64][2]string)
+	for _, reign := range reply.Reigns {
+		if reign == nil {
+			continue
+		}
+		nickname, avatar := profiles[reign.UserId][0], profiles[reign.UserId][1]
+		if _, ok := profiles[reign.UserId]; !ok {
+			nickname, avatar = l.kingProfile(reign.UserId)
+			profiles[reign.UserId] = [2]string{nickname, avatar}
+		}
+		out.List = append(out.List, types.MatchKingReign{
+			UserId:         reign.UserId,
+			UserNickname:   nickname,
+			AvatarUrl:      avatar,
+			StartDraw:      reign.StartDraw,
+			EndDraw:        reign.EndDraw,
+			DrawCount:      reign.DrawCount,
+			RewardPoints:   formatCentiPoints(reign.RewardCentiPoints),
+			CreditedPoints: reign.CreditedPoints,
+			StartedAt:      reign.StartedAt,
+			EndedAt:        reign.EndedAt,
+			Active:         reign.Active,
+		})
+	}
+	return out, nil
 }
 
 func (l *MatchLogic) Quote(req *types.MatchQuoteReq) (*types.MatchQuoteResp, error) {

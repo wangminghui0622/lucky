@@ -41,42 +41,68 @@ type MatchBackPreset struct {
 }
 
 type MatchConfig struct {
-	ConfigId              int64             `json:"configId"`
-	Name                  string            `json:"name"`
-	RoundsPerPurchase     int32             `json:"roundsPerPurchase"`
-	MaxPairCount          int32             `json:"maxPairCount"`
-	PurchasePrice         string            `json:"purchasePrice"`
-	WalletKind            int32             `json:"walletKind"`
-	SecondDestinyEnabled  bool              `json:"secondDestinyEnabled"`
-	DeckStrategy          int32             `json:"deckStrategy"`
-	PatternWeights        []int32           `json:"patternWeights"`
-	ExactMinPairCount     int32             `json:"exactMinPairCount"`
-	ExactMaxPairCount     int32             `json:"exactMaxPairCount"`
-	ExactAttemptLimit     int32             `json:"exactAttemptLimit"`
-	FacePresets           []MatchFacePreset `json:"facePresets"`
-	BackPresets           []MatchBackPreset `json:"backPresets"`
-	DefaultFacePresetId   int64             `json:"defaultFacePresetId"`
-	DefaultBackPresetId   int64             `json:"defaultBackPresetId"`
-	ChampionMinTotalPairs int32             `json:"championMinTotalPairs"`
-	ChampionShareBps      int32             `json:"championShareBps"`
-	Status                int32             `json:"status"`
-	Entries               []MatchEntry      `json:"entries"`
-	InitialHandSize       int32             `json:"initialHandSize"`
-	PairSize              int32             `json:"pairSize"`
-	ReplenishCount        int32             `json:"replenishCount"`
-	DestinyDoubleEnabled  bool              `json:"destinyDoubleEnabled"`
-	DestinyIncome         int64             `json:"destinyIncome"`
-	DoubleDestinyBuff     int32             `json:"doubleDestinyBuff"`
-	DestinyReplenishCost  int32             `json:"destinyReplenishCost"`
-	ResumeEnabled         bool              `json:"resumeEnabled"`
-	HostModeEnabled       bool              `json:"hostModeEnabled"`
+	ConfigId                int64             `json:"configId"`
+	Name                    string            `json:"name"`
+	RoundsPerPurchase       int32             `json:"roundsPerPurchase"`
+	MaxPairCount            int32             `json:"maxPairCount"`
+	PurchasePrice           string            `json:"purchasePrice"`
+	WalletKind              int32             `json:"walletKind"`
+	SecondDestinyEnabled    bool              `json:"secondDestinyEnabled"`
+	DeckStrategy            int32             `json:"deckStrategy"`
+	PatternWeights          []int32           `json:"patternWeights"`
+	ExactMinPairCount       int32             `json:"exactMinPairCount"`
+	ExactMaxPairCount       int32             `json:"exactMaxPairCount"`
+	ExactAttemptLimit       int32             `json:"exactAttemptLimit"`
+	FacePresets             []MatchFacePreset `json:"facePresets"`
+	BackPresets             []MatchBackPreset `json:"backPresets"`
+	DefaultFacePresetId     int64             `json:"defaultFacePresetId"`
+	DefaultBackPresetId     int64             `json:"defaultBackPresetId"`
+	KingPrizeTotalPairCount int32             `json:"kingPrizeTotalPairCount"`
+	KingRewardPoints        string            `json:"kingRewardPoints"`
+	Status                  int32             `json:"status"`
+	Entries                 []MatchEntry      `json:"entries"`
+	InitialHandSize         int32             `json:"initialHandSize"`
+	PairSize                int32             `json:"pairSize"`
+	ReplenishCount          int32             `json:"replenishCount"`
+	DestinyDoubleEnabled    bool              `json:"destinyDoubleEnabled"`
+	DestinyIncome           int64             `json:"destinyIncome"`
+	DoubleDestinyBuff       int32             `json:"doubleDestinyBuff"`
+	DestinyReplenishCost    int32             `json:"destinyReplenishCost"`
+	ResumeEnabled           bool              `json:"resumeEnabled"`
+	HostModeEnabled         bool              `json:"hostModeEnabled"`
 }
 
-type MatchChampion struct {
-	Exists         bool   `json:"exists"`
+type MatchKingStatus struct {
+	Exists        bool   `json:"exists"`
+	UserId        int64  `json:"userId"`
+	UserNickname  string `json:"userNickname"`
+	AvatarUrl     string `json:"avatarUrl"`
+	StartDraw     int64  `json:"startDraw"`
+	TotalDraws    int64  `json:"totalDraws"`
+	DrawCount     int64  `json:"drawCount"`
+	PendingReward string `json:"pendingReward"`
+	RewardPerDraw string `json:"rewardPerDraw"`
+	StartedAt     int64  `json:"startedAt"`
+}
+
+type MatchKingReign struct {
 	UserId         int64  `json:"userId"`
-	TotalPairCount int32  `json:"totalPairCount"`
-	PendingIncome  string `json:"pendingIncome"`
+	UserNickname   string `json:"userNickname"`
+	AvatarUrl      string `json:"avatarUrl"`
+	StartDraw      int64  `json:"startDraw"`
+	EndDraw        int64  `json:"endDraw"`
+	DrawCount      int64  `json:"drawCount"`
+	RewardPoints   string `json:"rewardPoints"`
+	CreditedPoints int64  `json:"creditedPoints"`
+	StartedAt      int64  `json:"startedAt"`
+	EndedAt        int64  `json:"endedAt"`
+	Active         bool   `json:"active"`
+}
+
+type MatchKingHistoryResp struct {
+	List          []MatchKingReign `json:"list"`
+	NextPageToken string           `json:"nextPageToken"`
+	Total         int64            `json:"total"`
 }
 
 type MatchAppearance struct {
@@ -87,12 +113,18 @@ type MatchAppearance struct {
 
 type MatchConfigResp struct {
 	Config     MatchConfig     `json:"config"`
-	Champion   MatchChampion   `json:"champion"`
+	King       MatchKingStatus `json:"king"`
 	Appearance MatchAppearance `json:"appearance"`
 }
 
 type MatchPoolReq struct {
 	ConfigId int64 `path:"configId" validate:"gte=1"`
+}
+
+type MatchKingHistoryReq struct {
+	ConfigId int64 `path:"configId" validate:"gte=1"`
+	Page     int32 `form:"page,optional"`
+	PageSize int32 `form:"pageSize,optional"`
 }
 
 type MatchSessionReq struct {

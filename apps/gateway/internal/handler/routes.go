@@ -243,6 +243,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/memory-match/configs/:configId",
 					Handler: match.GetConfigHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/configs/:configId/king",
+					Handler: match.KingHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/configs/:configId/king/history",
+					Handler: match.KingHistoryHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/gacha/api/v1"),
