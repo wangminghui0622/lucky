@@ -1324,14 +1324,19 @@ onUnload(() => {
             }"
             @click="pickDestiny(p.patternId, session?.state === STATE_AWAITING_SECOND)"
           >
-            <image v-if="p.imageUrl" :src="p.imageUrl" class="card-img" mode="aspectFill" />
+            <image
+              v-if="destinySelectedPatternId > 0 && destinySelectedPatternId !== p.patternId && buffBackImage"
+              :src="buffBackImage"
+              class="card-img"
+              mode="aspectFill"
+            />
+            <image v-else-if="p.imageUrl" :src="p.imageUrl" class="card-img" mode="aspectFill" />
             <text v-else class="card-glyph">{{ p.patternId }}</text>
             <view v-if="destinySelectedPatternId === p.patternId" class="destiny-bright" />
-            <text class="destiny-name">{{ p.name }}</text>
-            <view
-              v-if="destinySelectedPatternId > 0 && destinySelectedPatternId !== p.patternId"
-              class="destiny-dim"
-            />
+            <text
+              v-if="destinySelectedPatternId === 0 || destinySelectedPatternId === p.patternId"
+              class="destiny-name"
+            >{{ p.name }}</text>
             <view v-if="destinySelectedPatternId === p.patternId" class="destiny-selected-stamp">已选</view>
             <view v-if="destinySelectedPatternId === p.patternId" class="destiny-check">✓</view>
           </view>
@@ -1935,15 +1940,11 @@ $muted: #8fb39d;
     }
 
     &.dimmed {
-      opacity: 0.5;
+      opacity: 0.55;
       transform: scale(0.94);
 
       .card-img {
-        filter: brightness(0.42) saturate(0.35);
-      }
-
-      .destiny-name {
-        color: #76867b;
+        filter: brightness(0.72) saturate(0.75);
       }
     }
   }
