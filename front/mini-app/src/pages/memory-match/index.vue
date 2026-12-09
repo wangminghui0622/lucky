@@ -1077,16 +1077,18 @@ function onCardClick(card: number) {
       return
     }
     selectedCards.value = next
-    void applyPair(next)
+    // 人工选牌也先停留一拍，让两张牌的选中特效完整播放后再消除。
+    void applyPair(next, 480)
     return
   }
   selectedCards.value = next
 }
 
-async function applyPair(cards: number[]) {
+async function applyPair(cards: number[], holdMs = 0) {
   if (!session.value || !round.value) return
   acting.value = true
   try {
+    if (holdMs > 0) await delay(holdMs)
     const res = await memoryMatchApi.applyMemoryMatchPair(
       session.value.sessionId,
       round.value.roundNo,
