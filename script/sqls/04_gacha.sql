@@ -148,7 +148,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_orders` (
   KEY `idx_tenant_user_created` (`tenant_id`,`user_id`,`created_at`),
   KEY `idx_tenant_pool_status` (`tenant_id`,`pool_id`,`status`),
   KEY `idx_tenant_status_expire` (`tenant_id`,`status`,`expire_at`),
-  CONSTRAINT `chk_gashapon_order_count` CHECK (`count` >= 1 AND `count` <= 100),
+  CONSTRAINT `chk_gashapon_order_count` CHECK (`count` >= 1 AND `count` <= 200),
   CONSTRAINT `chk_gashapon_order_amount` CHECK (`amount_fen` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏订单';
 
@@ -168,7 +168,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_participations` (
   UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
   KEY `idx_tenant_pool_ticket` (`tenant_id`,`pool_id`,`ticket_start`,`ticket_end`),
   KEY `idx_tenant_pool_user` (`tenant_id`,`pool_id`,`user_id`),
-  CONSTRAINT `chk_gashapon_participation_count` CHECK (`count` >= 1 AND `count` <= 100),
+  CONSTRAINT `chk_gashapon_participation_count` CHECK (`count` >= 1 AND `count` <= 200),
   CONSTRAINT `chk_gashapon_participation_ticket` CHECK (`ticket_start` > 0 AND `ticket_end` >= `ticket_start`),
   CONSTRAINT `chk_gashapon_participation_range` CHECK (`ticket_end` - `ticket_start` + 1 = `count`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏参与记录';
@@ -194,13 +194,13 @@ CREATE TABLE IF NOT EXISTS `gashapon_records` (
   `pool_id` bigint NOT NULL COMMENT '赏池ID',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `count` int NOT NULL COMMENT '购买票数',
-  `entries_json` text NOT NULL COMMENT '本次抽奖结果 JSON',
+  `entries_json` mediumtext NOT NULL COMMENT '本次抽奖结果 JSON',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态：1 DRAWN',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
   KEY `idx_tenant_pool_user_created` (`tenant_id`,`pool_id`,`user_id`,`created_at`),
-  CONSTRAINT `chk_gashapon_record_count` CHECK (`count` >= 1 AND `count` <= 100)
+  CONSTRAINT `chk_gashapon_record_count` CHECK (`count` >= 1 AND `count` <= 200)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='吉祥赏抽奖记录';
 
 
@@ -236,7 +236,7 @@ CREATE TABLE IF NOT EXISTS `gashapon_outbox_events` (
   `event_key` varchar(128) NOT NULL COMMENT '事件幂等键',
   `aggregate_id` varchar(64) NOT NULL DEFAULT '' COMMENT '聚合ID',
   `event_type` varchar(64) NOT NULL COMMENT '事件类型',
-  `payload` text NOT NULL COMMENT '事件内容 JSON',
+  `payload` mediumtext NOT NULL COMMENT '事件内容 JSON',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 PENDING 1 PROCESSING 2 DONE 3 FAILED',
   `attempts` int NOT NULL DEFAULT '0' COMMENT '已重试次数',
   `publish_attempts` int NOT NULL DEFAULT '0' COMMENT 'Kafka 投递重试次数',
@@ -345,7 +345,7 @@ CREATE TABLE IF NOT EXISTS `infinite_orders` (
   UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
   KEY `idx_tenant_user_created` (`tenant_id`,`user_id`,`created_at`),
   KEY `idx_tenant_pool_status` (`tenant_id`,`pool_id`,`status`),
-  CONSTRAINT `chk_infinite_order_count` CHECK (`count` >= 1 AND `count` <= 100),
+  CONSTRAINT `chk_infinite_order_count` CHECK (`count` >= 1 AND `count` <= 200),
   CONSTRAINT `chk_infinite_order_amount` CHECK (`amount_fen` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='无限赏订单';
 
@@ -357,13 +357,13 @@ CREATE TABLE IF NOT EXISTS `infinite_records` (
   `pool_id` bigint NOT NULL COMMENT '赏池ID',
   `user_id` bigint NOT NULL COMMENT '用户ID',
   `count` int NOT NULL COMMENT '购买次数',
-  `entries_json` text NOT NULL COMMENT '本次抽奖结果 JSON',
+  `entries_json` mediumtext NOT NULL COMMENT '本次抽奖结果 JSON',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态：1 DRAWN',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_tenant_request` (`tenant_id`,`request_id`),
   KEY `idx_tenant_pool_user_created` (`tenant_id`,`pool_id`,`user_id`,`created_at`),
-  CONSTRAINT `chk_infinite_record_count` CHECK (`count` >= 1 AND `count` <= 100)
+  CONSTRAINT `chk_infinite_record_count` CHECK (`count` >= 1 AND `count` <= 200)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='无限赏抽奖记录';
 
 
@@ -399,7 +399,7 @@ CREATE TABLE IF NOT EXISTS `infinite_outbox_events` (
   `event_key` varchar(128) NOT NULL COMMENT '事件幂等键',
   `aggregate_id` varchar(64) NOT NULL DEFAULT '' COMMENT '聚合ID',
   `event_type` varchar(64) NOT NULL COMMENT '事件类型',
-  `payload` text NOT NULL COMMENT '事件内容 JSON',
+  `payload` mediumtext NOT NULL COMMENT '事件内容 JSON',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 PENDING 1 PROCESSING 2 DONE 3 FAILED',
   `attempts` int NOT NULL DEFAULT '0' COMMENT '已重试次数',
   `publish_attempts` int NOT NULL DEFAULT '0' COMMENT 'Kafka 投递重试次数',
@@ -714,7 +714,7 @@ CREATE TABLE IF NOT EXISTS `match_outbox_events` (
   `event_key` varchar(128) NOT NULL COMMENT '事件幂等键',
   `aggregate_id` varchar(64) NOT NULL DEFAULT '' COMMENT '聚合ID',
   `event_type` varchar(64) NOT NULL COMMENT '事件类型',
-  `payload` text NOT NULL COMMENT '事件内容 JSON',
+  `payload` mediumtext NOT NULL COMMENT '事件内容 JSON',
   `status` tinyint NOT NULL DEFAULT '0' COMMENT '0 PENDING 1 PROCESSING 2 DONE 3 FAILED',
   `attempts` int NOT NULL DEFAULT '0' COMMENT '已重试次数',
   `publish_attempts` int NOT NULL DEFAULT '0' COMMENT 'Kafka 投递重试次数',

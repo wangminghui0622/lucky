@@ -195,6 +195,62 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	}
 }
 
+func TestStoreDraw200WithLargePayload(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	const total = 300
+	pool, err := s.CreatePool(ctx, CreatePoolInput{
+		Name:         fmt.Sprintf("draw200-%d", time.Now().UnixNano()),
+		TotalTickets: total,
+		PriceFen:     1000,
+		BucketCount:  2,
+		ConfigJSON:   "{}",
+		Prizes: []PrizeInput{{
+			PrizeIndex: 1,
+			Name:       "200抽测试奖",
+			Grade:      "A",
+			Weight:     1,
+			Quantity:   total,
+			PrizeKind:  1,
+			CashFen:    1,
+			ImageURL:   "http://example.test/" + strings.Repeat("x", 300) + ".png",
+		}},
+	})
+	if err != nil {
+		t.Fatalf("create pool: %v", err)
+	}
+	t.Cleanup(func() { cleanupPool(t, s, pool.ID) })
+	if _, err := s.PublishPool(ctx, pool.ID); err != nil {
+		t.Fatalf("publish pool: %v", err)
+	}
+
+	req := fmt.Sprintf("draw200-%d", time.Now().UnixNano())
+	if _, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req, PoolID: pool.ID, UserID: 9001, Count: 200,
+		PaymentMethod: 1, EngineSeed: testEngineSeed,
+	}); err != nil {
+		t.Fatalf("reserve 200: %v", err)
+	}
+	drawn, awards, err := s.Draw(ctx, DrawInput{RequestID: req, UserID: 9001})
+	if err != nil {
+		t.Fatalf("draw 200: %v", err)
+	}
+	if drawn.Count != 200 || len(awards) != 200 {
+		t.Fatalf("unexpected 200 draw result: count=%d awards=%d", drawn.Count, len(awards))
+	}
+	if drawn.TicketEnd-drawn.TicketStart+1 != 200 {
+		t.Fatalf("unexpected ticket range: %d..%d", drawn.TicketStart, drawn.TicketEnd)
+	}
+	var payloadLen int
+	if err := s.db.Raw(`SELECT CHAR_LENGTH(payload) FROM gashapon_outbox_events
+		WHERE tenant_id=1 AND event_type='draw.completed' AND aggregate_id=?`, req).Scan(&payloadLen).Error; err != nil {
+		t.Fatalf("load outbox payload length: %v", err)
+	}
+	if payloadLen <= 65535 {
+		t.Fatalf("expected large outbox payload, got %d bytes", payloadLen)
+	}
+}
+
 func TestStoreLastAndMVP(t *testing.T) {
 	s := testStore(t)
 	ctx := tenantctx.WithTenant(context.Background(), 1)

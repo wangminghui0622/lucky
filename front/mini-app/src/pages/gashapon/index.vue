@@ -121,7 +121,25 @@ const specialWon = computed(() =>
   (detail.value?.specialPrizes ?? []).filter((p) => (sentBefore.value.get(p.prizeIndex) ?? 0) < p.sent),
 )
 const resultPrizes = computed(() => (record.value?.entries ?? []).filter((entry) => entry.isPrize))
-const resultHasPrize = computed(() => resultPrizes.value.length > 0)
+interface ResultPrizeGroup {
+  entry: GashaponEntryOutcome
+  count: number
+}
+// 200 抽时同一赏品会重复很多次；按赏品聚合展示，避免一次渲染 200 张卡片。
+const resultPrizeGroups = computed<ResultPrizeGroup[]>(() => {
+  const groups = new Map<string, ResultPrizeGroup>()
+  for (const entry of resultPrizes.value) {
+    const key = `${entry.prizeIndex}|${entry.name}|${entry.imageUrl ?? ''}|${entry.grade ?? ''}`
+    const group = groups.get(key)
+    if (group) {
+      group.count++
+    } else {
+      groups.set(key, { entry, count: 1 })
+    }
+  }
+  return [...groups.values()]
+})
+const resultHasPrize = computed(() => resultPrizeGroups.value.length > 0)
 
 interface FeedRowView {
   key: string
@@ -768,14 +786,20 @@ onReachBottom(() => {
               <view class="win-subtitle-line flip" />
             </view>
 
-            <view v-if="resultHasPrize" class="win-prizes" :class="{ single: resultPrizes.length === 1 }">
-              <view v-for="(e, i) in resultPrizes" :key="i" class="win-prize">
+            <view v-if="resultHasPrize" class="win-prizes" :class="{ single: resultPrizeGroups.length === 1 }">
+              <view v-for="(group, i) in resultPrizeGroups" :key="i" class="win-prize">
                 <view class="win-prize-media">
-                  <image v-if="entryImage(e)" class="win-prize-image" :src="entryImage(e)" mode="aspectFit" />
+                  <image
+                    v-if="entryImage(group.entry)"
+                    class="win-prize-image"
+                    :src="entryImage(group.entry)"
+                    mode="aspectFit"
+                  />
                   <text v-else class="win-prize-fallback">🎁</text>
-                  <view class="win-prize-badge">{{ entryBadge(e) }}</view>
+                  <view class="win-prize-badge">{{ entryBadge(group.entry) }}</view>
+                  <view v-if="group.count > 1" class="win-prize-count">×{{ group.count }}</view>
                 </view>
-                <text class="win-prize-name">{{ e.name }}</text>
+                <text class="win-prize-name">{{ group.entry.name }}</text>
               </view>
             </view>
 
@@ -1697,6 +1721,21 @@ $bg: #050906;
   color: #061007;
   font-size: 24rpx;
   font-weight: 800;
+}
+
+.win-prize-count {
+  position: absolute;
+  right: 8rpx;
+  bottom: 8rpx;
+  padding: 4rpx 10rpx;
+  color: #061007;
+  font-size: 22rpx;
+  font-weight: 900;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff3bf, #f3d27a);
+  border: 2rpx solid rgba(255, 255, 255, 0.6);
+  border-radius: 999rpx;
+  box-shadow: 0 4rpx 10rpx rgba(0, 0, 0, 0.25);
 }
 
 .win-prize-name {
