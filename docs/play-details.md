@@ -1651,23 +1651,23 @@ DELETE /console/v2/api/gacha/match/appearances/:id
   "name": "高达·星尘对对碰",
   "priceFen": 100,
   "roundsPerPurchase": 1,
-  "maxPairCount": 3,
+  "maxPairCount": 14,
   "configJson": "{\"coverImage\":\"https://...\",\"tags\":[\"高达\",\"新品\"],\"secondDestinyEnabled\":false,\"deckStrategy\":0}",
   "prizes": [
     {
       "prizeIndex": 1,
       "totalPairCount": 0,
-      "name": "谢谢参与",
+      "name": "随机徽章",
       "grade": "N",
-      "prizeKind": 0,
+      "prizeKind": 4,
       "cashFen": 0,
       "pointsAmount": 0,
       "couponTemplateNo": "",
-      "skuId": 0
+      "skuId": 800000031
     },
     {
       "prizeIndex": 4,
-      "totalPairCount": 3,
+      "totalPairCount": 14,
       "name": "犬夜叉 杀生丸 徽章",
       "grade": "A",
       "prizeKind": 4,

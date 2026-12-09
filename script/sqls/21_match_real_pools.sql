@@ -1,4 +1,4 @@
--- 对对碰真实奖池示例：10 个赏池，0..5 碰全部为商品奖，不含谢谢参与。
+-- 对对碰真实奖池示例：10 个赏池，0..14 碰全部为商品奖，不含谢谢参与。
 -- 依赖商品 800000016..800000031 及其封面图已存在；会补齐缺失 SKU。
 
 SET NAMES utf8mb4;
@@ -97,7 +97,7 @@ INSERT INTO match_prizes
 SELECT 1,
        m.pool_id,
        m.tier + 1,
-       m.tier,
+       CASE m.tier WHEN 0 THEN 0 WHEN 1 THEN 3 WHEN 2 THEN 6 WHEN 3 THEN 9 WHEN 4 THEN 12 ELSE 14 END,
        CASE m.tier WHEN 0 THEN 500 WHEN 1 THEN 300 WHEN 2 THEN 150 WHEN 3 THEN 50 WHEN 4 THEN 10 ELSE 3 END,
        CASE m.tier WHEN 0 THEN 500 WHEN 1 THEN 300 WHEN 2 THEN 150 WHEN 3 THEN 50 WHEN 4 THEN 10 ELSE 3 END,
        LEFT(p.title, 64),
@@ -123,7 +123,8 @@ ORDER BY m.pool_id, m.tier;
 UPDATE match_pools
 SET name = '欧气翻牌',
     price_fen = 1000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-01.png'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-01.png'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000001;
@@ -131,7 +132,8 @@ WHERE tenant_id = 1 AND id = 3000001;
 UPDATE match_pools
 SET name = '星愿配对',
     price_fen = 1000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-02.png'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-02.png'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000002;
@@ -139,7 +141,8 @@ WHERE tenant_id = 1 AND id = 3000002;
 UPDATE match_pools
 SET name = '甜蜜碰碰',
     price_fen = 2000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-03.jpg'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-03.jpg'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000003;
@@ -147,7 +150,8 @@ WHERE tenant_id = 1 AND id = 3000003;
 UPDATE match_pools
 SET name = '潮玩连连看',
     price_fen = 2000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-04.jpg'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-04.jpg'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000004;
@@ -155,7 +159,8 @@ WHERE tenant_id = 1 AND id = 3000004;
 UPDATE match_pools
 SET name = '幸运对对碰',
     price_fen = 3000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-05.jpg'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-05.jpg'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000005;
@@ -163,7 +168,8 @@ WHERE tenant_id = 1 AND id = 3000005;
 UPDATE match_pools
 SET name = '吉运翻翻乐',
     price_fen = 3000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-06.jpg'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-06.jpg'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000006;
@@ -171,7 +177,8 @@ WHERE tenant_id = 1 AND id = 3000006;
 UPDATE match_pools
 SET name = '盲盒派对',
     price_fen = 5000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-07.jpg'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-07.jpg'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000007;
@@ -179,7 +186,8 @@ WHERE tenant_id = 1 AND id = 3000007;
 UPDATE match_pools
 SET name = '好运成双',
     price_fen = 5000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-08.png'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-08.png'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000008;
@@ -187,7 +195,8 @@ WHERE tenant_id = 1 AND id = 3000008;
 UPDATE match_pools
 SET name = '惊喜配对',
     price_fen = 1000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-09.png'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-09.png'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000009;
@@ -195,7 +204,8 @@ WHERE tenant_id = 1 AND id = 3000009;
 UPDATE match_pools
 SET name = '限定收藏',
     price_fen = 2000,
-    config_json = JSON_SET(config_json, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-10.png'),
+    max_pair_count = 14,
+    config_json = JSON_SET(config_json, '$.maxPairCount', 14, '$.roundsPerPurchase', 1, '$.coverImage', 'http://192.168.197.128:9321/console/v2/api/uploads/product-10.png'),
     version = version + 1,
     updated_at = NOW()
 WHERE tenant_id = 1 AND id = 3000010;

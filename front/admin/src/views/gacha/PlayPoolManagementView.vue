@@ -503,7 +503,7 @@ const configSkeleton: Record<string, string> = {
   combochain: '{"ticketsPerCar":2,"totalCars":10,"tierTriggerProbabilityBps":300}',
   dig: '{"cellCount":9}',
   groupbuy: '{"targetBetCount":3,"perBetAwardLimit":0}',
-  memorymatch: '{"roundsPerPurchase":3,"maxPairCount":3,"patternWeights":[1,1,1,1,1,1,1,1,1],"facePresets":[{"presetId":1,"name":"默认","faces":[]}],"backPresets":[{"presetId":1,"name":"默认","backImageUrl":"","faceBackgroundImageUrl":""}]}',
+  memorymatch: '{"roundsPerPurchase":1,"maxPairCount":14,"patternWeights":[1,1,1,1,1,1,1,1,1],"facePresets":[{"presetId":1,"name":"默认","faces":[]}],"backPresets":[{"presetId":1,"name":"默认","backImageUrl":"","faceBackgroundImageUrl":""}]}',
 }
 const prizeSkeleton: Record<string, unknown[]> = {
   gashapon: [
@@ -771,8 +771,8 @@ async function openMatchPoolForm(record: AdminPlayPool, kind: PoolFormKind) {
       weight: 0,
       configJson: JSON.stringify({
         ...config,
-        roundsPerPurchase: Number(pool.roundsPerPurchase ?? 3),
-        maxPairCount: Number(pool.maxPairCount ?? 3),
+        roundsPerPurchase: Number(pool.roundsPerPurchase ?? 1),
+        maxPairCount: Number(pool.maxPairCount ?? 14),
       }),
       prizes: (pool.prizes ?? []).map((prize) => ({
         prizeIndex: Number(prize.prizeIndex ?? 0),

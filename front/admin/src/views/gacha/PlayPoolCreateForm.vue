@@ -553,8 +553,8 @@ const modeOptions = computed(() => {
 
 
 const mmConfig = reactive({
-  roundsPerPurchase: 3,
-  maxPairCount: 3,
+  roundsPerPurchase: 1,
+  maxPairCount: 14,
   buffChanceBps: 10000,
   championMinTotalPairs: 0,
   championShareBps: 0,
@@ -647,8 +647,8 @@ function memoryTargetBadgeColor(value: number): string {
 }
 
 function applyMemoryMatchConfig(raw?: string | null) {
-  let rounds = 3
-  let maxPairs = 3
+  let rounds = 1
+  let maxPairs = 14
   let buffChanceBps = 10000
   let championMinTotalPairs = 0
   let championShareBps = 0
