@@ -108,6 +108,7 @@ const kingHistory = ref<MemoryMatchKingReign[]>([])
 const kingHistoryLoading = ref(false)
 const kingHistoryError = ref('')
 let kingClockTimer: ReturnType<typeof setInterval> | null = null
+let kingLoadSeq = 0
 const kingNow = ref(Math.floor(Date.now() / 1000))
 const recordsOpen = ref(false)
 const recordsLoading = ref(false)
@@ -953,6 +954,7 @@ async function openChampion() {
 
 async function loadKingData() {
   if (!configId.value) return
+  const seq = ++kingLoadSeq
   kingHistoryLoading.value = true
   kingHistoryError.value = ''
   try {
@@ -960,17 +962,20 @@ async function loadKingData() {
       memoryMatchApi.getMemoryMatchKing(configId.value),
       memoryMatchApi.listMemoryMatchKingHistory(configId.value, 1, 30),
     ])
+    if (seq !== kingLoadSeq) return
     if (config.value) config.value.king = status
     kingHistory.value = history.list ?? []
   } catch (err) {
+    if (seq !== kingLoadSeq) return
     kingHistoryError.value = (err as Error).message || t('memoryMatch.kingLoadFailed')
   } finally {
-    kingHistoryLoading.value = false
+    if (seq === kingLoadSeq) kingHistoryLoading.value = false
   }
 }
 
 function closeChampion() {
   championModalOpen.value = false
+  kingLoadSeq++
   if (kingClockTimer) {
     clearInterval(kingClockTimer)
     kingClockTimer = null
@@ -1280,6 +1285,7 @@ onUnload(() => {
   // #endif
   stopPaymentPoll()
   stopBuffRevealTimer()
+  kingLoadSeq++
   if (kingClockTimer) {
     clearInterval(kingClockTimer)
     kingClockTimer = null
