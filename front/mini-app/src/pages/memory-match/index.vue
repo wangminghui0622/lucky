@@ -81,7 +81,7 @@ let paymentPollTimer: ReturnType<typeof setInterval> | null = null
 const selectedCards = ref<number[]>([])
 const settlement = ref<MemoryMatchSettlementView | null>(null)
 const settlementOpen = ref(false)
-const buffModalOpen = ref(false)
+const buffSelecting = ref(false)
 const buffPendingPatternId = ref(0)
 const buffOptions = ref<number[]>([])
 const buffRevealOpen = ref(false)
@@ -775,7 +775,7 @@ async function pickDestiny(patternId: number, second: boolean) {
     buffPendingPatternId.value = patternId
     buffOptions.value = shuffleBuffOptions()
     // 规则页：选完吉祥卡后进入超吉BUFF互动；用户可以选择一张牌或跳过
-    buffModalOpen.value = true
+    buffSelecting.value = true
   } finally {
     destinyPicking.value = false
   }
@@ -805,7 +805,7 @@ async function finishBuffReveal() {
   const buffPattern = buffRevealPattern.value
   const destinyPattern = buffPendingPatternId.value
   buffRevealOpen.value = false
-  buffModalOpen.value = false
+  buffSelecting.value = false
   if (!destinyPattern) return
   await submitDestiny(destinyPattern, buffPattern, false)
 }
@@ -1257,7 +1257,22 @@ onUnload(() => {
         ⚡ 超吉BUFF已激活：两张吉祥卡完成 1 碰，吉祥数额外 +1
       </view>
 
-      <view v-if="displayMode === 'destiny'" class="destiny-title">
+      <view v-if="buffSelecting" class="buff-page-head">
+        <template v-if="!buffRevealOpen">
+          <view class="destiny-title buff-page-title">
+            选择同款吉祥卡
+            <text class="buff-modal-accent">触发超吉BUFF</text>
+          </view>
+          <text class="buff-modal-hint buff-page-hint">从 9 张牌中盲选 1 张，选中后自动进入牌局</text>
+        </template>
+        <template v-else>
+          <view class="buff-inline-title" :class="{ success: buffRevealSuccess }">
+            {{ buffRevealSuccess ? '恭喜您，触发超吉BUFF成功' : '很遗憾，没有触发超吉BUFF' }}
+          </view>
+          <view class="buff-inline-sub">即将进入牌局...</view>
+        </template>
+      </view>
+      <view v-else-if="displayMode === 'destiny'" class="destiny-title">
         {{ session?.state === STATE_AWAITING_SECOND ? '选择另一款吉祥卡' : '选择一款吉祥卡' }}
       </view>
 
@@ -1267,6 +1282,33 @@ onUnload(() => {
           <view v-for="i in 9" :key="`preview-${i}`" class="card-cell preview">
             <image v-if="previewCardImage" :src="previewCardImage" class="card-img" mode="aspectFill" />
             <text v-else class="card-glyph">{{ i }}</text>
+          </view>
+        </template>
+
+        <template v-else-if="buffSelecting">
+          <view
+            v-for="patternId in buffOptions"
+            :key="`buff-page-${patternId}`"
+            class="card-cell buff-cell"
+            :class="{
+              revealed: buffRevealOpen && buffRevealPattern === patternId,
+              dimmed: buffRevealOpen && buffRevealPattern !== patternId,
+              disabled: buffRevealOpen,
+            }"
+            @click="chooseBuff(patternId)"
+          >
+            <image
+              v-if="buffRevealOpen && buffRevealPattern === patternId && buffRevealImage"
+              :src="buffRevealImage"
+              class="card-img"
+              mode="aspectFill"
+            />
+            <image v-else-if="buffBackImage" :src="buffBackImage" class="card-img" mode="aspectFill" />
+            <text v-else class="card-glyph">?</text>
+            <view
+              v-if="buffRevealOpen && buffRevealPattern === patternId"
+              class="buff-card-check"
+            >✓</view>
           </view>
         </template>
 
@@ -1507,54 +1549,6 @@ onUnload(() => {
             <text class="champion-pending">待结算收益 ¥{{ championPending }}</text>
             <text class="champion-tip">成为吉王后，后续每局购买的播主收益会累计到待结算收益，换王时结算。</text>
           </view>
-        </view>
-      </view>
-
-      <!-- 超吉BUFF互动 -->
-      <view v-if="buffModalOpen" class="mm-modal-mask">
-        <view class="mm-modal buff-modal" @click.stop>
-          <view class="mm-modal-head">
-            <text class="mm-modal-title">超吉BUFF</text>
-          </view>
-          <template v-if="!buffRevealOpen">
-            <view class="buff-modal-title">
-              选择同款吉祥卡
-              <text class="buff-modal-accent">触发超吉BUFF</text>
-            </view>
-            <text class="buff-modal-hint">从 9 张牌中盲选 1 张，选中后自动进入牌局</text>
-          </template>
-          <view v-else class="buff-inline-title" :class="{ success: buffRevealSuccess }">
-            {{ buffRevealSuccess ? '恭喜您，触发超吉BUFF成功' : '很遗憾，没有触发超吉BUFF' }}
-          </view>
-          <view class="buff-grid" :class="{ revealing: buffRevealOpen }">
-            <view
-              v-for="patternId in buffOptions"
-              :key="`buff-${patternId}`"
-              class="buff-card"
-              :class="{
-                revealed: buffRevealOpen && buffRevealPattern === patternId,
-                dimmed: buffRevealOpen && buffRevealPattern !== patternId,
-                disabled: buffRevealOpen,
-              }"
-              @click="chooseBuff(patternId)"
-            >
-              <image
-                v-if="buffRevealOpen && buffRevealPattern === patternId && buffRevealImage"
-                :src="buffRevealImage"
-                class="buff-card-img revealed-img"
-                mode="aspectFill"
-              />
-              <image
-                v-else-if="buffBackImage"
-                :src="buffBackImage"
-                class="buff-card-img"
-                mode="aspectFill"
-              />
-              <text v-else class="buff-card-glyph">?</text>
-              <view v-if="buffRevealOpen && buffRevealPattern === patternId" class="buff-card-check">✓</view>
-            </view>
-          </view>
-          <view v-if="buffRevealOpen" class="buff-inline-sub">即将进入牌局...</view>
         </view>
       </view>
 
@@ -2008,6 +2002,52 @@ $muted: #8fb39d;
     color: #3a2600;
     background: linear-gradient(180deg, #fff1b8, #f3c14a);
     box-shadow: 0 0 16rpx rgba(243, 210, 122, 0.95);
+  }
+}
+
+.buff-page-head {
+  padding: 18rpx 24rpx 4rpx;
+  text-align: center;
+}
+
+.buff-page-title {
+  margin: 0;
+}
+
+.buff-page-hint {
+  display: block;
+  margin-top: 8rpx;
+  margin-bottom: 0;
+}
+
+.card-cell.buff-cell {
+  border-color: rgba(243, 210, 122, 0.65);
+  background: linear-gradient(180deg, #123a24, #07180f);
+
+  .card-img {
+    width: 100%;
+    height: 100%;
+  }
+
+  &.revealed {
+    z-index: 5;
+    border-color: #c7ff6a;
+    box-shadow:
+      0 0 0 4rpx rgba(199, 255, 106, 0.55),
+      0 0 34rpx rgba(141, 255, 106, 0.9);
+    transform: scale(1.04);
+  }
+
+  &.dimmed {
+    opacity: 0.24;
+
+    .card-img {
+      filter: brightness(0.45) saturate(0.4);
+    }
+  }
+
+  &.disabled {
+    pointer-events: none;
   }
 }
 
