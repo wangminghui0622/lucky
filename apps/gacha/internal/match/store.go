@@ -389,7 +389,7 @@ func rollBuffOffered(configJSON string) int32 {
 
 func (s *Server) createRound(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, roundNo int32) error {
 	deck, _, err := dealMatchDeck(session.EngineSeed, session.ID, roundNo, session.MaxPairCount,
-		session.DestinyPattern, session.SecondDestinyPattern, parseDeckPlan(session.RulesJSON))
+		session.DestinyPattern, session.SecondDestinyPattern, parseDeckPlan(session.RulesJSON), session.BuffActive == 1)
 	if err != nil {
 		return err
 	}
@@ -466,11 +466,11 @@ func (s *Server) ApplyPair(ctx context.Context, in *matchpb.ApplyPairRequest) (*
 		state.Hand = append(state.Hand[:max(ia, ib)], state.Hand[max(ia, ib)+1:]...)
 		state.Hand = append(state.Hand[:min(ia, ib)], state.Hand[min(ia, ib)+1:]...)
 		state.PairCount++
-		if session.SecondDestinyPattern == session.DestinyPattern && pattern == session.DestinyPattern {
-			state.AvailableDestiny++
-			state.DestinyPairBonusGains++
-		}
 		state.Actions = append(state.Actions, fmt.Sprintf("pair:%d:%d", in.CardA, in.CardB))
+		if bonus := destinyPairBonus(session, pattern); bonus > 0 {
+			state.AvailableDestiny += bonus
+			state.DestinyPairBonusGains += bonus
+		}
 		// 规则页：消除两张后从牌堆再拿1张（不是补满到9张）。
 		drawOneCard(&state, session)
 		round.PairCount = int32(state.PairCount)
@@ -1378,6 +1378,18 @@ func countDestinyInHand(hand []int32, destiny, _ int32) int {
 		}
 	}
 	return n
+}
+
+// destinyPairBonus 返回本次配对吉祥图案应额外增加的吉祥数。
+// 超吉BUFF激活，或第二命运与第一命运相同，二者满足其一即 +1（同一次配对不重复叠加）。
+func destinyPairBonus(session *sessionRow, pattern int32) int {
+	if session == nil || pattern != session.DestinyPattern {
+		return 0
+	}
+	if session.BuffActive == 1 || session.SecondDestinyPattern == session.DestinyPattern {
+		return 1
+	}
+	return 0
 }
 
 func drawOneCard(state *roundState, session *sessionRow) {

@@ -40,6 +40,29 @@ func TestRollBuffOffered(t *testing.T) {
 	}
 }
 
+func TestDestinyPairBonus(t *testing.T) {
+	session := &sessionRow{DestinyPattern: 3}
+	if got := destinyPairBonus(session, 3); got != 0 {
+		t.Fatalf("no buff and no second destiny should not add, got %d", got)
+	}
+	if got := destinyPairBonus(session, 4); got != 0 {
+		t.Fatalf("non-destiny pattern should not add, got %d", got)
+	}
+	session.BuffActive = 1
+	if got := destinyPairBonus(session, 3); got != 1 {
+		t.Fatalf("buff active should add 1, got %d", got)
+	}
+	session.BuffActive = 0
+	session.SecondDestinyPattern = 3
+	if got := destinyPairBonus(session, 3); got != 1 {
+		t.Fatalf("matching second destiny should add 1, got %d", got)
+	}
+	session.BuffActive = 1
+	if got := destinyPairBonus(session, 3); got != 1 {
+		t.Fatalf("buff and second destiny should not double-add, got %d", got)
+	}
+}
+
 func TestDrawOneCardAndBuffCount(t *testing.T) {
 	session := &sessionRow{MaxPairCount: 5, DestinyPattern: 1}
 	state := &roundState{

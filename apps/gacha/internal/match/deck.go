@@ -177,10 +177,10 @@ func weightedMatchDeck(rng *matchRNG, weights [9]uint32) ([]int32, error) {
 	return deck, nil
 }
 
-func dealMatchDeck(seed []byte, sessionID int64, roundNo int32, maxPairs, destiny, second int32, plan deckPlan) ([]int32, [32]byte, error) {
+func dealMatchDeck(seed []byte, sessionID int64, roundNo int32, maxPairs, destiny, second int32, plan deckPlan, buffActive bool) ([]int32, [32]byte, error) {
 	roundSeed := matchRoundSeed(seed, sessionID, roundNo)
 	if plan.Strategy == 2 {
-		deck, err := exactMatchDeck(roundSeed, maxPairs, destiny, second, plan)
+		deck, err := exactMatchDeck(roundSeed, maxPairs, destiny, second, plan, buffActive)
 		return deck, roundSeed, err
 	}
 	rng := &matchRNG{seed: roundSeed}
@@ -191,7 +191,7 @@ func dealMatchDeck(seed []byte, sessionID int64, roundNo int32, maxPairs, destin
 	return shuffleMatchDeck(rng), roundSeed, nil
 }
 
-func exactMatchDeck(roundSeed [32]byte, maxPairs, destiny, second int32, plan deckPlan) ([]int32, error) {
+func exactMatchDeck(roundSeed [32]byte, maxPairs, destiny, second int32, plan deckPlan, buffActive bool) ([]int32, error) {
 	limit := plan.AttemptLimit
 	if limit == 0 {
 		limit = 32
@@ -215,7 +215,7 @@ func exactMatchDeck(roundSeed [32]byte, maxPairs, destiny, second int32, plan de
 		if err != nil {
 			return nil, err
 		}
-		count := simulatePairCount(deck, maxPairs, destiny, second)
+		count := simulatePairCount(deck, maxPairs, destiny, second, buffActive)
 		distance := pairDistance(count, plan.ExactMin, plan.ExactMax)
 		if best == nil || distance < bestDistance {
 			best, bestDistance = deck, distance
@@ -230,7 +230,7 @@ func exactMatchDeck(roundSeed [32]byte, maxPairs, destiny, second int32, plan de
 	return best, nil
 }
 
-func simulatePairCount(deck []int32, maxPairs, destiny, second int32) uint32 {
+func simulatePairCount(deck []int32, maxPairs, destiny, second int32, buffActive bool) uint32 {
 	hand := append([]int32(nil), deck[:9]...)
 	drawPos := 9
 	availableDestiny := 0
@@ -247,7 +247,7 @@ func simulatePairCount(deck []int32, maxPairs, destiny, second int32) uint32 {
 			hand = removeCard(hand, first)
 			pairs++
 			pattern := int32((first-1)/6 + 1)
-			if second == destiny && pattern == destiny {
+			if pattern == destiny && (second == destiny || buffActive) {
 				availableDestiny++
 			}
 			if drawPos < len(deck) && len(hand) < 9 {
