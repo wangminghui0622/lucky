@@ -47,12 +47,6 @@
             <a-form-item :label="$t('gachaMatch.hostMode')">
               <a-switch v-model:checked="rulesForm.hostMode" />
             </a-form-item>
-            <a-form-item :label="$t('gachaMatch.hostMinPairs')">
-              <a-input-number v-model:value="rulesForm.hostMinPairs" :min="0" class="number-input" />
-            </a-form-item>
-            <a-form-item :label="$t('gachaMatch.hostShareBps')">
-              <a-input-number v-model:value="rulesForm.hostShareBps" :min="0" :max="10000" class="number-input" />
-            </a-form-item>
             <a-form-item :label="$t('gachaMatch.revenueBase')">
               <a-select v-model:value="rulesForm.revenueBase" :options="revenueOptions" />
             </a-form-item>
@@ -360,8 +354,6 @@ const rulesForm = reactive({
   destinyReplenishCost: 1,
   resume: true,
   hostMode: true,
-  hostMinPairs: 6,
-  hostShareBps: 50,
   revenueBase: 1,
   ledgerType: 0,
   status: 1,
@@ -390,8 +382,6 @@ async function loadRules() {
     rulesForm.destinyReplenishCost = toNumber(rules.destinyReplenishCost, 1)
     rulesForm.resume = toNumber(rules.resumeEnabled, 1) === 1
     rulesForm.hostMode = toNumber(rules.hostModeEnabled, 1) === 1
-    rulesForm.hostMinPairs = toNumber(rules.hostMinPairs, 6)
-    rulesForm.hostShareBps = toNumber(rules.hostShareBps, 50)
     rulesForm.revenueBase = toNumber(rules.revenueBase, 1)
     rulesForm.ledgerType = toNumber(rules.ledgerType)
     rulesForm.status = toNumber(rules.status, 1)
@@ -417,8 +407,6 @@ async function saveRules() {
       destinyReplenishCost: rulesForm.destinyReplenishCost,
       resumeEnabled: rulesForm.resume ? 1 : 0,
       hostModeEnabled: rulesForm.hostMode ? 1 : 0,
-      hostMinPairs: rulesForm.hostMinPairs,
-      hostShareBps: rulesForm.hostShareBps,
       revenueBase: rulesForm.revenueBase,
       ledgerType: rulesForm.ledgerType,
       status: rulesForm.status,
