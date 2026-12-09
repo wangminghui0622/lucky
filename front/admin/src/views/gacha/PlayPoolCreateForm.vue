@@ -103,7 +103,7 @@
             <a-button v-if="selectedPrizeKeys.length" danger size="small" @click="deleteSelectedPrizes">全部删除</a-button>
           </div>
           <div v-if="form.mode === 'memorymatch'" class="prize-hint">
-            <span>每个目标碰数对应一个奖档（数量为库存份数，牌桌不会展开成多行），必须唯一；总碰数上限 {{ memoryTargetMax }}；未配置的档位不会中奖。</span>
+            <span>每个目标碰数对应一个奖档（数量为库存份数，牌桌不会展开成多行），必须唯一；总碰数上限 {{ memoryTargetMax }}；未配置的碰数会命中不高于该碰数的最近奖档。</span>
             <a-button type="link" size="small" @click="autoAssignTargets">自动填目标碰数</a-button>
           </div>
           <div v-if="form.mode === 'memorymatch'" class="target-summary">
@@ -121,7 +121,7 @@
               超出 0-{{ memoryTargetMax }}：{{ memoryTargetOutOfRange.join('、') }}
             </div>
             <div v-else-if="memoryMissingTargets.length" class="target-summary-muted">
-              未配置：{{ memoryMissingTargets.join('、') }}（这些总碰数不会中奖）
+              未配置：{{ memoryMissingTargets.join('、') }}（会命中不高于该碰数的最近奖档）
             </div>
             <div v-else-if="memoryTargetUnique.length" class="target-summary-ok">
               已覆盖 0-{{ memoryTargetMax }} 全部档位

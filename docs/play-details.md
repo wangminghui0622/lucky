@@ -2011,7 +2011,7 @@ worker 发奖：
 1. 一个 `session_id` 只有一个结算行。
 2. 一个 `request_id` 只有一条 `match_records`。
 3. `match_prizes.total_pair_count` 在赏池内唯一。
-4. 结算按总碰数精确匹配，没有匹配档位就不发奖；命中档位必须还有库存。
+4. 结算按 `total_pair_count <= 总碰数` 取最高档；0 碰必须有奖；命中档位必须还有库存。
 5. 牌局中途不能重复完成同一回合。
 6. 商品档位使用 `match_prizes.image_url` 展示/入库；发奖 worker 会把它写入吉仓 `image_url`。
 
