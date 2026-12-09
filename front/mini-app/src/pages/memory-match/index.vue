@@ -1581,7 +1581,7 @@ onUnload(() => {
           <view class="prize-grid">
             <view v-for="e in config.config.entries" :key="e.entryId" class="prize-card">
               <view class="prize-card-media">
-                <image v-if="entryImage(e)" :src="entryImage(e)" class="prize-card-img" mode="aspectFill" />
+                <image v-if="entryImage(e)" :src="entryImage(e)" class="prize-card-img" mode="aspectFit" />
                 <view v-else class="prize-card-fallback">{{ (e.name || '赏').slice(0, 1) }}</view>
                 <view class="prize-ribbon">碰碰赏</view>
               </view>
@@ -2758,39 +2758,54 @@ $muted: #8fb39d;
 }
 
 .prize-modal {
-  max-width: 720rpx;
+  max-width: 760rpx;
   max-height: 84vh;
-  padding: 18rpx 22rpx 26rpx;
+  padding: 18rpx 16rpx 24rpx;
   color: #1e2a23;
-  background: linear-gradient(180deg, #eef2ef 0%, #d8dfda 100%);
-  border: 4rpx solid #b8c1bb;
-  border-radius: 26rpx;
-  box-shadow: 0 24rpx 70rpx rgba(0, 0, 0, 0.55), inset 0 0 0 3rpx rgba(255, 255, 255, 0.55);
+  background:
+    linear-gradient(150deg, #dbe2e4 0%, #8b9798 42%, #d8dfe1 50%, #73807f 100%);
+  border: 4rpx solid #485553;
+  border-radius: 28rpx;
+  box-shadow:
+    inset 0 0 0 6rpx #2b3533,
+    0 26rpx 80rpx rgba(0, 0, 0, 0.65);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 }
 
 .prize-modal-head {
   position: relative;
   justify-content: center;
-  margin-bottom: 22rpx;
+  margin: 4rpx 6rpx 18rpx;
 }
 
 .prize-modal-title {
-  padding: 8rpx 34rpx;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 12rpx 20rpx;
   color: #f7ffe9;
-  font-size: 40rpx;
+  font-size: 42rpx;
   font-weight: 900;
-  letter-spacing: 4rpx;
-  text-shadow: 0 2rpx 0 rgba(0, 0, 0, 0.18);
-  background: linear-gradient(180deg, #8ee06a 0%, #4dad3d 55%, #2c7c25 100%);
+  letter-spacing: 6rpx;
+  text-align: center;
+  text-shadow: 0 2rpx 0 rgba(0, 0, 0, 0.2);
+  background: linear-gradient(180deg, #9bea73 0%, #4fae3c 58%, #2d7c25 100%);
   border: 3rpx solid #d7ffc0;
-  border-radius: 12rpx;
-  box-shadow: 0 4rpx 0 #1f5a19, inset 0 0 18rpx rgba(255, 255, 255, 0.35);
+  border-radius: 14rpx;
+  box-shadow: 0 4rpx 0 #1f5a19, inset 0 0 20rpx rgba(255, 255, 255, 0.38);
 }
 
 .prize-modal-close {
   position: absolute;
-  top: 50%;
-  right: 0;
+  top: 8rpx;
+  right: 12rpx;
+  z-index: 3;
   width: 56rpx;
   height: 56rpx;
   line-height: 52rpx;
@@ -2798,7 +2813,6 @@ $muted: #8fb39d;
   background: linear-gradient(180deg, #ff8b8b, #d93838);
   border: 2rpx solid #ffe0e0;
   box-shadow: 0 3rpx 0 #8e1d1d;
-  transform: translateY(-50%);
 }
 
 .records-mask {
@@ -3030,8 +3044,14 @@ $muted: #8fb39d;
 .prize-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18rpx 16rpx;
-  padding: 8rpx;
+  gap: 18rpx 14rpx;
+  padding: 18rpx 14rpx;
+  background: linear-gradient(180deg, #f2f5f2, #dfe6e1);
+  border: 4rpx solid #3f8b4f;
+  border-radius: 18rpx;
+  box-shadow:
+    inset 0 0 0 2rpx #cfe0d2,
+    inset 0 0 24rpx rgba(48, 104, 63, 0.08);
 }
 
 .prize-card {
@@ -3048,10 +3068,13 @@ $muted: #8fb39d;
 .prize-card-media {
   position: relative;
   width: 100%;
-  height: 176rpx;
+  height: 196rpx;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, #3f8b4f 0%, #1e5a2c 70%);
-  border-radius: 10rpx;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 2rpx, transparent 2rpx 8rpx),
+    radial-gradient(circle at 50% 35%, #4a9a58 0%, #1e5a2c 72%);
+  border: 2rpx solid #d7e2db;
+  border-radius: 12rpx;
 }
 
 .prize-card-img {
