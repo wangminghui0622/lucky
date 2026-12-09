@@ -7,7 +7,7 @@ INSERT INTO gacha_play.match_global_rules
    destiny_replenish_cost, resume_enabled, host_mode_enabled, host_min_pairs, host_share_bps,
    revenue_base, ledger_type, status)
 VALUES
-  (1, '默认全局规则', 0, 9, 2, 1, 1, 1, 1, 1, 1, 1, 1, 6, 50, 1, 0, 1)
+  (1, '默认全局规则', 0, 9, 2, 1, 1, 1, 1, 1, 1, 1, 1, 14, 50, 1, 0, 1)
 ON DUPLICATE KEY UPDATE
   name=VALUES(name), pair_probability_mode=VALUES(pair_probability_mode),
   initial_hand_count=VALUES(initial_hand_count), pair_size=VALUES(pair_size),

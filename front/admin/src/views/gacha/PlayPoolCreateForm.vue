@@ -556,7 +556,7 @@ const mmConfig = reactive({
   roundsPerPurchase: 1,
   maxPairCount: 14,
   buffChanceBps: 10000,
-  championMinTotalPairs: 0,
+  championMinTotalPairs: 14,
   championShareBps: 0,
 })
 
@@ -650,7 +650,7 @@ function applyMemoryMatchConfig(raw?: string | null) {
   let rounds = 1
   let maxPairs = 14
   let buffChanceBps = 10000
-  let championMinTotalPairs = 0
+  let championMinTotalPairs = 14
   let championShareBps = 0
   if (raw) {
     try {

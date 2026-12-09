@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS `match_global_rules` (
   `destiny_replenish_cost` int NOT NULL DEFAULT '1' COMMENT '天命补牌消耗',
   `resume_enabled` tinyint NOT NULL DEFAULT '1' COMMENT '中断续玩开关：1=开启，0=关闭',
   `host_mode_enabled` tinyint NOT NULL DEFAULT '1' COMMENT '播主/擂主模式开关：1=开启，0=关闭',
-  `host_min_pairs` int NOT NULL DEFAULT '6' COMMENT '成为擂主所需的最低总碰数',
+  `host_min_pairs` int NOT NULL DEFAULT '14' COMMENT '成为擂主所需的最低总碰数',
   `host_share_bps` int NOT NULL DEFAULT '50' COMMENT '擂主分成比例，万分比',
   `revenue_base` int NOT NULL DEFAULT '1' COMMENT '擂主收益计算基准：1=实付金额，2=单抽标价',
   `ledger_type` int NOT NULL DEFAULT '0' COMMENT '资金流水类型',
