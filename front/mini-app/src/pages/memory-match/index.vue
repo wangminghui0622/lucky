@@ -1139,6 +1139,10 @@ onUnload(stopPaymentPoll)
         ⚡ 超吉BUFF已激活：两张吉祥卡完成 1 碰，吉祥数额外 +1
       </view>
 
+      <view v-if="displayMode === 'destiny'" class="destiny-title">
+        {{ session?.state === STATE_AWAITING_SECOND ? '选择另一款吉祥卡' : '选择一款吉祥卡' }}
+      </view>
+
       <!-- 3x3 牌桌 -->
       <view class="card-grid">
         <template v-if="displayMode === 'preview'">
@@ -1186,10 +1190,7 @@ onUnload(stopPaymentPoll)
         </template>
       </view>
 
-      <view v-if="displayMode === 'destiny'" class="hint">
-        {{ session?.state === STATE_AWAITING_SECOND ? t('memoryMatch.pickSecondDestiny') : t('memoryMatch.pickDestiny') }}
-      </view>
-      <view v-else-if="displayMode === 'board'" class="hint">
+      <view v-if="displayMode === 'board'" class="hint">
         {{ roundStatusText }}
       </view>
 
@@ -1382,7 +1383,11 @@ onUnload(stopPaymentPoll)
             <text class="mm-modal-title">超吉BUFF</text>
             <text class="mm-modal-close" @click="buffModalOpen = false">×</text>
           </view>
-          <text class="buff-modal-hint">从 9 张牌中选 1 张；若与吉祥卡一致，本局激活超吉BUFF。也可以跳过。</text>
+          <view class="buff-modal-title">
+            选择同款吉祥卡
+            <text class="buff-modal-accent">触发超吉BUFF</text>
+          </view>
+          <text class="buff-modal-hint">从 9 张牌中盲选 1 张，也可以跳过</text>
           <view class="buff-grid">
             <view
               v-for="patternId in buffOptions"
@@ -1781,6 +1786,16 @@ $muted: #8fb39d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.destiny-title {
+  margin: 18rpx 24rpx 8rpx;
+  color: #ffe7a6;
+  font-size: 30rpx;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 2rpx;
+  text-shadow: 0 0 16rpx rgba(243, 210, 122, 0.35);
 }
 
 .hint {
@@ -2468,12 +2483,28 @@ $muted: #8fb39d;
   border-radius: 14rpx;
 }
 
+.buff-modal-title {
+  margin-bottom: 8rpx;
+  color: #ffe7a6;
+  font-size: 30rpx;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 1rpx;
+}
+
+.buff-modal-accent {
+  margin-left: 10rpx;
+  color: #8dff6a;
+  text-shadow: 0 0 16rpx rgba(141, 255, 106, 0.45);
+}
+
 .buff-modal-hint {
   display: block;
   margin-bottom: 18rpx;
   color: $muted;
-  font-size: 24rpx;
+  font-size: 22rpx;
   line-height: 1.6;
+  text-align: center;
 }
 
 .buff-grid {
