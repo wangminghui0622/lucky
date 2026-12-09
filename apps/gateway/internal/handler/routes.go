@@ -230,18 +230,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	)
 
 	server.AddRoutes(
-		[]rest.Route{
-			{
-				Method:  http.MethodGet,
-				Path:    "/memory-match/configs",
-				Handler: match.ListConfigsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/memory-match/configs/:configId",
-				Handler: match.GetConfigHandler(serverCtx),
-			},
-		},
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.OptionalJwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/configs",
+					Handler: match.ListConfigsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/configs/:configId",
+					Handler: match.GetConfigHandler(serverCtx),
+				},
+			}...,
+		),
 		rest.WithPrefix("/gacha/api/v1"),
 	)
 

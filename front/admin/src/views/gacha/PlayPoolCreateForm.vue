@@ -705,6 +705,7 @@ function matchStructuralSignature(): string {
     buff: Math.round(Number(mmConfig.buffChanceBps ?? 0)),
     championMin: Math.round(Number(mmConfig.championMinTotalPairs ?? 0)),
     championShare: Math.round(Number(mmConfig.championShareBps ?? 0)),
+    bindings: eligibilityBindingsJson.value.trim(),
     prizes: prizes.value.map((prize) => [
       Number(prize.targetValue ?? 0),
       Number(prize.quantity ?? 0),
@@ -2277,7 +2278,7 @@ async function submitMatchDraft() {
     }
     return
   }
-  const configJson = JSON.stringify({
+  const configObject: Record<string, unknown> = {
     roundsPerPurchase: Math.round(mmConfig.roundsPerPurchase),
     maxPairCount: Math.round(mmConfig.maxPairCount),
     buffChanceBps: Math.min(10000, Math.max(0, Math.round(mmConfig.buffChanceBps))),
@@ -2285,7 +2286,19 @@ async function submitMatchDraft() {
     championShareBps: Math.min(10000, Math.max(0, Math.round(mmConfig.championShareBps))),
     secondDestinyEnabled: false,
     deckStrategy: 0,
-  })
+  }
+  const rawBindings = eligibilityBindingsJson.value.trim()
+  if (rawBindings) {
+    try {
+      const parsed = JSON.parse(rawBindings) as unknown
+      if (!Array.isArray(parsed)) throw new Error('not an array')
+      configObject.eligibilityBindings = parsed
+    } catch {
+      message.warning('资格绑定必须是 JSON 数组')
+      return
+    }
+  }
+  const configJson = JSON.stringify(configObject)
   const prizesPayload: MatchPoolPrize[] = prizes.value.map((prize, index) => ({
     prizeIndex: index + 1,
     totalPairCount: Number(prize.targetValue ?? 0),

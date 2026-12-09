@@ -2247,6 +2247,7 @@ Payment:
 - 赏池可通过 `config_json.eligibilityBindings` 绑定 `scene + policyId + policyVersion`；每个场景最多一个绑定
 - 有绑定时只评估对应策略版本；未声明 `eligibilityBindings` 视为无资格限制
 - 玩家端赏池列表会按 `DISCOVER` 绑定过滤，详情会按 `VIEW` 绑定拦截；匿名用户命中绑定场景时列表隐藏、详情要求登录
+- 吉祥赏、无限赏在交易购买链路评估 `DRAW`；对对碰在网关创建会话前评估 `DRAW`，购买请求可携带 `eligibilityFacts`，缺失必需事实按拒绝处理
 - 支持表达式子集：
   - `facts.x >= n`、`<=`、`>`、`<`、`==`、`!=`
   - `facts.x == true`、`facts.x == false`

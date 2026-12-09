@@ -119,13 +119,14 @@ type MatchConfigListResp struct {
 }
 
 type MatchPurchaseReq struct {
-	RequestId        string `header:"Idempotency-Key,optional"`
-	ConfigId         int64  `json:"configId" validate:"required,gte=1"`
-	FacePresetId     int64  `json:"facePresetId,optional"`
-	BackPresetId     int64  `json:"backPresetId,optional"`
-	PaymentMethod    string `json:"paymentMethod,optional" validate:"omitempty,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
-	UserCouponId     int64  `json:"userCouponId,optional"`
-	UseLoyaltyOffset bool   `json:"useLoyaltyOffset,optional"`
+	RequestId        string                     `header:"Idempotency-Key,optional"`
+	ConfigId         int64                      `json:"configId" validate:"required,gte=1"`
+	FacePresetId     int64                      `json:"facePresetId,optional"`
+	BackPresetId     int64                      `json:"backPresetId,optional"`
+	PaymentMethod    string                     `json:"paymentMethod,optional" validate:"omitempty,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
+	UserCouponId     int64                      `json:"userCouponId,optional"`
+	UseLoyaltyOffset bool                       `json:"useLoyaltyOffset,optional"`
+	EligibilityFacts map[string]EligibilityFact `json:"eligibilityFacts,optional"`
 }
 
 type MatchPurchaseResp struct {

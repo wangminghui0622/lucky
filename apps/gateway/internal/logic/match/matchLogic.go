@@ -355,8 +355,16 @@ func (l *MatchLogic) ListConfigs() (*types.MatchConfigListResp, error) {
 	if err != nil {
 		return nil, err
 	}
+	userID, _ := userctx.FromContext(l.ctx)
 	out := &types.MatchConfigListResp{Configs: []types.MatchConfigSummary{}}
 	for _, pool := range resp.Pools {
+		allowed, err := evaluateMatchBindings(l.ctx, l.svcCtx, userID, pool.Id, "DISCOVER", matchEligibilityChecks(pool.EligibilityBindings), nil)
+		if err != nil {
+			return nil, err
+		}
+		if !allowed {
+			continue
+		}
 		var summary struct {
 			CoverImage string `json:"coverImage"`
 		}
@@ -378,6 +386,17 @@ func (l *MatchLogic) GetConfig(poolID int64) (*types.MatchConfigResp, error) {
 	pool, config, err := l.configForPool(poolID)
 	if err != nil {
 		return nil, err
+	}
+	viewerID, _ := userctx.FromContext(l.ctx)
+	allowed, err := evaluateMatchBindings(l.ctx, l.svcCtx, viewerID, pool.Id, "VIEW", matchEligibilityChecks(pool.EligibilityBindings), nil)
+	if err != nil {
+		return nil, err
+	}
+	if !allowed {
+		if viewerID <= 0 {
+			return nil, status.Error(codes.Unauthenticated, "user session required")
+		}
+		return nil, status.Error(codes.NotFound, "pool not found")
 	}
 	appearance := types.MatchAppearance{OwnedFacePresetIds: []int64{}}
 	champion := types.MatchChampion{PendingIncome: "0.00"}
@@ -529,6 +548,17 @@ func (l *MatchLogic) Purchase(req *types.MatchPurchaseReq) (*types.MatchPurchase
 	// 外部支付：先冻结吉祥值，再创建支付宝/微信/银行卡支付单。
 	// 支付成功后由 paymentStatus 轮询或支付回调创建会话并核销报价。
 	// 如果券/吉祥值把现金腿抵到 0，则无需外部支付，直接走下面的同步流程。
+	allowed, err := evaluateMatchBindings(l.ctx, l.svcCtx, userID, pool.Id, "DRAW",
+		matchEligibilityChecks(pool.EligibilityBindings), matchEligibilityFacts(req.EligibilityFacts))
+	if err != nil {
+		l.releaseMatchQuote(requestID, quote.QuoteToken)
+		return nil, err
+	}
+	if !allowed {
+		l.releaseMatchQuote(requestID, quote.QuoteToken)
+		return nil, status.Error(codes.PermissionDenied, "eligibility check failed")
+	}
+
 	if method != "WALLET" && quote.CashFen > 0 {
 		return l.createMatchPayment(requestID, userID, pool, quote, req, method)
 	}

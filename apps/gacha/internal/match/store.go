@@ -14,10 +14,12 @@ import (
 	"time"
 
 	"lucky/pkg/utils/kafka"
+	"lucky/pkg/utils/poolconfig"
 	"lucky/pkg/utils/tenantctx"
 
 	matchpb "lucky/apps/gacha/match"
 
+	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"gorm.io/gorm"
@@ -876,6 +878,9 @@ func (s *Server) CreatePool(ctx context.Context, in *matchpb.CreatePoolRequest) 
 	if err := validateDeckConfig(in.ConfigJson, in.MaxPairCount); err != nil {
 		return nil, err
 	}
+	if _, _, err := poolconfig.ParseEligibilityBindings(defaultJSON(in.ConfigJson)); err != nil {
+		return nil, fmt.Errorf("%w: %v", errInvalid, err)
+	}
 	var poolID int64
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO match_pools
@@ -1451,6 +1456,16 @@ func toPool(p poolRow, prizes []prizeRow) *matchpb.Pool {
 		PriceFen: p.PriceFen, RoundsPerPurchase: p.RoundsPerPurchase,
 		MaxPairCount: p.MaxPairCount, ConfigJson: p.ConfigJSON, Version: p.Version,
 		PublishedAt: unixPtr(p.PublishedAt), CreatedAt: p.CreatedAt.Unix(), UpdatedAt: p.UpdatedAt.Unix(),
+	}
+	bindings, _, err := poolconfig.ParseEligibilityBindings(p.ConfigJSON)
+	if err != nil {
+		logx.Errorf("match pool %d eligibility bindings: %v", p.ID, err)
+	} else {
+		for _, binding := range bindings {
+			out.EligibilityBindings = append(out.EligibilityBindings, &matchpb.EligibilityBinding{
+				Scene: binding.Scene, PolicyId: binding.PolicyID, PolicyVersion: binding.PolicyVersion,
+			})
+		}
 	}
 	for _, prize := range prizes {
 		out.Prizes = append(out.Prizes, &matchpb.Prize{
