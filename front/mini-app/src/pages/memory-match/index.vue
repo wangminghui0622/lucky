@@ -84,6 +84,9 @@ const settlementOpen = ref(false)
 const buffModalOpen = ref(false)
 const buffPendingPatternId = ref(0)
 const buffOptions = ref<number[]>([])
+const destinyRevealOpen = ref(false)
+const destinyRevealCard = ref(0)
+const destinyRevealLucky = ref(false)
 
 // 主题页弹层
 const faceModalOpen = ref(false)
@@ -244,6 +247,9 @@ const roundStatusText = computed(() => {
   }
   return t('memoryMatch.roundTerminal')
 })
+
+const destinyRevealPattern = computed(() => patternOfCard(destinyRevealCard.value))
+const destinyRevealImage = computed(() => faceOfPattern(destinyRevealPattern.value)?.imageUrl || '')
 
 // 当前生效的正面预设（会话携带 or 默认）
 const activeFacePreset = computed<MemoryMatchFacePreset | null>(() => {
@@ -945,11 +951,20 @@ async function onDestinyDraw() {
   }
   acting.value = true
   try {
+    const oldHand = new Set(current.handCardIds)
     const res = await memoryMatchApi.applyMemoryMatchDestinyDraw(session.value.sessionId, current.roundNo)
+    const newCard = res.round.handCardIds.find((card) => !oldHand.has(card))
+    if (newCard) {
+      destinyRevealCard.value = newCard
+      destinyRevealLucky.value = patternOfCard(newCard) === luckyPatternId.value
+      destinyRevealOpen.value = true
+      await delay(900)
+    }
     round.value = res.round
   } catch (err) {
     uni.showToast({ title: (err as Error).message, icon: 'none' })
   } finally {
+    destinyRevealOpen.value = false
     acting.value = false
   }
 }
@@ -1188,6 +1203,22 @@ onUnload(stopPaymentPoll)
         <template v-else>
           <view v-for="i in 9" :key="`loading-${i}`" class="card-cell loading"></view>
         </template>
+      </view>
+
+      <view v-if="destinyRevealOpen" class="destiny-reveal-mask" @click="destinyRevealOpen = false">
+        <view class="destiny-reveal" :class="{ lucky: destinyRevealLucky }" @click.stop>
+          <view class="destiny-reveal-title">{{ destinyRevealLucky ? '吉祥碰' : '吉祥补牌' }}</view>
+          <view class="destiny-reveal-card">
+            <image
+              v-if="destinyRevealImage"
+              :src="destinyRevealImage"
+              class="destiny-reveal-img"
+              mode="aspectFill"
+            />
+            <text v-else class="destiny-reveal-glyph">{{ destinyRevealPattern }}</text>
+          </view>
+          <view class="destiny-reveal-sub">{{ destinyRevealLucky ? '✨ 吉祥数 +1' : '补牌成功' }}</view>
+        </view>
       </view>
 
       <view v-if="displayMode === 'board'" class="hint">
@@ -1804,6 +1835,89 @@ $muted: #8fb39d;
   font-size: 22rpx;
   line-height: 1.5;
   color: $muted;
+}
+
+.destiny-reveal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 8, 4, 0.72);
+}
+
+.destiny-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: destiny-pop 0.32s ease-out;
+}
+
+.destiny-reveal-title {
+  margin-bottom: 22rpx;
+  color: #ffe7a6;
+  font-size: 38rpx;
+  font-weight: 900;
+  letter-spacing: 4rpx;
+  text-shadow: 0 0 18rpx rgba(243, 210, 122, 0.45);
+}
+
+.destiny-reveal.lucky .destiny-reveal-title {
+  color: #8dff6a;
+  text-shadow: 0 0 24rpx rgba(141, 255, 106, 0.7);
+}
+
+.destiny-reveal-card {
+  box-sizing: border-box;
+  width: 300rpx;
+  height: 380rpx;
+  overflow: hidden;
+  background: #0b2416;
+  border: 4rpx solid #f3d27a;
+  border-radius: 20rpx;
+  box-shadow: 0 0 30rpx rgba(243, 210, 122, 0.35);
+}
+
+.destiny-reveal.lucky .destiny-reveal-card {
+  border-color: #8dff6a;
+  box-shadow: 0 0 44rpx rgba(141, 255, 106, 0.65);
+}
+
+.destiny-reveal-img {
+  width: 100%;
+  height: 100%;
+}
+
+.destiny-reveal-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #f3d27a;
+  font-size: 120rpx;
+  font-weight: 900;
+}
+
+.destiny-reveal-sub {
+  margin-top: 20rpx;
+  color: #d7c08a;
+  font-size: 26rpx;
+}
+
+.destiny-reveal.lucky .destiny-reveal-sub {
+  color: #8dff6a;
+}
+
+@keyframes destiny-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8) rotateY(25deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotateY(0);
+  }
 }
 
 .bottom-area {
