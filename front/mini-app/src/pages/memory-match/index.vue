@@ -1263,7 +1263,6 @@ onUnload(() => {
             选择同款吉祥卡
             <text class="buff-modal-accent">触发超吉BUFF</text>
           </view>
-          <text class="buff-modal-hint buff-page-hint">从 9 张牌中盲选 1 张，选中后自动进入牌局</text>
         </template>
         <template v-else>
           <view class="buff-inline-title" :class="{ success: buffRevealSuccess }">
@@ -2013,12 +2012,6 @@ $muted: #8fb39d;
 
 .buff-page-title {
   margin: 0;
-}
-
-.buff-page-hint {
-  display: block;
-  margin-top: 8rpx;
-  margin-bottom: 0;
 }
 
 .card-cell.buff-cell {
@@ -2859,15 +2852,6 @@ $muted: #8fb39d;
   margin-left: 10rpx;
   color: #8dff6a;
   text-shadow: 0 0 16rpx rgba(141, 255, 106, 0.45);
-}
-
-.buff-modal-hint {
-  display: block;
-  margin-bottom: 18rpx;
-  color: $muted;
-  font-size: 22rpx;
-  line-height: 1.6;
-  text-align: center;
 }
 
 .buff-inline-title {
