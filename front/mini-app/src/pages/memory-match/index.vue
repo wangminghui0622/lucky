@@ -7,7 +7,7 @@ import * as couponApi from '@/services/coupon'
 import * as memoryMatchApi from '@/services/memoryMatch'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
-import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/drawAgreement'
+import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/storage'
 import { formatMoney } from '@/utils/format'
 import { randomUUID } from '@/utils/id'
 

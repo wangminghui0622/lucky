@@ -7,7 +7,7 @@ import * as drawApi from '@/services/draw'
 import * as userApi from '@/services/user'
 import { ApiError } from '@/services/api'
 import { useAuthStore } from '@/store/authStore'
-import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/drawAgreement'
+import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/storage'
 import { formatMoney, formatUnix } from '@/utils/format'
 import { randomSeedHex, randomUUID } from '@/utils/id'
 
