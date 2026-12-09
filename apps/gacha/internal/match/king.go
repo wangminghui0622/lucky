@@ -115,7 +115,7 @@ func (s *Server) applyKing(ctx context.Context, tx *gorm.DB, tenant int64, sessi
 		(tenant_id, pool_id, pool_version, draw_seq, king_user_id, king_session_id,
 		 king_start_draw, king_started_at, version, created_at, updated_at)
 		VALUES (?, ?, ?, 1, 0, 0, 0, NULL, 1, NOW(), NOW())
-		ON DUPLICATE KEY UPDATE draw_seq=draw_seq+1, updated_at=NOW()`,
+		ON DUPLICATE KEY UPDATE draw_seq=draw_seq+1, pool_version=VALUES(pool_version), updated_at=NOW()`,
 		tenant, session.PoolID, session.PoolVersion).Error; err != nil {
 		return err
 	}
@@ -123,8 +123,8 @@ func (s *Server) applyKing(ctx context.Context, tx *gorm.DB, tenant int64, sessi
 	res := tx.Raw(`SELECT tenant_id, pool_id, pool_version, draw_seq, king_user_id, king_session_id,
 		king_start_draw, king_started_at, version
 		FROM match_king_states
-		WHERE tenant_id=? AND pool_id=? AND pool_version=? FOR UPDATE`,
-		tenant, session.PoolID, session.PoolVersion).Scan(&state)
+		WHERE tenant_id=? AND pool_id=? FOR UPDATE`,
+		tenant, session.PoolID).Scan(&state)
 	if res.Error != nil {
 		return res.Error
 	}
@@ -157,9 +157,9 @@ func (s *Server) applyKing(ctx context.Context, tx *gorm.DB, tenant int64, sessi
 	updated := tx.Exec(`UPDATE match_king_states
 		SET king_user_id=?, king_session_id=?, king_start_draw=?, king_started_at=NOW(),
 			version=version+1, updated_at=NOW()
-		WHERE tenant_id=? AND pool_id=? AND pool_version=? AND version=?`,
+		WHERE tenant_id=? AND pool_id=? AND version=?`,
 		session.UserID, session.ID, state.DrawSeq,
-		tenant, session.PoolID, session.PoolVersion, state.Version)
+		tenant, session.PoolID, state.Version)
 	if updated.Error != nil {
 		return updated.Error
 	}
@@ -176,9 +176,9 @@ func (s *Server) settleKingReign(ctx context.Context, tx *gorm.DB, tenant int64,
 		end_draw, draw_count, reward_per_draw_centi, reward_centi_points, credited_points,
 		status, reward_status, started_at, ended_at
 		FROM match_king_reigns
-		WHERE tenant_id=? AND pool_id=? AND pool_version=? AND status=?
+		WHERE tenant_id=? AND pool_id=? AND status=?
 		ORDER BY id DESC LIMIT 1 FOR UPDATE`,
-		tenant, state.PoolID, state.PoolVersion, matchKingReignActive).Scan(&reign)
+		tenant, state.PoolID, matchKingReignActive).Scan(&reign)
 	if res.Error != nil {
 		return res.Error
 	}
@@ -284,8 +284,7 @@ func (s *Server) GetKing(ctx context.Context, in *matchpb.GetKingRequest) (*matc
 	var state kingStateRow
 	res := s.db.WithContext(ctx).Raw(`SELECT tenant_id, pool_id, pool_version, draw_seq, king_user_id,
 		king_session_id, king_start_draw, king_started_at, version
-		FROM match_king_states WHERE tenant_id=? AND pool_id=?
-		ORDER BY pool_version DESC LIMIT 1`, tenant, in.PoolId).Scan(&state)
+		FROM match_king_states WHERE tenant_id=? AND pool_id=? LIMIT 1`, tenant, in.PoolId).Scan(&state)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -299,9 +298,9 @@ func (s *Server) GetKing(ctx context.Context, in *matchpb.GetKingRequest) (*matc
 		start_draw, end_draw, draw_count, reward_per_draw_centi, reward_centi_points, credited_points,
 		status, reward_status, started_at, ended_at
 		FROM match_king_reigns
-		WHERE tenant_id=? AND pool_id=? AND pool_version=? AND status=?
+		WHERE tenant_id=? AND pool_id=? AND status=?
 		ORDER BY id DESC LIMIT 1`,
-		tenant, state.PoolID, state.PoolVersion, matchKingReignActive).Scan(&reign)
+		tenant, state.PoolID, matchKingReignActive).Scan(&reign)
 	if reignRes.Error != nil {
 		return nil, reignRes.Error
 	}
@@ -365,7 +364,7 @@ func (s *Server) ListKingHistory(ctx context.Context, in *matchpb.ListKingHistor
 
 	var state kingStateRow
 	stateRes := s.db.WithContext(ctx).Raw(`SELECT draw_seq FROM match_king_states
-		WHERE tenant_id=? AND pool_id=? ORDER BY pool_version DESC LIMIT 1`,
+		WHERE tenant_id=? AND pool_id=? LIMIT 1`,
 		tenant, in.PoolId).Scan(&state)
 	if stateRes.Error != nil {
 		return nil, stateRes.Error
@@ -386,7 +385,7 @@ func (s *Server) ListKingHistory(ctx context.Context, in *matchpb.ListKingHistor
 		if row.EndedAt != nil {
 			item.EndedAt = row.EndedAt.Unix()
 		}
-		if item.Active && row.PoolVersion == state.PoolVersion {
+		if item.Active {
 			item.DrawCount = state.DrawSeq - row.StartDraw
 			if item.DrawCount < 0 {
 				item.DrawCount = 0
