@@ -1194,6 +1194,7 @@ onUnload(stopPaymentPoll)
           >
             <image v-if="p.imageUrl" :src="p.imageUrl" class="card-img" mode="aspectFill" />
             <text v-else class="card-glyph">{{ p.patternId }}</text>
+            <view v-if="destinySelectedPatternId === p.patternId" class="destiny-bright" />
             <text class="destiny-name">{{ p.name }}</text>
             <view
               v-if="destinySelectedPatternId > 0 && destinySelectedPatternId !== p.patternId"
@@ -1791,12 +1792,17 @@ $muted: #8fb39d;
     justify-content: center;
 
     &.selected {
-      border-color: #8dff6a;
+      border-color: #c7ff6a;
       box-shadow:
-        0 0 0 3rpx rgba(141, 255, 106, 0.45),
-        0 0 30rpx rgba(141, 255, 106, 0.5);
+        0 0 0 4rpx rgba(199, 255, 106, 0.65),
+        0 0 40rpx rgba(141, 255, 106, 0.78),
+        inset 0 0 26rpx rgba(199, 255, 106, 0.28);
       transform: translateY(-2rpx);
       animation: destiny-select-pulse 0.32s ease-out;
+
+      .card-img {
+        filter: brightness(1.24) saturate(1.12) contrast(1.04);
+      }
     }
   }
 
@@ -1848,6 +1854,15 @@ $muted: #8fb39d;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.destiny-bright {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.32), transparent 62%),
+    linear-gradient(180deg, rgba(199, 255, 106, 0.18), transparent 46%);
 }
 
 .destiny-dim {
