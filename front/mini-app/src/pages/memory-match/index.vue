@@ -2031,6 +2031,7 @@ $muted: #8fb39d;
 
   &.revealed {
     z-index: 5;
+    opacity: 1;
     border-color: #c7ff6a;
     box-shadow:
       0 0 0 4rpx rgba(199, 255, 106, 0.55),
@@ -2039,11 +2040,8 @@ $muted: #8fb39d;
   }
 
   &.dimmed {
-    opacity: 0.24;
-
-    .card-img {
-      filter: brightness(0.45) saturate(0.4);
-    }
+    opacity: 0;
+    pointer-events: none;
   }
 
   &.disabled {
