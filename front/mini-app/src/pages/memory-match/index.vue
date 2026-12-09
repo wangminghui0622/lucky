@@ -749,7 +749,7 @@ async function pickDestiny(patternId: number, second: boolean) {
   if (!second) luckyPreviewPatternId.value = patternId
   try {
     // 先让选中勾选/其他卡变暗的动画显示出来，再进入下一步
-    await delay(320)
+    await delay(700)
     if (second) {
       await submitDestiny(patternId, 0, true)
       return
