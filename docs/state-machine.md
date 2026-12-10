@@ -164,7 +164,30 @@ store := gamekit.NewSessionStore(db)
 session, err := store.Create(ctx, gamekit.SessionInput{...})
 err = store.Transition(ctx, machine, mode, sessionID, from, to, blob, version)
 err = store.TransitionTx(ctx, tx, machine, mode, sessionID, from, to, blob, version)
+err = store.TransitionTxWithEvent(ctx, tx, machine, mode, sessionID, from, to, blob, version, "draw", "user")
+logs, err := store.ListTransitions(ctx, mode, sessionID, 50)
 ```
+
+### 迁移历史
+
+迁移：`script/sqls/34_game_session_transitions.sql`
+
+每次经 `SessionStore` 成功迁移都会在同一事务写入一条 `game_session_transitions`：
+
+```text
+tenant_id / mode / session_id / request_id
+from_state / to_state
+event / actor
+created_at
+```
+
+用途：
+
+- 后台订单详情展示状态迁移历史
+- 排查卡在中间状态的会话
+- 审计人工补偿/后台操作
+
+投影类玩法（吉祥赏/无限赏/对对碰）目前通过各自的投影 helper 直接更新 `game_sessions`，尚未写入迁移历史；迁移历史先由 `SessionStore` 和后续新玩法使用。
 
 现有三个玩法仍使用各自表作为事实源，但已同步写入 `game_sessions` 投影：
 
@@ -229,7 +252,9 @@ type GameEngine interface {
 - 已完成：吉祥赏订单状态机
 - 已完成：`pkg/gamekit` 玩法注册接口
 - 已完成：通用 `game_sessions` 表和 `SessionStore`
+- 已完成：会话状态迁移历史 `game_session_transitions`
 - 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 投影
 - 待完成：三个玩法的事实源迁移到 `game_sessions`
+- 待完成：投影玩法补写迁移历史
 - 待完成：无限赏订单显式状态机
-- 待完成：后台状态迁移历史与卡单筛选
+- 待完成：后台状态迁移历史页面与卡单筛选

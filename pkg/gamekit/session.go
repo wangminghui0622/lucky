@@ -46,6 +46,21 @@ type SessionInput struct {
 	Blob      json.RawMessage
 }
 
+type TransitionLog struct {
+	ID        int64     `gorm:"column:id"`
+	TenantID  int64     `gorm:"column:tenant_id"`
+	Mode      string    `gorm:"column:mode"`
+	SessionID int64     `gorm:"column:session_id"`
+	RequestID string    `gorm:"column:request_id"`
+	FromState int32     `gorm:"column:from_state"`
+	ToState   int32     `gorm:"column:to_state"`
+	Event     string    `gorm:"column:event"`
+	Actor     string    `gorm:"column:actor"`
+	CreatedAt time.Time `gorm:"column:created_at"`
+}
+
+func (TransitionLog) TableName() string { return "game_session_transitions" }
+
 type SessionStore struct {
 	db *gorm.DB
 }
@@ -123,6 +138,21 @@ func (s *SessionStore) TransitionTx(
 	blob json.RawMessage,
 	version int64,
 ) error {
+	return s.TransitionTxWithEvent(ctx, tx, machine, mode, sessionID, from, to, blob, version, "", "gamekit")
+}
+
+func (s *SessionStore) TransitionTxWithEvent(
+	ctx context.Context,
+	tx *gorm.DB,
+	machine *statekit.Machine,
+	mode string,
+	sessionID int64,
+	from int32,
+	to int32,
+	blob json.RawMessage,
+	version int64,
+	event, actor string,
+) error {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return err
@@ -132,6 +162,13 @@ func (s *SessionStore) TransitionTx(
 	}
 	if len(blob) == 0 {
 		blob = json.RawMessage(`{}`)
+	}
+	session, err := s.LockTx(ctx, tx, mode, sessionID)
+	if err != nil {
+		return err
+	}
+	if session.Version != version || session.State != from {
+		return ErrConflict
 	}
 	res := tx.Model(&Session{}).
 		Where("tenant_id = ? AND mode = ? AND id = ? AND state = ? AND version = ?",
@@ -148,7 +185,27 @@ func (s *SessionStore) TransitionTx(
 	if res.RowsAffected != 1 {
 		return ErrConflict
 	}
-	return nil
+	return tx.Create(&TransitionLog{
+		TenantID: tenant, Mode: mode, SessionID: sessionID, RequestID: session.RequestID,
+		FromState: from, ToState: to, Event: event, Actor: actor,
+	}).Error
+}
+
+func (s *SessionStore) ListTransitions(ctx context.Context, mode string, sessionID int64, limit int) ([]TransitionLog, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	var rows []TransitionLog
+	err = s.db.WithContext(ctx).
+		Where("tenant_id = ? AND mode = ? AND session_id = ?", tenant, mode, sessionID).
+		Order("id DESC").
+		Limit(limit).
+		Find(&rows).Error
+	return rows, err
 }
 
 func (s *SessionStore) LockTx(ctx context.Context, tx *gorm.DB, mode string, sessionID int64) (*Session, error) {

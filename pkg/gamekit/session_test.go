@@ -40,6 +40,8 @@ func TestSessionStoreLifecycle(t *testing.T) {
 	ctx := tenantctx.WithTenant(context.Background(), 1)
 	requestID := fmt.Sprintf("game-session-test-%d", time.Now().UnixNano())
 	t.Cleanup(func() {
+		_ = store.db.Exec(`DELETE FROM game_session_transitions WHERE tenant_id=1 AND mode=? AND request_id=?`,
+			"test_mode", requestID).Error
 		_ = store.db.Exec(`DELETE FROM game_sessions WHERE tenant_id=1 AND mode=? AND request_id=?`,
 			"test_mode", requestID).Error
 	})
@@ -73,6 +75,13 @@ func TestSessionStoreLifecycle(t *testing.T) {
 	}
 	if loaded.State != 1 || loaded.Version != 2 {
 		t.Fatalf("unexpected transitioned session: %+v", loaded)
+	}
+	logs, err := store.ListTransitions(ctx, "test_mode", created.ID, 10)
+	if err != nil {
+		t.Fatalf("list transitions: %v", err)
+	}
+	if len(logs) != 1 || logs[0].FromState != 0 || logs[0].ToState != 1 {
+		t.Fatalf("unexpected transition logs: %+v", logs)
 	}
 
 	if err := store.Transition(ctx, machine, "test_mode", created.ID, 0, 1,
