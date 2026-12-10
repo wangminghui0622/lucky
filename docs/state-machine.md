@@ -246,6 +246,30 @@ front/admin/src/views/gacha/GameSessionCenterView.vue
 
 各玩法终态登记在 `pkg/gamekit/session.go` 的 `sessionTerminalStates`；新玩法可以在初始化时调用 `gamekit.RegisterTerminalStates(mode, states...)` 登记或覆盖。
 
+### 玩法元数据
+
+新增玩法时调用：
+
+```go
+gamekit.RegisterMode(gamekit.ModeInfo{
+    Code: "new_mode", NameZH: "新玩法", NameEN: "New mode",
+    InitialState: 0,
+    TerminalStates: []int32{3, 4},
+    States: []gamekit.ModeState{
+        {Code: 0, NameZH: "已创建", NameEN: "Created"},
+        // ...
+    },
+})
+```
+
+现有三种玩法在 `apps/gacha/internal/modes/modes.go` 注册。后台接口：
+
+```text
+GET /console/v2/api/gacha/session-modes
+```
+
+管理页会动态加载玩法名称和状态字典；新增玩法只要在后端注册，不需要再改前端状态常量。
+
 现有三个玩法仍使用各自表作为事实源，但已同步写入 `game_sessions` 投影：
 
 ```text
@@ -315,5 +339,6 @@ type GameEngine interface {
 - 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 投影
 - 已完成：后台状态中心（会话列表、卡单筛选、迁移历史）
 - 已完成：受限后台补偿（未支付吉祥赏释放、对对碰跳过）
+- 已完成：玩法元数据注册（玩法/状态字典动态下发）
 - 已完成：投影玩法补写迁移历史
 - 待完成：三个玩法的事实源迁移到 `game_sessions`

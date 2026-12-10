@@ -125,11 +125,12 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/PageHeader.vue'
-import { gameSessionClient, type GameSessionItem, type GameSessionTransitionItem } from '@/api/gameSession'
+import { gameSessionClient, type GameModeInfo, type GameSessionItem, type GameSessionTransitionItem } from '@/api/gameSession'
 
-const { t, tm } = useI18n()
+const { t, tm, locale } = useI18n()
 const loading = ref(false)
 const sessions = ref<GameSessionItem[]>([])
+const modes = ref<GameModeInfo[]>([])
 const page = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
@@ -149,12 +150,20 @@ const resolving = ref(false)
 const selected = ref<GameSessionItem | null>(null)
 const transitions = ref<GameSessionTransitionItem[]>([])
 
-const modeOptions = computed(() => [
-  { value: '', label: t('gameSession.modeAll') },
-  { value: 'gashapon', label: t('gameSession.modes.gashapon') },
-  { value: 'infinite', label: t('gameSession.modes.infinite') },
-  { value: 'match', label: t('gameSession.modes.match') },
-])
+const modeOptions = computed(() => {
+  if (modes.value.length > 0) {
+    return [
+      { value: '', label: t('gameSession.modeAll') },
+      ...modes.value.map((mode) => ({ value: mode.code, label: modeName(mode) })),
+    ]
+  }
+  return [
+    { value: '', label: t('gameSession.modeAll') },
+    { value: 'gashapon', label: t('gameSession.modes.gashapon') },
+    { value: 'infinite', label: t('gameSession.modes.infinite') },
+    { value: 'match', label: t('gameSession.modes.match') },
+  ]
+})
 
 const pagination = computed(() => ({
   current: page.value,
@@ -164,12 +173,25 @@ const pagination = computed(() => ({
   showTotal: (value: number) => `${value}`,
 }))
 
+function useZh() {
+  return String(locale.value).toLowerCase().startsWith('zh')
+}
+
+function modeName(mode: GameModeInfo) {
+  return useZh() ? mode.nameZh : mode.nameEn
+}
+
 function modeLabel(mode: string) {
+  const info = modes.value.find((item) => item.code === mode)
+  if (info) return modeName(info)
   const key = `gameSession.modes.${mode}`
   return t(key) === key ? mode : t(key)
 }
 
 function stateLabel(mode: string, state: number | string) {
+  const info = modes.value.find((item) => item.code === mode)
+  const stateInfo = info?.states?.find((item) => Number(item.state) === Number(state))
+  if (stateInfo) return useZh() ? stateInfo.nameZh : stateInfo.nameEn
   const states = tm(`gameSession.states.${mode}`) as unknown
   if (Array.isArray(states)) {
     return states[Number(state)] ?? String(state)
@@ -178,12 +200,9 @@ function stateLabel(mode: string, state: number | string) {
 }
 
 function stateColor(record: GameSessionItem) {
-  const terminalStates: Record<string, number[]> = {
-    gashapon: [4, 5, 6, 7, 8, 9],
-    infinite: [4, 5, 6, 7, 8, 9],
-    match: [3, 4],
-  }
-  return terminalStates[record.mode]?.includes(Number(record.state)) ? 'default' : 'blue'
+  const info = modes.value.find((item) => item.code === record.mode)
+  const terminal = info?.terminalStates?.map(Number) ?? []
+  return terminal.includes(Number(record.state)) ? 'default' : 'blue'
 }
 
 function formatTime(value: number | string) {
@@ -278,7 +297,19 @@ function resolveSession(action: 'release_unpaid' | 'skip_match') {
   })
 }
 
-onMounted(load)
+async function loadModes() {
+  try {
+    const resp = await gameSessionClient.Modes()
+    modes.value = resp.list ?? []
+  } catch {
+    modes.value = []
+  }
+}
+
+onMounted(async () => {
+  await loadModes()
+  await load()
+})
 </script>
 
 <style scoped>

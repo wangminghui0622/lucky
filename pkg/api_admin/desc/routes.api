@@ -405,6 +405,9 @@ service gateway-api {
 	@handler ListGameSessions
 	get /gacha/sessions (Empty) returns (Empty)
 
+	@handler ListGameModes
+	get /gacha/session-modes (Empty) returns (Empty)
+
 	@handler ListGameSessionTransitions
 	get /gacha/sessions/:sessionId/transitions (Empty) returns (Empty)
 

@@ -539,6 +539,21 @@ type ExportTaskResp struct {
 	UpdatedAtUnixMillis string `json:"updatedAtUnixMillis"`
 }
 
+type GameModeItem struct {
+	Code           string              `json:"code"`
+	NameZh         string              `json:"nameZh"`
+	NameEn         string              `json:"nameEn"`
+	InitialState   int32               `json:"initialState"`
+	TerminalStates []int32             `json:"terminalStates"`
+	States         []GameModeStateItem `json:"states"`
+}
+
+type GameModeStateItem struct {
+	State  int32  `json:"state"`
+	NameZh string `json:"nameZh"`
+	NameEn string `json:"nameEn"`
+}
+
 type GameSessionTransitionItem struct {
 	Id        int64  `json:"id"`
 	Mode      string `json:"mode"`
@@ -848,6 +863,10 @@ type ListExportTasksReq struct {
 type ListExportTasksResp struct {
 	Items []ExportTaskResp `json:"items"`
 	Total string           `json:"total"`
+}
+
+type ListGameModesResp struct {
+	List []GameModeItem `json:"list"`
 }
 
 type ListGameSessionTransitionsReq struct {

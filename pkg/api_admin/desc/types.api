@@ -1895,4 +1895,20 @@ type (
 		Session AdminGameSessionItem `json:"session"`
 		Changed bool `json:"changed"`
 	}
+	GameModeStateItem {
+		State int32 `json:"state"`
+		NameZh string `json:"nameZh"`
+		NameEn string `json:"nameEn"`
+	}
+	GameModeItem {
+		Code string `json:"code"`
+		NameZh string `json:"nameZh"`
+		NameEn string `json:"nameEn"`
+		InitialState int32 `json:"initialState"`
+		TerminalStates []int32 `json:"terminalStates"`
+		States []GameModeStateItem `json:"states"`
+	}
+	ListGameModesResp {
+		List []GameModeItem `json:"list"`
+	}
 )

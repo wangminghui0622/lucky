@@ -189,3 +189,8 @@ func (s *GachaServer) ResolveAdminGameSession(ctx context.Context, in *gacha.Res
 	l := logic.NewResolveAdminGameSessionLogic(ctx, s.svcCtx)
 	return l.ResolveAdminGameSession(in)
 }
+
+func (s *GachaServer) ListAdminGameModes(ctx context.Context, in *gacha.ListAdminGameModesRequest) (*gacha.ListAdminGameModesResponse, error) {
+	l := logic.NewListAdminGameModesLogic(ctx, s.svcCtx)
+	return l.ListAdminGameModes(in)
+}

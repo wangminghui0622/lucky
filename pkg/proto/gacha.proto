@@ -582,6 +582,27 @@ message ResolveAdminGameSessionResponse {
   bool changed = 2;
 }
 
+message AdminGameModeState {
+  int32 state = 1;
+  string name_zh = 2;
+  string name_en = 3;
+}
+
+message AdminGameMode {
+  string code = 1;
+  string name_zh = 2;
+  string name_en = 3;
+  int32 initial_state = 4;
+  repeated int32 terminal_states = 5;
+  repeated AdminGameModeState states = 6;
+}
+
+message ListAdminGameModesRequest {}
+
+message ListAdminGameModesResponse {
+  repeated AdminGameMode modes = 1;
+}
+
 service Gacha {
   // 玩家
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
@@ -628,4 +649,5 @@ service Gacha {
   rpc ListAdminGameSessions(ListAdminGameSessionsRequest) returns (ListAdminGameSessionsResponse);
   rpc ListAdminGameSessionTransitions(ListAdminGameSessionTransitionsRequest) returns (ListAdminGameSessionTransitionsResponse);
   rpc ResolveAdminGameSession(ResolveAdminGameSessionRequest) returns (ResolveAdminGameSessionResponse);
+  rpc ListAdminGameModes(ListAdminGameModesRequest) returns (ListAdminGameModesResponse);
 }

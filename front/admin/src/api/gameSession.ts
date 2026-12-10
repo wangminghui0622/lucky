@@ -42,6 +42,25 @@ export interface ResolveGameSessionResp {
   changed?: boolean
 }
 
+export interface GameModeState {
+  state: IntLike
+  nameZh: string
+  nameEn: string
+}
+
+export interface GameModeInfo {
+  code: string
+  nameZh: string
+  nameEn: string
+  initialState: IntLike
+  terminalStates?: IntLike[]
+  states?: GameModeState[]
+}
+
+export interface ListGameModesResp {
+  list?: GameModeInfo[]
+}
+
 export interface ListGameSessionsParams {
   page: number
   pageSize: number
@@ -55,6 +74,9 @@ export interface ListGameSessionsParams {
 }
 
 export const gameSessionClient = {
+  Modes(): Promise<ListGameModesResp> {
+    return http.get('/console/v2/api/gacha/session-modes')
+  },
   List(params: ListGameSessionsParams): Promise<ListGameSessionsResp> {
     return http.get('/console/v2/api/gacha/sessions', { params })
   },

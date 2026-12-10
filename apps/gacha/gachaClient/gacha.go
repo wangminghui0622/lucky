@@ -42,6 +42,10 @@ type (
 	ListAdminGameSessionTransitionsResponse = gacha.ListAdminGameSessionTransitionsResponse
 	ResolveAdminGameSessionRequest          = gacha.ResolveAdminGameSessionRequest
 	ResolveAdminGameSessionResponse         = gacha.ResolveAdminGameSessionResponse
+	AdminGameMode                           = gacha.AdminGameMode
+	AdminGameModeState                      = gacha.AdminGameModeState
+	ListAdminGameModesRequest               = gacha.ListAdminGameModesRequest
+	ListAdminGameModesResponse              = gacha.ListAdminGameModesResponse
 	ListAdminPoolsRequest                   = gacha.ListAdminPoolsRequest
 	ListAdminPoolsResponse                  = gacha.ListAdminPoolsResponse
 	ListBoxOpenRecordsRequest               = gacha.ListBoxOpenRecordsRequest
@@ -122,6 +126,7 @@ type (
 		ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error)
 		ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error)
 		ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error)
+		ListAdminGameModes(ctx context.Context, in *ListAdminGameModesRequest, opts ...grpc.CallOption) (*ListAdminGameModesResponse, error)
 	}
 
 	defaultGacha struct {
@@ -300,4 +305,9 @@ func (m *defaultGacha) ListAdminGameSessionTransitions(ctx context.Context, in *
 func (m *defaultGacha) ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ResolveAdminGameSession(ctx, in, opts...)
+}
+
+func (m *defaultGacha) ListAdminGameModes(ctx context.Context, in *ListAdminGameModesRequest, opts ...grpc.CallOption) (*ListAdminGameModesResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.ListAdminGameModes(ctx, in, opts...)
 }

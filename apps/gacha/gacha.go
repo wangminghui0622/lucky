@@ -9,6 +9,7 @@ import (
 	"lucky/apps/gacha/internal/config"
 	"lucky/apps/gacha/internal/infinite"
 	"lucky/apps/gacha/internal/match"
+	"lucky/apps/gacha/internal/modes"
 	"lucky/apps/gacha/internal/server"
 	"lucky/apps/gacha/internal/svc"
 	"lucky/apps/gacha/internal/worker"
@@ -29,6 +30,7 @@ func main() {
 
 	var c config.Config
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
+	modes.Register()
 	ctx := svc.NewServiceContext(c)
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
