@@ -34,7 +34,7 @@ func (l *CancelOrderLogic) CancelOrder(in *trade.CancelOrderRequest) (*trade.Can
 	if err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	if order.OrderStatus >= store.OrderStatusDrawn && order.OrderStatus != store.OrderStatusFailed {
+	if !store.CanCancelOrder(order.OrderStatus) {
 		return nil, status.Error(codes.FailedPrecondition, "order already drawn")
 	}
 	ctx := tenantctx.Outgoing(l.ctx, tenant)

@@ -306,7 +306,8 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 		var r rules
 		_ = json.Unmarshal([]byte(sess.RulesJSON), &r)
 		if second {
-			if sess.State != MatchSessionAwaitingSecondDestiny || !r.SecondDestinyEnabled {
+			if sess.State != MatchSessionAwaitingSecondDestiny || !r.SecondDestinyEnabled ||
+				!CanTransitionSession(sess.State, MatchSessionPlaying) {
 				return errConflict
 			}
 			sess.SecondDestinyPattern = in.PatternId
@@ -323,6 +324,13 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 				return errConflict
 			}
 			if in.BuffChoice > 0 && sess.BuffOffered != 1 {
+				return errConflict
+			}
+			targetState := MatchSessionPlaying
+			if r.SecondDestinyEnabled {
+				targetState = MatchSessionAwaitingSecondDestiny
+			}
+			if !CanTransitionSession(sess.State, targetState) {
 				return errConflict
 			}
 			sess.DestinyPattern = in.PatternId
@@ -587,6 +595,13 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 		}
 		sess.TotalPairCount += round.PairCount
 		sess.CurrentRoundNo++
+		nextState := MatchSessionCompleted
+		if sess.CurrentRoundNo <= sess.PurchasedRounds {
+			nextState = MatchSessionPlaying
+		}
+		if !CanTransitionSession(sess.State, nextState) {
+			return errConflict
+		}
 		if sess.CurrentRoundNo <= sess.PurchasedRounds {
 			sess.State = MatchSessionPlaying
 			if err := tx.Exec(`UPDATE match_sessions SET total_pair_count=?, current_round_no=?, state=?, updated_at=NOW()

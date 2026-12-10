@@ -41,8 +41,8 @@ func recoverWalletOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 	var orders []store.Order
 	err := svcCtx.DB.WithContext(ctx).Table("orders").
 		Select("id, tenant_id, request_id, expire_at").
-		Where("order_status < ? AND order_status NOT IN (?, ?, ?, ?)", store.OrderStatusDrawn,
-			store.OrderStatusClosed, store.OrderStatusExpired, store.OrderStatusRefunded, store.OrderStatusFailed).
+		Where("order_status IN (?, ?, ?, ?)",
+			store.OrderStatusCreated, store.OrderStatusReserved, store.OrderStatusPaying, store.OrderStatusPaid).
 		Where("updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)").
 		Where("(payment_method = ? OR (cash_fen = 0 AND payment_id = ''))", int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET)).
 		Order("id").
@@ -56,7 +56,7 @@ func recoverWalletOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 		order := &orders[i]
 		orderCtx := tenantctx.WithTenant(ctx, order.TenantID)
 		var err error
-		if !order.ExpireAt.IsZero() && time.Now().After(order.ExpireAt) && order.OrderStatus < store.OrderStatusDrawn {
+		if !order.ExpireAt.IsZero() && time.Now().After(order.ExpireAt) && store.IsOrderBeforeDrawn(order.OrderStatus) {
 			err = logic.ExpireWalletOrder(orderCtx, svcCtx, order.RequestID, "wallet order expired")
 		} else {
 			err = logic.RecoverWalletOrder(orderCtx, svcCtx, order.RequestID)
@@ -75,7 +75,10 @@ func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 			use_loyalty_offset, loyalty_points_debit, loyalty_fen, payable_fen, cash_fen,
 			eligibility_facts_json, risk_input_json,
 			payment_method, payment_status, order_status, payment_id, engine_seed, expire_at, created_at, updated_at`).
-		Where("payment_method >= ? AND order_status < ? AND payment_id <> ''", int32(trade.PaymentMethod_PAYMENT_METHOD_ALIPAY), store.OrderStatusGranted).
+		Where("payment_method >= ? AND order_status IN (?, ?, ?, ?, ?) AND payment_id <> ''",
+			int32(trade.PaymentMethod_PAYMENT_METHOD_ALIPAY),
+			store.OrderStatusCreated, store.OrderStatusReserved, store.OrderStatusPaying,
+			store.OrderStatusPaid, store.OrderStatusDrawn).
 		Where("updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)").
 		Order("id").
 		Limit(100).
@@ -109,7 +112,7 @@ func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 }
 
 func expireExternalOrder(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order) {
-	if order.OrderStatus >= store.OrderStatusDrawn {
+	if !store.IsOrderBeforeDrawn(order.OrderStatus) {
 		return
 	}
 	_, _ = svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: order.RequestID, Reason: "external payment expired"})

@@ -112,7 +112,7 @@ func (l *CreatePaymentLogic) createGashaponPayment(ctx context.Context, in *trad
 // 已存在订单（例如进程在创建支付单前崩溃）会从当前状态继续，而不是重新建单。
 // 库存预占在支付确认后、Draw 之前执行，和 server_v2 一致，未支付不占库存。
 func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *store.Order) (*store.Order, error) {
-	if order.OrderStatus >= store.OrderStatusPaying {
+	if !store.IsOrderBeforePaying(order.OrderStatus) {
 		return order, nil
 	}
 	facts := factsFromJSON(order.EligibilityFactsJSON)
@@ -235,7 +235,7 @@ func (l *CreatePaymentLogic) createInfinitePayment(ctx context.Context, in *trad
 
 // prepareInfinitePayment 可重入地推进“定价 -> 资格 -> 风控 -> 营销报价 -> 支付单”。
 func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *store.Order) (*store.Order, error) {
-	if order.OrderStatus >= store.OrderStatusPaying {
+	if !store.IsOrderBeforePaying(order.OrderStatus) {
 		return order, nil
 	}
 	facts := factsFromJSON(order.EligibilityFactsJSON)
@@ -347,7 +347,7 @@ func (l *CreatePaymentLogic) resume(order *store.Order) (*trade.CreatePaymentRes
 	prepared := order
 	// 外部支付创建中断（只有订单、没有支付单）时，从当前状态继续补建。
 	// 0 CREATED / 1 RESERVED 都还没走到支付单，重跑资格/预占/风控/建支付单是幂等的。
-	if order.OrderStatus <= store.OrderStatusReserved {
+	if store.IsOrderBeforePaying(order.OrderStatus) {
 		if order.Mode == store.ModeInfinite {
 			prepared, err = l.prepareInfinitePayment(ctx, order)
 		} else {

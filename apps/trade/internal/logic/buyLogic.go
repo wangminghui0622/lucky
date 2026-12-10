@@ -526,7 +526,7 @@ func (l *BuyLogic) response(order *store.Order) (*trade.BuyResponse, error) {
 }
 
 func (l *BuyLogic) responseWith(order *store.Order, gOrder *gacha.Order) (*trade.BuyResponse, error) {
-	if gOrder == nil && order.OrderStatus >= store.OrderStatusDrawn {
+	if gOrder == nil && store.IsOrderDrawnOrGranted(order.OrderStatus) {
 		tenant, err := tenantID(l.ctx)
 		if err == nil {
 			ctx := tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant)

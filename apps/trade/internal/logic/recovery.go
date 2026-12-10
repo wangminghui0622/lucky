@@ -28,7 +28,7 @@ func RecoverWalletOrder(ctx context.Context, svcCtx *svc.ServiceContext, request
 	if !recoverableOrder(order) {
 		return nil
 	}
-	if !order.ExpireAt.IsZero() && time.Now().After(order.ExpireAt) && order.OrderStatus < store.OrderStatusDrawn {
+	if !order.ExpireAt.IsZero() && time.Now().After(order.ExpireAt) && store.IsOrderBeforeDrawn(order.OrderStatus) {
 		return expireWalletOrder(ctx, l, order)
 	}
 	if order.Mode == store.ModeInfinite {
@@ -51,7 +51,7 @@ func ExpireWalletOrder(ctx context.Context, svcCtx *svc.ServiceContext, requestI
 	if err != nil {
 		return mapError(ctx, err)
 	}
-	if !recoverableOrder(order) || order.OrderStatus >= store.OrderStatusDrawn {
+	if !recoverableOrder(order) || !store.IsOrderBeforeDrawn(order.OrderStatus) {
 		return nil
 	}
 	if _, err := svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: order.RequestID, Reason: reason}); err != nil &&

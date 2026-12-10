@@ -8,6 +8,7 @@ import (
 	"lucky/pkg/utils/tenantctx"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -122,7 +123,8 @@ func (s *Store) SaveQuote(ctx context.Context, requestID string, quote QuoteCont
 		return err
 	}
 	return s.db.WithContext(ctx).Model(&Order{}).
-		Where("tenant_id = ? AND request_id = ? AND order_status < ?", tenant, requestID, OrderStatusPaying).
+		Where("tenant_id = ? AND request_id = ? AND order_status IN (?, ?)",
+			tenant, requestID, OrderStatusCreated, OrderStatusReserved).
 		Updates(map[string]any{
 			"amount_fen":           quote.PayableFen,
 			"quote_token":          quote.QuoteToken,
@@ -170,20 +172,46 @@ func (s *Store) Create(ctx context.Context, requestID, idempotencyKey, hash stri
 	return order, nil
 }
 
+// Update 是兼容旧调用方的状态更新入口；现在统一校验订单状态迁移，
+// 并通过 order_status 条件更新防止并发请求互相覆盖。
 func (s *Store) Update(ctx context.Context, requestID string, amount int64, paymentStatus, orderStatus int32, paymentID string) error {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return err
 	}
-	return s.db.WithContext(ctx).Model(&Order{}).
-		Where("tenant_id = ? AND request_id = ?", tenant, requestID).
-		Updates(map[string]any{
-			"amount_fen":     amount,
-			"payment_status": paymentStatus,
-			"order_status":   orderStatus,
-			"payment_id":     paymentID,
-			"updated_at":     time.Now(),
-		}).Error
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var current int32
+		res := tx.Model(&Order{}).
+			Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("order_status").
+			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+			Scan(&current)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return ErrNotFound
+		}
+		if !CanTransitionOrder(current, orderStatus) {
+			return ErrInvalidTransition
+		}
+		updated := tx.Model(&Order{}).
+			Where("tenant_id = ? AND request_id = ? AND order_status = ?", tenant, requestID, current).
+			Updates(map[string]any{
+				"amount_fen":     amount,
+				"payment_status": paymentStatus,
+				"order_status":   orderStatus,
+				"payment_id":     paymentID,
+				"updated_at":     time.Now(),
+			})
+		if updated.Error != nil {
+			return updated.Error
+		}
+		if updated.RowsAffected != 1 {
+			return ErrConflict
+		}
+		return nil
+	})
 }
 
 // MarkPaying 只在订单还没进入 PAYING 时更新，避免支付回调已经把订单推进到 GRANTED 后被降级。
@@ -193,7 +221,8 @@ func (s *Store) MarkPaying(ctx context.Context, requestID string, amount int64, 
 		return false, err
 	}
 	res := s.db.WithContext(ctx).Model(&Order{}).
-		Where("tenant_id = ? AND request_id = ? AND order_status < ?", tenant, requestID, OrderStatusPaying).
+		Where("tenant_id = ? AND request_id = ? AND order_status IN (?, ?)",
+			tenant, requestID, OrderStatusCreated, OrderStatusReserved).
 		Updates(map[string]any{
 			"amount_fen":     amount,
 			"payment_status": PaymentStatusPaying,
@@ -212,16 +241,23 @@ func (s *Store) Grant(ctx context.Context, requestID string, amount int64, from 
 	if err != nil {
 		return err
 	}
+	if !CanTransitionOrder(from, OrderStatusGranted) {
+		return ErrInvalidTransition
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&Order{}).
-			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+		updated := tx.Model(&Order{}).
+			Where("tenant_id = ? AND request_id = ? AND order_status = ?", tenant, requestID, from).
 			Updates(map[string]any{
 				"amount_fen":     amount,
 				"payment_status": PaymentStatusPaid,
 				"order_status":   OrderStatusGranted,
 				"updated_at":     time.Now(),
-			}).Error; err != nil {
-			return err
+			})
+		if updated.Error != nil {
+			return updated.Error
+		}
+		if updated.RowsAffected != 1 {
+			return ErrConflict
 		}
 		return tx.Create(&OrderStateLog{
 			TenantID:   tenant,
@@ -239,16 +275,23 @@ func (s *Store) Fail(ctx context.Context, requestID string, amount int64, from i
 	if err != nil {
 		return err
 	}
+	if !CanTransitionOrder(from, OrderStatusFailed) {
+		return ErrInvalidTransition
+	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&Order{}).
-			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+		updated := tx.Model(&Order{}).
+			Where("tenant_id = ? AND request_id = ? AND order_status = ?", tenant, requestID, from).
 			Updates(map[string]any{
 				"amount_fen":     amount,
 				"payment_status": PaymentStatusUnpaid,
 				"order_status":   OrderStatusFailed,
 				"updated_at":     time.Now(),
-			}).Error; err != nil {
-			return err
+			})
+		if updated.Error != nil {
+			return updated.Error
+		}
+		if updated.RowsAffected != 1 {
+			return ErrConflict
 		}
 		return tx.Create(&OrderStateLog{
 			TenantID:   tenant,

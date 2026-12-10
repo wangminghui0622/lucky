@@ -66,7 +66,7 @@ func (f *paymentFlow) sync(order *store.Order) (*store.Order, error) {
 		return nil, err
 	}
 	ctx := tenantctx.Outgoing(f.ctx, tenant)
-	if order.PaymentID == "" && cashPaid(order) == 0 && order.OrderStatus >= store.OrderStatusPaying {
+	if order.PaymentID == "" && cashPaid(order) == 0 && !store.IsOrderBeforePaying(order.OrderStatus) {
 		return f.grantPaid(ctx, order)
 	}
 	payment, err := f.svcCtx.Assets.GetPayment(ctx, &assets.GetPaymentRequest{RequestId: order.RequestID})
@@ -98,7 +98,8 @@ func needsExternalSync(order *store.Order) bool {
 	if order == nil {
 		return false
 	}
-	if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) || order.OrderStatus >= store.OrderStatusGranted {
+	if order.PaymentMethod == int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET) ||
+		order.OrderStatus == store.OrderStatusGranted || store.IsOrderFinal(order.OrderStatus) {
 		return false
 	}
 	return order.PaymentMethod >= int32(trade.PaymentMethod_PAYMENT_METHOD_ALIPAY) &&
@@ -120,18 +121,14 @@ func (f *paymentFlow) grantPaid(ctx context.Context, order *store.Order) (*store
 		return nil, mapError(f.ctx, err)
 	}
 	order = fresh
-	if order.OrderStatus >= store.OrderStatusGranted {
-		return order, nil
-	}
-	switch order.OrderStatus {
-	case store.OrderStatusFailed, store.OrderStatusRefunded, store.OrderStatusClosed, store.OrderStatusExpired:
+	if order.OrderStatus == store.OrderStatusGranted || store.IsOrderFinal(order.OrderStatus) {
 		return order, nil
 	}
 	if order.Mode == store.ModeInfinite {
 		return f.syncInfinitePaid(ctx, order)
 	}
 
-	if order.OrderStatus < store.OrderStatusDrawn {
+	if store.IsOrderBeforeDrawn(order.OrderStatus) {
 		// server_v2 在支付成功后才扣库存；这里同样在 Draw 前才 Reserve。
 		if err := f.reserveGashaponPaid(ctx, order); err != nil {
 			if isDefinite(err) {
@@ -230,7 +227,7 @@ func (f *paymentFlow) refundGashaponPaid(ctx context.Context, order *store.Order
 
 func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) (*store.Order, error) {
 	from := order.OrderStatus
-	if order.OrderStatus < store.OrderStatusDrawn {
+	if store.IsOrderBeforeDrawn(order.OrderStatus) {
 		if _, err := f.svcCtx.Gacha.Infinite().Draw(ctx, &infinitepb.DrawRequest{
 			RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID, Count: order.Count,
 			PaymentMethod: infinitepb.PaymentMethod(order.PaymentMethod), PaymentId: order.PaymentID,

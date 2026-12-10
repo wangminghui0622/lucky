@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -99,6 +100,36 @@ func TestStoreOrderLifecycle(t *testing.T) {
 	}
 	if logs != 2 {
 		t.Fatalf("expected 2 state logs, got %d", logs)
+	}
+}
+
+func TestStoreRejectsInvalidOrderTransition(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	requestID := fmt.Sprintf("trade-store-invalid-%d", time.Now().UnixNano())
+	t.Cleanup(func() {
+		_ = s.db.Where("tenant_id = ? AND request_id = ?", 1, requestID).Delete(&OrderStateLog{}).Error
+		_ = s.db.Where("tenant_id = ? AND request_id = ?", 1, requestID).Delete(&Order{}).Error
+	})
+
+	if _, err := s.Create(ctx, requestID, "key-invalid", "hash-invalid", 1003, 1000001, 1, 1, 100, 1, 0, false, "{}", "{}", strings.Repeat("c", 64), time.Now().Add(time.Hour)); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if err := s.Fail(ctx, requestID, 100, OrderStatusCreated, "test failure"); err != nil {
+		t.Fatalf("fail: %v", err)
+	}
+	if err := s.Grant(ctx, requestID, 100, OrderStatusFailed); !errors.Is(err, ErrInvalidTransition) {
+		t.Fatalf("grant from failed should be invalid, got %v", err)
+	}
+	if err := s.Update(ctx, requestID, 100, PaymentStatusPaid, OrderStatusGranted, ""); !errors.Is(err, ErrInvalidTransition) {
+		t.Fatalf("update from failed to granted should be invalid, got %v", err)
+	}
+	got, err := s.Get(ctx, requestID)
+	if err != nil {
+		t.Fatalf("get after invalid transitions: %v", err)
+	}
+	if got.OrderStatus != OrderStatusFailed {
+		t.Fatalf("invalid transition changed status: %+v", got)
 	}
 }
 

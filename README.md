@@ -130,6 +130,7 @@ docs/
   design-plan.md
   service-flow.md
   kafka-outbox.md
+  state-machine.md
 ```
 
 ## 本地启动

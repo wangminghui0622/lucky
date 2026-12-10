@@ -1,0 +1,159 @@
+# 状态机与玩法接入
+
+本项目没有照搬 server_v2 的完整事件溯源内核，而是先落一层轻量状态机：
+
+```text
+pkg/statekit
+  ├─ State
+  ├─ Transition
+  ├─ Machine
+  └─ Can / Allowed / IsTerminal / Validate
+```
+
+状态机只负责“迁移是否合法”，数据库事务、幂等和 side effect 仍由业务层负责。
+
+## 1. 交易订单状态机
+
+代码：`apps/trade/internal/store/order_machine.go`
+
+```text
+0 CREATED
+1 RESERVED
+2 PAYING
+3 PAID
+4 DRAWN
+5 GRANTED
+6 CLOSED
+7 EXPIRED
+8 REFUNDED
+9 FAILED
+```
+
+主链路：
+
+```text
+CREATED -> RESERVED -> PAYING -> DRAWN -> GRANTED
+```
+
+钱包直购允许：
+
+```text
+CREATED -> GRANTED
+```
+
+异常分支：
+
+```text
+任意未终结状态 -> FAILED / CLOSED / EXPIRED
+PAYING / PAID / DRAWN / GRANTED -> REFUNDED
+FAILED -> CLOSED / REFUNDED
+```
+
+约束：
+
+- 所有状态变更必须经过 `OrderMachine`
+- `UPDATE orders ... WHERE order_status = from`
+- 更新行数不是 1 就是冲突
+- 迁移和业务写入在同一个事务
+- 不再使用 `order_status >= X` / `< X` 判断业务语义
+
+工具函数：
+
+```go
+store.CanTransitionOrder(from, to)
+store.IsOrderFinal(status)
+store.IsOrderBeforePaying(status)
+store.IsOrderBeforeDrawn(status)
+store.IsOrderDrawnOrGranted(status)
+store.CanCancelOrder(status)
+```
+
+## 2. 对对碰会话状态机
+
+代码：`apps/gacha/internal/match/state_machine.go`
+
+```text
+0 AWAITING_DESTINY
+1 PLAYING
+2 SETTLING
+3 COMPLETED
+4 EXPIRED
+5 AWAITING_SECOND_DESTINY
+```
+
+迁移：
+
+```text
+AWAITING_DESTINY
+  -> PLAYING
+  -> AWAITING_SECOND_DESTINY
+  -> EXPIRED
+
+AWAITING_SECOND_DESTINY
+  -> PLAYING
+  -> EXPIRED
+
+PLAYING
+  -> PLAYING（下一回合）
+  -> SETTLING
+  -> COMPLETED
+  -> EXPIRED
+
+SETTLING -> COMPLETED
+```
+
+当前结算在同一事务里完成，实际路径通常是 `PLAYING -> COMPLETED`；`SETTLING` 保留给后续异步结算流程。
+
+## 3. 新增玩法的接入方式
+
+后面新增玩法时，不应复制交易订单状态机。
+
+### 共用
+
+- `orders` 订单状态机
+- 资格校验 / 风控
+- 库存冻结 / 释放
+- outbox / Kafka
+- 幂等 / 恢复
+- 状态日志
+- 后台订单与流水
+
+### 每个玩法只实现
+
+```text
+1. 玩法状态图
+2. Start：创建玩法会话
+3. Handle：处理玩法命令
+4. Settle：结算
+5. Snapshot：保存玩法状态
+6. 后台配置结构
+```
+
+推荐统一接口：
+
+```go
+type GameEngine interface {
+    Mode() string
+    Machine() *statekit.Machine
+    Start(ctx, input) (SessionID, error)
+    Handle(ctx, session, command) (Result, error)
+    Settle(ctx, session) (Settlement, error)
+    Snapshot(session) (json.RawMessage, error)
+}
+```
+
+## 4. 不要纳入状态机的对象
+
+- 吉王：当前吉王 + 任期历史 + 收益进位，属于账本
+- 钱包流水：只增不改
+- 奖品库存：库存计数器
+- 风控案件：独立案件状态机，可单独接入 `statekit`
+
+## 5. 当前进度
+
+- 已完成：`pkg/statekit`
+- 已完成：交易订单状态机接入
+- 已完成：对对碰会话状态迁移校验
+- 待完成：吉祥赏/无限赏订单统一接入
+- 待完成：通用 `GameEngine` 和 `game_sessions`
+- 待完成：后台状态迁移历史与卡单筛选

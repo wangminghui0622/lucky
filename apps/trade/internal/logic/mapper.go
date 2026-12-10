@@ -34,6 +34,8 @@ func mapError(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		return status.Error(codes.NotFound, "order not found")
+	case errors.Is(err, store.ErrInvalidTransition):
+		return status.Error(codes.FailedPrecondition, "invalid order state transition")
 	case errors.Is(err, store.ErrConflict):
 		return status.Error(codes.FailedPrecondition, "order state conflict")
 	case errors.Is(err, store.ErrUnauthenticated):
