@@ -244,7 +244,7 @@ apps/admin-gateway/internal/logic/gacha/listGameSessionsLogic.go
 front/admin/src/views/gacha/GameSessionCenterView.vue
 ```
 
-各玩法终态登记在 `pkg/gamekit/session.go` 的 `sessionTerminalStates`；新玩法接入时需要补充。
+各玩法终态登记在 `pkg/gamekit/session.go` 的 `sessionTerminalStates`；新玩法可以在初始化时调用 `gamekit.RegisterTerminalStates(mode, states...)` 登记或覆盖。
 
 现有三个玩法仍使用各自表作为事实源，但已同步写入 `game_sessions` 投影：
 

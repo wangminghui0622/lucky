@@ -103,6 +103,10 @@ func TestSessionStoreLifecycle(t *testing.T) {
 	if !IsTerminalSessionState("match", 3) || IsTerminalSessionState("match", 1) {
 		t.Fatal("unexpected terminal state classification")
 	}
+	RegisterTerminalStates("test_mode", 7)
+	if !IsTerminalSessionState("test_mode", 7) || IsTerminalSessionState("test_mode", 1) {
+		t.Fatal("custom terminal states not registered")
+	}
 
 	if err := store.Transition(ctx, machine, "test_mode", created.ID, 0, 1,
 		json.RawMessage(`{}`), 1); !errors.Is(err, ErrConflict) {

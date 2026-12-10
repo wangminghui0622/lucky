@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"lucky/pkg/statekit"
@@ -229,14 +230,30 @@ func (s *SessionStore) ListTransitions(ctx context.Context, mode string, session
 }
 
 // sessionTerminalStates 保存各玩法已终结的状态，供后台“卡单”筛选使用。
-// 新增玩法接入 game_sessions 时在这里登记终态。
-var sessionTerminalStates = map[string][]int32{
-	"gashapon": {4, 5, 6, 7, 8, 9}, // DRAWN/GRANTED/CLOSED/EXPIRED/REFUNDED/FAILED
-	"infinite": {4, 5, 6, 7, 8, 9},
-	"match":    {3, 4}, // COMPLETED/EXPIRED
+// 新玩法接入 game_sessions 时通过 RegisterTerminalStates 登记终态。
+var (
+	sessionTerminalStates = map[string][]int32{
+		"gashapon": {4, 5, 6, 7, 8, 9}, // DRAWN/GRANTED/CLOSED/EXPIRED/REFUNDED/FAILED
+		"infinite": {4, 5, 6, 7, 8, 9},
+		"match":    {3, 4}, // COMPLETED/EXPIRED
+	}
+	sessionTerminalMu sync.RWMutex
+)
+
+// RegisterTerminalStates 登记或覆盖某个玩法的终态集合。
+func RegisterTerminalStates(mode string, states ...int32) {
+	if mode == "" || len(states) == 0 {
+		return
+	}
+	copied := append([]int32(nil), states...)
+	sessionTerminalMu.Lock()
+	sessionTerminalStates[mode] = copied
+	sessionTerminalMu.Unlock()
 }
 
 func IsTerminalSessionState(mode string, state int32) bool {
+	sessionTerminalMu.RLock()
+	defer sessionTerminalMu.RUnlock()
 	for _, terminal := range sessionTerminalStates[mode] {
 		if terminal == state {
 			return true
@@ -310,6 +327,7 @@ func (s *SessionStore) List(ctx context.Context, filter SessionFilter) (*Session
 		q = q.Where("updated_at < ?", filter.UpdatedBefore)
 		var clauses []string
 		var args []any
+		sessionTerminalMu.RLock()
 		for mode, states := range sessionTerminalStates {
 			if filter.Mode != "" && filter.Mode != mode {
 				continue
@@ -317,6 +335,7 @@ func (s *SessionStore) List(ctx context.Context, filter SessionFilter) (*Session
 			clauses = append(clauses, "(mode = ? AND state IN ?)")
 			args = append(args, mode, states)
 		}
+		sessionTerminalMu.RUnlock()
 		if len(clauses) > 0 {
 			q = q.Where("NOT ("+strings.Join(clauses, " OR ")+")", args...)
 		}
