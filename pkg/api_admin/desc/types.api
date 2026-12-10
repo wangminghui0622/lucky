@@ -741,8 +741,8 @@ type (
 		NextAfterPolicyId uint64 `json:"nextAfterPolicyId"`
 	}
 	ListPoolsReq {
-		Page int `json:"page,default=1" form:"page,default=1"`
-		PageSize int `json:"pageSize,default=20" form:"pageSize,default=20"`
+		Page int `json:"page,optional" form:"page,optional"`
+		PageSize int `json:"pageSize,optional" form:"pageSize,optional"`
 		Status string `json:"status,optional" form:"status,optional" validate:"omitempty,oneof=DRAFT LIVE SOLD_OUT SETTLED VOID"`
 	}
 	ListProductsReq {
@@ -954,8 +954,8 @@ type (
 		CostFen int64 `json:"costFen"`
 	}
 	PageReq {
-		Page int `json:"page,default=1" form:"page,default=1"`
-		PageSize int `json:"pageSize,default=10" form:"pageSize,default=10"`
+		Page int `json:"page,optional" form:"page,optional"`
+		PageSize int `json:"pageSize,optional" form:"pageSize,optional"`
 	}
 	PassRewardReq {
 		Level uint32 `json:"level"`

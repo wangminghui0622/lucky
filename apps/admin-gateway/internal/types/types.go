@@ -919,8 +919,8 @@ type ListPoliciesResp struct {
 }
 
 type ListPoolsReq struct {
-	Page     int    `json:"page,default=1" form:"page,default=1"`
-	PageSize int    `json:"pageSize,default=20" form:"pageSize,default=20"`
+	Page     int    `json:"page,optional" form:"page,optional"`
+	PageSize int    `json:"pageSize,optional" form:"pageSize,optional"`
 	Status   string `json:"status,optional" form:"status,optional" validate:"omitempty,oneof=DRAFT LIVE SOLD_OUT SETTLED VOID"`
 }
 
@@ -1207,8 +1207,8 @@ type OrderReportRow struct {
 }
 
 type PageReq struct {
-	Page     int `json:"page,default=1" form:"page,default=1"`
-	PageSize int `json:"pageSize,default=10" form:"pageSize,default=10"`
+	Page     int `json:"page,optional" form:"page,optional"`
+	PageSize int `json:"pageSize,optional" form:"pageSize,optional"`
 }
 
 type PassRewardReq struct {
