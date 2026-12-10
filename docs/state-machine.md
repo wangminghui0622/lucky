@@ -127,7 +127,48 @@ RESERVED -> DRAWN
 
 `Reserve` 和 `Release`/`Draw` 现在都会校验迁移。
 
-## 4. 新增玩法的接入方式
+## 4. 通用玩法会话表
+
+迁移：`script/sqls/32_game_sessions.sql`
+
+```sql
+CREATE TABLE game_sessions (
+  id BIGINT AUTO_INCREMENT,
+  tenant_id BIGINT NOT NULL,
+  mode VARCHAR(32) NOT NULL,
+  request_id VARCHAR(64) NOT NULL,
+  user_id BIGINT NOT NULL,
+  pool_id BIGINT NOT NULL,
+  state INT NOT NULL,
+  state_blob MEDIUMTEXT NOT NULL,
+  version BIGINT NOT NULL DEFAULT 1,
+  created_at DATETIME,
+  updated_at DATETIME,
+  UNIQUE KEY uk_game_session_request (tenant_id, mode, request_id),
+  ...
+);
+```
+
+约定：
+
+- 公共字段只放查询、并发控制、后台展示需要的
+- 玩法自己的数据全部放 `state_blob`
+- 每迁移一次 `state`，`version + 1`
+- `UPDATE ... WHERE id=? AND state=? AND version=?`
+- 业务写入和状态迁移在同一个事务
+
+代码：`pkg/gamekit/session.go`
+
+```go
+store := gamekit.NewSessionStore(db)
+session, err := store.Create(ctx, gamekit.SessionInput{...})
+err = store.Transition(ctx, machine, mode, sessionID, from, to, blob, version)
+err = store.TransitionTx(ctx, tx, machine, mode, sessionID, from, to, blob, version)
+```
+
+现有三个玩法仍使用各自表，后续通过 adapter 逐步接入；新玩法默认使用 `game_sessions`。
+
+## 5. 新增玩法的接入方式
 
 后面新增玩法时，不应复制交易订单状态机。
 
@@ -165,20 +206,21 @@ type GameEngine interface {
 }
 ```
 
-## 5. 不要纳入状态机的对象
+## 6. 不要纳入状态机的对象
 
 - 吉王：当前吉王 + 任期历史 + 收益进位，属于账本
 - 钱包流水：只增不改
 - 奖品库存：库存计数器
 - 风控案件：独立案件状态机，可单独接入 `statekit`
 
-## 6. 当前进度
+## 7. 当前进度
 
 - 已完成：`pkg/statekit`
 - 已完成：交易订单状态机接入
 - 已完成：对对碰会话状态迁移校验
 - 已完成：吉祥赏订单状态机
 - 已完成：`pkg/gamekit` 玩法注册接口
+- 已完成：通用 `game_sessions` 表和 `SessionStore`
 - 待完成：无限赏订单状态机
-- 待完成：通用 `game_sessions` 表和现有玩法适配
+- 待完成：现有吉祥赏/无限赏/对对碰适配 `game_sessions`
 - 待完成：后台状态迁移历史与卡单筛选

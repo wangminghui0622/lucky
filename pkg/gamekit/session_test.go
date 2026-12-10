@@ -1,0 +1,86 @@
+package gamekit
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"testing"
+	"time"
+
+	"lucky/pkg/statekit"
+	"lucky/pkg/utils/dbx"
+	"lucky/pkg/utils/tenantctx"
+
+	"gorm.io/gorm/logger"
+)
+
+func testSessionDB(t *testing.T) *SessionStore {
+	t.Helper()
+	dsn := os.Getenv("LUCKY_TEST_MYSQL_DSN")
+	if dsn == "" {
+		t.Skip("LUCKY_TEST_MYSQL_DSN not set")
+	}
+	db, err := dbx.Open(dbx.Config{
+		DataSource:             dsn,
+		MaxOpenConns:           10,
+		MaxIdleConns:           5,
+		ConnMaxLifetimeSeconds: 300,
+	})
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	db.Logger = logger.Default.LogMode(logger.Silent)
+	return NewSessionStore(db)
+}
+
+func TestSessionStoreLifecycle(t *testing.T) {
+	store := testSessionDB(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	requestID := fmt.Sprintf("game-session-test-%d", time.Now().UnixNano())
+	t.Cleanup(func() {
+		_ = store.db.Exec(`DELETE FROM game_sessions WHERE tenant_id=1 AND mode=? AND request_id=?`,
+			"test_mode", requestID).Error
+	})
+
+	machine := statekit.MustMachine("test.session", []statekit.Transition{
+		{From: 0, To: 1},
+		{From: 1, To: 2},
+	})
+	created, err := store.Create(ctx, SessionInput{
+		Mode: "test_mode", RequestID: requestID, UserID: 1001, PoolID: 2001,
+		State: 0, Blob: json.RawMessage(`{"step":0}`),
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	loaded, err := store.Get(ctx, "test_mode", created.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if loaded.State != 0 || string(loaded.Blob) != `{"step":0}` || loaded.Version != 1 {
+		t.Fatalf("unexpected session: %+v", loaded)
+	}
+
+	if err := store.Transition(ctx, machine, "test_mode", created.ID, 0, 1,
+		json.RawMessage(`{"step":1}`), 1); err != nil {
+		t.Fatalf("transition: %v", err)
+	}
+	loaded, err = store.Get(ctx, "test_mode", created.ID)
+	if err != nil {
+		t.Fatalf("get after transition: %v", err)
+	}
+	if loaded.State != 1 || loaded.Version != 2 {
+		t.Fatalf("unexpected transitioned session: %+v", loaded)
+	}
+
+	if err := store.Transition(ctx, machine, "test_mode", created.ID, 0, 1,
+		json.RawMessage(`{}`), 1); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale transition should conflict, got %v", err)
+	}
+	if err := store.Transition(ctx, machine, "test_mode", created.ID, 1, 0,
+		json.RawMessage(`{}`), 2); !errors.Is(err, ErrInvalidTransition) {
+		t.Fatalf("illegal transition should be rejected, got %v", err)
+	}
+}
