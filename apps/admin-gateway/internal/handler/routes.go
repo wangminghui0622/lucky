@@ -656,6 +656,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: gacha.ListGameSessionsHandler(serverCtx),
 				},
 				{
+					Method:  http.MethodPost,
+					Path:    "/gacha/sessions/:sessionId/actions",
+					Handler: gacha.ResolveGameSessionHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodGet,
 					Path:    "/gacha/sessions/:sessionId/transitions",
 					Handler: gacha.ListGameSessionTransitionsHandler(serverCtx),

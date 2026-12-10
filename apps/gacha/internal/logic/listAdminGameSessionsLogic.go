@@ -63,21 +63,7 @@ func (l *ListAdminGameSessionsLogic) ListAdminGameSessions(in *gacha.ListAdminGa
 	}
 	out := &gacha.ListAdminGameSessionsResponse{Total: page.Total}
 	for i := range page.Sessions {
-		session := &page.Sessions[i]
-		out.Sessions = append(out.Sessions, &gacha.AdminGameSession{
-			Id:        session.ID,
-			Mode:      session.Mode,
-			RequestId: session.RequestID,
-			UserId:    session.UserID,
-			PoolId:    session.PoolID,
-			State:     session.State,
-			StateBlob: string(session.Blob),
-			Version:   session.Version,
-			CreatedAt: session.CreatedAt.Unix(),
-			UpdatedAt: session.UpdatedAt.Unix(),
-			Stuck: in.StuckOnly ||
-				(session.UpdatedAt.Before(cutoff) && !gamekit.IsTerminalSessionState(session.Mode, session.State)),
-		})
+		out.Sessions = append(out.Sessions, toAdminGameSession(&page.Sessions[i], cutoff, in.StuckOnly))
 	}
 	return out, nil
 }

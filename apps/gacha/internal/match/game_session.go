@@ -70,9 +70,32 @@ func transitionMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, sess
 }
 
 func transitionMatchSessionBySessionID(ctx context.Context, tx *gorm.DB, tenant, sessionID int64, to int32) error {
-	return tx.WithContext(ctx).Exec(`UPDATE game_sessions gs
+	var current struct {
+		RequestID string
+		State     int32
+	}
+	res := tx.WithContext(ctx).Raw(`SELECT gs.request_id, gs.state
+		FROM game_sessions gs
+		JOIN match_sessions s ON s.tenant_id=gs.tenant_id AND s.request_id=gs.request_id
+		WHERE gs.tenant_id=? AND gs.mode=? AND s.id=?`,
+		tenant, gameSessionModeMatch, sessionID).Scan(&current)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil
+	}
+	upd := tx.WithContext(ctx).Exec(`UPDATE game_sessions gs
 		JOIN match_sessions s ON s.tenant_id=gs.tenant_id AND s.request_id=gs.request_id
 		SET gs.state=?, gs.version=gs.version+1, gs.updated_at=NOW()
 		WHERE gs.tenant_id=? AND gs.mode=? AND s.id=?`,
-		to, tenant, gameSessionModeMatch, sessionID).Error
+		to, tenant, gameSessionModeMatch, sessionID)
+	if upd.Error != nil {
+		return upd.Error
+	}
+	if upd.RowsAffected == 0 {
+		return nil
+	}
+	return gamekit.RecordTransitionTx(ctx, tx, tenant, gameSessionModeMatch, current.RequestID,
+		current.State, to, "projection.transition", "gacha")
 }

@@ -572,6 +572,16 @@ message ListAdminGameSessionTransitionsResponse {
   repeated AdminGameSessionTransition transitions = 1;
 }
 
+message ResolveAdminGameSessionRequest {
+  int64 session_id = 1;
+  string action = 2; // release_unpaid / skip_match
+}
+
+message ResolveAdminGameSessionResponse {
+  AdminGameSession session = 1;
+  bool changed = 2;
+}
+
 service Gacha {
   // 玩家
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
@@ -617,4 +627,5 @@ service Gacha {
   // 通用玩法会话：后台状态中心
   rpc ListAdminGameSessions(ListAdminGameSessionsRequest) returns (ListAdminGameSessionsResponse);
   rpc ListAdminGameSessionTransitions(ListAdminGameSessionTransitionsRequest) returns (ListAdminGameSessionTransitionsResponse);
+  rpc ResolveAdminGameSession(ResolveAdminGameSessionRequest) returns (ResolveAdminGameSessionResponse);
 }

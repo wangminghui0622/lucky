@@ -217,6 +217,18 @@ GET /console/v2/api/gacha/sessions/:sessionId/transitions
 - 按 `mode` / `state` / `requestId` / `userId` / `poolId` 筛选
 - `stuckOnly` + `stuckMinutes` 筛选超时未更新且未到终态的卡单
 - 查看单会话的 `game_session_transitions` 迁移历史
+- 受限后台补偿：
+  - 吉祥赏：仅允许释放未支付且仍为 `RESERVED` 的订单（`release_unpaid`）
+  - 对对碰：仅允许跳过未终结会话（`skip_match`）
+  - 无限赏：订单已落最终状态，不提供自动补偿
+  - 所有补偿都不自动退款，已支付订单必须走人工退款
+
+接口：
+
+```text
+POST /console/v2/api/gacha/sessions/:sessionId/actions
+body: {"action":"release_unpaid"|"skip_match"}
+```
 
 代码：
 
@@ -295,5 +307,6 @@ type GameEngine interface {
 - 已完成：会话状态迁移历史 `game_session_transitions`
 - 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 投影
 - 已完成：后台状态中心（会话列表、卡单筛选、迁移历史）
+- 已完成：受限后台补偿（未支付吉祥赏释放、对对碰跳过）
 - 已完成：投影玩法补写迁移历史
 - 待完成：三个玩法的事实源迁移到 `game_sessions`

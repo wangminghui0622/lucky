@@ -50,6 +50,7 @@ const (
 	Gacha_ListPoolHistory_FullMethodName                 = "/gacha.Gacha/ListPoolHistory"
 	Gacha_ListAdminGameSessions_FullMethodName           = "/gacha.Gacha/ListAdminGameSessions"
 	Gacha_ListAdminGameSessionTransitions_FullMethodName = "/gacha.Gacha/ListAdminGameSessionTransitions"
+	Gacha_ResolveAdminGameSession_FullMethodName         = "/gacha.Gacha/ResolveAdminGameSession"
 )
 
 // GachaClient is the client API for Gacha service.
@@ -94,6 +95,7 @@ type GachaClient interface {
 	// 通用玩法会话：后台状态中心
 	ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error)
 	ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error)
+	ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error)
 }
 
 type gachaClient struct {
@@ -383,6 +385,15 @@ func (c *gachaClient) ListAdminGameSessionTransitions(ctx context.Context, in *L
 	return out, nil
 }
 
+func (c *gachaClient) ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error) {
+	out := new(ResolveAdminGameSessionResponse)
+	err := c.cc.Invoke(ctx, Gacha_ResolveAdminGameSession_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GachaServer is the server API for Gacha service.
 // All implementations must embed UnimplementedGachaServer
 // for forward compatibility
@@ -425,6 +436,7 @@ type GachaServer interface {
 	// 通用玩法会话：后台状态中心
 	ListAdminGameSessions(context.Context, *ListAdminGameSessionsRequest) (*ListAdminGameSessionsResponse, error)
 	ListAdminGameSessionTransitions(context.Context, *ListAdminGameSessionTransitionsRequest) (*ListAdminGameSessionTransitionsResponse, error)
+	ResolveAdminGameSession(context.Context, *ResolveAdminGameSessionRequest) (*ResolveAdminGameSessionResponse, error)
 	mustEmbedUnimplementedGachaServer()
 }
 
@@ -524,6 +536,9 @@ func (UnimplementedGachaServer) ListAdminGameSessions(context.Context, *ListAdmi
 }
 func (UnimplementedGachaServer) ListAdminGameSessionTransitions(context.Context, *ListAdminGameSessionTransitionsRequest) (*ListAdminGameSessionTransitionsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListAdminGameSessionTransitions not implemented")
+}
+func (UnimplementedGachaServer) ResolveAdminGameSession(context.Context, *ResolveAdminGameSessionRequest) (*ResolveAdminGameSessionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ResolveAdminGameSession not implemented")
 }
 func (UnimplementedGachaServer) mustEmbedUnimplementedGachaServer() {}
 
@@ -1096,6 +1111,24 @@ func _Gacha_ListAdminGameSessionTransitions_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Gacha_ResolveAdminGameSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveAdminGameSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ResolveAdminGameSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ResolveAdminGameSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ResolveAdminGameSession(ctx, req.(*ResolveAdminGameSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Gacha_ServiceDesc is the grpc.ServiceDesc for Gacha service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1226,6 +1259,10 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAdminGameSessionTransitions",
 			Handler:    _Gacha_ListAdminGameSessionTransitions_Handler,
+		},
+		{
+			MethodName: "ResolveAdminGameSession",
+			Handler:    _Gacha_ResolveAdminGameSession_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

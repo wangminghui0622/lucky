@@ -97,6 +97,24 @@
           <template #default="{ record }">{{ formatTime(record.createdAt) }}</template>
         </a-table-column>
       </a-table>
+      <div v-if="selected?.stuck" class="history-actions">
+        <a-button
+          v-if="selected.mode === 'gashapon'"
+          danger
+          :loading="resolving"
+          @click="resolveSession('release_unpaid')"
+        >
+          {{ $t('gameSession.actions.releaseUnpaid') }}
+        </a-button>
+        <a-button
+          v-if="selected.mode === 'match'"
+          danger
+          :loading="resolving"
+          @click="resolveSession('skip_match')"
+        >
+          {{ $t('gameSession.actions.skipMatch') }}
+        </a-button>
+      </div>
       <p class="history-hint">{{ $t('gameSession.historyHint') }}</p>
     </a-modal>
   </div>
@@ -104,6 +122,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import { gameSessionClient, type GameSessionItem, type GameSessionTransitionItem } from '@/api/gameSession'
@@ -126,6 +145,7 @@ const query = reactive({
 
 const historyOpen = ref(false)
 const historyLoading = ref(false)
+const resolving = ref(false)
 const selected = ref<GameSessionItem | null>(null)
 const transitions = ref<GameSessionTransitionItem[]>([])
 
@@ -216,10 +236,7 @@ function handleTableChange(pag: { current?: number; pageSize?: number }) {
   load()
 }
 
-async function openHistory(record: GameSessionItem) {
-  selected.value = record
-  transitions.value = []
-  historyOpen.value = true
+async function loadTransitions(record: GameSessionItem) {
   historyLoading.value = true
   try {
     const resp = await gameSessionClient.Transitions(record.id, { mode: record.mode, limit: 100 })
@@ -227,6 +244,38 @@ async function openHistory(record: GameSessionItem) {
   } finally {
     historyLoading.value = false
   }
+}
+
+async function openHistory(record: GameSessionItem) {
+  selected.value = record
+  transitions.value = []
+  historyOpen.value = true
+  await loadTransitions(record)
+}
+
+function resolveSession(action: 'release_unpaid' | 'skip_match') {
+  const target = selected.value
+  if (!target) return
+  const title = action === 'release_unpaid'
+    ? t('gameSession.actions.releaseUnpaid')
+    : t('gameSession.actions.skipMatch')
+  Modal.confirm({
+    title,
+    content: t('gameSession.actions.confirm'),
+    okType: 'danger',
+    async onOk() {
+      resolving.value = true
+      try {
+        const resp = await gameSessionClient.Resolve(target.id, action)
+        if (resp.session) selected.value = resp.session
+        message.success(t('gameSession.actions.done'))
+        await load()
+        if (selected.value) await loadTransitions(selected.value)
+      } finally {
+        resolving.value = false
+      }
+    },
+  })
 }
 
 onMounted(load)
@@ -276,6 +325,13 @@ onMounted(load)
   gap: 16px;
   margin-bottom: 12px;
   color: #4b5563;
+}
+
+.history-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .history-hint {

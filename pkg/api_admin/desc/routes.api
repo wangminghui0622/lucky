@@ -408,6 +408,9 @@ service gateway-api {
 	@handler ListGameSessionTransitions
 	get /gacha/sessions/:sessionId/transitions (Empty) returns (Empty)
 
+	@handler ResolveGameSession
+	post /gacha/sessions/:sessionId/actions (Empty) returns (Empty)
+
 }
 
 @server (

@@ -110,6 +110,25 @@ func (s *SessionStore) Get(ctx context.Context, mode string, sessionID int64) (*
 	return &session, nil
 }
 
+// GetByID 按会话主键读取，供后台状态中心使用。
+func (s *SessionStore) GetByID(ctx context.Context, sessionID int64) (*Session, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var session Session
+	res := s.db.WithContext(ctx).
+		Where("tenant_id = ? AND id = ?", tenant, sessionID).
+		First(&session)
+	if errors.Is(res.Error, gorm.ErrRecordNotFound) {
+		return nil, ErrNotFound
+	}
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	return &session, nil
+}
+
 // Transition 用 state + version 做乐观锁迁移。调用方必须在同一事务里
 // 完成玩法自己的业务写入；本方法只负责会话状态和快照。
 func (s *SessionStore) Transition(

@@ -40,6 +40,8 @@ type (
 	ListAdminGameSessionsResponse           = gacha.ListAdminGameSessionsResponse
 	ListAdminGameSessionTransitionsRequest  = gacha.ListAdminGameSessionTransitionsRequest
 	ListAdminGameSessionTransitionsResponse = gacha.ListAdminGameSessionTransitionsResponse
+	ResolveAdminGameSessionRequest          = gacha.ResolveAdminGameSessionRequest
+	ResolveAdminGameSessionResponse         = gacha.ResolveAdminGameSessionResponse
 	ListAdminPoolsRequest                   = gacha.ListAdminPoolsRequest
 	ListAdminPoolsResponse                  = gacha.ListAdminPoolsResponse
 	ListBoxOpenRecordsRequest               = gacha.ListBoxOpenRecordsRequest
@@ -119,6 +121,7 @@ type (
 		// 通用玩法会话：后台状态中心
 		ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error)
 		ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error)
+		ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error)
 	}
 
 	defaultGacha struct {
@@ -292,4 +295,9 @@ func (m *defaultGacha) ListAdminGameSessions(ctx context.Context, in *ListAdminG
 func (m *defaultGacha) ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ListAdminGameSessionTransitions(ctx, in, opts...)
+}
+
+func (m *defaultGacha) ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.ResolveAdminGameSession(ctx, in, opts...)
 }

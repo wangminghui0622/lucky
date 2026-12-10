@@ -184,3 +184,8 @@ func (s *GachaServer) ListAdminGameSessionTransitions(ctx context.Context, in *g
 	l := logic.NewListAdminGameSessionTransitionsLogic(ctx, s.svcCtx)
 	return l.ListAdminGameSessionTransitions(in)
 }
+
+func (s *GachaServer) ResolveAdminGameSession(ctx context.Context, in *gacha.ResolveAdminGameSessionRequest) (*gacha.ResolveAdminGameSessionResponse, error) {
+	l := logic.NewResolveAdminGameSessionLogic(ctx, s.svcCtx)
+	return l.ResolveAdminGameSession(in)
+}

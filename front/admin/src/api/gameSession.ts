@@ -37,6 +37,11 @@ export interface ListGameSessionTransitionsResp {
   list?: GameSessionTransitionItem[]
 }
 
+export interface ResolveGameSessionResp {
+  session?: GameSessionItem
+  changed?: boolean
+}
+
 export interface ListGameSessionsParams {
   page: number
   pageSize: number
@@ -55,5 +60,8 @@ export const gameSessionClient = {
   },
   Transitions(sessionId: IntLike, params: { mode?: string; limit?: number } = {}): Promise<ListGameSessionTransitionsResp> {
     return http.get(`/console/v2/api/gacha/sessions/${encodeURIComponent(String(sessionId))}/transitions`, { params })
+  },
+  Resolve(sessionId: IntLike, action: 'release_unpaid' | 'skip_match'): Promise<ResolveGameSessionResp> {
+    return http.post(`/console/v2/api/gacha/sessions/${encodeURIComponent(String(sessionId))}/actions`, { action })
   },
 }

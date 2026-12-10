@@ -1887,4 +1887,12 @@ type (
 	ListGameSessionTransitionsResp {
 		List []GameSessionTransitionItem `json:"list"`
 	}
+	ResolveGameSessionReq {
+		SessionId int64 `path:"sessionId" validate:"gte=1"`
+		Action string `json:"action" validate:"required,oneof=release_unpaid skip_match"`
+	}
+	ResolveGameSessionResp {
+		Session AdminGameSessionItem `json:"session"`
+		Changed bool `json:"changed"`
+	}
 )

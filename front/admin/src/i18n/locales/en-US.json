@@ -1287,7 +1287,13 @@
     "normal": "Normal",
     "history": "History",
     "historyTitle": "State transition history",
-    "historyHint": "Transition history is written by SessionStore; existing projections do not record history yet.",
+    "historyHint": "Transition history is written by SessionStore and projection updates; projection creation is not recorded.",
+    "actions": {
+      "releaseUnpaid": "Release unpaid order",
+      "skipMatch": "Skip session",
+      "confirm": "This only repairs session state and does not refund money. Continue?",
+      "done": "Session resolved"
+    },
     "emptyTransitions": "No transitions",
     "fromState": "From",
     "toState": "To",

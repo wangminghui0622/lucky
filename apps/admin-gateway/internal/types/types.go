@@ -1560,6 +1560,16 @@ type ResetConsoleTotpResp struct {
 	SessionsRevoked uint32 `json:"sessionsRevoked"`
 }
 
+type ResolveGameSessionReq struct {
+	SessionId int64  `path:"sessionId" validate:"gte=1"`
+	Action    string `json:"action" validate:"required,oneof=release_unpaid skip_match"`
+}
+
+type ResolveGameSessionResp struct {
+	Session AdminGameSessionItem `json:"session"`
+	Changed bool                 `json:"changed"`
+}
+
 type ResolveRiskCaseReq struct {
 	CaseId         string `path:"caseId"`
 	OperationId    string `header:"Idempotency-Key,optional"`

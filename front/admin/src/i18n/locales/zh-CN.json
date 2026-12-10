@@ -1287,7 +1287,13 @@
     "normal": "正常",
     "history": "历史",
     "historyTitle": "状态迁移历史",
-    "historyHint": "迁移历史由 SessionStore 写入；现有三种玩法的投影更新暂不记录历史。",
+    "historyHint": "迁移历史由 SessionStore 和投影更新写入；创建投影本身不记录历史。",
+    "actions": {
+      "releaseUnpaid": "释放未支付订单",
+      "skipMatch": "跳过会话",
+      "confirm": "该操作只修复会话状态，不涉及退款。确定继续？",
+      "done": "会话已处理"
+    },
     "emptyTransitions": "暂无迁移历史",
     "fromState": "原状态",
     "toState": "新状态",
