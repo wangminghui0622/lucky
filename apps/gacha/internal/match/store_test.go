@@ -211,6 +211,49 @@ func TestMatchRoundSettlement(t *testing.T) {
 	}
 }
 
+func TestMatchSkipLogsTransition(t *testing.T) {
+	s := testMatchServer(t)
+	poolID := createMatchPool(t, s)
+	requestID := fmt.Sprintf("match-skip-%d", time.Now().UnixNano())
+
+	started, err := s.StartSession(matchCtx(), &matchpb.StartSessionRequest{
+		RequestId: requestID, UserId: 1, PoolId: poolID,
+	})
+	if err != nil {
+		t.Fatalf("start session: %v", err)
+	}
+	sessionID := started.Session.Id
+	if _, err := s.SelectDestiny(matchCtx(), &matchpb.SelectDestinyRequest{
+		SessionId: sessionID, RoundNo: 1, PatternId: 1,
+	}); err != nil {
+		t.Fatalf("select destiny: %v", err)
+	}
+	if _, err := s.SkipMatch(matchCtx(), &matchpb.SkipMatchRequest{SessionId: sessionID, UserId: 1}); err != nil {
+		t.Fatalf("skip session: %v", err)
+	}
+
+	var projection struct {
+		State   int32
+		Version int64
+	}
+	if err := s.db.Raw(`SELECT state, version FROM gacha_play.game_sessions
+		WHERE tenant_id=1 AND mode='match' AND request_id=?`, requestID).Scan(&projection).Error; err != nil {
+		t.Fatalf("load match projection: %v", err)
+	}
+	if projection.State != MatchSessionExpired {
+		t.Fatalf("expected expired projection, got %+v", projection)
+	}
+	var transitions int64
+	if err := s.db.Raw(`SELECT COUNT(*) FROM gacha_play.game_session_transitions
+		WHERE tenant_id=1 AND mode='match' AND request_id=? AND to_state=?`,
+		requestID, MatchSessionExpired).Scan(&transitions).Error; err != nil {
+		t.Fatalf("count expire transitions: %v", err)
+	}
+	if transitions != 1 {
+		t.Fatalf("expected 1 expire transition, got %d", transitions)
+	}
+}
+
 func TestMatchKingReward(t *testing.T) {
 	s := testMatchServer(t)
 	ctx := matchCtx()
