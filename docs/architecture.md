@@ -334,6 +334,8 @@ order.paid
 draw.completed            -- 信息类，无消费者
 infinite.draw.completed   -- 信息类，无消费者
 match.final_settled       -- 信息类，无消费者
+match.king.reward         -- 吉王收益发放
+match.champion.payout     -- 旧冠军模型历史事件
 prize.grant
 payment.refund
 notification.push
@@ -385,7 +387,7 @@ PAYING 返回 retryAfterMs
 HTTP 层 validate tag + RPC 层二次校验
 userId 从 JWT 取，不接受 body 传入
 price/amount 服务端计算，客户端不能传价格
-count 1~100，poolId >= 1
+count 1~200，poolId >= 1
 Idempotency-Key 1~64 字符；同 key 同参数返回已有结果
 回调验签 + timestamp + nonce + 金额 + 状态机
 金额统一整数分，不用浮点

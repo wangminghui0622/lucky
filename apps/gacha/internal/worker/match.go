@@ -139,7 +139,8 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 	return ops.complete(ctx, tenantID, event.ID)
 }
 
-// processMatchChampionPayout 发放被替换冠军的待结算收益。
+// processMatchChampionPayout 发放旧冠军模型的历史待结算收益；
+// 新吉王收益使用 match.king.reward / processMatchKingReward。
 func processMatchChampionPayout(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, ops outboxOps) error {
 	var payout matchChampionPayout
 	if err := json.Unmarshal([]byte(event.Payload), &payout); err != nil {

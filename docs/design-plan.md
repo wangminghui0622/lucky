@@ -573,7 +573,7 @@ RPC 层：
 | 字段 | 规则 |
 |---|---|
 | poolId | int64，`gte=1` |
-| count | int64，`gte=1,lte=100` |
+| count | int64，`gte=1,lte=200` |
 | paymentMethod | `WALLET / ALIPAY / WECHAT / BANK_CARD` |
 | Idempotency-Key | 可选；1~64 字符；`[A-Za-z0-9_-]` |
 | userId | 从 JWT 取，不接受客户端传入 |
@@ -593,7 +593,7 @@ Idempotency-Key 为空 -> 服务端生成 requestId 并返回
 ```text
 池子必须存在且状态 LIVE
 count <= 桶剩余容量
-count <= 100
+count <= 200
 价格必须由服务端配置计算
 报价 userId / grossFen 必须匹配
 支付方式必须在允许列表
@@ -732,7 +732,7 @@ RPC 错误语义：
 ### 9.7 测试
 
 ```text
-count = 0 / 1 / 100 / 101
+count = 0 / 1 / 200 / 201
 poolId = 0 / 负数 / 不存在
 Idempotency-Key 64 / 65 字符
 同 key 同参数重复提交

@@ -30,8 +30,8 @@ type globalRuleRow struct {
 	DestinyReplenishCost int64     `gorm:"column:destiny_replenish_cost"`
 	ResumeEnabled        int64     `gorm:"column:resume_enabled"`
 	HostModeEnabled      int64     `gorm:"column:host_mode_enabled"`
-	HostMinPairs         int64     `gorm:"column:host_min_pairs"`
-	HostShareBps         int64     `gorm:"column:host_share_bps"`
+	HostMinPairs         int64     `gorm:"column:host_min_pairs"` // 历史字段：旧冠军模型，吉王不再使用
+	HostShareBps         int64     `gorm:"column:host_share_bps"` // 历史字段：旧冠军模型，吉王不再使用
 	RevenueBase          int64     `gorm:"column:revenue_base"`
 	LedgerType           int64     `gorm:"column:ledger_type"`
 	Status               int64     `gorm:"column:status"`
@@ -96,6 +96,7 @@ func defaultGlobalRule(tenant int64) *globalRuleRow {
 		InitialHandCount: 9, PairSize: 2, ReplenishCount: 1,
 		SecondDestinyEnabled: 1, DestinyDoubleEnabled: 1, DestinyIncome: 1,
 		DoubleDestinyBuff: 1, DestinyReplenishCost: 1, ResumeEnabled: 1,
+		// HostMinPairs/HostShareBps 仅为兼容旧后台表单保留，不参与吉王结算。
 		HostModeEnabled: 1, HostMinPairs: 6, HostShareBps: 50,
 		RevenueBase: 1, LedgerType: 0, Status: MatchConfigEnabled, CreatedAt: now, UpdatedAt: now,
 	}

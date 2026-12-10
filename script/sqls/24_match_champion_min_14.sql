@@ -1,4 +1,6 @@
--- 对对碰真实奖池：冠军最低总碰数统一为 14，与每回合最大碰数一致。
+-- 历史迁移：旧冠军模型的最低总碰数配置。
+-- 新环境请以 25_match_king.sql / 27_match_king_config_numbers.sql / 28_match_king_state_by_pool.sql 为准；
+-- 本文件保留用于已执行过旧迁移的环境。
 SET NAMES utf8mb4;
 USE gacha_play;
 

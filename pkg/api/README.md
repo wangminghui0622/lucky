@@ -25,7 +25,7 @@ POST /gacha/api/v1/payment/callback/:provider
 金额统一 int64 分
 userId 从 JWT 取，不接受 body 传入
 价格由服务端计算
-count 1..100
+count 1..200
 支付方式：WALLET / ALIPAY / WECHAT / BANK_CARD
 ```
 

@@ -600,7 +600,7 @@ PRIMARY KEY (tenant_id, order_id, bucket_no)
 | `request_hash` | varchar(64) | 请求参数摘要 |
 | `pool_id` | bigint | 赏池 ID |
 | `user_id` | bigint | 用户 ID |
-| `count` | int | 购买票数，1..100 |
+| `count` | int | 购买票数，1..200（火模式最高 200 抽） |
 | `amount_fen` | bigint | 订单金额 |
 | `payment_method` | tinyint | `1=WALLET`、`2=ALIPAY`、`3=WECHAT`、`4=BANK_CARD` |
 | `status` | tinyint | `0 CREATED`、`1 RESERVED`、`2 PAYING`、`3 PAID`、`4 DRAWN`、`5 GRANTED`、`6 CLOSED`、`7 EXPIRED`、`8 REFUNDED`、`9 FAILED` |
@@ -670,7 +670,7 @@ MVP 特别赏按 `count DESC, user_id ASC` 取第一名。
 | `pool_id` | bigint | 赏池 ID |
 | `user_id` | bigint | 用户 ID |
 | `count` | int | 抽数 |
-| `entries_json` | text | 本次结果 JSON 快照 |
+| `entries_json` | mediumtext | 本次结果 JSON 快照；200 抽可能超过 64KB |
 | `status` | tinyint | `1=DRAWN` |
 | `created_at` | datetime | 创建时间 |
 
@@ -706,7 +706,7 @@ MVP 特别赏按 `count DESC, user_id ASC` 取第一名。
 | `event_key` | varchar(128) | 事件幂等键 |
 | `aggregate_id` | varchar(64) | 聚合 ID，通常是 `request_id` |
 | `event_type` | varchar(64) | `prize.grant`、`draw.completed` |
-| `payload` | text | 事件 JSON |
+| `payload` | mediumtext | 事件 JSON；200 抽的 `draw.completed` 可能超过 64KB |
 | `status` | tinyint | `0=PENDING`、`1=PROCESSING`、`2=DONE`、`3=FAILED` |
 | `attempts` | int | 业务消费失败次数 |
 | `publish_attempts` | int | Kafka 投递失败次数（投递成功后清零） |
@@ -1087,7 +1087,7 @@ UNIQUE KEY uk_pool_prize (pool_id, prize_index)
 | `request_hash` | varchar(64) | 参数摘要 |
 | `pool_id` | bigint | 赏池 ID |
 | `user_id` | bigint | 用户 ID |
-| `count` | int | 抽数，1..100 |
+| `count` | int | 抽数，1..200 |
 | `amount_fen` | bigint | 金额 |
 | `payment_method` | tinyint | 1 WALLET / 2 ALIPAY / 3 WECHAT / 4 BANK_CARD |
 | `status` | tinyint | 0..9，同吉祥赏 |
@@ -1326,6 +1326,8 @@ worker 发奖：
 
 ## 6. 对对碰（Memory Match）
 
+> 吉王：抽中赏池指定赏档（默认最高档）成为吉王；新旧吉王之间的抽数 × 单抽奖励结算吉祥值，收益在换王时发放。
+
 ### 6.1 数据模型总览
 
 ```text
@@ -1341,6 +1343,8 @@ match_pools
   │       └─ 1:1 match_settlements
   ├─ 1:N match_records
   ├─ 1:N match_awards
+  ├─ 1:1 match_king_states（当前吉王与赏池累计抽数）
+  ├─ 1:N match_king_reigns（吉王任期与收益历史）
   └─ 1:N match_outbox_events
 ```
 
@@ -1363,9 +1367,9 @@ match_pools
 | `double_destiny_buff` | int | 双倍碰天命 buff |
 | `destiny_replenish_cost` | int | 天命补牌消耗 |
 | `resume_enabled` | tinyint | 中断续玩开关 |
-| `host_mode_enabled` | tinyint | 播主/擂主模式开关 |
-| `host_min_pairs` | int | 成为擂主最低总碰数 |
-| `host_share_bps` | int | 擂主分成比例，万分比 |
+| `host_mode_enabled` | tinyint | 播主模式开关（历史字段） |
+| `host_min_pairs` | int | 历史字段：旧冠军最低总碰数，已不参与吉王 |
+| `host_share_bps` | int | 历史字段：旧冠军分成，已不参与吉王 |
 | `revenue_base` | int | 1=实付金额，2=单抽标价 |
 | `ledger_type` | int | 资金流水类型 |
 | `status` | tinyint | 1=启用，0=停用 |
@@ -1378,7 +1382,9 @@ match_pools
 UNIQUE KEY uk_tenant (tenant_id)
 ```
 
-> 注意：`host_mode_enabled`、`host_min_pairs`、`host_share_bps`、`revenue_base`、`ledger_type` 是后台配置字段，不参与牌局，也不产生擂主/分成结算。
+> 注意：`host_mode_enabled`、`host_min_pairs`、`host_share_bps`、`revenue_base`、`ledger_type` 是后台配置字段，不参与牌局，也不产生收益结算。
+>
+> 吉王收益已改为赏池级配置：`config_json.kingPrizeTotalPairCount` 指定吉王赏档（`0`=最高档），`config_json.kingRewardCentiPoints` 指定每抽奖励（单位 0.01 吉祥值，默认 `139` 即 1.39）。
 
 #### `match_deck_templates` 牌堆模板
 
@@ -1443,7 +1449,7 @@ PRIMARY KEY (tenant_id, user_id, pool_id, pool_version)
 | `price_fen` | bigint | 每次购买价格 |
 | `rounds_per_purchase` | int | 每次购买回合数，1..100 |
 | `max_pair_count` | int | 每回合配对上限，1..27 |
-| `config_json` | text | 命定/牌堆/外观/擂主/展示配置 |
+| `config_json` | text | 命定/牌堆/外观/吉王/资格绑定/展示配置 |
 | `version` | int | 配置版本 |
 | `published_at` | datetime | 上架时间 |
 | `created_at` | datetime | 创建时间 |
@@ -1459,9 +1465,17 @@ PRIMARY KEY (tenant_id, user_id, pool_id, pool_version)
   "secondDestinyEnabled": false,
   "deckStrategy": 0,
   "followGlobal": true,
-  "buffChanceBps": 10000
+  "buffChanceBps": 10000,
+  "kingPrizeTotalPairCount": 0,
+  "kingRewardCentiPoints": 139
 }
 ```
+
+吉王配置：
+
+- `kingPrizeTotalPairCount`：抽中该碰数奖档即成为吉王；`0`=自动使用最高奖档
+- `kingRewardCentiPoints`：每抽奖励，单位 0.01 吉祥值；默认 `139`（1.39 吉祥值）
+- 按最保守口径（1 吉祥值最多兑 1 元）要求单抽奖励低于赏池售价，避免低价池出现奖励倒挂
 
 `buffChanceBps` 是超吉BUFF出现概率的万分比：
 
@@ -1607,6 +1621,61 @@ UNIQUE KEY uk_session_round (session_id, round_no)
 
 > `match_awards` 不存名称/图片；查询时 JOIN `match_prizes` 取名称/赏别。
 
+#### `match_king_states` 当前吉王状态
+
+按 `tenant_id + pool_id` 唯一，不随赏池版本重置。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `tenant_id` | bigint | 租户 ID |
+| `pool_id` | bigint | 赏池 ID |
+| `pool_version` | int | 最近一次写入的赏池版本 |
+| `draw_seq` | bigint | 赏池累计完成抽数 |
+| `king_user_id` | bigint | 当前吉王用户 ID，0=暂无 |
+| `king_session_id` | bigint | 当前吉王中奖会话 ID |
+| `king_start_draw` | bigint | 当前吉王中奖抽数 |
+| `king_started_at` | datetime | 当前吉王开始时间 |
+| `version` | bigint | 乐观锁版本 |
+
+#### `match_king_reigns` 吉王任期
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | bigint | 主键 |
+| `tenant_id` | bigint | 租户 ID |
+| `pool_id` | bigint | 赏池 ID |
+| `pool_version` | int | 中奖时的赏池版本 |
+| `user_id` | bigint | 吉王用户 ID |
+| `session_id` | bigint | 中奖会话 ID，唯一 |
+| `start_draw` | bigint | 成为吉王的抽数 |
+| `end_draw` | bigint | 被替换的抽数，当前任期为 0 |
+| `draw_count` | bigint | 收益区间抽数 |
+| `reward_per_draw_centi` | bigint | 每抽奖励（0.01 吉祥值） |
+| `reward_centi_points` | bigint | 该任期收益（0.01 吉祥值） |
+| `credited_points` | bigint | 实际入账吉祥值（整数） |
+| `status` | tinyint | 0=当前吉王，1=已结算 |
+| `reward_status` | tinyint | 0=待发放，1=已发放，2=发放失败 |
+| `started_at` | datetime | 开始时间 |
+| `ended_at` | datetime | 结束时间 |
+
+#### `match_king_reward_carry` 吉王收益进位
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `tenant_id` | bigint | 租户 ID |
+| `user_id` | bigint | 用户 ID |
+| `remainder_centi` | bigint | 吉祥值小数进位余额（0.01 吉祥值），范围 -50..49 |
+| `version` | bigint | 版本号 |
+
+收益规则：
+
+1. 每次会话结算时，赏池 `draw_seq + 1`；
+2. 本局命中的奖档 == 吉王赏档时，新吉王产生；
+3. 上一任吉王收益 = `(新吉王中奖抽数 - 旧吉王中奖抽数) × 每抽奖励`；
+4. 收益以 0.01 吉祥值精确记账，通过 `match.king.reward` outbox 入吉祥值钱包；
+5. 同一用户再次中奖：先结算上一段任期，再开启新任期；
+6. `match_champions` / `match_champion_events` / `match_champion_payouts` 是旧冠军模型的历史兼容表，新逻辑不再写入。
+
 #### 购买流程
 
 1. `assets-rpc Hold`
@@ -1617,9 +1686,13 @@ UNIQUE KEY uk_session_round (session_id, round_no)
 
 结构同其他 outbox：
 
-- `event_type='match.prize.grant'`
-- `aggregate_id=request_id`
+- `event_type='match.prize.grant'`：奖品发放
+- `event_type='match.final_settled'`：终局信息事件
+- `event_type='match.king.reward'`：吉王任期收益发放
+- `event_type='match.champion.payout'`：旧冠军模型历史事件，仅兼容存量
+- `aggregate_id` 为 request_id 或中奖 session_id
 - `status` 0/1/2/3
+- `payload` 使用 `mediumtext`，避免大批量事件超过 TEXT 上限
 
 ### 6.3 后台配置
 
@@ -1649,10 +1722,10 @@ DELETE /console/v2/api/gacha/match/appearances/:id
 ```json
 {
   "name": "高达·星尘对对碰",
-  "priceFen": 100,
+  "priceFen": 1000,
   "roundsPerPurchase": 1,
   "maxPairCount": 14,
-  "configJson": "{\"coverImage\":\"https://...\",\"tags\":[\"高达\",\"新品\"],\"secondDestinyEnabled\":false,\"deckStrategy\":0}",
+  "configJson": "{\"coverImage\":\"https://...\",\"tags\":[\"高达\",\"新品\"],\"secondDestinyEnabled\":false,\"deckStrategy\":0,\"kingPrizeTotalPairCount\":0,\"kingRewardCentiPoints\":139}",
   "prizes": [
     {
       "prizeIndex": 1,
@@ -1690,6 +1763,7 @@ DELETE /console/v2/api/gacha/match/appearances/:id
 - 同一赏池 `total_pair_count` 不能重复
 - 同一赏池 `prize_index` 不能重复
 - 同一商品 SKU 是否重复由运营规范约束，后端当前不强制去重
+- `kingRewardCentiPoints` 按最保守口径必须低于 `price_fen`，防止单抽奖励高于售价
 
 #### 当前运行时说明
 
@@ -1700,7 +1774,8 @@ DELETE /console/v2/api/gacha/match/appearances/:id
 - `pair_probability_mode`、`initial_hand_count`、`pair_size`、`replenish_count` 等全局规则字段只作为后台配置，不参与发牌；
 - `match_deck_templates` 当前不会按模板 ID 参与 `deckForRound`，牌局引擎直接按种子洗 54 张；
 - 用户选择的卡面/卡背写入 `match_user_appearances`，牌局外观快照写入 `match_sessions.appearance_json`；
-- 当前不提供擂主/分成能力。
+- 吉王能力已提供：抽中指定赏档成为吉王，按新旧吉王之间的抽数 × 每抽奖励结算吉祥值；
+- `match_global_rules.host_min_pairs/host_share_bps` 仅为历史字段，不再参与吉王结算。
 
 ### 6.4 购买与会话
 
@@ -1710,6 +1785,8 @@ DELETE /console/v2/api/gacha/match/appearances/:id
 POST /gacha/api/v1/memory-match/quote              # 报价试算
 POST /gacha/api/v1/memory-match/purchase           # 余额/支付宝/微信/银行卡购买
 GET  /gacha/api/v1/memory-match/payments/:requestId # 外部支付短轮询
+GET  /gacha/api/v1/memory-match/configs/:configId/king         # 当前吉王状态
+GET  /gacha/api/v1/memory-match/configs/:configId/king/history # 吉王任期历史
 ```
 
 支付方式：
@@ -1981,7 +2058,16 @@ POST /memory-match/sessions/:sessionId/skip
    - `total_pair_count`
    - `status=1 COMPLETED`
 5. 写 `match.final_settled` outbox；
-6. 按 `config_json.championMinTotalPairs/championShareBps` 更新冠军；被替换冠军的待发放收益写 `match.champion.payout`，由 worker 入现金钱包。
+6. 吉王结算：
+   - 赏池累计抽数 `draw_seq + 1`；
+   - 本局命中的奖档等于 `kingPrizeTotalPairCount`（0 时取最高奖档）时，新吉王产生；
+   - 上一任吉王收益 = `(新吉王中奖抽数 - 旧吉王中奖抽数) × reward_per_draw_centi`；
+   - 任期收益写 `match_king_reigns`，并写 `match.king.reward` outbox；
+   - gacha 结算时按 `(收益 + 进位余额)` 换算整数吉祥值，写入 `credited_points` 并保留 0.01 精度进位；
+   - worker 只负责按 `credited_points` 入 `WALLET_KIND_FORTUNE` 钱包；
+   - 同一用户再次中奖时，先结算上一段任期，再开启新任期。
+
+> 旧 `match.champion.payout` 只处理历史存量事件，新结算不再生成。
 
 worker 发奖：
 
@@ -2014,6 +2100,9 @@ worker 发奖：
 4. 结算按 `total_pair_count <= 总碰数` 取最高档；0 碰必须有奖；命中档位必须还有库存。
 5. 牌局中途不能重复完成同一回合。
 6. 商品档位使用 `match_prizes.image_url` 展示/入库；发奖 worker 会把它写入吉仓 `image_url`。
+7. 每个赏池同一时刻只有一个 `status=0` 的当前吉王任期。
+8. 吉王收益区间 = 新吉王中奖抽数 - 旧吉王中奖抽数；同一抽不会重复计入两段任期。
+9. 吉王收益按 0.01 吉祥值精确记录；整数入账 + 进位余额必须满足 `累计精确收益 = 已入账吉祥值 × 100 + 进位余额`。
 
 ---
 
@@ -2267,6 +2356,8 @@ Payment:
 - 绑定策略要求的事实缺失时直接拒绝，返回原因 `MISSING_REQUIRED_FACT`
 - 决策写入 `eligibility_decision_logs`，幂等键 `decision_no='d_'+request_id`（绑定时追加 `:eligibility:<index>`）
 - 拒绝时返回 gRPC `Aborted`，交易订单标记失败
+- 当前线上赏池均未配置 `eligibilityBindings`，因此资格校验默认放行；已存在的 `draw.standard_guard` / `draw.vip_guard` / `book.balance_guard` 策略需要绑定后才会生效
+- 客户端传入的 `eligibilityFacts` 会覆盖服务端加载的同名事实，关键资格判断应优先使用服务端事实
 
 #### 风控 `RiskEvaluate`
 
@@ -2278,11 +2369,13 @@ Payment:
 - 多条规则命中时取动作等级最高的一条，风险分取最高分，原因码收集全部命中规则
 - `ALLOW/OBSERVE` 放行；`CHALLENGE/LIMIT/REVIEW/DENY` 返回不通过，交易释放预占桶并标记失败
 - `risk_score`：支持 LOW=30、MEDIUM=60、HIGH=90，或直接配置 1-100 的数字分值
-- 种子规则与 `server_v2` 默认风控等价：
+- 当前线上规则：
+  - `rule.amount.high`：`amount_fen >= 10000000`（10 万元）-> `CHALLENGE`，HIGH
   - `device.integrity_failures >= 1` -> `CHALLENGE`，60 分
   - `device.registration_count_24h >= 5` -> `LIMIT`，75 分
   - `payment.chargeback_count >= 1` -> `REVIEW`，90 分
 - 客户端通过 `riskNumericFeatures` 传同名特征；未传特征时规则自动跳过
+- 当前小程序购买请求未上报 `riskNumericFeatures`，因此设备/注册数/拒付规则实际不会命中；真正稳定生效的是服务端计算的 `amount_fen` 金额规则
 - 只有 `REVIEW` 会生成 `risk_cases` 和 `risk_case_events`；`CHALLENGE/LIMIT/DENY` 直接返回决策，不建案件，与 `server_v2` 一致
 
 #### 风控候选策略 / 灰度 / 影子 / 决策审计
@@ -2397,14 +2490,16 @@ Gacha.GetPool（服务端定价）
 - 项目类型按 `biz_type` 推导：
   - `trade` / `trade_loyalty` / `gacha_prize` -> 扭蛋机
   - `infinite` / `infinite_loyalty` / `infinite_prize` -> 无限赏
-  - `match` / `match_loyalty` / `match_prize` / `match_champion` -> 对对碰
+  - `match` / `match_loyalty` / `match_prize` / `match_king` -> 对对碰
+  - `match_champion` -> 对对碰旧冠军模型历史流水
   - `campaign_prize` -> 活动
   - `mock_recharge` -> 充值
 - 项目名称通过业务单号关联对应赏池：
   - 消费冻结：`gacha_trade.orders` -> 赏池
   - 奖品发放：`gashapon_awards` / `infinite_awards` / `match_awards` -> 赏池
-  - 对对碰冠军：`match_champion_payouts` -> 赏池
-- 备注按业务类型展示：抽赏奖励、开箱奖励、对对碰奖励、冠军收益、活动奖励、充值、冻结、解冻、扣款
+  - 对对碰吉王：`match_king_reigns` -> 赏池
+  - 旧冠军历史：`match_champion_payouts` -> 赏池
+- 备注按业务类型展示：抽赏奖励、开箱奖励、对对碰奖励、吉王收益、旧冠军收益、活动奖励、充值、冻结、解冻、扣款
 - 支持按时间、用户ID、昵称、手机号、项目类型、项目名称、钱包类型、方向、余额变动范围筛选
 - 手机号通过 identity 精确查询解析为用户ID
 

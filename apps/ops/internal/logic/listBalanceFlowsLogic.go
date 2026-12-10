@@ -205,18 +205,19 @@ SELECT
   CASE
     WHEN l.biz_type IN ('trade','trade_loyalty','gacha_prize') THEN 'gashapon'
     WHEN l.biz_type IN ('infinite','infinite_loyalty','infinite_prize') THEN 'infinite'
-    WHEN l.biz_type IN ('match','match_loyalty','match_prize','match_champion') THEN 'match'
+    WHEN l.biz_type IN ('match','match_loyalty','match_prize','match_king','match_champion') THEN 'match'
     WHEN l.biz_type='campaign_prize' THEN 'campaign'
     WHEN l.biz_type='mock_recharge' THEN 'recharge'
     ELSE 'other'
   END AS project,
-  COALESCE(gp.name, ip.name, mp.name, mp2.name, gp2.name, ip2.name, mp3.name, mp4.name, '') AS project_name,
+  COALESCE(gp.name, ip.name, mp.name, mp2.name, gp2.name, ip2.name, mp3.name, mp5.name, mp4.name, '') AS project_name,
   COALESCE(po.provider_order_id,'') AS third_party_order_id,
   CASE
     WHEN l.biz_type='gacha_prize' THEN '抽赏奖励'
     WHEN l.biz_type='infinite_prize' THEN '开箱奖励'
     WHEN l.biz_type='match_prize' THEN '对对碰奖励'
-    WHEN l.biz_type='match_champion' THEN '冠军收益'
+    WHEN l.biz_type='match_king' THEN '吉王收益'
+    WHEN l.biz_type='match_champion' THEN '冠军收益（历史）'
     WHEN l.biz_type='campaign_prize' THEN '活动奖励'
     WHEN l.biz_type='mock_recharge' THEN '充值'
     WHEN l.biz_type='trade' THEN '抽赏冻结'
@@ -251,6 +252,10 @@ LEFT JOIN gacha_play.match_pools mp3
   ON l.biz_type='match_prize' AND mp3.tenant_id=l.tenant_id
  AND mp3.id=(SELECT a.pool_id FROM gacha_play.match_awards a
              WHERE a.tenant_id=l.tenant_id AND a.request_id=l.biz_id LIMIT 1)
+LEFT JOIN gacha_play.match_king_reigns mkr
+  ON mkr.tenant_id=l.tenant_id AND l.biz_type='match_king'
+ AND mkr.id=CAST(l.biz_id AS UNSIGNED)
+LEFT JOIN gacha_play.match_pools mp5 ON mp5.tenant_id=l.tenant_id AND mp5.id=mkr.pool_id
 LEFT JOIN gacha_play.match_champion_payouts mcp
   ON mcp.tenant_id=l.tenant_id AND l.biz_type='match_champion'
  AND mcp.id=CAST(l.biz_id AS UNSIGNED)

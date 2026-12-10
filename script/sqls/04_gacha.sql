@@ -564,14 +564,14 @@ CREATE TABLE IF NOT EXISTS `match_champions` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`tenant_id`,`pool_id`,`pool_version`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰冠军';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰旧冠军模型（历史兼容，吉王已替代）';
 
 CREATE TABLE IF NOT EXISTS `match_champion_events` (
   `session_id` bigint NOT NULL COMMENT '会话ID',
   `tenant_id` bigint NOT NULL COMMENT '租户ID',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (`session_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰冠军结算去重';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰旧冠军结算去重（历史兼容）';
 
 CREATE TABLE IF NOT EXISTS `match_champion_payouts` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '自增主键',
@@ -586,7 +586,7 @@ CREATE TABLE IF NOT EXISTS `match_champion_payouts` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_match_champion_payout_session` (`displaced_session_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰冠军收益发放';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='对对碰旧冠军收益发放（历史兼容）';
 
 
 CREATE TABLE IF NOT EXISTS `match_sessions` (

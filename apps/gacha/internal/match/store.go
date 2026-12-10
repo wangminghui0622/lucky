@@ -148,6 +148,8 @@ type rules struct {
 	DeckStrategy         int  `json:"deckStrategy"`
 }
 
+// championRow 是旧冠军模型的历史兼容结构，仅 GetChampion 查询旧表时使用；
+// 新吉王逻辑见 king.go 的 kingStateRow/kingReignRow。
 type championRow struct {
 	TenantID         int64 `gorm:"column:tenant_id"`
 	PoolID           int64 `gorm:"column:pool_id"`
@@ -160,6 +162,7 @@ type championRow struct {
 	Exists           bool  `gorm:"-"`
 }
 
+// championPayoutEvent 是旧冠军模型的历史 outbox 载荷，仅供存量事件兼容。
 type championPayoutEvent struct {
 	PayoutID  int64  `json:"payoutId"`
 	UserID    int64  `json:"userId"`
@@ -1022,6 +1025,7 @@ func (s *Server) GetPool(ctx context.Context, in *matchpb.GetPoolRequest) (*matc
 	return &matchpb.PoolResponse{Pool: toPool(p, prizes)}, nil
 }
 
+// GetChampion 读取旧冠军表，仅为历史接口/数据兼容保留；新客户端应使用 GetKing/ListKingHistory。
 func (s *Server) GetChampion(ctx context.Context, in *matchpb.GetChampionRequest) (*matchpb.GetChampionResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {

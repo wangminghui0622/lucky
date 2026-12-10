@@ -115,8 +115,6 @@ type matchRules struct {
 	DestinyReplenishCost    *int32  `json:"destinyReplenishCost"`
 	ResumeEnabled           *bool   `json:"resumeEnabled"`
 	HostModeEnabled         *bool   `json:"hostModeEnabled"`
-	HostMinPairs            *int32  `json:"hostMinPairs"`
-	HostShareBps            *int32  `json:"hostShareBps"`
 	KingPrizeTotalPairCount *int32  `json:"kingPrizeTotalPairCount"`
 	KingRewardCentiPoints   *int64  `json:"kingRewardCentiPoints"`
 }
