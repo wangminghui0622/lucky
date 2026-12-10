@@ -402,6 +402,12 @@ service gateway-api {
 	@handler ListPrizeGrades
 	get /gacha/prize-grades (Empty) returns (Empty)
 
+	@handler ListGameSessions
+	get /gacha/sessions (Empty) returns (Empty)
+
+	@handler ListGameSessionTransitions
+	get /gacha/sessions/:sessionId/transitions (Empty) returns (Empty)
+
 }
 
 @server (

@@ -650,6 +650,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/gacha/prize-grades",
 					Handler: gacha.ListPrizeGradesHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/sessions",
+					Handler: gacha.ListGameSessionsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/sessions/:sessionId/transitions",
+					Handler: gacha.ListGameSessionTransitionsHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

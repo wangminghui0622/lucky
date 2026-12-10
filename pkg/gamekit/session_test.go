@@ -83,6 +83,26 @@ func TestSessionStoreLifecycle(t *testing.T) {
 	if len(logs) != 1 || logs[0].FromState != 0 || logs[0].ToState != 1 {
 		t.Fatalf("unexpected transition logs: %+v", logs)
 	}
+	page, err := store.List(ctx, SessionFilter{Mode: "test_mode", RequestID: requestID, Limit: 10})
+	if err != nil {
+		t.Fatalf("list sessions: %v", err)
+	}
+	if page.Total != 1 || len(page.Sessions) != 1 || page.Sessions[0].ID != created.ID {
+		t.Fatalf("unexpected session page: %+v", page)
+	}
+	stuckPage, err := store.List(ctx, SessionFilter{
+		Mode: "test_mode", RequestID: requestID, StuckOnly: true,
+		UpdatedBefore: time.Now().Add(time.Minute), Limit: 10,
+	})
+	if err != nil {
+		t.Fatalf("list stuck sessions: %v", err)
+	}
+	if stuckPage.Total != 1 {
+		t.Fatalf("unexpected stuck total: %+v", stuckPage)
+	}
+	if !IsTerminalSessionState("match", 3) || IsTerminalSessionState("match", 1) {
+		t.Fatal("unexpected terminal state classification")
+	}
 
 	if err := store.Transition(ctx, machine, "test_mode", created.ID, 0, 1,
 		json.RawMessage(`{}`), 1); !errors.Is(err, ErrConflict) {

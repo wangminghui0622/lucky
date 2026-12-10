@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"lucky/pkg/statekit"
@@ -206,6 +207,112 @@ func (s *SessionStore) ListTransitions(ctx context.Context, mode string, session
 		Limit(limit).
 		Find(&rows).Error
 	return rows, err
+}
+
+// sessionTerminalStates 保存各玩法已终结的状态，供后台“卡单”筛选使用。
+// 新增玩法接入 game_sessions 时在这里登记终态。
+var sessionTerminalStates = map[string][]int32{
+	"gashapon": {4, 5, 6, 7, 8, 9}, // DRAWN/GRANTED/CLOSED/EXPIRED/REFUNDED/FAILED
+	"infinite": {4, 5, 6, 7, 8, 9},
+	"match":    {3, 4}, // COMPLETED/EXPIRED
+}
+
+func IsTerminalSessionState(mode string, state int32) bool {
+	for _, terminal := range sessionTerminalStates[mode] {
+		if terminal == state {
+			return true
+		}
+	}
+	return false
+}
+
+type SessionFilter struct {
+	Mode          string
+	State         *int32
+	RequestID     string
+	UserID        int64
+	PoolID        int64
+	StuckOnly     bool
+	UpdatedBefore time.Time
+	Offset        int
+	Limit         int
+}
+
+type SessionPage struct {
+	Sessions []Session
+	Total    int64
+}
+
+// RecordTransitionTx 在玩法投影更新后补写一条迁移历史。
+// 会话投影不存在时插入 0 行，不产生历史。
+func RecordTransitionTx(ctx context.Context, tx *gorm.DB, tenant int64, mode, requestID string,
+	from, to int32, event, actor string) error {
+	return tx.WithContext(ctx).Exec(`INSERT INTO game_session_transitions
+		(tenant_id, mode, session_id, request_id, from_state, to_state, event, actor, created_at)
+		SELECT tenant_id, mode, id, request_id, ?, ?, ?, ?, NOW()
+		FROM game_sessions
+		WHERE tenant_id=? AND mode=? AND request_id=?`,
+		from, to, event, actor, tenant, mode, requestID).Error
+}
+
+// List 供后台状态中心分页查询会话。
+// StuckOnly 只筛选超时未更新且未处于终态的会话。
+func (s *SessionStore) List(ctx context.Context, filter SessionFilter) (*SessionPage, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if filter.Limit <= 0 || filter.Limit > 200 {
+		filter.Limit = 20
+	}
+	if filter.Offset < 0 {
+		filter.Offset = 0
+	}
+	q := s.db.WithContext(ctx).Model(&Session{}).Where("tenant_id = ?", tenant)
+	if filter.Mode != "" {
+		q = q.Where("mode = ?", filter.Mode)
+	}
+	if filter.State != nil {
+		q = q.Where("state = ?", *filter.State)
+	}
+	if filter.RequestID != "" {
+		q = q.Where("request_id = ?", filter.RequestID)
+	}
+	if filter.UserID > 0 {
+		q = q.Where("user_id = ?", filter.UserID)
+	}
+	if filter.PoolID > 0 {
+		q = q.Where("pool_id = ?", filter.PoolID)
+	}
+	if filter.StuckOnly {
+		if filter.UpdatedBefore.IsZero() {
+			filter.UpdatedBefore = time.Now().Add(-30 * time.Minute)
+		}
+		q = q.Where("updated_at < ?", filter.UpdatedBefore)
+		var clauses []string
+		var args []any
+		for mode, states := range sessionTerminalStates {
+			if filter.Mode != "" && filter.Mode != mode {
+				continue
+			}
+			clauses = append(clauses, "(mode = ? AND state IN ?)")
+			args = append(args, mode, states)
+		}
+		if len(clauses) > 0 {
+			q = q.Where("NOT ("+strings.Join(clauses, " OR ")+")", args...)
+		}
+	}
+	var total int64
+	if err := q.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return nil, err
+	}
+	var rows []Session
+	if err := q.Order("updated_at DESC, id DESC").
+		Offset(filter.Offset).Limit(filter.Limit).
+		Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	return &SessionPage{Sessions: rows, Total: total}, nil
 }
 
 func (s *SessionStore) LockTx(ctx context.Context, tx *gorm.DB, mode string, sessionID int64) (*Session, error) {

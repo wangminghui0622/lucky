@@ -346,6 +346,16 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     component: () => import('@/views/gacha/GachaMatchView.vue'),
   },
   {
+    name: 'gacha-sessions',
+    path: 'gacha/sessions',
+    title: 'nav.gameSession',
+    permission: { resource: 'gacha.pool', action: 'read' },
+    showInMenu: false,
+    icon: UnorderedListOutlined,
+    backFallback: '/gacha',
+    component: () => import('@/views/gacha/GameSessionCenterView.vue'),
+  },
+  {
     name: 'gacha-codex',
     path: 'gacha/codex',
     title: 'nav.gachaCodex',
@@ -760,7 +770,7 @@ export interface MenuNode {
 }
 
 const CATALOG_CHILDREN = ['catalog-ip', 'catalog-brand', 'catalog-series', 'catalog'] as const
-const GACHA_CHILDREN = ['gacha-grade', 'gacha', 'gacha-match', 'gacha-codex'] as const
+const GACHA_CHILDREN = ['gacha-grade', 'gacha', 'gacha-match', 'gacha-sessions', 'gacha-codex'] as const
 const CUSTOMER_CHILDREN = [
   'customers',
   'customer-shipments',

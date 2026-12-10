@@ -19,35 +19,37 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Gacha_GetPool_FullMethodName                = "/gacha.Gacha/GetPool"
-	Gacha_ListPools_FullMethodName              = "/gacha.Gacha/ListPools"
-	Gacha_Reserve_FullMethodName                = "/gacha.Gacha/Reserve"
-	Gacha_Release_FullMethodName                = "/gacha.Gacha/Release"
-	Gacha_Draw_FullMethodName                   = "/gacha.Gacha/Draw"
-	Gacha_GetOrder_FullMethodName               = "/gacha.Gacha/GetOrder"
-	Gacha_ListRecords_FullMethodName            = "/gacha.Gacha/ListRecords"
-	Gacha_ListWarehouse_FullMethodName          = "/gacha.Gacha/ListWarehouse"
-	Gacha_GetWarehouseItem_FullMethodName       = "/gacha.Gacha/GetWarehouseItem"
-	Gacha_OpenBox_FullMethodName                = "/gacha.Gacha/OpenBox"
-	Gacha_ListBoxOpenRecords_FullMethodName     = "/gacha.Gacha/ListBoxOpenRecords"
-	Gacha_ListBoxTemplates_FullMethodName       = "/gacha.Gacha/ListBoxTemplates"
-	Gacha_GetBoxTemplate_FullMethodName         = "/gacha.Gacha/GetBoxTemplate"
-	Gacha_CreateBoxTemplate_FullMethodName      = "/gacha.Gacha/CreateBoxTemplate"
-	Gacha_UpdateBoxTemplate_FullMethodName      = "/gacha.Gacha/UpdateBoxTemplate"
-	Gacha_CreatePool_FullMethodName             = "/gacha.Gacha/CreatePool"
-	Gacha_UpdatePool_FullMethodName             = "/gacha.Gacha/UpdatePool"
-	Gacha_PublishPool_FullMethodName            = "/gacha.Gacha/PublishPool"
-	Gacha_RetirePool_FullMethodName             = "/gacha.Gacha/RetirePool"
-	Gacha_VoidPool_FullMethodName               = "/gacha.Gacha/VoidPool"
-	Gacha_AssignLuckyUser_FullMethodName        = "/gacha.Gacha/AssignLuckyUser"
-	Gacha_ListAdminPools_FullMethodName         = "/gacha.Gacha/ListAdminPools"
-	Gacha_ListCollectionSets_FullMethodName     = "/gacha.Gacha/ListCollectionSets"
-	Gacha_CreateCollectionSet_FullMethodName    = "/gacha.Gacha/CreateCollectionSet"
-	Gacha_UpdateCollectionSet_FullMethodName    = "/gacha.Gacha/UpdateCollectionSet"
-	Gacha_SetCollectionSetStatus_FullMethodName = "/gacha.Gacha/SetCollectionSetStatus"
-	Gacha_GetCollectionSetData_FullMethodName   = "/gacha.Gacha/GetCollectionSetData"
-	Gacha_VoidAdminPools_FullMethodName         = "/gacha.Gacha/VoidAdminPools"
-	Gacha_ListPoolHistory_FullMethodName        = "/gacha.Gacha/ListPoolHistory"
+	Gacha_GetPool_FullMethodName                         = "/gacha.Gacha/GetPool"
+	Gacha_ListPools_FullMethodName                       = "/gacha.Gacha/ListPools"
+	Gacha_Reserve_FullMethodName                         = "/gacha.Gacha/Reserve"
+	Gacha_Release_FullMethodName                         = "/gacha.Gacha/Release"
+	Gacha_Draw_FullMethodName                            = "/gacha.Gacha/Draw"
+	Gacha_GetOrder_FullMethodName                        = "/gacha.Gacha/GetOrder"
+	Gacha_ListRecords_FullMethodName                     = "/gacha.Gacha/ListRecords"
+	Gacha_ListWarehouse_FullMethodName                   = "/gacha.Gacha/ListWarehouse"
+	Gacha_GetWarehouseItem_FullMethodName                = "/gacha.Gacha/GetWarehouseItem"
+	Gacha_OpenBox_FullMethodName                         = "/gacha.Gacha/OpenBox"
+	Gacha_ListBoxOpenRecords_FullMethodName              = "/gacha.Gacha/ListBoxOpenRecords"
+	Gacha_ListBoxTemplates_FullMethodName                = "/gacha.Gacha/ListBoxTemplates"
+	Gacha_GetBoxTemplate_FullMethodName                  = "/gacha.Gacha/GetBoxTemplate"
+	Gacha_CreateBoxTemplate_FullMethodName               = "/gacha.Gacha/CreateBoxTemplate"
+	Gacha_UpdateBoxTemplate_FullMethodName               = "/gacha.Gacha/UpdateBoxTemplate"
+	Gacha_CreatePool_FullMethodName                      = "/gacha.Gacha/CreatePool"
+	Gacha_UpdatePool_FullMethodName                      = "/gacha.Gacha/UpdatePool"
+	Gacha_PublishPool_FullMethodName                     = "/gacha.Gacha/PublishPool"
+	Gacha_RetirePool_FullMethodName                      = "/gacha.Gacha/RetirePool"
+	Gacha_VoidPool_FullMethodName                        = "/gacha.Gacha/VoidPool"
+	Gacha_AssignLuckyUser_FullMethodName                 = "/gacha.Gacha/AssignLuckyUser"
+	Gacha_ListAdminPools_FullMethodName                  = "/gacha.Gacha/ListAdminPools"
+	Gacha_ListCollectionSets_FullMethodName              = "/gacha.Gacha/ListCollectionSets"
+	Gacha_CreateCollectionSet_FullMethodName             = "/gacha.Gacha/CreateCollectionSet"
+	Gacha_UpdateCollectionSet_FullMethodName             = "/gacha.Gacha/UpdateCollectionSet"
+	Gacha_SetCollectionSetStatus_FullMethodName          = "/gacha.Gacha/SetCollectionSetStatus"
+	Gacha_GetCollectionSetData_FullMethodName            = "/gacha.Gacha/GetCollectionSetData"
+	Gacha_VoidAdminPools_FullMethodName                  = "/gacha.Gacha/VoidAdminPools"
+	Gacha_ListPoolHistory_FullMethodName                 = "/gacha.Gacha/ListPoolHistory"
+	Gacha_ListAdminGameSessions_FullMethodName           = "/gacha.Gacha/ListAdminGameSessions"
+	Gacha_ListAdminGameSessionTransitions_FullMethodName = "/gacha.Gacha/ListAdminGameSessionTransitions"
 )
 
 // GachaClient is the client API for Gacha service.
@@ -89,6 +91,9 @@ type GachaClient interface {
 	// 赏池管理：作废赏池
 	VoidAdminPools(ctx context.Context, in *VoidAdminPoolsRequest, opts ...grpc.CallOption) (*VoidAdminPoolsResponse, error)
 	ListPoolHistory(ctx context.Context, in *ListPoolHistoryRequest, opts ...grpc.CallOption) (*ListPoolHistoryResponse, error)
+	// 通用玩法会话：后台状态中心
+	ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error)
+	ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error)
 }
 
 type gachaClient struct {
@@ -360,6 +365,24 @@ func (c *gachaClient) ListPoolHistory(ctx context.Context, in *ListPoolHistoryRe
 	return out, nil
 }
 
+func (c *gachaClient) ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error) {
+	out := new(ListAdminGameSessionsResponse)
+	err := c.cc.Invoke(ctx, Gacha_ListAdminGameSessions_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error) {
+	out := new(ListAdminGameSessionTransitionsResponse)
+	err := c.cc.Invoke(ctx, Gacha_ListAdminGameSessionTransitions_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GachaServer is the server API for Gacha service.
 // All implementations must embed UnimplementedGachaServer
 // for forward compatibility
@@ -399,6 +422,9 @@ type GachaServer interface {
 	// 赏池管理：作废赏池
 	VoidAdminPools(context.Context, *VoidAdminPoolsRequest) (*VoidAdminPoolsResponse, error)
 	ListPoolHistory(context.Context, *ListPoolHistoryRequest) (*ListPoolHistoryResponse, error)
+	// 通用玩法会话：后台状态中心
+	ListAdminGameSessions(context.Context, *ListAdminGameSessionsRequest) (*ListAdminGameSessionsResponse, error)
+	ListAdminGameSessionTransitions(context.Context, *ListAdminGameSessionTransitionsRequest) (*ListAdminGameSessionTransitionsResponse, error)
 	mustEmbedUnimplementedGachaServer()
 }
 
@@ -492,6 +518,12 @@ func (UnimplementedGachaServer) VoidAdminPools(context.Context, *VoidAdminPoolsR
 }
 func (UnimplementedGachaServer) ListPoolHistory(context.Context, *ListPoolHistoryRequest) (*ListPoolHistoryResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPoolHistory not implemented")
+}
+func (UnimplementedGachaServer) ListAdminGameSessions(context.Context, *ListAdminGameSessionsRequest) (*ListAdminGameSessionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAdminGameSessions not implemented")
+}
+func (UnimplementedGachaServer) ListAdminGameSessionTransitions(context.Context, *ListAdminGameSessionTransitionsRequest) (*ListAdminGameSessionTransitionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAdminGameSessionTransitions not implemented")
 }
 func (UnimplementedGachaServer) mustEmbedUnimplementedGachaServer() {}
 
@@ -1028,6 +1060,42 @@ func _Gacha_ListPoolHistory_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Gacha_ListAdminGameSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAdminGameSessionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ListAdminGameSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ListAdminGameSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ListAdminGameSessions(ctx, req.(*ListAdminGameSessionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_ListAdminGameSessionTransitions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAdminGameSessionTransitionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ListAdminGameSessionTransitions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ListAdminGameSessionTransitions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ListAdminGameSessionTransitions(ctx, req.(*ListAdminGameSessionTransitionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Gacha_ServiceDesc is the grpc.ServiceDesc for Gacha service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1150,6 +1218,14 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListPoolHistory",
 			Handler:    _Gacha_ListPoolHistory_Handler,
+		},
+		{
+			MethodName: "ListAdminGameSessions",
+			Handler:    _Gacha_ListAdminGameSessions_Handler,
+		},
+		{
+			MethodName: "ListAdminGameSessionTransitions",
+			Handler:    _Gacha_ListAdminGameSessionTransitions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

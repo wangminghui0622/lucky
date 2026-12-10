@@ -14,6 +14,20 @@ type AdjustCouponPoolEntryReq struct {
 	Remark   string `json:"remark"`
 }
 
+type AdminGameSessionItem struct {
+	Id        int64  `json:"id"`
+	Mode      string `json:"mode"`
+	RequestId string `json:"requestId"`
+	UserId    int64  `json:"userId"`
+	PoolId    int64  `json:"poolId"`
+	State     int32  `json:"state"`
+	StateBlob string `json:"stateBlob"`
+	Version   int64  `json:"version"`
+	CreatedAt int64  `json:"createdAt"`
+	UpdatedAt int64  `json:"updatedAt"`
+	Stuck     bool   `json:"stuck"`
+}
+
 type AssignLuckyUserReq struct {
 	PoolId     int64 `path:"poolId" validate:"gte=1"`
 	PrizeIndex int32 `json:"prizeIndex" validate:"required,gte=1"`
@@ -525,6 +539,18 @@ type ExportTaskResp struct {
 	UpdatedAtUnixMillis string `json:"updatedAtUnixMillis"`
 }
 
+type GameSessionTransitionItem struct {
+	Id        int64  `json:"id"`
+	Mode      string `json:"mode"`
+	SessionId int64  `json:"sessionId"`
+	RequestId string `json:"requestId"`
+	FromState int32  `json:"fromState"`
+	ToState   int32  `json:"toState"`
+	Event     string `json:"event"`
+	Actor     string `json:"actor"`
+	CreatedAt int64  `json:"createdAt"`
+}
+
 type GetCampaignReq struct {
 	CampaignId int64 `path:"campaignId"`
 }
@@ -822,6 +848,33 @@ type ListExportTasksReq struct {
 type ListExportTasksResp struct {
 	Items []ExportTaskResp `json:"items"`
 	Total string           `json:"total"`
+}
+
+type ListGameSessionTransitionsReq struct {
+	SessionId int64  `path:"sessionId" validate:"gte=1"`
+	Mode      string `json:"mode,optional" form:"mode,optional"`
+	Limit     int32  `json:"limit,optional" form:"limit,optional"`
+}
+
+type ListGameSessionTransitionsResp struct {
+	List []GameSessionTransitionItem `json:"list"`
+}
+
+type ListGameSessionsReq struct {
+	Page         int    `json:"page,optional" form:"page,optional"`
+	PageSize     int    `json:"pageSize,optional" form:"pageSize,optional"`
+	Mode         string `json:"mode,optional" form:"mode,optional"`
+	State        int32  `json:"state,optional" form:"state,optional"`
+	RequestId    string `json:"requestId,optional" form:"requestId,optional"`
+	UserId       int64  `json:"userId,optional" form:"userId,optional"`
+	PoolId       int64  `json:"poolId,optional" form:"poolId,optional"`
+	StuckOnly    bool   `json:"stuckOnly,optional" form:"stuckOnly,optional"`
+	StuckMinutes int32  `json:"stuckMinutes,optional" form:"stuckMinutes,optional"`
+}
+
+type ListGameSessionsResp struct {
+	List  []AdminGameSessionItem `json:"list"`
+	Total int64                  `json:"total"`
 }
 
 type ListItemFlowsReq struct {

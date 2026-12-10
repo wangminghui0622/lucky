@@ -14,65 +14,71 @@ import (
 )
 
 type (
-	AssignLuckyUserReply          = gacha.AssignLuckyUserReply
-	AssignLuckyUserRequest        = gacha.AssignLuckyUserRequest
-	Award                         = gacha.Award
-	BoxDropItem                   = gacha.BoxDropItem
-	BoxOpenRecord                 = gacha.BoxOpenRecord
-	BoxTemplate                   = gacha.BoxTemplate
-	BoxTemplateResponse           = gacha.BoxTemplateResponse
-	CollectionRewardStat          = gacha.CollectionRewardStat
-	CollectionSet                 = gacha.CollectionSet
-	CreateBoxTemplateRequest      = gacha.CreateBoxTemplateRequest
-	CreateCollectionSetRequest    = gacha.CreateCollectionSetRequest
-	CreatePoolRequest             = gacha.CreatePoolRequest
-	DrawRequest                   = gacha.DrawRequest
-	EligibilityBinding            = gacha.EligibilityBinding
-	GetBoxTemplateRequest         = gacha.GetBoxTemplateRequest
-	GetCollectionSetDataRequest   = gacha.GetCollectionSetDataRequest
-	GetCollectionSetDataResponse  = gacha.GetCollectionSetDataResponse
-	GetOrderRequest               = gacha.GetOrderRequest
-	GetPoolRequest                = gacha.GetPoolRequest
-	GetWarehouseItemRequest       = gacha.GetWarehouseItemRequest
-	ListAdminPoolsRequest         = gacha.ListAdminPoolsRequest
-	ListAdminPoolsResponse        = gacha.ListAdminPoolsResponse
-	ListBoxOpenRecordsRequest     = gacha.ListBoxOpenRecordsRequest
-	ListBoxOpenRecordsResponse    = gacha.ListBoxOpenRecordsResponse
-	ListBoxTemplatesRequest       = gacha.ListBoxTemplatesRequest
-	ListBoxTemplatesResponse      = gacha.ListBoxTemplatesResponse
-	ListCollectionSetsRequest     = gacha.ListCollectionSetsRequest
-	ListCollectionSetsResponse    = gacha.ListCollectionSetsResponse
-	ListPoolHistoryRequest        = gacha.ListPoolHistoryRequest
-	ListPoolHistoryResponse       = gacha.ListPoolHistoryResponse
-	ListPoolsRequest              = gacha.ListPoolsRequest
-	ListPoolsResponse             = gacha.ListPoolsResponse
-	ListRecordsRequest            = gacha.ListRecordsRequest
-	ListRecordsResponse           = gacha.ListRecordsResponse
-	ListWarehouseRequest          = gacha.ListWarehouseRequest
-	ListWarehouseResponse         = gacha.ListWarehouseResponse
-	OpenBoxRequest                = gacha.OpenBoxRequest
-	OpenBoxResponse               = gacha.OpenBoxResponse
-	Order                         = gacha.Order
-	OrderResponse                 = gacha.OrderResponse
-	Pool                          = gacha.Pool
-	PoolHistoryItem               = gacha.PoolHistoryItem
-	PoolResponse                  = gacha.PoolResponse
-	Prize                         = gacha.Prize
-	PublishPoolRequest            = gacha.PublishPoolRequest
-	ReleaseRequest                = gacha.ReleaseRequest
-	ReleaseResponse               = gacha.ReleaseResponse
-	ReserveRequest                = gacha.ReserveRequest
-	RetirePoolRequest             = gacha.RetirePoolRequest
-	SetCollectionSetStatusRequest = gacha.SetCollectionSetStatusRequest
-	UpdateBoxTemplateRequest      = gacha.UpdateBoxTemplateRequest
-	UpdateCollectionSetRequest    = gacha.UpdateCollectionSetRequest
-	UpdatePoolRequest             = gacha.UpdatePoolRequest
-	VoidAdminPoolItem             = gacha.VoidAdminPoolItem
-	VoidAdminPoolsRequest         = gacha.VoidAdminPoolsRequest
-	VoidAdminPoolsResponse        = gacha.VoidAdminPoolsResponse
-	VoidPoolRequest               = gacha.VoidPoolRequest
-	WarehouseItem                 = gacha.WarehouseItem
-	WarehouseItemResponse         = gacha.WarehouseItemResponse
+	AssignLuckyUserReply                    = gacha.AssignLuckyUserReply
+	AssignLuckyUserRequest                  = gacha.AssignLuckyUserRequest
+	AdminGameSession                        = gacha.AdminGameSession
+	AdminGameSessionTransition              = gacha.AdminGameSessionTransition
+	Award                                   = gacha.Award
+	BoxDropItem                             = gacha.BoxDropItem
+	BoxOpenRecord                           = gacha.BoxOpenRecord
+	BoxTemplate                             = gacha.BoxTemplate
+	BoxTemplateResponse                     = gacha.BoxTemplateResponse
+	CollectionRewardStat                    = gacha.CollectionRewardStat
+	CollectionSet                           = gacha.CollectionSet
+	CreateBoxTemplateRequest                = gacha.CreateBoxTemplateRequest
+	CreateCollectionSetRequest              = gacha.CreateCollectionSetRequest
+	CreatePoolRequest                       = gacha.CreatePoolRequest
+	DrawRequest                             = gacha.DrawRequest
+	EligibilityBinding                      = gacha.EligibilityBinding
+	GetBoxTemplateRequest                   = gacha.GetBoxTemplateRequest
+	GetCollectionSetDataRequest             = gacha.GetCollectionSetDataRequest
+	GetCollectionSetDataResponse            = gacha.GetCollectionSetDataResponse
+	GetOrderRequest                         = gacha.GetOrderRequest
+	GetPoolRequest                          = gacha.GetPoolRequest
+	GetWarehouseItemRequest                 = gacha.GetWarehouseItemRequest
+	ListAdminGameSessionsRequest            = gacha.ListAdminGameSessionsRequest
+	ListAdminGameSessionsResponse           = gacha.ListAdminGameSessionsResponse
+	ListAdminGameSessionTransitionsRequest  = gacha.ListAdminGameSessionTransitionsRequest
+	ListAdminGameSessionTransitionsResponse = gacha.ListAdminGameSessionTransitionsResponse
+	ListAdminPoolsRequest                   = gacha.ListAdminPoolsRequest
+	ListAdminPoolsResponse                  = gacha.ListAdminPoolsResponse
+	ListBoxOpenRecordsRequest               = gacha.ListBoxOpenRecordsRequest
+	ListBoxOpenRecordsResponse              = gacha.ListBoxOpenRecordsResponse
+	ListBoxTemplatesRequest                 = gacha.ListBoxTemplatesRequest
+	ListBoxTemplatesResponse                = gacha.ListBoxTemplatesResponse
+	ListCollectionSetsRequest               = gacha.ListCollectionSetsRequest
+	ListCollectionSetsResponse              = gacha.ListCollectionSetsResponse
+	ListPoolHistoryRequest                  = gacha.ListPoolHistoryRequest
+	ListPoolHistoryResponse                 = gacha.ListPoolHistoryResponse
+	ListPoolsRequest                        = gacha.ListPoolsRequest
+	ListPoolsResponse                       = gacha.ListPoolsResponse
+	ListRecordsRequest                      = gacha.ListRecordsRequest
+	ListRecordsResponse                     = gacha.ListRecordsResponse
+	ListWarehouseRequest                    = gacha.ListWarehouseRequest
+	ListWarehouseResponse                   = gacha.ListWarehouseResponse
+	OpenBoxRequest                          = gacha.OpenBoxRequest
+	OpenBoxResponse                         = gacha.OpenBoxResponse
+	Order                                   = gacha.Order
+	OrderResponse                           = gacha.OrderResponse
+	Pool                                    = gacha.Pool
+	PoolHistoryItem                         = gacha.PoolHistoryItem
+	PoolResponse                            = gacha.PoolResponse
+	Prize                                   = gacha.Prize
+	PublishPoolRequest                      = gacha.PublishPoolRequest
+	ReleaseRequest                          = gacha.ReleaseRequest
+	ReleaseResponse                         = gacha.ReleaseResponse
+	ReserveRequest                          = gacha.ReserveRequest
+	RetirePoolRequest                       = gacha.RetirePoolRequest
+	SetCollectionSetStatusRequest           = gacha.SetCollectionSetStatusRequest
+	UpdateBoxTemplateRequest                = gacha.UpdateBoxTemplateRequest
+	UpdateCollectionSetRequest              = gacha.UpdateCollectionSetRequest
+	UpdatePoolRequest                       = gacha.UpdatePoolRequest
+	VoidAdminPoolItem                       = gacha.VoidAdminPoolItem
+	VoidAdminPoolsRequest                   = gacha.VoidAdminPoolsRequest
+	VoidAdminPoolsResponse                  = gacha.VoidAdminPoolsResponse
+	VoidPoolRequest                         = gacha.VoidPoolRequest
+	WarehouseItem                           = gacha.WarehouseItem
+	WarehouseItemResponse                   = gacha.WarehouseItemResponse
 
 	Gacha interface {
 		// 玩家
@@ -110,6 +116,9 @@ type (
 		// 赏池管理：作废赏池
 		VoidAdminPools(ctx context.Context, in *VoidAdminPoolsRequest, opts ...grpc.CallOption) (*VoidAdminPoolsResponse, error)
 		ListPoolHistory(ctx context.Context, in *ListPoolHistoryRequest, opts ...grpc.CallOption) (*ListPoolHistoryResponse, error)
+		// 通用玩法会话：后台状态中心
+		ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error)
+		ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error)
 	}
 
 	defaultGacha struct {
@@ -272,4 +281,15 @@ func (m *defaultGacha) VoidAdminPools(ctx context.Context, in *VoidAdminPoolsReq
 func (m *defaultGacha) ListPoolHistory(ctx context.Context, in *ListPoolHistoryRequest, opts ...grpc.CallOption) (*ListPoolHistoryResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ListPoolHistory(ctx, in, opts...)
+}
+
+// 通用玩法会话：后台状态中心
+func (m *defaultGacha) ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.ListAdminGameSessions(ctx, in, opts...)
+}
+
+func (m *defaultGacha) ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.ListAdminGameSessionTransitions(ctx, in, opts...)
 }

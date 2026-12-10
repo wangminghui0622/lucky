@@ -74,6 +74,7 @@ func cleanupMatchPool(t *testing.T, s *Server, poolID int64) {
 		"DELETE FROM match_settlements WHERE tenant_id=1 AND session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_rounds WHERE tenant_id=1 AND session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_records WHERE tenant_id=1 AND pool_id=?",
+		"DELETE FROM game_session_transitions WHERE tenant_id=1 AND mode='match' AND request_id IN (SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM game_sessions WHERE tenant_id=1 AND mode='match' AND request_id IN (SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_king_reigns WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM match_king_states WHERE tenant_id=1 AND pool_id=?",
@@ -186,6 +187,14 @@ func TestMatchRoundSettlement(t *testing.T) {
 	}
 	if projection.State != MatchSessionCompleted {
 		t.Fatalf("unexpected match session projection: %+v", projection)
+	}
+	var transitions int64
+	if err := s.db.Raw(`SELECT COUNT(*) FROM gacha_play.game_session_transitions
+		WHERE tenant_id=1 AND mode='match' AND request_id=?`, requestID).Scan(&transitions).Error; err != nil {
+		t.Fatalf("count match transitions: %v", err)
+	}
+	if transitions == 0 {
+		t.Fatal("expected match session transitions")
 	}
 
 	got, err := s.GetSessionByRequest(matchCtx(), &matchpb.GetSessionByRequestRequest{RequestId: requestID, UserId: 1})

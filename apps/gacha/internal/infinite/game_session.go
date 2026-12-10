@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"lucky/pkg/gamekit"
+
 	"gorm.io/gorm"
 )
 
@@ -55,7 +57,8 @@ func transitionInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID
 		return res.Error
 	}
 	if res.RowsAffected == 1 {
-		return nil
+		return gamekit.RecordTransitionTx(ctx, tx, tenant, gameSessionModeInfinite, requestID,
+			from, to, "projection.transition", "gacha")
 	}
 	return syncInfiniteSession(ctx, tx, tenant, orderID, userID, poolID, requestID, count, amountFen, to)
 }

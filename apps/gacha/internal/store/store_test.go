@@ -82,6 +82,7 @@ func cleanupPool(t *testing.T, s *Store, poolID int64) {
 	ctx := tenantctx.WithTenant(context.Background(), 1)
 	_ = s.db.WithContext(ctx).Exec("DELETE FROM gashapon_outbox_events WHERE tenant_id = 1 AND aggregate_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)", poolID).Error
 	for _, q := range []string{
+		"DELETE FROM game_session_transitions WHERE tenant_id = 1 AND mode = 'gashapon' AND request_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)",
 		"DELETE FROM game_sessions WHERE tenant_id = 1 AND mode = 'gashapon' AND request_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)",
 		"DELETE FROM gashapon_awards WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_records WHERE tenant_id = 1 AND pool_id = ?",
@@ -149,6 +150,14 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	if session.State != orderDrawn || session.Version != 2 {
 		t.Fatalf("unexpected gashapon session projection: %+v", session)
 	}
+	var drawTransitions int64
+	if err := s.db.Raw(`SELECT COUNT(*) FROM gacha_play.game_session_transitions
+		WHERE tenant_id=1 AND mode='gashapon' AND request_id=?`, req).Scan(&drawTransitions).Error; err != nil {
+		t.Fatalf("count draw transitions: %v", err)
+	}
+	if drawTransitions != 1 {
+		t.Fatalf("expected 1 draw transition, got %d", drawTransitions)
+	}
 	var next int64
 	if err := s.db.Raw("SELECT ticket_next FROM gashapon_pools WHERE tenant_id=1 AND id=?",
 		pool.ID).Scan(&next).Error; err != nil {
@@ -200,6 +209,14 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	}
 	if releasedSession.State != orderClosed || releasedSession.Version != 2 {
 		t.Fatalf("unexpected released session projection: %+v", releasedSession)
+	}
+	var releaseTransitions int64
+	if err := s.db.Raw(`SELECT COUNT(*) FROM gacha_play.game_session_transitions
+		WHERE tenant_id=1 AND mode='gashapon' AND request_id=?`, req2).Scan(&releaseTransitions).Error; err != nil {
+		t.Fatalf("count release transitions: %v", err)
+	}
+	if releaseTransitions != 1 {
+		t.Fatalf("expected 1 release transition, got %d", releaseTransitions)
 	}
 	p, err := s.GetPool(ctx, pool.ID, false)
 	if err != nil {

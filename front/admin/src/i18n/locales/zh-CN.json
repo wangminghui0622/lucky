@@ -69,6 +69,7 @@
     "gachaGrade": "赏别管理",
     "gachaMatch": "对对碰管理",
     "gachaCodex": "图鉴管理",
+    "gameSession": "状态中心",
     "customers": "客户管理",
     "customerUsers": "用户列表",
     "customerShipments": "发货订单列表",
@@ -1264,6 +1265,39 @@
       "ruleRequired": "请填写规则编号、场景、事实键、操作符和期望值",
       "ruleNoTooLong": "规则编号不能超过 64 个字符",
       "ruleExpectedInvalid": "期望值格式不正确：in 用逗号分隔，其它操作符填数字"
+    }
+  },
+  "gameSession": {
+    "subtitle": "统一查看吉祥赏、无限赏、对对碰的会话状态与迁移历史，并筛选卡单",
+    "mode": "玩法",
+    "modeAll": "全部玩法",
+    "modes": {
+      "gashapon": "吉祥赏",
+      "infinite": "无限赏",
+      "match": "对对碰"
+    },
+    "state": "状态",
+    "requestId": "请求 ID",
+    "userId": "用户 ID",
+    "poolId": "赏池 ID",
+    "version": "版本",
+    "updatedAt": "更新时间",
+    "stuckOnly": "只看卡单",
+    "stuck": "卡单",
+    "normal": "正常",
+    "history": "历史",
+    "historyTitle": "状态迁移历史",
+    "historyHint": "迁移历史由 SessionStore 写入；现有三种玩法的投影更新暂不记录历史。",
+    "emptyTransitions": "暂无迁移历史",
+    "fromState": "原状态",
+    "toState": "新状态",
+    "event": "事件",
+    "actor": "操作者",
+    "time": "时间",
+    "states": {
+      "gashapon": ["已创建", "已预占", "支付中", "已支付", "已开奖", "已履约", "已关闭", "已过期", "已退款", "失败"],
+      "infinite": ["已创建", "已预占", "支付中", "已支付", "已开奖", "已履约", "已关闭", "已过期", "已退款", "失败"],
+      "match": ["等待命定", "游戏中", "结算中", "已完成", "已过期", "等待第二命定"]
     }
   }
 }

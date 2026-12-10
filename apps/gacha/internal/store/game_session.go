@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"lucky/pkg/gamekit"
+
 	"gorm.io/gorm"
 )
 
@@ -68,7 +70,8 @@ func transitionGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, o
 		return res.Error
 	}
 	if res.RowsAffected == 1 {
-		return nil
+		return gamekit.RecordTransitionTx(ctx, tx, tenant, gameSessionModeGashapon, order.RequestID,
+			from, to, "projection.transition", "gacha")
 	}
 	// 历史订单没有投影时补建；重复调用由唯一键幂等处理。
 	return syncGashaponSession(ctx, tx, tenant, order, to)

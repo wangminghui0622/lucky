@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"lucky/pkg/gamekit"
+
 	"gorm.io/gorm"
 )
 
@@ -61,7 +63,8 @@ func transitionMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, sess
 		return res.Error
 	}
 	if res.RowsAffected == 1 {
-		return nil
+		return gamekit.RecordTransitionTx(ctx, tx, tenant, gameSessionModeMatch, session.RequestID,
+			from, to, "projection.transition", "gacha")
 	}
 	return syncMatchSession(ctx, tx, tenant, session, to)
 }

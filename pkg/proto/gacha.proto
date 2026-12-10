@@ -518,6 +518,60 @@ message AssignLuckyUserReply {
   int64 user_id = 3;
 }
 
+// 通用玩法会话（后台状态中心）。
+message AdminGameSession {
+  int64 id = 1;
+  string mode = 2;
+  string request_id = 3;
+  int64 user_id = 4;
+  int64 pool_id = 5;
+  int32 state = 6;
+  string state_blob = 7;
+  int64 version = 8;
+  int64 created_at = 9; // Unix 秒
+  int64 updated_at = 10; // Unix 秒
+  bool stuck = 11;
+}
+
+message ListAdminGameSessionsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string mode = 3; // 空=全部
+  int32 state = 4; // -1=全部
+  string request_id = 5;
+  int64 user_id = 6;
+  int64 pool_id = 7;
+  bool stuck_only = 8;
+  int32 stuck_minutes = 9; // 默认 30
+}
+
+message ListAdminGameSessionsResponse {
+  repeated AdminGameSession sessions = 1;
+  int64 total = 2;
+}
+
+message AdminGameSessionTransition {
+  int64 id = 1;
+  string mode = 2;
+  int64 session_id = 3;
+  string request_id = 4;
+  int32 from_state = 5;
+  int32 to_state = 6;
+  string event = 7;
+  string actor = 8;
+  int64 created_at = 9; // Unix 秒
+}
+
+message ListAdminGameSessionTransitionsRequest {
+  string mode = 1;
+  int64 session_id = 2;
+  int32 limit = 3;
+}
+
+message ListAdminGameSessionTransitionsResponse {
+  repeated AdminGameSessionTransition transitions = 1;
+}
+
 service Gacha {
   // 玩家
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
@@ -559,4 +613,8 @@ service Gacha {
   // 赏池管理：作废赏池
   rpc VoidAdminPools(VoidAdminPoolsRequest) returns (VoidAdminPoolsResponse);
   rpc ListPoolHistory(ListPoolHistoryRequest) returns (ListPoolHistoryResponse);
+
+  // 通用玩法会话：后台状态中心
+  rpc ListAdminGameSessions(ListAdminGameSessionsRequest) returns (ListAdminGameSessionsResponse);
+  rpc ListAdminGameSessionTransitions(ListAdminGameSessionTransitionsRequest) returns (ListAdminGameSessionTransitionsResponse);
 }

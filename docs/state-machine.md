@@ -201,7 +201,32 @@ created_at
 - 排查卡在中间状态的会话
 - 审计人工补偿/后台操作
 
-投影类玩法（吉祥赏/无限赏/对对碰）目前通过各自的投影 helper 直接更新 `game_sessions`，尚未写入迁移历史；迁移历史先由 `SessionStore` 和后续新玩法使用。
+投影类玩法（吉祥赏/无限赏/对对碰）在投影状态真正发生迁移时，会通过 `gamekit.RecordTransitionTx` 在同一事务补写 `game_session_transitions`；创建投影本身不写历史。现有投影历史的事件为 `projection.transition`，操作者为 `gacha`。
+
+### 后台状态中心
+
+接口（admin-gateway）：
+
+```text
+GET /console/v2/api/gacha/sessions
+GET /console/v2/api/gacha/sessions/:sessionId/transitions
+```
+
+能力：
+
+- 按 `mode` / `state` / `requestId` / `userId` / `poolId` 筛选
+- `stuckOnly` + `stuckMinutes` 筛选超时未更新且未到终态的卡单
+- 查看单会话的 `game_session_transitions` 迁移历史
+
+代码：
+
+```text
+apps/gacha/internal/logic/listAdminGameSessionsLogic.go
+apps/admin-gateway/internal/logic/gacha/listGameSessionsLogic.go
+front/admin/src/views/gacha/GameSessionCenterView.vue
+```
+
+各玩法终态登记在 `pkg/gamekit/session.go` 的 `sessionTerminalStates`；新玩法接入时需要补充。
 
 现有三个玩法仍使用各自表作为事实源，但已同步写入 `game_sessions` 投影：
 
@@ -269,6 +294,6 @@ type GameEngine interface {
 - 已完成：通用 `game_sessions` 表和 `SessionStore`
 - 已完成：会话状态迁移历史 `game_session_transitions`
 - 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 投影
+- 已完成：后台状态中心（会话列表、卡单筛选、迁移历史）
+- 已完成：投影玩法补写迁移历史
 - 待完成：三个玩法的事实源迁移到 `game_sessions`
-- 待完成：投影玩法补写迁移历史
-- 待完成：后台状态迁移历史页面与卡单筛选

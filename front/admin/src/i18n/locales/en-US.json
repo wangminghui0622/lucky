@@ -69,6 +69,7 @@
     "gachaGrade": "Prize grades",
     "gachaMatch": "Match game",
     "gachaCodex": "Codex",
+    "gameSession": "State center",
     "customers": "Customers",
     "customerUsers": "Users",
     "customerShipments": "Shipment orders",
@@ -1264,6 +1265,39 @@
       "ruleRequired": "Enter rule no., scene, fact key, operator and expected value",
       "ruleNoTooLong": "Rule no. cannot exceed 64 characters",
       "ruleExpectedInvalid": "Invalid expected value: comma-separated for in; numeric for other operators"
+    }
+  },
+  "gameSession": {
+    "subtitle": "Unified view of gashapon, infinite and match sessions with transition history and stuck-session filters",
+    "mode": "Mode",
+    "modeAll": "All modes",
+    "modes": {
+      "gashapon": "Gashapon",
+      "infinite": "Infinite",
+      "match": "Match"
+    },
+    "state": "State",
+    "requestId": "Request ID",
+    "userId": "User ID",
+    "poolId": "Pool ID",
+    "version": "Version",
+    "updatedAt": "Updated at",
+    "stuckOnly": "Stuck only",
+    "stuck": "Stuck",
+    "normal": "Normal",
+    "history": "History",
+    "historyTitle": "State transition history",
+    "historyHint": "Transition history is written by SessionStore; existing projections do not record history yet.",
+    "emptyTransitions": "No transitions",
+    "fromState": "From",
+    "toState": "To",
+    "event": "Event",
+    "actor": "Actor",
+    "time": "Time",
+    "states": {
+      "gashapon": ["Created", "Reserved", "Paying", "Paid", "Drawn", "Granted", "Closed", "Expired", "Refunded", "Failed"],
+      "infinite": ["Created", "Reserved", "Paying", "Paid", "Drawn", "Granted", "Closed", "Expired", "Refunded", "Failed"],
+      "match": ["Awaiting destiny", "Playing", "Settling", "Completed", "Expired", "Awaiting 2nd destiny"]
     }
   }
 }

@@ -173,3 +173,14 @@ func (s *GachaServer) ListPoolHistory(ctx context.Context, in *gacha.ListPoolHis
 	l := logic.NewListPoolHistoryLogic(ctx, s.svcCtx)
 	return l.ListPoolHistory(in)
 }
+
+// 通用玩法会话：后台状态中心
+func (s *GachaServer) ListAdminGameSessions(ctx context.Context, in *gacha.ListAdminGameSessionsRequest) (*gacha.ListAdminGameSessionsResponse, error) {
+	l := logic.NewListAdminGameSessionsLogic(ctx, s.svcCtx)
+	return l.ListAdminGameSessions(in)
+}
+
+func (s *GachaServer) ListAdminGameSessionTransitions(ctx context.Context, in *gacha.ListAdminGameSessionTransitionsRequest) (*gacha.ListAdminGameSessionTransitionsResponse, error) {
+	l := logic.NewListAdminGameSessionTransitionsLogic(ctx, s.svcCtx)
+	return l.ListAdminGameSessionTransitions(in)
+}
