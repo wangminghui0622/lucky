@@ -31,3 +31,31 @@ func syncInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, user
 			updated_at=NOW()`,
 		tenant, gameSessionModeInfinite, requestID, userID, poolID, state, string(blob)).Error
 }
+
+// transitionInfiniteSession 只允许从当前状态迁移；投影缺失时补建。
+func transitionInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, userID, poolID int64,
+	requestID string, count int32, amountFen int64, from, to int32) error {
+	if !CanTransitionInfiniteOrder(from, to) {
+		return errConflict
+	}
+	blob, err := json.Marshal(map[string]any{
+		"orderId":   orderID,
+		"requestId": requestID,
+		"count":     count,
+		"amountFen": amountFen,
+	})
+	if err != nil {
+		return err
+	}
+	res := tx.WithContext(ctx).Exec(`UPDATE game_sessions
+		SET state=?, state_blob=?, version=version+1, updated_at=NOW()
+		WHERE tenant_id=? AND mode=? AND request_id=? AND state=?`,
+		to, string(blob), tenant, gameSessionModeInfinite, requestID, from)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 1 {
+		return nil
+	}
+	return syncInfiniteSession(ctx, tx, tenant, orderID, userID, poolID, requestID, count, amountFen, to)
+}

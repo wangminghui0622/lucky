@@ -118,6 +118,17 @@ func TestInfiniteDrawIdempotent(t *testing.T) {
 	if awards != 3 {
 		t.Fatalf("expected 3 rows, got %d", awards)
 	}
+	var projection struct {
+		State   int32
+		Version int64
+	}
+	if err := s.db.Raw(`SELECT state, version FROM gacha_play.game_sessions
+		WHERE tenant_id=1 AND mode='infinite' AND request_id=?`, req).Scan(&projection).Error; err != nil {
+		t.Fatalf("load infinite session projection: %v", err)
+	}
+	if projection.State != orderDrawn || projection.Version != 2 {
+		t.Fatalf("unexpected infinite session projection: %+v", projection)
+	}
 }
 
 func TestInfiniteFiniteStock(t *testing.T) {

@@ -304,7 +304,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen,
 			 payment_method, status, payment_id, engine_seed, created_at, updated_at)
 			VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), orderDrawn, in.PaymentId, in.EngineSeed).Error; err != nil {
+			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), orderReserved, in.PaymentId, in.EngineSeed).Error; err != nil {
 			return err
 		}
 		var orderID int64
@@ -312,7 +312,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 			return err
 		}
 		if err := syncInfiniteSession(ctx, tx, tenant, orderID, in.UserId, in.PoolId,
-			in.RequestId, in.Count, amount, orderDrawn); err != nil {
+			in.RequestId, in.Count, amount, orderReserved); err != nil {
 			return err
 		}
 		entries, _ := json.Marshal(awards)
@@ -349,6 +349,19 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 				in.RequestId, "infinite.prize.grant", a); err != nil {
 				return err
 			}
+		}
+		res = tx.Exec(`UPDATE infinite_orders SET status=?, updated_at=NOW()
+			WHERE tenant_id=? AND id=? AND status=?`,
+			orderDrawn, tenant, orderID, orderReserved)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected != 1 {
+			return errConflict
+		}
+		if err := transitionInfiniteSession(ctx, tx, tenant, orderID, in.UserId, in.PoolId,
+			in.RequestId, in.Count, amount, orderReserved, orderDrawn); err != nil {
+			return err
 		}
 		order := orderRow{
 			ID: orderID, RequestID: in.RequestId, PoolID: in.PoolId, UserID: in.UserId,

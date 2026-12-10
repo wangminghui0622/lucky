@@ -104,7 +104,9 @@ SETTLING -> COMPLETED
 
 当前结算在同一事务里完成，实际路径通常是 `PLAYING -> COMPLETED`；`SETTLING` 保留给后续异步结算流程。
 
-## 3. 吉祥赏订单状态机
+## 3. 吉祥赏/无限赏订单状态机
+
+### 吉祥赏
 
 代码：`apps/gacha/internal/store/order_machine.go`
 
@@ -126,6 +128,18 @@ RESERVED -> DRAWN
 ```
 
 `Reserve` 和 `Release`/`Draw` 现在都会校验迁移。
+
+### 无限赏
+
+代码：`apps/gacha/internal/infinite/order_machine.go`
+
+状态字典与吉祥赏一致。无限赏在一次事务内完成开奖：
+
+```text
+RESERVED -> DRAWN
+```
+
+订单先以 `RESERVED` 落库，开奖结果和发奖记录写完后，再用条件更新迁移到 `DRAWN`；库存不足等异常会让整个事务回滚，不会留下半成品订单。`GRANTED/CLOSED/EXPIRED/REFUNDED/FAILED` 预留给后续异步履约和补偿流程。
 
 ## 4. 通用玩法会话表
 
@@ -250,11 +264,11 @@ type GameEngine interface {
 - 已完成：交易订单状态机接入
 - 已完成：对对碰会话状态迁移校验
 - 已完成：吉祥赏订单状态机
+- 已完成：无限赏订单状态机
 - 已完成：`pkg/gamekit` 玩法注册接口
 - 已完成：通用 `game_sessions` 表和 `SessionStore`
 - 已完成：会话状态迁移历史 `game_session_transitions`
 - 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 投影
 - 待完成：三个玩法的事实源迁移到 `game_sessions`
 - 待完成：投影玩法补写迁移历史
-- 待完成：无限赏订单显式状态机
 - 待完成：后台状态迁移历史页面与卡单筛选
