@@ -311,6 +311,10 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&orderID).Error; err != nil {
 			return err
 		}
+		if err := syncInfiniteSession(ctx, tx, tenant, orderID, in.UserId, in.PoolId,
+			in.RequestId, in.Count, amount, orderDrawn); err != nil {
+			return err
+		}
 		entries, _ := json.Marshal(awards)
 		if err := tx.Exec(`INSERT INTO infinite_records
 			(tenant_id, request_id, pool_id, user_id, count, entries_json, status, created_at)

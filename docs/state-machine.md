@@ -166,7 +166,15 @@ err = store.Transition(ctx, machine, mode, sessionID, from, to, blob, version)
 err = store.TransitionTx(ctx, tx, machine, mode, sessionID, from, to, blob, version)
 ```
 
-现有三个玩法仍使用各自表，后续通过 adapter 逐步接入；新玩法默认使用 `game_sessions`。
+现有三个玩法仍使用各自表作为事实源，但已同步写入 `game_sessions` 投影：
+
+```text
+gashapon_orders  -> game_sessions(mode='gashapon')
+infinite_orders  -> game_sessions(mode='infinite')
+match_sessions   -> game_sessions(mode='match')
+```
+
+投影用于统一查看、后台筛选和后续 GameEngine 适配；事实源迁移到 `game_sessions` 仍待完成。
 
 ## 5. 新增玩法的接入方式
 
@@ -221,6 +229,7 @@ type GameEngine interface {
 - 已完成：吉祥赏订单状态机
 - 已完成：`pkg/gamekit` 玩法注册接口
 - 已完成：通用 `game_sessions` 表和 `SessionStore`
-- 待完成：无限赏订单状态机
-- 待完成：现有吉祥赏/无限赏/对对碰适配 `game_sessions`
+- 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 投影
+- 待完成：三个玩法的事实源迁移到 `game_sessions`
+- 待完成：无限赏订单显式状态机
 - 待完成：后台状态迁移历史与卡单筛选

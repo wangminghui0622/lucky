@@ -74,6 +74,7 @@ func cleanupInfinite(t *testing.T, s *Server, poolID int64) {
 	ctx := context.Background()
 	_ = s.db.WithContext(ctx).Exec("DELETE FROM infinite_outbox_events WHERE tenant_id=1 AND aggregate_id IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)", poolID).Error
 	for _, q := range []string{
+		"DELETE FROM game_sessions WHERE tenant_id=1 AND mode='infinite' AND request_id IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM infinite_awards WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM infinite_records WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM infinite_orders WHERE tenant_id=1 AND pool_id=?",
