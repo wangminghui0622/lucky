@@ -188,13 +188,18 @@ func TestMatchRoundSettlement(t *testing.T) {
 	if projection.State != MatchSessionCompleted {
 		t.Fatalf("unexpected match session projection: %+v", projection)
 	}
-	var transitions int64
-	if err := s.db.Raw(`SELECT COUNT(*) FROM gacha_play.game_session_transitions
-		WHERE tenant_id=1 AND mode='match' AND request_id=?`, requestID).Scan(&transitions).Error; err != nil {
-		t.Fatalf("count match transitions: %v", err)
+	var toStates []int32
+	if err := s.db.Raw(`SELECT to_state FROM gacha_play.game_session_transitions
+		WHERE tenant_id=1 AND mode='match' AND request_id=? ORDER BY id`, requestID).Scan(&toStates).Error; err != nil {
+		t.Fatalf("load match transitions: %v", err)
 	}
-	if transitions == 0 {
-		t.Fatal("expected match session transitions")
+	hasSettling, hasCompleted := false, false
+	for _, state := range toStates {
+		hasSettling = hasSettling || state == MatchSessionSettling
+		hasCompleted = hasCompleted || state == MatchSessionCompleted
+	}
+	if !hasSettling || !hasCompleted {
+		t.Fatalf("expected SETTLING and COMPLETED transitions, got %v", toStates)
 	}
 
 	got, err := s.GetSessionByRequest(matchCtx(), &matchpb.GetSessionByRequestRequest{RequestId: requestID, UserId: 1})

@@ -611,34 +611,47 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 		sess.TotalPairCount += round.PairCount
 		sess.CurrentRoundNo++
 		fromState := sess.State
-		nextState := MatchSessionCompleted
 		if sess.CurrentRoundNo <= sess.PurchasedRounds {
-			nextState = MatchSessionPlaying
-		}
-		if !CanTransitionSession(sess.State, nextState) {
-			return errConflict
-		}
-		if sess.CurrentRoundNo <= sess.PurchasedRounds {
+			if !CanTransitionSession(fromState, MatchSessionPlaying) {
+				return errConflict
+			}
 			sess.State = MatchSessionPlaying
 			if err := tx.Exec(`UPDATE match_sessions SET total_pair_count=?, current_round_no=?, state=?, updated_at=NOW()
 				WHERE tenant_id=? AND id=?`, sess.TotalPairCount, sess.CurrentRoundNo, sess.State, tenant, sess.ID).Error; err != nil {
+				return err
+			}
+			if err := transitionMatchSession(ctx, tx, tenant, sess, fromState, MatchSessionPlaying); err != nil {
 				return err
 			}
 			if err := s.createRound(ctx, tx, tenant, sess, sess.CurrentRoundNo); err != nil {
 				return err
 			}
 		} else {
-			sess.State = MatchSessionCompleted
+			// 最后一回合先进入 SETTLING，结算成功后再落 COMPLETED，
+			// 让后台和迁移历史能看到真实的结算中状态。
+			if !CanTransitionSession(fromState, MatchSessionSettling) {
+				return errConflict
+			}
+			sess.State = MatchSessionSettling
 			if err := tx.Exec(`UPDATE match_sessions SET total_pair_count=?, current_round_no=?, state=?, updated_at=NOW()
 				WHERE tenant_id=? AND id=?`, sess.TotalPairCount, sess.CurrentRoundNo, sess.State, tenant, sess.ID).Error; err != nil {
+				return err
+			}
+			if err := transitionMatchSession(ctx, tx, tenant, sess, fromState, MatchSessionSettling); err != nil {
 				return err
 			}
 			if err := s.settle(ctx, tx, tenant, sess); err != nil {
 				return err
 			}
-		}
-		if err := transitionMatchSession(ctx, tx, tenant, sess, fromState, nextState); err != nil {
-			return err
+			settlingState := sess.State
+			sess.State = MatchSessionCompleted
+			if err := tx.Exec(`UPDATE match_sessions SET state=?, updated_at=NOW()
+				WHERE tenant_id=? AND id=?`, sess.State, tenant, sess.ID).Error; err != nil {
+				return err
+			}
+			if err := transitionMatchSession(ctx, tx, tenant, sess, settlingState, MatchSessionCompleted); err != nil {
+				return err
+			}
 		}
 		session = sess
 		return nil

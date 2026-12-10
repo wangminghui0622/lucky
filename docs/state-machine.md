@@ -102,7 +102,13 @@ PLAYING
 SETTLING -> COMPLETED
 ```
 
-当前结算在同一事务里完成，实际路径通常是 `PLAYING -> COMPLETED`；`SETTLING` 保留给后续异步结算流程。
+当前最后一回合会在同一事务内走：
+
+```text
+PLAYING -> SETTLING -> COMPLETED
+```
+
+`SETTLING` 表示结算已开始；结算失败整个事务回滚，会话仍停留在 `PLAYING`。
 
 ## 3. 吉祥赏/无限赏订单状态机
 
@@ -300,6 +306,7 @@ type GameEngine interface {
 - 已完成：`pkg/statekit`
 - 已完成：交易订单状态机接入
 - 已完成：对对碰会话状态迁移校验
+- 已完成：对对碰 `SETTLING` 状态实际使用
 - 已完成：吉祥赏订单状态机
 - 已完成：无限赏订单状态机
 - 已完成：`pkg/gamekit` 玩法注册接口
