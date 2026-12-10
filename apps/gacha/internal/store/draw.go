@@ -83,7 +83,9 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 			outAwards = order.Awards
 			return nil
 		case orderReserved, orderPaid:
-			// allowed
+			if !CanTransitionGashaponOrder(order.Status, orderDrawn) {
+				return fmt.Errorf("%w: order status is not drawable", ErrConflict)
+			}
 		default:
 			return fmt.Errorf("%w: order status is not drawable", ErrConflict)
 		}

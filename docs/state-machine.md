@@ -104,7 +104,30 @@ SETTLING -> COMPLETED
 
 当前结算在同一事务里完成，实际路径通常是 `PLAYING -> COMPLETED`；`SETTLING` 保留给后续异步结算流程。
 
-## 3. 新增玩法的接入方式
+## 3. 吉祥赏订单状态机
+
+代码：`apps/gacha/internal/store/order_machine.go`
+
+状态字典与交易订单一致，但吉祥赏订单在创建时直接进入 `RESERVED`：
+
+```text
+CREATED -> RESERVED
+RESERVED -> PAYING / DRAWN / CLOSED / EXPIRED / FAILED / REFUNDED
+PAYING -> PAID / DRAWN / CLOSED / EXPIRED / FAILED / REFUNDED
+PAID -> DRAWN / GRANTED / CLOSED / EXPIRED / FAILED / REFUNDED
+DRAWN -> GRANTED / REFUNDED
+GRANTED -> REFUNDED
+```
+
+当前主要路径：
+
+```text
+RESERVED -> DRAWN
+```
+
+`Reserve` 和 `Release`/`Draw` 现在都会校验迁移。
+
+## 4. 新增玩法的接入方式
 
 后面新增玩法时，不应复制交易订单状态机。
 
@@ -142,18 +165,20 @@ type GameEngine interface {
 }
 ```
 
-## 4. 不要纳入状态机的对象
+## 5. 不要纳入状态机的对象
 
 - 吉王：当前吉王 + 任期历史 + 收益进位，属于账本
 - 钱包流水：只增不改
 - 奖品库存：库存计数器
 - 风控案件：独立案件状态机，可单独接入 `statekit`
 
-## 5. 当前进度
+## 6. 当前进度
 
 - 已完成：`pkg/statekit`
 - 已完成：交易订单状态机接入
 - 已完成：对对碰会话状态迁移校验
-- 待完成：吉祥赏/无限赏订单统一接入
-- 待完成：通用 `GameEngine` 和 `game_sessions`
+- 已完成：吉祥赏订单状态机
+- 已完成：`pkg/gamekit` 玩法注册接口
+- 待完成：无限赏订单状态机
+- 待完成：通用 `game_sessions` 表和现有玩法适配
 - 待完成：后台状态迁移历史与卡单筛选

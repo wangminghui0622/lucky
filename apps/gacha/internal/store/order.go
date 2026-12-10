@@ -356,7 +356,9 @@ func (s *Store) Release(ctx context.Context, requestID, reason string) (bool, er
 			released = true
 			return nil
 		case orderCreated, orderReserved:
-			// allowed
+			if !CanTransitionGashaponOrder(order.Status, orderClosed) {
+				return fmt.Errorf("%w: order status cannot be released", ErrConflict)
+			}
 		default:
 			return fmt.Errorf("%w: order status cannot be released", ErrConflict)
 		}
