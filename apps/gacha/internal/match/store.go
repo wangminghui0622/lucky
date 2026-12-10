@@ -246,6 +246,13 @@ func (s *Server) StartSession(ctx context.Context, in *matchpb.StartSessionReque
 		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&sessionID).Error; err != nil {
 			return err
 		}
+		if err := syncMatchSession(ctx, tx, tenant, &sessionRow{
+			ID: sessionID, RequestID: in.RequestId, PoolID: in.PoolId, UserID: in.UserId,
+			PurchasedRounds: p.RoundsPerPurchase, MaxPairCount: p.MaxPairCount,
+			TotalPairCount: 0, CurrentRoundNo: 1, State: MatchSessionAwaitingDestiny,
+		}, MatchSessionAwaitingDestiny); err != nil {
+			return err
+		}
 		if in.FacePresetId > 0 || in.BackPresetId > 0 {
 			if err := tx.Exec(`INSERT INTO match_user_appearances
 				(tenant_id, user_id, pool_id, pool_version, face_preset_id, back_preset_id, version, updated_at)
@@ -310,10 +317,14 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 				!CanTransitionSession(sess.State, MatchSessionPlaying) {
 				return errConflict
 			}
+			fromState := sess.State
 			sess.SecondDestinyPattern = in.PatternId
 			sess.State = MatchSessionPlaying
 			if err := tx.Exec(`UPDATE match_sessions SET second_destiny_pattern=?, state=?, updated_at=NOW()
 				WHERE tenant_id=? AND id=?`, in.PatternId, sess.State, tenant, sess.ID).Error; err != nil {
+				return err
+			}
+			if err := transitionMatchSession(ctx, tx, tenant, sess, fromState, MatchSessionPlaying); err != nil {
 				return err
 			}
 			if err := s.createRound(ctx, tx, tenant, sess, 1); err != nil {
@@ -333,6 +344,7 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 			if !CanTransitionSession(sess.State, targetState) {
 				return errConflict
 			}
+			fromState := sess.State
 			sess.DestinyPattern = in.PatternId
 			sess.BuffChoice = in.BuffChoice
 			if in.BuffChoice == in.PatternId {
@@ -355,6 +367,9 @@ func (s *Server) selectDestiny(ctx context.Context, in *matchpb.SelectDestinyReq
 				if err := s.createRound(ctx, tx, tenant, sess, 1); err != nil {
 					return err
 				}
+			}
+			if err := transitionMatchSession(ctx, tx, tenant, sess, fromState, targetState); err != nil {
+				return err
 			}
 		}
 		session = sess
@@ -595,6 +610,7 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 		}
 		sess.TotalPairCount += round.PairCount
 		sess.CurrentRoundNo++
+		fromState := sess.State
 		nextState := MatchSessionCompleted
 		if sess.CurrentRoundNo <= sess.PurchasedRounds {
 			nextState = MatchSessionPlaying
@@ -620,6 +636,9 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 			if err := s.settle(ctx, tx, tenant, sess); err != nil {
 				return err
 			}
+		}
+		if err := transitionMatchSession(ctx, tx, tenant, sess, fromState, nextState); err != nil {
+			return err
 		}
 		session = sess
 		return nil
@@ -738,6 +757,9 @@ func (s *Server) SkipMatch(ctx context.Context, in *matchpb.SkipMatchRequest) (*
 		WHERE tenant_id=? AND id=? AND user_id=? AND state IN (?,?,?)`,
 		MatchSessionExpired, tenant, in.SessionId, in.UserId,
 		MatchSessionAwaitingDestiny, MatchSessionPlaying, MatchSessionAwaitingSecondDestiny).Error; err != nil {
+		return nil, err
+	}
+	if err := transitionMatchSessionBySessionID(ctx, s.db, tenant, in.SessionId, MatchSessionExpired); err != nil {
 		return nil, err
 	}
 	return s.GetSession(ctx, &matchpb.GetSessionRequest{SessionId: in.SessionId, UserId: in.UserId})

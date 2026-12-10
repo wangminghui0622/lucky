@@ -1,0 +1,75 @@
+package match
+
+import (
+	"context"
+	"encoding/json"
+
+	"gorm.io/gorm"
+)
+
+const gameSessionModeMatch = "match"
+
+// syncMatchSession 在公共 game_sessions 表维护对对碰会话投影。
+// match_sessions 仍是事实源；投影用于统一状态查看和后续后台能力。
+func syncMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, state int32) error {
+	if session == nil {
+		return nil
+	}
+	blob, err := json.Marshal(map[string]any{
+		"sessionId":       session.ID,
+		"requestId":       session.RequestID,
+		"purchasedRounds": session.PurchasedRounds,
+		"totalPairCount":  session.TotalPairCount,
+		"currentRoundNo":  session.CurrentRoundNo,
+		"destinyPattern":  session.DestinyPattern,
+	})
+	if err != nil {
+		return err
+	}
+	return tx.WithContext(ctx).Exec(`INSERT INTO game_sessions
+		(tenant_id, mode, request_id, user_id, pool_id, state, state_blob, version, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
+		ON DUPLICATE KEY UPDATE
+			state=VALUES(state),
+			state_blob=VALUES(state_blob),
+			version=version+1,
+			updated_at=NOW()`,
+		tenant, gameSessionModeMatch, session.RequestID, session.UserID, session.PoolID,
+		state, string(blob)).Error
+}
+
+func transitionMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, from, to int32) error {
+	if session == nil {
+		return nil
+	}
+	blob, err := json.Marshal(map[string]any{
+		"sessionId":       session.ID,
+		"requestId":       session.RequestID,
+		"purchasedRounds": session.PurchasedRounds,
+		"totalPairCount":  session.TotalPairCount,
+		"currentRoundNo":  session.CurrentRoundNo,
+		"destinyPattern":  session.DestinyPattern,
+	})
+	if err != nil {
+		return err
+	}
+	res := tx.WithContext(ctx).Exec(`UPDATE game_sessions
+		SET state=?, state_blob=?, version=version+1, updated_at=NOW()
+		WHERE tenant_id=? AND mode=? AND request_id=? AND state=?`,
+		to, string(blob), tenant, gameSessionModeMatch, session.RequestID, from)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 1 {
+		return nil
+	}
+	return syncMatchSession(ctx, tx, tenant, session, to)
+}
+
+func transitionMatchSessionBySessionID(ctx context.Context, tx *gorm.DB, tenant, sessionID int64, to int32) error {
+	return tx.WithContext(ctx).Exec(`UPDATE game_sessions gs
+		JOIN match_sessions s ON s.tenant_id=gs.tenant_id AND s.request_id=gs.request_id
+		SET gs.state=?, gs.version=gs.version+1, gs.updated_at=NOW()
+		WHERE gs.tenant_id=? AND gs.mode=? AND s.id=?`,
+		to, tenant, gameSessionModeMatch, sessionID).Error
+}

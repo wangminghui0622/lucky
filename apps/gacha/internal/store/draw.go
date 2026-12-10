@@ -149,10 +149,14 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 			return err
 		}
 
+		fromStatus := order.Status
 		order.Status = orderDrawn
 		order.TicketStart = ticketStart
 		order.TicketEnd = ticketEnd
 		order.Awards = currentAwards
+		if err := transitionGashaponSession(ctx, tx, tenant, order, fromStatus, orderDrawn); err != nil {
+			return err
+		}
 
 		if err := s.saveOutbox(ctx, tx, tenant, "draw.completed:"+order.RequestID, order.RequestID, "draw.completed", struct {
 			Order  *Order  `json:"order"`

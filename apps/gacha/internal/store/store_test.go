@@ -82,6 +82,7 @@ func cleanupPool(t *testing.T, s *Store, poolID int64) {
 	ctx := tenantctx.WithTenant(context.Background(), 1)
 	_ = s.db.WithContext(ctx).Exec("DELETE FROM gashapon_outbox_events WHERE tenant_id = 1 AND aggregate_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)", poolID).Error
 	for _, q := range []string{
+		"DELETE FROM game_sessions WHERE tenant_id = 1 AND mode = 'gashapon' AND request_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)",
 		"DELETE FROM gashapon_awards WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_records WHERE tenant_id = 1 AND pool_id = ?",
 		"DELETE FROM gashapon_participations WHERE tenant_id = 1 AND pool_id = ?",
@@ -137,6 +138,17 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	if len(awards) != 1 {
 		t.Fatalf("expected 1 award, got %d", len(awards))
 	}
+	var session struct {
+		State   int32
+		Version int64
+	}
+	if err := s.db.Raw(`SELECT state, version FROM gacha_play.game_sessions
+		WHERE tenant_id=1 AND mode='gashapon' AND request_id=?`, req).Scan(&session).Error; err != nil {
+		t.Fatalf("load gashapon session projection: %v", err)
+	}
+	if session.State != orderDrawn || session.Version != 2 {
+		t.Fatalf("unexpected gashapon session projection: %+v", session)
+	}
 	var next int64
 	if err := s.db.Raw("SELECT ticket_next FROM gashapon_pools WHERE tenant_id=1 AND id=?",
 		pool.ID).Scan(&next).Error; err != nil {
@@ -177,6 +189,17 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	released, err := s.Release(ctx, req2, "test")
 	if err != nil || !released {
 		t.Fatalf("release: %v %v", released, err)
+	}
+	var releasedSession struct {
+		State   int32
+		Version int64
+	}
+	if err := s.db.Raw(`SELECT state, version FROM gacha_play.game_sessions
+		WHERE tenant_id=1 AND mode='gashapon' AND request_id=?`, req2).Scan(&releasedSession).Error; err != nil {
+		t.Fatalf("load released session projection: %v", err)
+	}
+	if releasedSession.State != orderClosed || releasedSession.Version != 2 {
+		t.Fatalf("unexpected released session projection: %+v", releasedSession)
 	}
 	p, err := s.GetPool(ctx, pool.ID, false)
 	if err != nil {

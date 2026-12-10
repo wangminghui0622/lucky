@@ -74,6 +74,7 @@ func cleanupMatchPool(t *testing.T, s *Server, poolID int64) {
 		"DELETE FROM match_settlements WHERE tenant_id=1 AND session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_rounds WHERE tenant_id=1 AND session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_records WHERE tenant_id=1 AND pool_id=?",
+		"DELETE FROM game_sessions WHERE tenant_id=1 AND mode='match' AND request_id IN (SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM match_king_reigns WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM match_king_states WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM match_king_reward_carry WHERE tenant_id=1 AND user_id IN (SELECT user_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
@@ -173,6 +174,18 @@ func TestMatchRoundSettlement(t *testing.T) {
 	}
 	if remaining != 9 {
 		t.Fatalf("expected prize remaining 9 after settlement, got %d", remaining)
+	}
+
+	var projection struct {
+		State   int32
+		Version int64
+	}
+	if err := s.db.Raw(`SELECT state, version FROM gacha_play.game_sessions
+		WHERE tenant_id=1 AND mode='match' AND request_id=?`, requestID).Scan(&projection).Error; err != nil {
+		t.Fatalf("load match session projection: %v", err)
+	}
+	if projection.State != MatchSessionCompleted {
+		t.Fatalf("unexpected match session projection: %+v", projection)
 	}
 
 	got, err := s.GetSessionByRequest(matchCtx(), &matchpb.GetSessionByRequestRequest{RequestId: requestID, UserId: 1})

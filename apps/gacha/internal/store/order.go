@@ -290,6 +290,9 @@ func insertOrder(
 	if err := tx.WithContext(ctx).Raw("SELECT LAST_INSERT_ID()").Scan(&order.ID).Error; err != nil {
 		return nil, err
 	}
+	if err := syncGashaponSession(ctx, tx, tenant, &order, orderReserved); err != nil {
+		return nil, err
+	}
 	return &order, nil
 }
 
@@ -386,8 +389,13 @@ func (s *Store) Release(ctx context.Context, requestID, reason string) (bool, er
 		if len(allocs) > 0 && restored != order.Count {
 			return fmt.Errorf("%w: bucket allocation count mismatch", ErrConflict)
 		}
+		fromStatus := order.Status
 		if err := tx.Exec("UPDATE gashapon_orders SET status=?, updated_at=NOW() WHERE tenant_id=? AND id=?",
 			orderClosed, tenant, order.ID).Error; err != nil {
+			return err
+		}
+		order.Status = orderClosed
+		if err := transitionGashaponSession(ctx, tx, tenant, order, fromStatus, orderClosed); err != nil {
 			return err
 		}
 		released = true
