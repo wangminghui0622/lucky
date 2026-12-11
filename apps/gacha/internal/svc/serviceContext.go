@@ -6,7 +6,9 @@ import (
 
 	assetsclient "lucky/apps/assets/assetsClient"
 	"lucky/apps/gacha/internal/config"
+	"lucky/apps/gacha/internal/engine"
 	"lucky/apps/gacha/internal/store"
+	"lucky/pkg/gamekit"
 	"lucky/pkg/utils/dbx"
 	"lucky/pkg/utils/redisx"
 
@@ -19,6 +21,7 @@ type ServiceContext struct {
 	Redis  *redis.Client
 	Store  *store.Store
 	Assets assetsclient.Assets
+	Games  *gamekit.Registry
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -30,11 +33,16 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err != nil {
 		panic(err)
 	}
+	games := gamekit.NewRegistry()
+	if err := engine.Register(games, db); err != nil {
+		panic(err)
+	}
 	return &ServiceContext{
 		Config: c,
 		DB:     db,
 		Redis:  rdb,
 		Store:  store.New(db),
 		Assets: assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
+		Games:  games,
 	}
 }

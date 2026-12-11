@@ -117,6 +117,25 @@ func (s *SessionStore) Get(ctx context.Context, mode string, sessionID int64) (*
 	return &session, nil
 }
 
+// GetByRequest 按玩法 + 业务请求 ID 读取会话，供引擎适配层使用。
+func (s *SessionStore) GetByRequest(ctx context.Context, mode, requestID string) (*Session, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var session Session
+	res := s.db.WithContext(ctx).
+		Where("tenant_id = ? AND mode = ? AND request_id = ?", tenant, mode, requestID).
+		First(&session)
+	if errors.Is(res.Error, gorm.ErrRecordNotFound) {
+		return nil, ErrNotFound
+	}
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	return &session, nil
+}
+
 // GetByID 按会话主键读取，供后台状态中心使用。
 func (s *SessionStore) GetByID(ctx context.Context, sessionID int64) (*Session, error) {
 	tenant, err := tenantID(ctx)

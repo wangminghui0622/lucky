@@ -342,6 +342,30 @@ type GameEngine interface {
 }
 ```
 
+### 现有玩法实现
+
+代码：`apps/gacha/internal/engine/engine.go`
+
+```text
+GashaponEngine
+  Start  = Reserve（预占）
+  Handle = draw（开奖）
+  Settle = 返回快照
+
+InfiniteEngine
+  Start  = Draw（原子开奖，下单+开奖一次完成）
+  Handle = 不支持（原子操作）
+  Settle = 返回快照
+
+MatchEngine
+  Start  = StartSession
+  Handle = select_destiny / apply_pair / destiny_draw /
+           complete_round / skip
+  Settle = 返回快照
+```
+
+引擎在 `ServiceContext` 初始化时注册到 `gamekit.Registry`。现有 RPC 链路不受影响，引擎用于后续统一编排和新玩法复用。
+
 ## 6. 不要纳入状态机的对象
 
 - 吉王：当前吉王 + 任期历史 + 收益进位，属于账本
@@ -368,6 +392,6 @@ type GameEngine interface {
 - 已完成：吉祥赏状态事实源迁到 `game_sessions`
 - 已完成：对对碰状态事实源迁到 `game_sessions`
 - 已完成：玩法元数据注册（玩法/状态字典动态下发）
+- 已完成：GameEngine 具体实现（吉祥赏/无限赏/对对碰适配）
 - 已完成：投影玩法补写迁移历史
-- 待完成：`GameEngine` 具体实现
 - 待完成：新玩法接入

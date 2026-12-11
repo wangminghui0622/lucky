@@ -29,6 +29,8 @@ type StartInput struct {
 	PoolID    int64
 	RequestID string
 	Count     int32
+	// Options 保存玩法自己的启动参数，例如支付方式、引擎种子、外观预设。
+	Options json.RawMessage
 }
 
 type Snapshot struct {
