@@ -1,5 +1,7 @@
 # lucky 设计计划
 
+> **历史设计稿**：本文保留最初的目标和设计取舍；当前实现、状态机和数据库字段以 [state-machine.md](state-machine.md)、[play-details.md](play-details.md)、[architecture.md](architecture.md) 为准。
+>
 > 目标：单池 1000 并发、支付完成后秒级出结果、支持站内钱包/支付宝/微信/银行卡、Redis 单点/哨兵。
 >
 > 技术栈：go-zero + gorm + go-redis + MySQL 8 + Redis 6+。

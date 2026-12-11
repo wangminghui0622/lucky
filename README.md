@@ -32,10 +32,10 @@ Windows 二进制统一输出到 `bin/`，不要生成到仓库根目录：
 powershell -File script/build-windows.ps1
 ```
 
-## 12 个部署单元
+## 部署单元
 
 ```text
-2 个网关 + 10 个 RPC
+2 个网关 + 9 个常驻 RPC；integration-rpc 按需部署
 ```
 
 | 服务 | 职责 |
@@ -78,7 +78,23 @@ powershell -File script/build-windows.ps1
 
 6. 热路径独立部署
    gacha-rpc 独立实例组，避免被其他玩法拖慢
+
+7. 统一玩法状态
+   game_sessions.state 是吉祥赏、无限赏、对对碰的状态事实源
+   状态迁移历史写 game_session_transitions
+   业务表保留订单、票号、牌局和结算明细
 ```
+
+## 玩法
+
+```text
+吉祥赏 Gashapon   分桶库存 + 全局票号 + 特别奖
+无限赏 Infinite   KUJI 赏池，支持 200 连
+对对碰 Match      记忆配对 + 吉王任期收益
+```
+
+吉王、优惠券发奖、自动过期和后台状态中心的细节见
+[docs/play-details.md](docs/play-details.md)、[docs/state-machine.md](docs/state-machine.md)。
 
 ## 目录
 
@@ -131,6 +147,9 @@ docs/
   service-flow.md
   kafka-outbox.md
   state-machine.md
+  play-details.md
+  operations.md
+  new-mode-port-plan.md
 ```
 
 ## 本地启动

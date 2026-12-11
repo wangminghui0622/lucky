@@ -6,7 +6,7 @@
 >
 > 代码基线：当前 `lucky` 工作区，SQL 以 `script/sqls/` 为准，接口以 `pkg/proto/` 和 `apps/*/internal/handler/routes.go` 为准。
 >
-> 最后更新：2026-12-04
+> 最后更新：2026-12-11
 >
 > 吉祥赏逐步详解（推荐先读）：[吉祥赏购买详细流程.md](吉祥赏购买详细流程.md)
 >
@@ -389,7 +389,7 @@ idx_tenant_user_type_status   (tenant_id, user_id, item_type, status)
 | 积分 | 不进吉仓，worker 调 `assets-rpc Credit` 入积分钱包 |
 | 商品 | worker 写入 `user_warehouse_items` |
 | 宝箱 | 无限赏 Draw 事务内直接写入 `user_warehouse_items`，`item_type=2` |
-| 券 | 不发放；outbox 重试后 FAILED |
+| 券 | worker 调 `marketing-rpc GrantPlayCoupon`，幂等键 `gashapon:<requestId>:<unit>` |
 
 ### 3.4 宝箱开箱
 
@@ -917,7 +917,7 @@ gacha worker 消费 outbox（Kafka `gacha.outbox`）：
 | 0 NONE | 无动作，标记完成 |
 | 1 CASH | `assets-rpc Credit` 现金钱包 |
 | 2 POINTS | `assets-rpc Credit` 积分钱包 |
-| 3 COUPON | 不发放；outbox 重试后 FAILED |
+| 3 COUPON | `marketing-rpc GrantPlayCoupon`，幂等键 `gashapon:<requestId>:<unit>` |
 | 4 GOODS | 写 `user_warehouse_items`，`source_type='gashapon'`，图片使用奖品 `image_url` |
 | 5 BOX | 吉祥赏当前运行时未使用 |
 
@@ -1293,7 +1293,7 @@ worker 发奖：
 | 0 NONE | 无动作 |
 | 1 CASH | 现金入钱包 |
 | 2 POINTS | 积分入钱包 |
-| 3 COUPON | 不发放 |
+| 3 COUPON | `marketing-rpc GrantPlayCoupon`，幂等键 `infinite:<requestId>:<unit>` |
 | 4 GOODS | 写 `user_warehouse_items`，`source_type='infinite'`，带 `image_url` |
 | 5 BOX | 已在 Draw 事务内入库，worker 直接返回成功 |
 
@@ -2076,7 +2076,7 @@ worker 发奖：
 | 0 NONE | 无动作 |
 | 1 CASH | `assets-rpc Credit` 现金 |
 | 2 POINTS | `assets-rpc Credit` 积分 |
-| 3 COUPON | 不发放 |
+| 3 COUPON | `marketing-rpc GrantPlayCoupon`，幂等键 `match:<requestId>:<prizeIndex>` |
 | 4 GOODS | 写 `user_warehouse_items`，`source_type='match'`，带 `match_prizes.image_url` |
 | 5 BOX | 当前未使用 |
 
@@ -2578,7 +2578,7 @@ Gacha.GetPool（服务端定价）
 | 0 | NONE / 谢谢参与 | 无动作 |
 | 1 | CASH | 钱包现金 |
 | 2 | POINTS | 积分钱包 |
-| 3 | COUPON | 不发放 |
+| 3 | COUPON | 调 marketing-rpc GrantPlayCoupon 发券 |
 | 4 | GOODS | 吉仓 |
 | 5 | BOX | 仅无限赏使用，Draw 时直接入吉仓 |
 
@@ -2859,6 +2859,98 @@ test/sql/seed_demo_pool.sql
 | Kafka outbox | `pkg/utils/kafka/`、`docs/kafka-outbox.md` |
 | 交易购买 | `apps/trade/internal/logic/buyLogic.go`、`infinite.go`、`createPaymentLogic.go` |
 | 种子/重置 | `test/sql/seed_catalog_products.sql`、`seed_showcase_pools.sql`、`seed_real_match.sql`、`reset_pools.sql` |
+
+---
+
+## 10. 通用玩法会话
+
+### 10.1 `game_sessions`
+
+三种玩法的状态事实源：
+
+```text
+gashapon -> game_sessions(mode='gashapon')
+infinite -> game_sessions(mode='infinite')
+match    -> game_sessions(mode='match')
+```
+
+关键字段：
+
+| 字段 | 说明 |
+|---|---|
+| `tenant_id` / `mode` | 租户与玩法 |
+| `request_id` | 业务幂等键，`uk_game_session_request` |
+| `user_id` / `pool_id` | 归属 |
+| `state` | 玩法状态，状态码见第 8 节 |
+| `state_blob` | 玩法快照，`mediumtext` |
+| `version` | 乐观锁版本，每次迁移 +1 |
+| `created_at` / `updated_at` | 创建/更新时间 |
+
+业务表 `gashapon_orders` / `infinite_orders` / `match_sessions` 继续保存订单、票号、牌局和结算明细；状态读路径使用 `COALESCE(gs.state, 业务表状态)` 兼容历史。
+
+### 10.2 `game_session_transitions`
+
+状态迁移历史：
+
+```text
+tenant_id / mode / session_id / request_id
+from_state / to_state
+event / actor
+created_at
+```
+
+- `SessionStore.Create` 写 `from_state=-1, event='create'`
+- 现有玩法投影迁移写 `event='projection.transition', actor='gacha'`
+- 保留 180 天，由 gacha worker 每 6 小时清理
+
+### 10.3 后台状态中心
+
+```text
+GET  /console/v2/api/gacha/sessions
+GET  /console/v2/api/gacha/sessions/:sessionId/transitions
+POST /console/v2/api/gacha/sessions/:sessionId/actions
+POST /console/v2/api/gacha/sessions/:sessionId/resync
+GET  /console/v2/api/gacha/session-modes
+```
+
+支持：
+
+- 按玩法/状态/请求 ID/用户/赏池筛选
+- 卡单筛选：`stuckOnly` + `stuckMinutes`
+- 释放未支付吉祥赏订单、跳过对对碰会话
+- 前向同步投影
+
+### 10.4 自动过期
+
+```text
+吉祥赏 RESERVED 未支付且 expire_at 到期 -> EXPIRED，释放桶容量
+对对碰非终态且 24 小时未更新          -> EXPIRED，记录同步标记过期
+吉仓盒子到期                          -> EXPIRED
+```
+
+已支付订单不会自动过期，退款走人工流程。
+
+### 10.5 排障 SQL
+
+```sql
+-- 会话状态
+SELECT id, mode, request_id, user_id, pool_id, state, version, updated_at
+FROM gacha_play.game_sessions
+WHERE tenant_id=1 AND mode='<mode>' AND request_id='<request_id>';
+
+-- 迁移历史
+SELECT from_state, to_state, event, actor, created_at
+FROM gacha_play.game_session_transitions
+WHERE tenant_id=1 AND mode='<mode>' AND request_id='<request_id>'
+ORDER BY id;
+
+-- 卡单
+SELECT id, mode, request_id, state, updated_at
+FROM gacha_play.game_sessions
+WHERE tenant_id=1 AND state NOT IN (3,4)
+  AND updated_at < NOW()-INTERVAL 30 MINUTE
+ORDER BY updated_at;
+```
 
 ---
 

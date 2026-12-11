@@ -44,6 +44,7 @@ go run ./test/tools/sqlcli -q "SELECT * FROM gacha_play.gashapon_pools"
 后续新增：
 
 ```text
-test/scenario_*.sh    按新网关 /gacha/api/v1 编写
-test/conc_stress.sh   1000 并发压测
+test/load/concurrency.mjs    HTTP 并发/超卖压测
+script/test/concurrency.sh   Go 并发/幂等/死锁回归
+test/scenario_*.sh           按新网关 /gacha/api/v1 编写的场景脚本
 ```

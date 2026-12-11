@@ -89,6 +89,13 @@ Draw / Infinite Draw / Match settle
   -> outbox DONE
 ```
 
+发奖类型：
+
+- 现金/积分：`assets.Credit`
+- 商品/宝箱：写 `user_warehouse_items`
+- 券：`marketing.GrantPlayCoupon`
+- 吉王收益：`match.king.reward` 入吉祥值钱包
+
 失败：
 
 - 投递失败：只增加 `publish_attempts`，退避重试；
@@ -355,4 +362,6 @@ assets / trade 的 `status=3` 消息可按同样方式重置对应 outbox 行。
 
 - 当前是单节点 KRaft 开发配置；生产至少 3 broker。
 - gacha 的 `draw.completed`、`infinite.draw.completed`、`match.final_settled` 信息类事件只做 DB 清理，不发 Kafka。
+- gacha 消费 `prize.grant` / `infinite.prize.grant` / `match.prize.grant` / `match.king.reward`；券奖品在 worker 内调 `marketing-rpc GrantPlayCoupon`。
+- `match.champion.payout` 为旧冠军历史事件，已下线并只做安全消费。
 - assets / trade 只负责发布，不负责消费；下游系统按 `eventId` / `eventKey` 幂等消费。

@@ -63,6 +63,14 @@ $env:KAFKA_BROKERS="127.0.0.1:29092"
 | ops-rpc | 9320 |
 | admin-gateway | 9321 |
 
+`gacha-rpc` 额外依赖：
+
+```text
+AssetsRpc     奖品现金/积分入账
+MarketingRpc  玩法券发奖
+Kafka         发奖 outbox
+```
+
 ## 数据库
 
 | 服务 | 数据库 |

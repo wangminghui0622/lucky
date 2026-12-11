@@ -25,9 +25,21 @@ match.proto        Match      对对碰
 对应表：
 
 ```text
-gashapon_*   吉祥赏
-infinite_*   无限赏
-match_*      对对碰
+gashapon_*            吉祥赏
+infinite_*            无限赏
+match_*               对对碰
+game_sessions         三种玩法的状态事实源
+game_session_transitions  状态迁移历史
+```
+
+Gacha 服务同时提供后台状态中心 RPC：
+
+```text
+ListAdminGameSessions
+ListAdminGameSessionTransitions
+ResolveAdminGameSession
+ResyncAdminGameSession
+ListAdminGameModes
 ```
 
 约定：
@@ -53,4 +65,5 @@ gateway -> trade.Buy
 
 无限赏：trade -> assets 支付 -> gacha.Infinite.Draw
 对对碰：trade -> assets 支付 -> gacha.Match.StartSession -> 回合操作 -> 结算
+券发奖：gacha worker -> marketing.GrantPlayCoupon
 ```

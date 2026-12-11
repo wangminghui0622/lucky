@@ -20,6 +20,23 @@ POST /console/v2/api/gacha/pools/:poolId/retire
 POST /console/v2/api/gacha/pools/:poolId/void
 ```
 
+无限赏/对对碰：
+
+```text
+/console/v2/api/infinite/...
+/console/v2/api/gacha/match/...
+```
+
+玩法状态中心：
+
+```text
+GET  /console/v2/api/gacha/sessions
+GET  /console/v2/api/gacha/sessions/:sessionId/transitions
+POST /console/v2/api/gacha/sessions/:sessionId/actions
+POST /console/v2/api/gacha/sessions/:sessionId/resync
+GET  /console/v2/api/gacha/session-modes
+```
+
 约定：
 
 ```text

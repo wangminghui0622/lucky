@@ -31,7 +31,7 @@ flowchart TB
 
   subgraph L4["MySQL 事实源"]
     TDB[("gacha_trade<br/>orders: request_id, payment_status, order_status<br/>order_state_logs: from_status, to_status")]
-    GDB[("gacha_play<br/>pools: ticket_next 全局票号<br/>buckets: 10 个桶，remaining<br/>order_buckets: 跨桶明细<br/>prize_counters: 10 个库存分片<br/>orders: request_id, ticket_start, ticket_end, engine_seed<br/>awards: request_id, prize_index, unit, grant_status")]
+    GDB[("gacha_play<br/>game_sessions: mode, state, version<br/>pools: ticket_next 全局票号<br/>buckets: 10 个桶，remaining<br/>order_buckets: 跨桶明细<br/>prize_counters: 10 个库存分片<br/>orders: request_id, ticket_start, ticket_end, engine_seed<br/>awards: request_id, prize_index, unit, grant_status")]
     ADB[("gacha_assets<br/>wallet_accounts: available, held, version<br/>wallet_holds: request_id, amount_fen, status<br/>payment_orders: request_id, method, status")]
   end
 

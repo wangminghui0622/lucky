@@ -94,7 +94,37 @@ gashapon_participants
 gashapon_records
 gashapon_awards
 gashapon_outbox_events
+
+infinite_pools
+infinite_prizes
+infinite_prize_groups
+infinite_orders
+infinite_records
+infinite_awards
+infinite_outbox_events
+
+match_pools
+match_prizes
+match_sessions
+match_rounds
+match_records
+match_awards
+match_settlements
+match_outbox_events
+match_king_states
+match_king_reigns
+match_king_reward_carry
+
+game_sessions
+game_session_transitions
+
+user_warehouse_items
+box_templates
+box_drop_items
+box_open_records
 ```
+
+`game_sessions.state` 是三种玩法的状态事实源；业务表保存订单、票号、牌局和结算明细。旧冠军表 `match_champion_*` 已删除。
 
 抽奖本地事务只碰 gacha 库。
 
@@ -310,6 +340,18 @@ CREATED -> RESERVED -> PAYING -> PAID -> DRAWN -> GRANTED -> CLOSED
 
 所有状态变更必须带 `request_id` / `payment_id` 幂等键。
 
+玩法会话状态机见 `docs/state-machine.md`；`game_sessions.state` 是吉祥赏、无限赏、对对碰的状态事实源。
+
+自动过期：
+
+```text
+吉祥赏 RESERVED 未支付且 expire_at 到期 -> EXPIRED，释放桶容量
+对对碰非终态且 24 小时未更新          -> EXPIRED
+吉仓盒子到期                          -> EXPIRED
+```
+
+已支付订单不会自动过期。
+
 ## 8. Outbox
 
 每个库本地事务写 `outbox_events`，由 Outbox Dispatcher 投递 Kafka：
@@ -343,7 +385,9 @@ notification.push
 
 消费端必须幂等。
 
-清理：gacha worker 启动时及每 6 小时删除 30 天前的信息类事件，以及 DONE/FAILED 的履约事件；PENDING/PROCESSING 的履约事件保留。三张 outbox 表都有 `idx_created (created_at)`。
+券奖品由 worker 调 `marketing-rpc GrantPlayCoupon` 发放，幂等键按玩法拼接；`match.champion.payout` 只做安全消费并标记完成。
+
+清理：gacha worker 启动时及每 6 小时删除 30 天前的信息类事件，以及 DONE/FAILED 的履约事件；PENDING/PROCESSING 的履约事件保留。三张 outbox 表都有 `idx_created (created_at)`。`game_session_transitions` 保留 180 天。
 
 ## 9. Redis
 
