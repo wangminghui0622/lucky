@@ -174,8 +174,10 @@ func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsReque
 		return nil, errNotFound
 	}
 	var total int64
-	if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(count),0) FROM infinite_orders
-		WHERE tenant_id=? AND pool_id=? AND status IN (?,?)`, tenant, in.PoolId, orderDrawn, orderGranted).Scan(&total).Error; err != nil {
+	if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(o.count),0) FROM infinite_orders o
+		LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id
+		WHERE o.tenant_id=? AND o.pool_id=? AND COALESCE(gs.state,o.status) IN (?,?)`,
+		tenant, in.PoolId, orderDrawn, orderGranted).Scan(&total).Error; err != nil {
 		return nil, err
 	}
 	stats := &infinitepb.PoolStats{PoolId: in.PoolId, TotalDraws: total}
@@ -192,7 +194,8 @@ func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsReque
 			FROM infinite_orders o
 			JOIN infinite_awards a ON a.tenant_id=o.tenant_id AND a.request_id=o.request_id
 			JOIN infinite_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
-			WHERE o.tenant_id=? AND o.pool_id=? AND o.status IN (?,?) AND p.group_code=?
+			LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id
+			WHERE o.tenant_id=? AND o.pool_id=? AND COALESCE(gs.state,o.status) IN (?,?) AND p.group_code=?
 			ORDER BY o.id DESC LIMIT 1`, tenant, in.PoolId, orderDrawn, orderGranted, g.GroupCode).Scan(&last)
 		if res.Error != nil {
 			return nil, res.Error
@@ -202,8 +205,10 @@ func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsReque
 			item.DrawsSinceLastHit = total
 		} else {
 			var since int64
-			if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(count),0) FROM infinite_orders
-				WHERE tenant_id=? AND pool_id=? AND status IN (?,?) AND id > ?`, tenant, in.PoolId, orderDrawn, orderGranted, last.ID).Scan(&since).Error; err != nil {
+			if err := s.db.WithContext(ctx).Raw(`SELECT COALESCE(SUM(o.count),0) FROM infinite_orders o
+				LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id
+				WHERE o.tenant_id=? AND o.pool_id=? AND COALESCE(gs.state,o.status) IN (?,?) AND o.id > ?`,
+				tenant, in.PoolId, orderDrawn, orderGranted, last.ID).Scan(&since).Error; err != nil {
 				return nil, err
 			}
 			item.DrawsSinceLastHit = since
@@ -438,18 +443,21 @@ func (s *Server) ListRecords(ctx context.Context, in *infinitepb.ListRecordsRequ
 		limit = 20
 	}
 	offset := parseOffset(in.PageToken)
-	q := `SELECT id, request_id, pool_id, user_id, count, amount_fen, payment_method, status, payment_id, created_at
-		FROM infinite_orders WHERE tenant_id = ? AND status = ?`
+	q := `SELECT o.id, o.request_id, o.pool_id, o.user_id, o.count, o.amount_fen,
+		o.payment_method, COALESCE(gs.state, o.status) AS status, o.payment_id, o.created_at
+		FROM infinite_orders o
+		LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id
+		WHERE o.tenant_id = ? AND COALESCE(gs.state, o.status) = ?`
 	args := []any{tenant, orderDrawn}
 	if in.UserId > 0 {
-		q += " AND user_id = ?"
+		q += " AND o.user_id = ?"
 		args = append(args, in.UserId)
 	}
 	if in.PoolId > 0 {
-		q += " AND pool_id = ?"
+		q += " AND o.pool_id = ?"
 		args = append(args, in.PoolId)
 	}
-	q += " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
+	q += " ORDER BY o.created_at DESC, o.id DESC LIMIT ? OFFSET ?"
 	args = append(args, limit, offset)
 	var rows []orderRow
 	if err := s.db.WithContext(ctx).Raw(q, args...).Scan(&rows).Error; err != nil {
@@ -737,9 +745,12 @@ func insertGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64, grou
 
 func (s *Server) loadOrder(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*orderRow, error) {
 	var o orderRow
-	res := tx.WithContext(ctx).Raw(`SELECT id, request_id, pool_id, user_id, count, amount_fen,
-		payment_method, status, payment_id, engine_seed, created_at
-		FROM infinite_orders WHERE tenant_id = ? AND request_id = ?`, tenant, requestID).Scan(&o)
+	// game_sessions.state 是状态事实源；infinite_orders.status 仅作为历史兼容回退。
+	res := tx.WithContext(ctx).Raw(`SELECT o.id, o.request_id, o.pool_id, o.user_id, o.count, o.amount_fen,
+		o.payment_method, COALESCE(gs.state, o.status) AS status, o.payment_id, o.engine_seed, o.created_at
+		FROM infinite_orders o
+		LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id
+		WHERE o.tenant_id = ? AND o.request_id = ?`, tenant, requestID).Scan(&o)
 	if res.Error != nil {
 		return nil, res.Error
 	}

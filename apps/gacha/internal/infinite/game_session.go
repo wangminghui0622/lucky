@@ -11,7 +11,8 @@ import (
 
 const gameSessionModeInfinite = "infinite"
 
-// syncInfiniteSession 在公共 game_sessions 表维护无限赏会话投影。
+// syncInfiniteSession 维护无限赏在 game_sessions 的状态快照。
+// game_sessions.state 是状态事实源；infinite_orders.status 仅保留历史兼容。
 func syncInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, userID, poolID int64,
 	requestID string, count int32, amountFen int64, state int32) error {
 	blob, err := json.Marshal(map[string]any{
@@ -34,21 +35,32 @@ func syncInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, user
 		tenant, gameSessionModeInfinite, requestID, userID, poolID, state, string(blob)).Error
 }
 
-// ResyncInfiniteSession 按 infinite_orders 事实源修复投影。
+// ResyncInfiniteSession 用 infinite_orders 的旧状态做前向修复。
+// game_sessions 是无限赏的状态事实源：只有旧表状态领先且迁移合法时才推进投影，
+// 旧表落后时保持投影不变，避免回退。
 func (s *Server) ResyncInfiniteSession(ctx context.Context, requestID string, projectionState int32) (bool, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return false, err
 	}
+	var legacyStatus int32
+	res := s.db.WithContext(ctx).Raw(`SELECT status FROM infinite_orders
+		WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&legacyStatus)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return false, errNotFound
+	}
+	if legacyStatus == projectionState || !CanTransitionInfiniteOrder(projectionState, legacyStatus) {
+		return false, nil
+	}
 	order, err := s.loadOrder(ctx, s.db, tenant, requestID)
 	if err != nil {
 		return false, err
 	}
-	if order.Status == projectionState {
-		return false, nil
-	}
 	if err := syncInfiniteSession(ctx, s.db, tenant, order.ID, order.UserID, order.PoolID,
-		order.RequestID, order.Count, order.AmountFen, order.Status); err != nil {
+		order.RequestID, order.Count, order.AmountFen, legacyStatus); err != nil {
 		return false, err
 	}
 	return true, nil

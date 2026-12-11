@@ -282,15 +282,20 @@ GET /console/v2/api/gacha/session-modes
 
 管理页会动态加载玩法名称和状态字典；新增玩法只要在后端注册，不需要再改前端状态常量。
 
-现有三个玩法仍使用各自表作为事实源，但已同步写入 `game_sessions` 投影：
+现有玩法的状态事实源进度：
 
 ```text
-gashapon_orders  -> game_sessions(mode='gashapon')
-infinite_orders  -> game_sessions(mode='infinite')
-match_sessions   -> game_sessions(mode='match')
+infinite:
+  game_sessions.state 为状态事实源
+  infinite_orders 保存订单明细和兼容状态
+  读路径使用 COALESCE(gs.state, o.status)
+
+gashapon / match:
+  仍以各自业务表为状态事实源
+  同步写入 game_sessions 投影
 ```
 
-投影用于统一查看、后台筛选和后续 GameEngine 适配；事实源迁移到 `game_sessions` 仍待完成。
+投影用于统一查看、后台筛选和后续 GameEngine 适配；吉祥赏和对对碰的事实源迁移仍待完成。
 
 ## 5. 新增玩法的接入方式
 
@@ -352,6 +357,7 @@ type GameEngine interface {
 - 已完成：后台状态中心（会话列表、卡单筛选、迁移历史）
 - 已完成：受限后台补偿（未支付吉祥赏释放、对对碰跳过）
 - 已完成：投影同步/漂移修复
+- 已完成：无限赏状态事实源迁到 `game_sessions`
 - 已完成：玩法元数据注册（玩法/状态字典动态下发）
 - 已完成：投影玩法补写迁移历史
-- 待完成：三个玩法的事实源迁移到 `game_sessions`
+- 待完成：吉祥赏/对对碰状态事实源迁移到 `game_sessions`

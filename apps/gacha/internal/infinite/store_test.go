@@ -349,3 +349,34 @@ func TestInfinitePrizeGroups(t *testing.T) {
 		t.Fatalf("unexpected group hit stats: %+v", stats.Stats.Groups)
 	}
 }
+
+func TestInfiniteSessionStateIsAuthoritative(t *testing.T) {
+	s := testServer(t)
+	poolID := createInfinitePool(t, s, infinitepb.StockMode_STOCK_MODE_FINITE, 3)
+	req := fmt.Sprintf("infinite-authority-%d", time.Now().UnixNano())
+	if _, err := s.Draw(testCtx(), &infinitepb.DrawRequest{
+		RequestId: req, PoolId: poolID, UserId: 1, Count: 1,
+		PaymentMethod: infinitepb.PaymentMethod_PAYMENT_METHOD_WALLET, EngineSeed: testSeed,
+	}); err != nil {
+		t.Fatalf("draw: %v", err)
+	}
+	// Simulate legacy drift: game_sessions stays DRAWN, infinite_orders resets to RESERVED.
+	if err := s.db.Exec(`UPDATE infinite_orders SET status=? WHERE tenant_id=1 AND request_id=?`,
+		orderReserved, req).Error; err != nil {
+		t.Fatalf("corrupt legacy status: %v", err)
+	}
+	got, err := s.GetOrder(testCtx(), &infinitepb.GetOrderRequest{RequestId: req, UserId: 1})
+	if err != nil {
+		t.Fatalf("get order: %v", err)
+	}
+	if got.Order.Status != infinitepb.OrderStatus_ORDER_STATUS_DRAWN {
+		t.Fatalf("expected DRAWN from game_sessions, got %v", got.Order.Status)
+	}
+	records, err := s.ListRecords(testCtx(), &infinitepb.ListRecordsRequest{UserId: 1, PoolId: poolID})
+	if err != nil {
+		t.Fatalf("list records: %v", err)
+	}
+	if len(records.Records) != 1 || records.Records[0].RequestId != req {
+		t.Fatalf("expected record from game_sessions state, got %+v", records.Records)
+	}
+}
