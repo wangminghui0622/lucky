@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"lucky/apps/gacha/gacha"
-	"lucky/pkg/gamekit"
+	"lucky/pkg/utils/gamekit"
 )
 
 // toAdminGameSession 把通用会话转换成后台展示结构。

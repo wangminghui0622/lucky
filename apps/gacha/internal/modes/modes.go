@@ -3,7 +3,7 @@
 package modes
 
 import (
-	"lucky/pkg/gamekit"
+	"lucky/pkg/utils/gamekit"
 )
 
 func Register() {

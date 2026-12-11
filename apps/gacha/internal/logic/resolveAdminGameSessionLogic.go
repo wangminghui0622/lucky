@@ -9,7 +9,7 @@ import (
 	"lucky/apps/gacha/internal/match"
 	"lucky/apps/gacha/internal/svc"
 	matchpb "lucky/apps/gacha/match"
-	"lucky/pkg/gamekit"
+	"lucky/pkg/utils/gamekit"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"

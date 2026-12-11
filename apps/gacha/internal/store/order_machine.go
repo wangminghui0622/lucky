@@ -1,6 +1,8 @@
 package store
 
-import "lucky/pkg/statekit"
+import (
+	"lucky/pkg/utils/statekit"
+)
 
 // GashaponOrderMachine 是吉祥赏订单的合法状态迁移表。
 // 订单创建时直接进入 RESERVED；后续主要路径是 RESERVED -> DRAWN，

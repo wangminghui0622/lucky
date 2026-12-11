@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"lucky/pkg/gamekit"
+	"lucky/pkg/utils/gamekit"
 
 	"gorm.io/gorm"
 )

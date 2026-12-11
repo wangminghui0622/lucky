@@ -13,6 +13,8 @@ validate/   通用参数校验
 idgen/      requestId / 雪花 / 序列
 httpx/      JSON 响应、错误输出
 outbox/     outbox 读写与 worker 通用逻辑
+statekit/   通用状态机内核
+gamekit/    玩法会话、迁移历史、GameEngine 契约
 ```
 
 约定：

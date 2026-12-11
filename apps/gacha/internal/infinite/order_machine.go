@@ -1,6 +1,8 @@
 package infinite
 
-import "lucky/pkg/statekit"
+import (
+	"lucky/pkg/utils/statekit"
+)
 
 // InfiniteOrderMachine 是无限赏订单的合法状态迁移表。
 // 当前无限赏在一次事务内完成开奖，主要路径是 RESERVED -> DRAWN；

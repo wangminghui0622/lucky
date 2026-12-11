@@ -5,7 +5,7 @@ import (
 
 	"lucky/apps/gacha/gacha"
 	"lucky/apps/gacha/internal/svc"
-	"lucky/pkg/gamekit"
+	"lucky/pkg/utils/gamekit"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )

@@ -11,7 +11,7 @@ import (
 	"lucky/apps/gacha/internal/store"
 	"lucky/apps/gacha/internal/svc"
 	marketingclient "lucky/apps/marketing/marketingClient"
-	"lucky/pkg/gamekit"
+	"lucky/pkg/utils/gamekit"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"

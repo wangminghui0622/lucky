@@ -1,7 +1,7 @@
 package match
 
 import (
-	"lucky/pkg/statekit"
+	"lucky/pkg/utils/statekit"
 )
 
 // SessionMachine 是对对碰会话的合法状态迁移表。

@@ -3,7 +3,7 @@
 本项目没有照搬 server_v2 的完整事件溯源内核，而是先落一层轻量状态机：
 
 ```text
-pkg/statekit
+pkg/utils/statekit
   ├─ State
   ├─ Transition
   ├─ Machine
@@ -177,7 +177,7 @@ CREATE TABLE game_sessions (
 - `UPDATE ... WHERE id=? AND state=? AND version=?`
 - 业务写入和状态迁移在同一个事务
 
-代码：`pkg/gamekit/session.go`
+代码：`pkg/utils/gamekit/session.go`
 
 ```go
 store := gamekit.NewSessionStore(db)
@@ -257,7 +257,7 @@ apps/admin-gateway/internal/logic/gacha/listGameSessionsLogic.go
 front/admin/src/views/gacha/GameSessionCenterView.vue
 ```
 
-各玩法终态登记在 `pkg/gamekit/session.go` 的 `sessionTerminalStates`；新玩法可以在初始化时调用 `gamekit.RegisterTerminalStates(mode, states...)` 登记或覆盖。
+各玩法终态登记在 `pkg/utils/gamekit/session.go` 的 `sessionTerminalStates`；新玩法可以在初始化时调用 `gamekit.RegisterTerminalStates(mode, states...)` 登记或覆盖。
 
 ### 玩法元数据
 
@@ -392,13 +392,13 @@ MatchEngine
 
 ## 8. 当前进度
 
-- 已完成：`pkg/statekit`
+- 已完成：`pkg/utils/statekit`
 - 已完成：交易订单状态机接入
 - 已完成：对对碰会话状态迁移校验
 - 已完成：对对碰 `SETTLING` 状态实际使用
 - 已完成：吉祥赏订单状态机
 - 已完成：无限赏订单状态机
-- 已完成：`pkg/gamekit` 玩法注册接口
+- 已完成：`pkg/utils/gamekit` 玩法注册接口
 - 已完成：通用 `game_sessions` 表和 `SessionStore`
 - 已完成：会话状态迁移历史 `game_session_transitions`
 - 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 状态快照

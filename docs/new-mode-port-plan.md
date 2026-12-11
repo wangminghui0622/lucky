@@ -5,8 +5,8 @@
 以下能力已经完成，可以直接复用：
 
 ```text
-pkg/statekit                 状态迁移校验
-pkg/gamekit                  Engine 契约、SessionStore、迁移历史、玩法元数据
+pkg/utils/statekit                 状态迁移校验
+pkg/utils/gamekit                  Engine 契约、SessionStore、迁移历史、玩法元数据
 game_sessions                状态事实源
 game_session_transitions     状态迁移历史
 apps/gacha/internal/engine   现有玩法 Engine 实现

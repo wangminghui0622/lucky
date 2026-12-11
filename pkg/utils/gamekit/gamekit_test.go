@@ -3,9 +3,8 @@ package gamekit
 import (
 	"context"
 	"encoding/json"
+	"lucky/pkg/utils/statekit"
 	"testing"
-
-	"lucky/pkg/statekit"
 )
 
 type fakeEngine struct {

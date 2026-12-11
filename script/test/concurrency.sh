@@ -11,7 +11,7 @@ go vet ./...
 
 echo "== 并发/超卖（race + 3 轮）=="
 go test -race -count=3 \
-  ./pkg/gamekit \
+  ./pkg/utils/gamekit \
   ./apps/gacha/internal/engine \
   ./apps/gacha/internal/infinite \
   ./apps/gacha/internal/match \
@@ -24,4 +24,4 @@ go test -race -count=5 \
   ./apps/gacha/internal/store \
   ./apps/gacha/internal/infinite \
   ./apps/gacha/internal/match \
-  ./pkg/gamekit
+  ./pkg/utils/gamekit

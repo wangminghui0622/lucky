@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"lucky/pkg/gamekit"
+	"lucky/pkg/utils/gamekit"
 )
 
 func TestRegisterEngines(t *testing.T) {

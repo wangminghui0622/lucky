@@ -1,7 +1,7 @@
 package store
 
 import (
-	"lucky/pkg/statekit"
+	"lucky/pkg/utils/statekit"
 )
 
 var ErrInvalidTransition = statekit.ErrInvalidTransition
