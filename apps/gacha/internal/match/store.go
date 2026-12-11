@@ -148,28 +148,6 @@ type rules struct {
 	DeckStrategy         int  `json:"deckStrategy"`
 }
 
-// championRow 是旧冠军模型的历史兼容结构，仅 GetChampion 查询旧表时使用；
-// 新吉王逻辑见 king.go 的 kingStateRow/kingReignRow。
-type championRow struct {
-	TenantID         int64 `gorm:"column:tenant_id"`
-	PoolID           int64 `gorm:"column:pool_id"`
-	PoolVersion      int32 `gorm:"column:pool_version"`
-	UserID           int64 `gorm:"column:user_id"`
-	SessionID        int64 `gorm:"column:session_id"`
-	TotalPairCount   int32 `gorm:"column:total_pair_count"`
-	PendingIncomeFen int64 `gorm:"column:pending_income_fen"`
-	Version          int64 `gorm:"column:version"`
-	Exists           bool  `gorm:"-"`
-}
-
-// championPayoutEvent 是旧冠军模型的历史 outbox 载荷，仅供存量事件兼容。
-type championPayoutEvent struct {
-	PayoutID  int64  `json:"payoutId"`
-	UserID    int64  `json:"userId"`
-	AmountFen int64  `json:"amountFen"`
-	Reason    string `json:"reason"`
-}
-
 func tenantID(ctx context.Context) (int64, error) {
 	id, err := tenantctx.FromContext(ctx)
 	if err != nil || id <= 0 {
@@ -1098,32 +1076,16 @@ func (s *Server) GetPool(ctx context.Context, in *matchpb.GetPoolRequest) (*matc
 	return &matchpb.PoolResponse{Pool: toPool(p, prizes)}, nil
 }
 
-// GetChampion 读取旧冠军表，仅为历史接口/数据兼容保留；新客户端应使用 GetKing/ListKingHistory。
+// GetChampion 是旧冠军接口的兼容实现。
+// 旧冠军模型已被吉王替代，表已删除，统一返回空冠军；新客户端应使用 GetKing/ListKingHistory。
 func (s *Server) GetChampion(ctx context.Context, in *matchpb.GetChampionRequest) (*matchpb.GetChampionResponse, error) {
-	tenant, err := tenantID(ctx)
-	if err != nil {
+	if _, err := tenantID(ctx); err != nil {
 		return nil, err
 	}
 	if in.PoolId <= 0 {
 		return nil, errInvalid
 	}
-	var row championRow
-	res := s.db.WithContext(ctx).Raw(`SELECT user_id, total_pair_count, pending_income_fen
-		FROM match_champions WHERE tenant_id=? AND pool_id=? ORDER BY pool_version DESC LIMIT 1`,
-		tenant, in.PoolId).Scan(&row)
-	if res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return &matchpb.GetChampionResponse{Champion: &matchpb.Champion{}}, nil
-	}
-	pending := int64(0)
-	if in.UserId > 0 && in.UserId == row.UserID {
-		pending = row.PendingIncomeFen
-	}
-	return &matchpb.GetChampionResponse{Champion: &matchpb.Champion{
-		Exists: true, UserId: row.UserID, TotalPairCount: row.TotalPairCount, PendingIncomeFen: pending,
-	}}, nil
+	return &matchpb.GetChampionResponse{Champion: &matchpb.Champion{}}, nil
 }
 
 func (s *Server) ListPools(ctx context.Context, in *matchpb.ListPoolsRequest) (*matchpb.ListPoolsResponse, error) {

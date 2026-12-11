@@ -210,7 +210,7 @@ SELECT
     WHEN l.biz_type='mock_recharge' THEN 'recharge'
     ELSE 'other'
   END AS project,
-  COALESCE(gp.name, ip.name, mp.name, mp2.name, gp2.name, ip2.name, mp3.name, mp5.name, mp4.name, '') AS project_name,
+  COALESCE(gp.name, ip.name, mp.name, mp2.name, gp2.name, ip2.name, mp3.name, mp5.name, '') AS project_name,
   COALESCE(po.provider_order_id,'') AS third_party_order_id,
   CASE
     WHEN l.biz_type='gacha_prize' THEN '抽赏奖励'
@@ -256,9 +256,5 @@ LEFT JOIN gacha_play.match_king_reigns mkr
   ON mkr.tenant_id=l.tenant_id AND l.biz_type='match_king'
  AND mkr.id=CAST(l.biz_id AS UNSIGNED)
 LEFT JOIN gacha_play.match_pools mp5 ON mp5.tenant_id=l.tenant_id AND mp5.id=mkr.pool_id
-LEFT JOIN gacha_play.match_champion_payouts mcp
-  ON mcp.tenant_id=l.tenant_id AND l.biz_type='match_champion'
- AND mcp.id=CAST(l.biz_id AS UNSIGNED)
-LEFT JOIN gacha_play.match_pools mp4 ON mp4.tenant_id=l.tenant_id AND mp4.id=mcp.pool_id
 LEFT JOIN gacha_assets.payment_orders po ON po.tenant_id=l.tenant_id AND po.request_id=l.request_id
 `

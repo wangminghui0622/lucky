@@ -335,7 +335,7 @@ draw.completed            -- 信息类，无消费者
 infinite.draw.completed   -- 信息类，无消费者
 match.final_settled       -- 信息类，无消费者
 match.king.reward         -- 吉王收益发放
-match.champion.payout     -- 旧冠军模型历史事件
+match.champion.payout     -- 旧冠军历史事件，已下线并安全消费
 prize.grant
 payment.refund
 notification.push

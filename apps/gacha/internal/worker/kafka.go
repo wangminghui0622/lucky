@@ -90,7 +90,7 @@ func dispatchKafka(svcCtx *svc.ServiceContext, producer *kafka.Producer) {
 	dispatchKafkaSource(svcCtx, producer, kafkaSourceGashapon, eventPrizeGrant)
 	dispatchKafkaSource(svcCtx, producer, kafkaSourceInfinite, eventInfinitePrizeGrant)
 	dispatchKafkaSource(svcCtx, producer, kafkaSourceMatch, matchEventPrizeGrant)
-	dispatchKafkaSource(svcCtx, producer, kafkaSourceMatch, matchEventChampionPayout)
+	dispatchKafkaSource(svcCtx, producer, kafkaSourceMatch, matchEventChampionPayoutLegacy)
 	dispatchKafkaSource(svcCtx, producer, kafkaSourceMatch, matchEventKingReward)
 }
 
@@ -236,7 +236,7 @@ func validEventType(source, eventType string) bool {
 	case kafkaSourceInfinite:
 		return eventType == eventInfinitePrizeGrant
 	case kafkaSourceMatch:
-		return eventType == matchEventPrizeGrant || eventType == matchEventChampionPayout || eventType == matchEventKingReward
+		return eventType == matchEventPrizeGrant || eventType == matchEventChampionPayoutLegacy || eventType == matchEventKingReward
 	default:
 		return false
 	}

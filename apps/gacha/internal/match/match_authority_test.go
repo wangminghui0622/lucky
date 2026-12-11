@@ -78,3 +78,14 @@ func TestMatchSessionStateIsAuthoritative(t *testing.T) {
 		t.Fatalf("expected stale session EXPIRED, got %d", state)
 	}
 }
+
+func TestGetChampionCompatibility(t *testing.T) {
+	s := testMatchServer(t)
+	resp, err := s.GetChampion(matchCtx(), &matchpb.GetChampionRequest{PoolId: 1, UserId: 1})
+	if err != nil {
+		t.Fatalf("get champion: %v", err)
+	}
+	if resp.Champion == nil || resp.Champion.Exists {
+		t.Fatalf("expected empty legacy champion, got %+v", resp.Champion)
+	}
+}

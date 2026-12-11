@@ -26,6 +26,23 @@
 18_match_admin.sql
 19_codex.sql
 20_pool_history.sql
+21_match_real_pools.sql
+22_gacha_infinite_product_images.sql
+23_match_max_pairs_14.sql
+24_match_champion_min_14.sql
+25_match_king.sql
+26_identity_avatar.sql
+27_match_king_config_numbers.sql
+28_match_king_state_by_pool.sql
+29_gashapon_draw_200.sql
+30_risk_amount_200_draws.sql
+31_gashapon_json_mediumtext.sql
+32_game_sessions.sql
+33_game_sessions_backfill.sql
+34_game_session_transitions.sql
+35_game_session_transitions_created_index.sql
+36_drop_legacy_champion_tables.sql
+37_index_cleanup.sql
 ```
 
 核心库：

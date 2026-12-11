@@ -91,8 +91,7 @@ func (s *SessionStore) Create(ctx context.Context, input SessionInput) (*Session
 		if err := tx.Create(session).Error; err != nil {
 			return err
 		}
-		return RecordCreationTx(ctx, tx, tenant, input.Mode, input.RequestID,
-			input.State, "create", "gamekit")
+		return RecordCreationTx(ctx, tx, tenant, input.Mode, input.RequestID, input.State, "create", "gamekit")
 	}); err != nil {
 		return nil, err
 	}

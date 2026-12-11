@@ -1674,7 +1674,7 @@ UNIQUE KEY uk_session_round (session_id, round_no)
 3. 上一任吉王收益 = `(新吉王中奖抽数 - 旧吉王中奖抽数) × 每抽奖励`；
 4. 收益以 0.01 吉祥值精确记账，通过 `match.king.reward` outbox 入吉祥值钱包；
 5. 同一用户再次中奖：先结算上一段任期，再开启新任期；
-6. `match_champions` / `match_champion_events` / `match_champion_payouts` 是旧冠军模型的历史兼容表，新逻辑不再写入。
+6. 旧冠军模型 `match_champions` / `match_champion_events` / `match_champion_payouts` 已删除；`GetChampion` 仅保留接口兼容，统一返回空冠军。
 
 #### 购买流程
 
@@ -2067,7 +2067,7 @@ POST /memory-match/sessions/:sessionId/skip
    - worker 只负责按 `credited_points` 入 `WALLET_KIND_FORTUNE` 钱包；
    - 同一用户再次中奖时，先结算上一段任期，再开启新任期。
 
-> 旧 `match.champion.payout` 只处理历史存量事件，新结算不再生成。
+> 旧 `match.champion.payout` 事件只做安全消费并标记完成，不再发放；新结算不再生成。
 
 worker 发奖：
 
@@ -2491,14 +2491,14 @@ Gacha.GetPool（服务端定价）
   - `trade` / `trade_loyalty` / `gacha_prize` -> 扭蛋机
   - `infinite` / `infinite_loyalty` / `infinite_prize` -> 无限赏
   - `match` / `match_loyalty` / `match_prize` / `match_king` -> 对对碰
-  - `match_champion` -> 对对碰旧冠军模型历史流水
+  - `match_champion` -> 对对碰旧冠军模型历史流水（表已删除，仅保留历史流水的标签）
   - `campaign_prize` -> 活动
   - `mock_recharge` -> 充值
 - 项目名称通过业务单号关联对应赏池：
   - 消费冻结：`gacha_trade.orders` -> 赏池
   - 奖品发放：`gashapon_awards` / `infinite_awards` / `match_awards` -> 赏池
   - 对对碰吉王：`match_king_reigns` -> 赏池
-  - 旧冠军历史：`match_champion_payouts` -> 赏池
+  - 旧冠军历史：相关表已删除，历史流水不再解析赏池名称
 - 备注按业务类型展示：抽赏奖励、开箱奖励、对对碰奖励、吉王收益、旧冠军收益、活动奖励、充值、冻结、解冻、扣款
 - 支持按时间、用户ID、昵称、手机号、项目类型、项目名称、钱包类型、方向、余额变动范围筛选
 - 手机号通过 identity 精确查询解析为用户ID

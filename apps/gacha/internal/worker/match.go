@@ -16,10 +16,10 @@ import (
 const (
 	// 对对碰发奖事件类型。
 	matchEventPrizeGrant = "match.prize.grant"
-	// 对对碰冠军收益发放事件类型（历史兼容）。
-	matchEventChampionPayout = "match.champion.payout"
 	// 对对碰吉王收益发放事件类型。
 	matchEventKingReward = "match.king.reward"
+	// 旧冠军模型历史事件：已下线，仅用于安全消费存量 outbox。
+	matchEventChampionPayoutLegacy = "match.champion.payout"
 	// 对对碰发奖最大重试次数，达到后进入死信。
 	matchMaxAttempts = 5
 
@@ -57,13 +57,6 @@ type matchAward struct {
 	ImageURL         string
 }
 
-type matchChampionPayout struct {
-	PayoutID  int64  `json:"payoutId"`
-	UserID    int64  `json:"userId"`
-	AmountFen int64  `json:"amountFen"`
-	Reason    string `json:"reason"`
-}
-
 type matchKingReward struct {
 	ReignID           int64  `json:"reignId"`
 	UserID            int64  `json:"userId"`
@@ -73,8 +66,9 @@ type matchKingReward struct {
 }
 
 func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, ops outboxOps) error {
-	if event.EventType == matchEventChampionPayout {
-		return processMatchChampionPayout(svcCtx, tenantID, event, ops)
+	if event.EventType == matchEventChampionPayoutLegacy {
+		// 旧冠军模型已删除，存量事件直接完成，避免落入普通发奖逻辑。
+		return ops.complete(context.Background(), tenantID, event.ID)
 	}
 	if event.EventType == matchEventKingReward {
 		return processMatchKingReward(svcCtx, tenantID, event, ops)
@@ -135,44 +129,6 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 		}
 		ops.deadLetterIfFinal(ctx, final, reason)
 		return ops.retry(ctx, tenantID, event.ID, event.Attempts, reason, final)
-	}
-	return ops.complete(ctx, tenantID, event.ID)
-}
-
-// processMatchChampionPayout 发放旧冠军模型的历史待结算收益；
-// 新吉王收益使用 match.king.reward / processMatchKingReward。
-func processMatchChampionPayout(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, ops outboxOps) error {
-	var payout matchChampionPayout
-	if err := json.Unmarshal([]byte(event.Payload), &payout); err != nil {
-		final := event.Attempts+1 >= matchMaxAttempts
-		reason := "invalid champion payout payload: " + err.Error()
-		ops.deadLetterIfFinal(context.Background(), final, reason)
-		return ops.retry(context.Background(), tenantID, event.ID, event.Attempts, reason, final)
-	}
-	ctx := tenantctx.Outgoing(context.Background(), tenantID)
-	_, err := svcCtx.Assets.Credit(ctx, &assets.CreditRequest{
-		RequestId:  fmt.Sprintf("match-champion:%d", payout.PayoutID),
-		UserId:     payout.UserID,
-		WalletKind: assets.WalletKind_WALLET_KIND_CASH,
-		AmountFen:  payout.AmountFen,
-		BizType:    "match_champion",
-		BizId:      fmt.Sprintf("%d", payout.PayoutID),
-		Remark:     payout.Reason,
-	})
-	if err != nil {
-		final := event.Attempts+1 >= matchMaxAttempts
-		if final {
-			_ = svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_champion_payouts SET status=2, updated_at=NOW()
-				WHERE tenant_id=? AND id=? AND status=0`, tenantID, payout.PayoutID).Error
-		}
-		ops.deadLetterIfFinal(ctx, final, err.Error())
-		return ops.retry(ctx, tenantID, event.ID, event.Attempts, err.Error(), final)
-	}
-	if err := svcCtx.DB.WithContext(ctx).Exec(`UPDATE match_champion_payouts SET status=1, updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND status=0`, tenantID, payout.PayoutID).Error; err != nil {
-		final := event.Attempts+1 >= matchMaxAttempts
-		ops.deadLetterIfFinal(ctx, final, err.Error())
-		return ops.retry(ctx, tenantID, event.ID, event.Attempts, err.Error(), final)
 	}
 	return ops.complete(ctx, tenantID, event.ID)
 }
