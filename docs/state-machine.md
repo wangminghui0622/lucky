@@ -207,7 +207,7 @@ created_at
 - 排查卡在中间状态的会话
 - 审计人工补偿/后台操作
 
-投影类玩法（吉祥赏/无限赏/对对碰）在投影状态真正发生迁移时，会通过 `gamekit.RecordTransitionTx` 在同一事务补写 `game_session_transitions`；创建投影本身不写历史。现有投影历史的事件为 `projection.transition`，操作者为 `gacha`。
+`SessionStore.Create` 会写入一条 `from_state=-1` 的 `create` 创建历史；投影类玩法（吉祥赏/无限赏/对对碰）在投影状态真正发生迁移时，通过 `gamekit.RecordTransitionTx` 在同一事务补写 `projection.transition` 历史，操作者为 `gacha`。创建投影本身不写历史，创建时间以 `game_sessions.created_at` 为准。
 
 ### 后台状态中心
 

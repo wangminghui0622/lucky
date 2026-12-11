@@ -87,7 +87,13 @@ func (s *SessionStore) Create(ctx context.Context, input SessionInput) (*Session
 		UserID: input.UserID, PoolID: input.PoolID, State: input.State,
 		Blob: input.Blob, Version: 1,
 	}
-	if err := s.db.WithContext(ctx).Create(session).Error; err != nil {
+	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(session).Error; err != nil {
+			return err
+		}
+		return RecordCreationTx(ctx, tx, tenant, input.Mode, input.RequestID,
+			input.State, "create", "gamekit")
+	}); err != nil {
 		return nil, err
 	}
 	return session, nil
@@ -289,6 +295,18 @@ func RecordTransitionTx(ctx context.Context, tx *gorm.DB, tenant int64, mode, re
 		FROM game_sessions
 		WHERE tenant_id=? AND mode=? AND request_id=?`,
 		from, to, event, actor, tenant, mode, requestID).Error
+}
+
+// RecordCreationTx 为新建会话写入 from_state=-1 的创建历史。
+// 只应在 game_sessions 行刚创建时调用，避免重复记录。
+func RecordCreationTx(ctx context.Context, tx *gorm.DB, tenant int64, mode, requestID string,
+	state int32, event, actor string) error {
+	return tx.WithContext(ctx).Exec(`INSERT INTO game_session_transitions
+		(tenant_id, mode, session_id, request_id, from_state, to_state, event, actor, created_at)
+		SELECT tenant_id, mode, id, request_id, -1, ?, ?, ?, NOW()
+		FROM game_sessions
+		WHERE tenant_id=? AND mode=? AND request_id=?`,
+		state, event, actor, tenant, mode, requestID).Error
 }
 
 // List 供后台状态中心分页查询会话。

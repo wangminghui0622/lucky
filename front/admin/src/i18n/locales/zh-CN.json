@@ -1287,7 +1287,7 @@
     "normal": "正常",
     "history": "历史",
     "historyTitle": "状态迁移历史",
-    "historyHint": "迁移历史由 SessionStore 和投影更新写入；创建投影本身不记录历史。",
+    "historyHint": "迁移历史包含 SessionStore 创建记录和投影状态变化；创建时间以会话创建时间为准。",
     "actions": {
       "releaseUnpaid": "释放未支付订单",
       "skipMatch": "跳过会话",
@@ -1297,6 +1297,7 @@
     "emptyTransitions": "暂无迁移历史",
     "fromState": "原状态",
     "toState": "新状态",
+    "createdState": "创建",
     "event": "事件",
     "actor": "操作者",
     "time": "时间",

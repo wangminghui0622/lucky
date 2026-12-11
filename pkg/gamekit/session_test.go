@@ -80,8 +80,11 @@ func TestSessionStoreLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list transitions: %v", err)
 	}
-	if len(logs) != 1 || logs[0].FromState != 0 || logs[0].ToState != 1 {
+	if len(logs) != 2 || logs[0].FromState != 0 || logs[0].ToState != 1 {
 		t.Fatalf("unexpected transition logs: %+v", logs)
+	}
+	if logs[1].FromState != -1 || logs[1].ToState != 0 || logs[1].Event != "create" {
+		t.Fatalf("unexpected creation log: %+v", logs[1])
 	}
 	page, err := store.List(ctx, SessionFilter{Mode: "test_mode", RequestID: requestID, Limit: 10})
 	if err != nil {

@@ -189,6 +189,7 @@ function modeLabel(mode: string) {
 }
 
 function stateLabel(mode: string, state: number | string) {
+  if (Number(state) < 0) return t('gameSession.createdState')
   const info = modes.value.find((item) => item.code === mode)
   const stateInfo = info?.states?.find((item) => Number(item.state) === Number(state))
   if (stateInfo) return useZh() ? stateInfo.nameZh : stateInfo.nameEn
