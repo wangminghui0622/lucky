@@ -25,9 +25,6 @@ func NewListGameSessionsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 func (l *ListGameSessionsLogic) ListGameSessions(req *types.ListGameSessionsReq) (*types.ListGameSessionsResp, error) {
 	page, size := pagination.NormalizeInt(req.Page, req.PageSize, 20)
 	state := req.State
-	if state == 0 {
-		state = -1
-	}
 	resp, err := l.svcCtx.GachaRpc.ListAdminGameSessions(l.ctx, &gacha.ListAdminGameSessionsRequest{
 		Page:         int32(page),
 		PageSize:     int32(size),

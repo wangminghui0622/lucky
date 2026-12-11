@@ -4,8 +4,9 @@
     <p class="page-sub">{{ $t('gameSession.subtitle') }}</p>
 
     <div class="toolbar">
-      <a-select v-model:value="query.mode" :options="modeOptions" class="filter-select" />
-      <a-input-number v-model:value="query.state" :min="-1" class="filter-number" />
+      <a-select v-model:value="query.mode" :options="modeOptions" class="filter-select" @change="onModeChange" />
+      <span class="filter-label">{{ $t('gameSession.state') }}</span>
+      <a-select v-model:value="query.state" :options="stateOptions" class="filter-select" />
       <a-input
         v-model:value="query.requestId"
         :placeholder="$t('gameSession.requestId')"
@@ -19,10 +20,18 @@
         <a-switch v-model:checked="query.stuckOnly" size="small" />
         <span>{{ $t('gameSession.stuckOnly') }}</span>
       </label>
-      <a-input-number v-model:value="query.stuckMinutes" :min="1" :max="10080" class="filter-number" />
-      <a-button type="primary" @click="search">{{ $t('common.query') }}</a-button>
-      <a-button @click="reset">{{ $t('common.reset') }}</a-button>
-      <a-button @click="load">{{ $t('common.refresh') }}</a-button>
+      <a-input-number
+        v-model:value="query.stuckMinutes"
+        :min="1"
+        :max="10080"
+        :addon-after="$t('gameSession.minutesShort')"
+        class="filter-number"
+      />
+      <div class="toolbar-actions">
+        <a-button type="primary" @click="search">{{ $t('common.query') }}</a-button>
+        <a-button @click="reset">{{ $t('common.reset') }}</a-button>
+        <a-button @click="load">{{ $t('common.refresh') }}</a-button>
+      </div>
     </div>
 
     <a-table
@@ -52,7 +61,7 @@
       <a-table-column :title="$t('gameSession.updatedAt')" width="180" align="center">
         <template #default="{ record }">{{ formatTime(record.updatedAt) }}</template>
       </a-table-column>
-      <a-table-column :title="$t('common.status')" width="110" align="center">
+      <a-table-column :title="$t('gameSession.stuckStatus')" width="110" align="center">
         <template #default="{ record }">
           <a-tag v-if="record.stuck" color="red">{{ $t('gameSession.stuck') }}</a-tag>
           <a-tag v-else color="green">{{ $t('gameSession.normal') }}</a-tag>
@@ -168,6 +177,25 @@ const modeOptions = computed(() => {
     { value: 'match', label: t('gameSession.modes.match') },
   ]
 })
+
+const stateOptions = computed(() => {
+  const all = [{ value: -1, label: t('gameSession.stateAll') }]
+  const info = modes.value.find((mode) => mode.code === query.mode)
+  if (!info?.states?.length) return all
+  return all.concat(
+    info.states.map((state) => ({
+      value: Number(state.state),
+      label: useZh() ? state.nameZh : state.nameEn,
+    })),
+  )
+})
+
+function onModeChange() {
+  if (!stateOptions.value.some((option) => option.value === query.state)) {
+    query.state = -1
+  }
+  search()
+}
 
 const pagination = computed(() => ({
   current: page.value,
@@ -354,19 +382,25 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .filter-input {
-  width: 220px;
+  width: 180px;
 }
 
 .filter-select {
-  width: 150px;
+  width: 130px;
 }
 
 .filter-number {
-  width: 120px;
+  width: 100px;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .stuck-filter {
@@ -374,6 +408,11 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   color: #4b5563;
+}
+
+.filter-label {
+  color: #6b7280;
+  font-size: 13px;
 }
 
 .history-meta {
