@@ -3,7 +3,7 @@
 本项目没有照搬 server_v2 的完整事件溯源内核，而是先落一层轻量状态机：
 
 ```text
-pkg/statekit
+pkg/utils/statekit
   ├─ State
   ├─ Transition
   ├─ Machine
@@ -302,7 +302,7 @@ match:
   读路径使用 COALESCE(gs.state, ms.state)
 ```
 
-投影用于统一查看、后台筛选和后续 GameEngine 适配；三种现有玩法的状态事实源都已迁到 `game_sessions`。
+`game_sessions` 是三种现有玩法的状态事实源，业务表继续保存订单、票号、牌局和结算明细；状态中心用于统一查看、卡单筛选和补偿，后续新玩法通过 GameEngine 接入。
 
 ## 5. 新增玩法的接入方式
 
@@ -392,7 +392,7 @@ MatchEngine
 
 ## 8. 当前进度
 
-- 已完成：`pkg/statekit`
+- 已完成：`pkg/utils/statekit`
 - 已完成：交易订单状态机接入
 - 已完成：对对碰会话状态迁移校验
 - 已完成：对对碰 `SETTLING` 状态实际使用
@@ -401,7 +401,7 @@ MatchEngine
 - 已完成：`pkg/gamekit` 玩法注册接口
 - 已完成：通用 `game_sessions` 表和 `SessionStore`
 - 已完成：会话状态迁移历史 `game_session_transitions`
-- 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 投影
+- 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 状态快照
 - 已完成：后台状态中心（会话列表、卡单筛选、迁移历史）
 - 已完成：受限后台补偿（未支付吉祥赏释放、对对碰跳过）
 - 已完成：投影同步/漂移修复

@@ -2944,10 +2944,17 @@ FROM gacha_play.game_session_transitions
 WHERE tenant_id=1 AND mode='<mode>' AND request_id='<request_id>'
 ORDER BY id;
 
--- 卡单
+-- 对对碰卡单（终态 3=COMPLETED / 4=EXPIRED）
 SELECT id, mode, request_id, state, updated_at
 FROM gacha_play.game_sessions
-WHERE tenant_id=1 AND state NOT IN (3,4)
+WHERE tenant_id=1 AND mode='match' AND state NOT IN (3,4)
+  AND updated_at < NOW()-INTERVAL 30 MINUTE
+ORDER BY updated_at;
+
+-- 吉祥赏/无限赏卡单（终态 4-9）
+SELECT id, mode, request_id, state, updated_at
+FROM gacha_play.game_sessions
+WHERE tenant_id=1 AND mode IN ('gashapon','infinite') AND state < 4
   AND updated_at < NOW()-INTERVAL 30 MINUTE
 ORDER BY updated_at;
 ```

@@ -142,6 +142,7 @@ test/
   sql/
   tools/
 docs/
+  README.md
   architecture.md
   design-plan.md
   service-flow.md
