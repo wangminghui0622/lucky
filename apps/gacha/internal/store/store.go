@@ -84,10 +84,14 @@ func (s *Store) loadPrizes(ctx context.Context, tx *gorm.DB, tenantID, poolID in
 }
 
 func (s *Store) loadOrder(ctx context.Context, tx *gorm.DB, tenantID int64, requestID string, forUpdate bool) (*Order, error) {
-	q := `SELECT id, request_id, request_hash, pool_id, user_id, count, amount_fen,
-		payment_method, status, ticket_start, ticket_end, bucket_no, payment_id, engine_seed,
-		expire_at, created_at, updated_at
-		FROM gashapon_orders WHERE tenant_id = ? AND request_id = ?`
+	// game_sessions.state 是状态事实源；gashapon_orders.status 仅作为历史兼容回退。
+	q := `SELECT o.id, o.request_id, o.request_hash, o.pool_id, o.user_id, o.count, o.amount_fen,
+		o.payment_method, COALESCE(gs.state, o.status) AS status, o.ticket_start, o.ticket_end, o.bucket_no,
+		o.payment_id, o.engine_seed, o.expire_at, o.created_at, o.updated_at
+		FROM gashapon_orders o
+		LEFT JOIN game_sessions gs
+		  ON gs.tenant_id=o.tenant_id AND gs.mode='gashapon' AND gs.request_id=o.request_id
+		WHERE o.tenant_id = ? AND o.request_id = ?`
 	if forUpdate {
 		q += " FOR UPDATE"
 	}

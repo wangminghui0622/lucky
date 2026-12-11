@@ -200,8 +200,12 @@ func (s *Store) ensureTicketRange(ctx context.Context, tenant int64, requestID s
 		TicketEnd   int64 `gorm:"column:ticket_end"`
 		Status      int32 `gorm:"column:status"`
 	}
-	res := s.db.WithContext(ctx).Raw(`SELECT id, pool_id, ticket_start, ticket_end, status
-		FROM gashapon_orders WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&order)
+	res := s.db.WithContext(ctx).Raw(`SELECT o.id, o.pool_id, o.ticket_start, o.ticket_end,
+		COALESCE(gs.state, o.status) AS status
+		FROM gashapon_orders o
+		LEFT JOIN game_sessions gs
+		  ON gs.tenant_id=o.tenant_id AND gs.mode='gashapon' AND gs.request_id=o.request_id
+		WHERE o.tenant_id=? AND o.request_id=?`, tenant, requestID).Scan(&order)
 	if res.Error != nil {
 		return res.Error
 	}
@@ -471,9 +475,12 @@ func (s *Store) specialAwards(ctx context.Context, tx *gorm.DB, tenant int64, po
 		UserID int64 `gorm:"column:user_id"`
 		Count  int32 `gorm:"column:count"`
 	}
-	if err := tx.WithContext(ctx).Raw(`SELECT user_id, count FROM gashapon_orders
-		WHERE tenant_id = ? AND pool_id = ? AND request_id <> ? AND status IN (?, ?)
-		ORDER BY id`, tenant, pool.ID, order.RequestID, orderDrawn, orderGranted).Scan(&prior).Error; err != nil {
+	if err := tx.WithContext(ctx).Raw(`SELECT o.user_id, o.count FROM gashapon_orders o
+		LEFT JOIN game_sessions gs
+		  ON gs.tenant_id=o.tenant_id AND gs.mode='gashapon' AND gs.request_id=o.request_id
+		WHERE o.tenant_id = ? AND o.pool_id = ? AND o.request_id <> ?
+		  AND COALESCE(gs.state, o.status) IN (?, ?)
+		ORDER BY o.id`, tenant, pool.ID, order.RequestID, orderDrawn, orderGranted).Scan(&prior).Error; err != nil {
 		return nil, err
 	}
 	ranges := make([]specialTicketRange, 0, len(prior)+1)

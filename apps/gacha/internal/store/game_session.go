@@ -43,21 +43,31 @@ func syncGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, order *
 		state, string(blob)).Error
 }
 
-// ResyncGashaponSession 按 gashapon_orders 事实源修复投影。
-// 只有源状态与投影状态不一致时才更新，避免刷新 updated_at 影响卡单筛选。
+// ResyncGashaponSession 用 gashapon_orders 的旧状态做前向修复。
+// game_sessions.state 是状态事实源：只有旧表状态领先且迁移合法时才推进投影，
+// 旧表落后时保持投影不变，避免回退。
 func (s *Store) ResyncGashaponSession(ctx context.Context, requestID string, projectionState int32) (bool, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return false, err
 	}
+	var legacyStatus int32
+	res := s.db.WithContext(ctx).Raw(`SELECT status FROM gashapon_orders
+		WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&legacyStatus)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return false, ErrNotFound
+	}
+	if legacyStatus == projectionState || !CanTransitionGashaponOrder(projectionState, legacyStatus) {
+		return false, nil
+	}
 	order, err := s.loadOrder(ctx, s.db, tenant, requestID, false)
 	if err != nil {
 		return false, err
 	}
-	if order.Status == projectionState {
-		return false, nil
-	}
-	if err := syncGashaponSession(ctx, s.db, tenant, order, order.Status); err != nil {
+	if err := syncGashaponSession(ctx, s.db, tenant, order, legacyStatus); err != nil {
 		return false, err
 	}
 	return true, nil

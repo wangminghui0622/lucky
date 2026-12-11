@@ -290,12 +290,17 @@ infinite:
   infinite_orders 保存订单明细和兼容状态
   读路径使用 COALESCE(gs.state, o.status)
 
-gashapon / match:
-  仍以各自业务表为状态事实源
+gashapon:
+  game_sessions.state 为状态事实源
+  gashapon_orders 保存订单、票号和履约明细
+  读路径使用 COALESCE(gs.state, o.status)
+
+match:
+  仍以 match_sessions 为状态事实源
   同步写入 game_sessions 投影
 ```
 
-投影用于统一查看、后台筛选和后续 GameEngine 适配；吉祥赏和对对碰的事实源迁移仍待完成。
+投影用于统一查看、后台筛选和后续 GameEngine 适配；对对碰的事实源迁移仍待完成。
 
 ## 5. 新增玩法的接入方式
 
@@ -358,6 +363,7 @@ type GameEngine interface {
 - 已完成：受限后台补偿（未支付吉祥赏释放、对对碰跳过）
 - 已完成：投影同步/漂移修复
 - 已完成：无限赏状态事实源迁到 `game_sessions`
+- 已完成：吉祥赏状态事实源迁到 `game_sessions`
 - 已完成：玩法元数据注册（玩法/状态字典动态下发）
 - 已完成：投影玩法补写迁移历史
-- 待完成：吉祥赏/对对碰状态事实源迁移到 `game_sessions`
+- 待完成：对对碰状态事实源迁移到 `game_sessions`

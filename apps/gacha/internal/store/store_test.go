@@ -159,10 +159,10 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 		t.Fatalf("expected 1 draw transition, got %d", drawTransitions)
 	}
 	if err := s.db.Exec(`UPDATE game_sessions SET state=? WHERE tenant_id=1 AND mode='gashapon' AND request_id=?`,
-		orderExpired, req).Error; err != nil {
+		orderReserved, req).Error; err != nil {
 		t.Fatalf("corrupt projection: %v", err)
 	}
-	changed, err := s.ResyncGashaponSession(ctx, req, orderExpired)
+	changed, err := s.ResyncGashaponSession(ctx, req, orderReserved)
 	if err != nil || !changed {
 		t.Fatalf("resync projection: changed=%v err=%v", changed, err)
 	}

@@ -435,20 +435,23 @@ func (s *Store) ListRecords(ctx context.Context, userID, poolID int64, offset, l
 	if offset < 0 {
 		offset = 0
 	}
-	q := `SELECT id, request_id, request_hash, pool_id, user_id, count, amount_fen,
-		payment_method, status, ticket_start, ticket_end, bucket_no, payment_id,
-		expire_at, created_at, updated_at
-		FROM gashapon_orders WHERE tenant_id = ? AND status IN (?, ?)`
+	q := `SELECT o.id, o.request_id, o.request_hash, o.pool_id, o.user_id, o.count, o.amount_fen,
+		o.payment_method, COALESCE(gs.state, o.status) AS status, o.ticket_start, o.ticket_end,
+		o.bucket_no, o.payment_id, o.expire_at, o.created_at, o.updated_at
+		FROM gashapon_orders o
+		LEFT JOIN game_sessions gs
+		  ON gs.tenant_id=o.tenant_id AND gs.mode='gashapon' AND gs.request_id=o.request_id
+		WHERE o.tenant_id = ? AND COALESCE(gs.state, o.status) IN (?, ?)`
 	args := []any{tenant, orderDrawn, orderGranted}
 	if userID > 0 {
-		q += " AND user_id = ?"
+		q += " AND o.user_id = ?"
 		args = append(args, userID)
 	}
 	if poolID > 0 {
-		q += " AND pool_id = ?"
+		q += " AND o.pool_id = ?"
 		args = append(args, poolID)
 	}
-	q += " ORDER BY created_at DESC LIMIT ? OFFSET ?"
+	q += " ORDER BY o.created_at DESC LIMIT ? OFFSET ?"
 	args = append(args, limit, offset)
 
 	var orders []Order
