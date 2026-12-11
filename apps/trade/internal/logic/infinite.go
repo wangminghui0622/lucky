@@ -79,8 +79,12 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 	from := order.OrderStatus
 	client := l.svcCtx.Gacha.Infinite()
 
+	// 无限赏钱包购买是可重入状态机：
+	//   CREATED -> 首次购买，需要报价、冻结钱包和开奖；
+	//   DRAWN   -> 已开奖，但 Capture / 提交报价 / Grant 可能未完成，需要继续收尾。
+	// GRANTED / FAILED / REFUNDED 等终态直接读回已有订单，避免重复扣款或重复发奖。
 	switch order.OrderStatus {
-	case store.OrderStatusCreated, store.OrderStatusDrawn:
+	case store.OrderStatusCreated, store.OrderStatusDrawn: // 可继续推进
 	default:
 		return l.responseInfinite(order)
 	}
