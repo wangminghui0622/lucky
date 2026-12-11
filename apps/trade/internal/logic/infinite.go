@@ -25,7 +25,19 @@ func isInfinitePool(poolID int64) bool {
 	return poolID >= poolInfiniteMin && poolID < poolInfiniteMax
 }
 
-func (l *BuyLogic) buyInfinite(in *trade.BuyRequest, idempotencyKey, factsJSON, riskJSON string) (*trade.BuyResponse, error) {
+// buyInfiniteFlow 只处理无限赏：钱包同步开奖或外部支付。
+func (l *BuyLogic) buyInfiniteFlow(in *trade.BuyRequest, idempotencyKey, factsJSON, riskJSON string) (*trade.BuyResponse, error) {
+	if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET {
+		if in.UseLoyaltyOffset {
+			return nil, status.Error(codes.FailedPrecondition, "external payment does not accept loyalty offset")
+		}
+		return l.buyWithExternalPayment(in)
+	}
+	return l.buyInfiniteWallet(in, idempotencyKey, factsJSON, riskJSON)
+}
+
+// buyInfiniteWallet 是无限赏钱包同步链路：冻结余额后直接开奖。
+func (l *BuyLogic) buyInfiniteWallet(in *trade.BuyRequest, idempotencyKey, factsJSON, riskJSON string) (*trade.BuyResponse, error) {
 	if existing, err := l.svcCtx.Store.Get(l.ctx, in.RequestId); err == nil {
 		if verr := validateBuyRequest(existing, in); verr != nil {
 			return nil, verr

@@ -31,9 +31,10 @@ func NewBuyLogic(ctx context.Context, svcCtx *svc.ServiceContext) *BuyLogic {
 	return &BuyLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// Buy 是对外统一的购买入口，当前覆盖两种玩法：
+// Buy 是对外统一的购买入口。先按玩法拆成两条主链路，再在各自链路里处理
+// 钱包/外部支付，避免公共流程里反复判断玩法分支：
 //   - 吉祥赏：mode=1，走本地钱包/外部支付 + gacha Reserve/Draw；
-//   - 无限赏：pool_id 落在 2000001..3000000，走 buyInfinite。
+//   - 无限赏：pool_id 落在 2000001..3000000，走 buyInfiniteFlow。
 //
 // 对对碰不走这里，它由 gateway MatchLogic.Purchase 直接编排
 // marketing 报价 + assets 钱包 + match StartSession。
@@ -61,7 +62,7 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 		idempotencyKey = in.RequestId
 	}
 	// 统一幂等校验：先读一次订单，参数不一致直接拒绝。
-	// 必须在无限赏/吉祥赏、钱包/外部支付分流之前完成，避免某个分支校验缺失导致串单。
+	// 必须在玩法分流之前完成，避免某个分支校验缺失导致串单。
 	existing, found, err := l.findExistingOrder(in, idempotencyKey, factsJSON, riskJSON)
 	if err != nil {
 		return nil, err
@@ -70,17 +71,20 @@ func (l *BuyLogic) Buy(in *trade.BuyRequest) (*trade.BuyResponse, error) {
 		return l.resumeExisting(existing)
 	}
 
-	// 外部支付统一创建 trade 订单 + assets 支付单，返回支付参数。
-	// 支付成功后的推进由各玩法的 paymentFlow 处理。
+	// 第一层：按玩法分流。
+	if isInfinitePool(in.PoolId) {
+		return l.buyInfiniteFlow(in, idempotencyKey, factsJSON, riskJSON)
+	}
+	return l.buyGashaponFlow(in, idempotencyKey, factsJSON, riskJSON)
+}
+
+// buyGashaponFlow 只处理吉祥赏：钱包同步购买或外部支付。
+func (l *BuyLogic) buyGashaponFlow(in *trade.BuyRequest, idempotencyKey, factsJSON, riskJSON string) (*trade.BuyResponse, error) {
 	if in.PaymentMethod != trade.PaymentMethod_PAYMENT_METHOD_WALLET {
 		if in.UseLoyaltyOffset {
 			return nil, status.Error(codes.FailedPrecondition, "external payment does not accept loyalty offset")
 		}
 		return l.buyWithExternalPayment(in)
-	}
-	// 无限赏没有“选桶/占库存”，钱包支付直接冻结余额并出奖。
-	if isInfinitePool(in.PoolId) {
-		return l.buyInfinite(in, idempotencyKey, factsJSON, riskJSON)
 	}
 	// 吉祥赏钱包同步购买：创建 CREATED 订单后进入可重入状态机。
 	order, err := l.createGashaponOrder(in, idempotencyKey, factsJSON, riskJSON)
@@ -138,8 +142,7 @@ func (l *BuyLogic) buyWithExternalPayment(in *trade.BuyRequest) (*trade.BuyRespo
 func (l *BuyLogic) createGashaponOrder(in *trade.BuyRequest, idempotencyKey, factsJSON, riskJSON string) (*store.Order, error) {
 	expireAt := time.Now().Add(5 * time.Minute)
 	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, idempotencyKey, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
-		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod),
-		in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, expireAt)
+		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, expireAt)
 	if err == nil {
 		return order, nil
 	}
