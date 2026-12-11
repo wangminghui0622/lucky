@@ -1294,7 +1294,7 @@
       "confirm": "This only repairs session state and does not refund money. Continue?",
       "done": "Session resolved",
       "resync": "Resync projection",
-      "resyncConfirm": "Rebuild projection state from the source of truth? Business state will not change.",
+      "resyncConfirm": "Advance the projection from legacy source state? It never rewinds or changes business state.",
       "resyncDone": "Projection resynced",
       "resyncNoChange": "Projection already matches the source of truth"
     },

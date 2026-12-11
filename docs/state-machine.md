@@ -242,11 +242,12 @@ body: {"action":"release_unpaid"|"skip_match"}
 POST /console/v2/api/gacha/sessions/:sessionId/resync
 ```
 
-按各玩法事实源（`gashapon_orders` / `infinite_orders` / `match_sessions`）重建 `game_sessions` 投影：
+按业务表中的旧状态对 `game_sessions` 做前向修复：
 
-- 源状态与投影一致时直接返回 `changed=false`，不刷新 `updated_at`
-- 不一致时修复投影，不改变业务状态
-- 用于排查投影漂移和历史数据修复
+- `game_sessions.state` 是状态事实源
+- 旧表状态与投影一致或落后时返回 `changed=false`，不回退
+- 旧表状态领先且迁移合法时才推进投影
+- 不改变业务状态，仅用于历史数据修复
 
 代码：
 
