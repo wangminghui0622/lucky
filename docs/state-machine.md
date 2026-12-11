@@ -374,7 +374,7 @@ MatchEngine
 吉祥赏 RESERVED 且未支付、expire_at 已到期
   -> EXPIRED，释放桶容量
 
-对对碰非终态且 120 分钟未更新
+对对碰非终态且 24 小时未更新
   -> EXPIRED，沿用 SkipMatch 校验和迁移历史
 
 吉仓盒子到期

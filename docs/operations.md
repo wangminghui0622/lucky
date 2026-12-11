@@ -82,7 +82,7 @@ cron 每 2 分钟执行一次，检查：
 
 ```text
 吉祥赏：RESERVED 且未支付、expire_at 到期的订单 -> EXPIRED，并释放桶容量
-对对碰：非终态且 120 分钟未更新的会话 -> EXPIRED
+对对碰：非终态且 24 小时未更新的会话 -> EXPIRED
 吉仓：到期的宝箱 -> EXPIRED
 ```
 

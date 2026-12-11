@@ -12,7 +12,7 @@ import (
 // 会话状态以 game_sessions 为准；跳过沿用 SkipMatch 的校验和迁移历史。
 func (s *Server) ExpireStaleSessions(ctx context.Context, idleMinutes, limit int) (int, error) {
 	if idleMinutes <= 0 {
-		idleMinutes = 120
+		idleMinutes = 24 * 60
 	}
 	if limit <= 0 || limit > 1000 {
 		limit = 200

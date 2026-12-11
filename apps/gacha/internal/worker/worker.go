@@ -50,7 +50,7 @@ func expireMatchLoop(svcCtx *svc.ServiceContext) {
 	ticker := time.NewTicker(5 * time.Minute)
 	defer ticker.Stop()
 	for {
-		n, err := match.NewServer(svcCtx.DB).ExpireStaleSessions(context.Background(), 120, 200)
+		n, err := match.NewServer(svcCtx.DB).ExpireStaleSessions(context.Background(), 24*60, 200)
 		if err != nil {
 			logx.Errorf("expire stale match sessions: %v", err)
 		} else if n > 0 {
