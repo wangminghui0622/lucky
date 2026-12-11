@@ -1596,6 +1596,15 @@ type ResolveRiskCaseReq struct {
 	ResolutionCode string `json:"resolutionCode,optional"`
 }
 
+type ResyncGameSessionReq struct {
+	SessionId int64 `path:"sessionId" validate:"gte=1"`
+}
+
+type ResyncGameSessionResp struct {
+	Session AdminGameSessionItem `json:"session"`
+	Changed bool                 `json:"changed"`
+}
+
 type RetentionCell struct {
 	DayNo         int32 `json:"dayNo"`
 	TotalUsers    int64 `json:"totalUsers"`

@@ -42,6 +42,8 @@ type (
 	ListAdminGameSessionTransitionsResponse = gacha.ListAdminGameSessionTransitionsResponse
 	ResolveAdminGameSessionRequest          = gacha.ResolveAdminGameSessionRequest
 	ResolveAdminGameSessionResponse         = gacha.ResolveAdminGameSessionResponse
+	ResyncAdminGameSessionRequest           = gacha.ResyncAdminGameSessionRequest
+	ResyncAdminGameSessionResponse          = gacha.ResyncAdminGameSessionResponse
 	AdminGameMode                           = gacha.AdminGameMode
 	AdminGameModeState                      = gacha.AdminGameModeState
 	ListAdminGameModesRequest               = gacha.ListAdminGameModesRequest
@@ -126,6 +128,7 @@ type (
 		ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error)
 		ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error)
 		ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error)
+		ResyncAdminGameSession(ctx context.Context, in *ResyncAdminGameSessionRequest, opts ...grpc.CallOption) (*ResyncAdminGameSessionResponse, error)
 		ListAdminGameModes(ctx context.Context, in *ListAdminGameModesRequest, opts ...grpc.CallOption) (*ListAdminGameModesResponse, error)
 	}
 
@@ -305,6 +308,11 @@ func (m *defaultGacha) ListAdminGameSessionTransitions(ctx context.Context, in *
 func (m *defaultGacha) ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.ResolveAdminGameSession(ctx, in, opts...)
+}
+
+func (m *defaultGacha) ResyncAdminGameSession(ctx context.Context, in *ResyncAdminGameSessionRequest, opts ...grpc.CallOption) (*ResyncAdminGameSessionResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.ResyncAdminGameSession(ctx, in, opts...)
 }
 
 func (m *defaultGacha) ListAdminGameModes(ctx context.Context, in *ListAdminGameModesRequest, opts ...grpc.CallOption) (*ListAdminGameModesResponse, error) {

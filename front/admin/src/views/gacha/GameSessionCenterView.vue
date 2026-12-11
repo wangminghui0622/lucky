@@ -97,9 +97,12 @@
           <template #default="{ record }">{{ formatTime(record.createdAt) }}</template>
         </a-table-column>
       </a-table>
-      <div v-if="selected?.stuck" class="history-actions">
+      <div v-if="selected" class="history-actions">
+        <a-button :loading="resyncing" @click="resyncSession">
+          {{ $t('gameSession.actions.resync') }}
+        </a-button>
         <a-button
-          v-if="selected.mode === 'gashapon'"
+          v-if="selected.stuck && selected.mode === 'gashapon'"
           danger
           :loading="resolving"
           @click="resolveSession('release_unpaid')"
@@ -107,7 +110,7 @@
           {{ $t('gameSession.actions.releaseUnpaid') }}
         </a-button>
         <a-button
-          v-if="selected.mode === 'match'"
+          v-if="selected.stuck && selected.mode === 'match'"
           danger
           :loading="resolving"
           @click="resolveSession('skip_match')"
@@ -147,6 +150,7 @@ const query = reactive({
 const historyOpen = ref(false)
 const historyLoading = ref(false)
 const resolving = ref(false)
+const resyncing = ref(false)
 const selected = ref<GameSessionItem | null>(null)
 const transitions = ref<GameSessionTransitionItem[]>([])
 
@@ -305,6 +309,27 @@ async function loadModes() {
   } catch {
     modes.value = []
   }
+}
+
+function resyncSession() {
+  const target = selected.value
+  if (!target) return
+  Modal.confirm({
+    title: t('gameSession.actions.resync'),
+    content: t('gameSession.actions.resyncConfirm'),
+    async onOk() {
+      resyncing.value = true
+      try {
+        const resp = await gameSessionClient.Resync(target.id)
+        if (resp.session) selected.value = resp.session
+        message.success(resp.changed ? t('gameSession.actions.resyncDone') : t('gameSession.actions.resyncNoChange'))
+        await load()
+        if (selected.value) await loadTransitions(selected.value)
+      } finally {
+        resyncing.value = false
+      }
+    },
+  })
 }
 
 onMounted(async () => {

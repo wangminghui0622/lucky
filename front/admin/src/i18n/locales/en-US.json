@@ -1292,7 +1292,11 @@
       "releaseUnpaid": "Release unpaid order",
       "skipMatch": "Skip session",
       "confirm": "This only repairs session state and does not refund money. Continue?",
-      "done": "Session resolved"
+      "done": "Session resolved",
+      "resync": "Resync projection",
+      "resyncConfirm": "Rebuild projection state from the source of truth? Business state will not change.",
+      "resyncDone": "Projection resynced",
+      "resyncNoChange": "Projection already matches the source of truth"
     },
     "emptyTransitions": "No transitions",
     "fromState": "From",

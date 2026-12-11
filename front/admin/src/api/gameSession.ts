@@ -86,4 +86,7 @@ export const gameSessionClient = {
   Resolve(sessionId: IntLike, action: 'release_unpaid' | 'skip_match'): Promise<ResolveGameSessionResp> {
     return http.post(`/console/v2/api/gacha/sessions/${encodeURIComponent(String(sessionId))}/actions`, { action })
   },
+  Resync(sessionId: IntLike): Promise<ResolveGameSessionResp> {
+    return http.post(`/console/v2/api/gacha/sessions/${encodeURIComponent(String(sessionId))}/resync`, {})
+  },
 }

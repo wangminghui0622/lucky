@@ -1292,7 +1292,11 @@
       "releaseUnpaid": "释放未支付订单",
       "skipMatch": "跳过会话",
       "confirm": "该操作只修复会话状态，不涉及退款。确定继续？",
-      "done": "会话已处理"
+      "done": "会话已处理",
+      "resync": "同步投影",
+      "resyncConfirm": "按事实源重建投影状态？不会改变业务状态。",
+      "resyncDone": "投影已同步",
+      "resyncNoChange": "投影与事实源一致，无需同步"
     },
     "emptyTransitions": "暂无迁移历史",
     "fromState": "原状态",

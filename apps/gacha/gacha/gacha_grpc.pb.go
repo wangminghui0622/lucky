@@ -51,6 +51,7 @@ const (
 	Gacha_ListAdminGameSessions_FullMethodName           = "/gacha.Gacha/ListAdminGameSessions"
 	Gacha_ListAdminGameSessionTransitions_FullMethodName = "/gacha.Gacha/ListAdminGameSessionTransitions"
 	Gacha_ResolveAdminGameSession_FullMethodName         = "/gacha.Gacha/ResolveAdminGameSession"
+	Gacha_ResyncAdminGameSession_FullMethodName          = "/gacha.Gacha/ResyncAdminGameSession"
 	Gacha_ListAdminGameModes_FullMethodName              = "/gacha.Gacha/ListAdminGameModes"
 )
 
@@ -97,6 +98,7 @@ type GachaClient interface {
 	ListAdminGameSessions(ctx context.Context, in *ListAdminGameSessionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionsResponse, error)
 	ListAdminGameSessionTransitions(ctx context.Context, in *ListAdminGameSessionTransitionsRequest, opts ...grpc.CallOption) (*ListAdminGameSessionTransitionsResponse, error)
 	ResolveAdminGameSession(ctx context.Context, in *ResolveAdminGameSessionRequest, opts ...grpc.CallOption) (*ResolveAdminGameSessionResponse, error)
+	ResyncAdminGameSession(ctx context.Context, in *ResyncAdminGameSessionRequest, opts ...grpc.CallOption) (*ResyncAdminGameSessionResponse, error)
 	ListAdminGameModes(ctx context.Context, in *ListAdminGameModesRequest, opts ...grpc.CallOption) (*ListAdminGameModesResponse, error)
 }
 
@@ -396,6 +398,15 @@ func (c *gachaClient) ResolveAdminGameSession(ctx context.Context, in *ResolveAd
 	return out, nil
 }
 
+func (c *gachaClient) ResyncAdminGameSession(ctx context.Context, in *ResyncAdminGameSessionRequest, opts ...grpc.CallOption) (*ResyncAdminGameSessionResponse, error) {
+	out := new(ResyncAdminGameSessionResponse)
+	err := c.cc.Invoke(ctx, Gacha_ResyncAdminGameSession_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *gachaClient) ListAdminGameModes(ctx context.Context, in *ListAdminGameModesRequest, opts ...grpc.CallOption) (*ListAdminGameModesResponse, error) {
 	out := new(ListAdminGameModesResponse)
 	err := c.cc.Invoke(ctx, Gacha_ListAdminGameModes_FullMethodName, in, out, opts...)
@@ -448,6 +459,7 @@ type GachaServer interface {
 	ListAdminGameSessions(context.Context, *ListAdminGameSessionsRequest) (*ListAdminGameSessionsResponse, error)
 	ListAdminGameSessionTransitions(context.Context, *ListAdminGameSessionTransitionsRequest) (*ListAdminGameSessionTransitionsResponse, error)
 	ResolveAdminGameSession(context.Context, *ResolveAdminGameSessionRequest) (*ResolveAdminGameSessionResponse, error)
+	ResyncAdminGameSession(context.Context, *ResyncAdminGameSessionRequest) (*ResyncAdminGameSessionResponse, error)
 	ListAdminGameModes(context.Context, *ListAdminGameModesRequest) (*ListAdminGameModesResponse, error)
 	mustEmbedUnimplementedGachaServer()
 }
@@ -551,6 +563,9 @@ func (UnimplementedGachaServer) ListAdminGameSessionTransitions(context.Context,
 }
 func (UnimplementedGachaServer) ResolveAdminGameSession(context.Context, *ResolveAdminGameSessionRequest) (*ResolveAdminGameSessionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ResolveAdminGameSession not implemented")
+}
+func (UnimplementedGachaServer) ResyncAdminGameSession(context.Context, *ResyncAdminGameSessionRequest) (*ResyncAdminGameSessionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ResyncAdminGameSession not implemented")
 }
 func (UnimplementedGachaServer) ListAdminGameModes(context.Context, *ListAdminGameModesRequest) (*ListAdminGameModesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListAdminGameModes not implemented")
@@ -1144,6 +1159,24 @@ func _Gacha_ResolveAdminGameSession_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Gacha_ResyncAdminGameSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResyncAdminGameSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ResyncAdminGameSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ResyncAdminGameSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ResyncAdminGameSession(ctx, req.(*ResyncAdminGameSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Gacha_ListAdminGameModes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListAdminGameModesRequest)
 	if err := dec(in); err != nil {
@@ -1296,6 +1329,10 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveAdminGameSession",
 			Handler:    _Gacha_ResolveAdminGameSession_Handler,
+		},
+		{
+			MethodName: "ResyncAdminGameSession",
+			Handler:    _Gacha_ResyncAdminGameSession_Handler,
 		},
 		{
 			MethodName: "ListAdminGameModes",

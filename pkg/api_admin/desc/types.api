@@ -1895,6 +1895,13 @@ type (
 		Session AdminGameSessionItem `json:"session"`
 		Changed bool `json:"changed"`
 	}
+	ResyncGameSessionReq {
+		SessionId int64 `path:"sessionId" validate:"gte=1"`
+	}
+	ResyncGameSessionResp {
+		Session AdminGameSessionItem `json:"session"`
+		Changed bool `json:"changed"`
+	}
 	GameModeStateItem {
 		State int32 `json:"state"`
 		NameZh string `json:"nameZh"`

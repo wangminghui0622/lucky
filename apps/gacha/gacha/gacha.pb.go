@@ -5528,6 +5528,102 @@ func (x *ListAdminGameModesResponse) GetModes() []*AdminGameMode {
 	return nil
 }
 
+type ResyncAdminGameSessionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     int64                  `protobuf:"varint,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResyncAdminGameSessionRequest) Reset() {
+	*x = ResyncAdminGameSessionRequest{}
+	mi := &file_gacha_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResyncAdminGameSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResyncAdminGameSessionRequest) ProtoMessage() {}
+
+func (x *ResyncAdminGameSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResyncAdminGameSessionRequest.ProtoReflect.Descriptor instead.
+func (*ResyncAdminGameSessionRequest) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *ResyncAdminGameSessionRequest) GetSessionId() int64 {
+	if x != nil {
+		return x.SessionId
+	}
+	return 0
+}
+
+type ResyncAdminGameSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *AdminGameSession      `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	Changed       bool                   `protobuf:"varint,2,opt,name=changed,proto3" json:"changed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResyncAdminGameSessionResponse) Reset() {
+	*x = ResyncAdminGameSessionResponse{}
+	mi := &file_gacha_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResyncAdminGameSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResyncAdminGameSessionResponse) ProtoMessage() {}
+
+func (x *ResyncAdminGameSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResyncAdminGameSessionResponse.ProtoReflect.Descriptor instead.
+func (*ResyncAdminGameSessionResponse) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *ResyncAdminGameSessionResponse) GetSession() *AdminGameSession {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+func (x *ResyncAdminGameSessionResponse) GetChanged() bool {
+	if x != nil {
+		return x.Changed
+	}
+	return false
+}
+
 var File_gacha_proto protoreflect.FileDescriptor
 
 const file_gacha_proto_rawDesc = "" +
@@ -6005,7 +6101,13 @@ const file_gacha_proto_rawDesc = "" +
 	"\x06states\x18\x06 \x03(\v2\x19.gacha.AdminGameModeStateR\x06states\"\x1b\n" +
 	"\x19ListAdminGameModesRequest\"H\n" +
 	"\x1aListAdminGameModesResponse\x12*\n" +
-	"\x05modes\x18\x01 \x03(\v2\x14.gacha.AdminGameModeR\x05modes*\x9f\x01\n" +
+	"\x05modes\x18\x01 \x03(\v2\x14.gacha.AdminGameModeR\x05modes\">\n" +
+	"\x1dResyncAdminGameSessionRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\x03R\tsessionId\"m\n" +
+	"\x1eResyncAdminGameSessionResponse\x121\n" +
+	"\asession\x18\x01 \x01(\v2\x17.gacha.AdminGameSessionR\asession\x12\x18\n" +
+	"\achanged\x18\x02 \x01(\bR\achanged*\x9f\x01\n" +
 	"\n" +
 	"PoolStatus\x12\x1b\n" +
 	"\x17POOL_STATUS_UNSPECIFIED\x10\x00\x12\x15\n" +
@@ -6053,7 +6155,7 @@ const file_gacha_proto_rawDesc = "" +
 	"\x1dWAREHOUSE_STATUS_IN_WAREHOUSE\x10\x01\x12\x1b\n" +
 	"\x17WAREHOUSE_STATUS_OPENED\x10\x02\x12\x1c\n" +
 	"\x18WAREHOUSE_STATUS_EXPIRED\x10\x03\x12\x1c\n" +
-	"\x18WAREHOUSE_STATUS_SHIPPED\x10\x042\xe6\x13\n" +
+	"\x18WAREHOUSE_STATUS_SHIPPED\x10\x042\xcd\x14\n" +
 	"\x05Gacha\x125\n" +
 	"\aGetPool\x12\x15.gacha.GetPoolRequest\x1a\x13.gacha.PoolResponse\x12>\n" +
 	"\tListPools\x12\x17.gacha.ListPoolsRequest\x1a\x18.gacha.ListPoolsResponse\x126\n" +
@@ -6089,7 +6191,8 @@ const file_gacha_proto_rawDesc = "" +
 	"\x0fListPoolHistory\x12\x1d.gacha.ListPoolHistoryRequest\x1a\x1e.gacha.ListPoolHistoryResponse\x12b\n" +
 	"\x15ListAdminGameSessions\x12#.gacha.ListAdminGameSessionsRequest\x1a$.gacha.ListAdminGameSessionsResponse\x12\x80\x01\n" +
 	"\x1fListAdminGameSessionTransitions\x12-.gacha.ListAdminGameSessionTransitionsRequest\x1a..gacha.ListAdminGameSessionTransitionsResponse\x12h\n" +
-	"\x17ResolveAdminGameSession\x12%.gacha.ResolveAdminGameSessionRequest\x1a&.gacha.ResolveAdminGameSessionResponse\x12Y\n" +
+	"\x17ResolveAdminGameSession\x12%.gacha.ResolveAdminGameSessionRequest\x1a&.gacha.ResolveAdminGameSessionResponse\x12e\n" +
+	"\x16ResyncAdminGameSession\x12$.gacha.ResyncAdminGameSessionRequest\x1a%.gacha.ResyncAdminGameSessionResponse\x12Y\n" +
 	"\x12ListAdminGameModes\x12 .gacha.ListAdminGameModesRequest\x1a!.gacha.ListAdminGameModesResponseB\tZ\a./gachab\x06proto3"
 
 var (
@@ -6105,7 +6208,7 @@ func file_gacha_proto_rawDescGZIP() []byte {
 }
 
 var file_gacha_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_gacha_proto_msgTypes = make([]protoimpl.MessageInfo, 71)
+var file_gacha_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
 var file_gacha_proto_goTypes = []any{
 	(PoolStatus)(0),                                 // 0: gacha.PoolStatus
 	(PaymentMethod)(0),                              // 1: gacha.PaymentMethod
@@ -6185,6 +6288,8 @@ var file_gacha_proto_goTypes = []any{
 	(*AdminGameMode)(nil),                           // 75: gacha.AdminGameMode
 	(*ListAdminGameModesRequest)(nil),               // 76: gacha.ListAdminGameModesRequest
 	(*ListAdminGameModesResponse)(nil),              // 77: gacha.ListAdminGameModesResponse
+	(*ResyncAdminGameSessionRequest)(nil),           // 78: gacha.ResyncAdminGameSessionRequest
+	(*ResyncAdminGameSessionResponse)(nil),          // 79: gacha.ResyncAdminGameSessionResponse
 }
 var file_gacha_proto_depIdxs = []int32{
 	3,  // 0: gacha.Prize.prize_kind:type_name -> gacha.PrizeKind
@@ -6230,77 +6335,80 @@ var file_gacha_proto_depIdxs = []int32{
 	66, // 40: gacha.ResolveAdminGameSessionResponse.session:type_name -> gacha.AdminGameSession
 	74, // 41: gacha.AdminGameMode.states:type_name -> gacha.AdminGameModeState
 	75, // 42: gacha.ListAdminGameModesResponse.modes:type_name -> gacha.AdminGameMode
-	12, // 43: gacha.Gacha.GetPool:input_type -> gacha.GetPoolRequest
-	13, // 44: gacha.Gacha.ListPools:input_type -> gacha.ListPoolsRequest
-	15, // 45: gacha.Gacha.Reserve:input_type -> gacha.ReserveRequest
-	16, // 46: gacha.Gacha.Release:input_type -> gacha.ReleaseRequest
-	17, // 47: gacha.Gacha.Draw:input_type -> gacha.DrawRequest
-	18, // 48: gacha.Gacha.GetOrder:input_type -> gacha.GetOrderRequest
-	19, // 49: gacha.Gacha.ListRecords:input_type -> gacha.ListRecordsRequest
-	33, // 50: gacha.Gacha.ListWarehouse:input_type -> gacha.ListWarehouseRequest
-	35, // 51: gacha.Gacha.GetWarehouseItem:input_type -> gacha.GetWarehouseItemRequest
-	37, // 52: gacha.Gacha.OpenBox:input_type -> gacha.OpenBoxRequest
-	40, // 53: gacha.Gacha.ListBoxOpenRecords:input_type -> gacha.ListBoxOpenRecordsRequest
-	43, // 54: gacha.Gacha.ListBoxTemplates:input_type -> gacha.ListBoxTemplatesRequest
-	45, // 55: gacha.Gacha.GetBoxTemplate:input_type -> gacha.GetBoxTemplateRequest
-	46, // 56: gacha.Gacha.CreateBoxTemplate:input_type -> gacha.CreateBoxTemplateRequest
-	47, // 57: gacha.Gacha.UpdateBoxTemplate:input_type -> gacha.UpdateBoxTemplateRequest
-	24, // 58: gacha.Gacha.CreatePool:input_type -> gacha.CreatePoolRequest
-	25, // 59: gacha.Gacha.UpdatePool:input_type -> gacha.UpdatePoolRequest
-	26, // 60: gacha.Gacha.PublishPool:input_type -> gacha.PublishPoolRequest
-	27, // 61: gacha.Gacha.RetirePool:input_type -> gacha.RetirePoolRequest
-	28, // 62: gacha.Gacha.VoidPool:input_type -> gacha.VoidPoolRequest
-	64, // 63: gacha.Gacha.AssignLuckyUser:input_type -> gacha.AssignLuckyUserRequest
-	29, // 64: gacha.Gacha.ListAdminPools:input_type -> gacha.ListAdminPoolsRequest
-	51, // 65: gacha.Gacha.ListCollectionSets:input_type -> gacha.ListCollectionSetsRequest
-	53, // 66: gacha.Gacha.CreateCollectionSet:input_type -> gacha.CreateCollectionSetRequest
-	54, // 67: gacha.Gacha.UpdateCollectionSet:input_type -> gacha.UpdateCollectionSetRequest
-	55, // 68: gacha.Gacha.SetCollectionSetStatus:input_type -> gacha.SetCollectionSetStatusRequest
-	56, // 69: gacha.Gacha.GetCollectionSetData:input_type -> gacha.GetCollectionSetDataRequest
-	59, // 70: gacha.Gacha.VoidAdminPools:input_type -> gacha.VoidAdminPoolsRequest
-	62, // 71: gacha.Gacha.ListPoolHistory:input_type -> gacha.ListPoolHistoryRequest
-	67, // 72: gacha.Gacha.ListAdminGameSessions:input_type -> gacha.ListAdminGameSessionsRequest
-	70, // 73: gacha.Gacha.ListAdminGameSessionTransitions:input_type -> gacha.ListAdminGameSessionTransitionsRequest
-	72, // 74: gacha.Gacha.ResolveAdminGameSession:input_type -> gacha.ResolveAdminGameSessionRequest
-	76, // 75: gacha.Gacha.ListAdminGameModes:input_type -> gacha.ListAdminGameModesRequest
-	21, // 76: gacha.Gacha.GetPool:output_type -> gacha.PoolResponse
-	14, // 77: gacha.Gacha.ListPools:output_type -> gacha.ListPoolsResponse
-	22, // 78: gacha.Gacha.Reserve:output_type -> gacha.OrderResponse
-	23, // 79: gacha.Gacha.Release:output_type -> gacha.ReleaseResponse
-	22, // 80: gacha.Gacha.Draw:output_type -> gacha.OrderResponse
-	22, // 81: gacha.Gacha.GetOrder:output_type -> gacha.OrderResponse
-	20, // 82: gacha.Gacha.ListRecords:output_type -> gacha.ListRecordsResponse
-	34, // 83: gacha.Gacha.ListWarehouse:output_type -> gacha.ListWarehouseResponse
-	36, // 84: gacha.Gacha.GetWarehouseItem:output_type -> gacha.WarehouseItemResponse
-	38, // 85: gacha.Gacha.OpenBox:output_type -> gacha.OpenBoxResponse
-	41, // 86: gacha.Gacha.ListBoxOpenRecords:output_type -> gacha.ListBoxOpenRecordsResponse
-	44, // 87: gacha.Gacha.ListBoxTemplates:output_type -> gacha.ListBoxTemplatesResponse
-	48, // 88: gacha.Gacha.GetBoxTemplate:output_type -> gacha.BoxTemplateResponse
-	48, // 89: gacha.Gacha.CreateBoxTemplate:output_type -> gacha.BoxTemplateResponse
-	48, // 90: gacha.Gacha.UpdateBoxTemplate:output_type -> gacha.BoxTemplateResponse
-	21, // 91: gacha.Gacha.CreatePool:output_type -> gacha.PoolResponse
-	21, // 92: gacha.Gacha.UpdatePool:output_type -> gacha.PoolResponse
-	21, // 93: gacha.Gacha.PublishPool:output_type -> gacha.PoolResponse
-	21, // 94: gacha.Gacha.RetirePool:output_type -> gacha.PoolResponse
-	21, // 95: gacha.Gacha.VoidPool:output_type -> gacha.PoolResponse
-	65, // 96: gacha.Gacha.AssignLuckyUser:output_type -> gacha.AssignLuckyUserReply
-	30, // 97: gacha.Gacha.ListAdminPools:output_type -> gacha.ListAdminPoolsResponse
-	52, // 98: gacha.Gacha.ListCollectionSets:output_type -> gacha.ListCollectionSetsResponse
-	49, // 99: gacha.Gacha.CreateCollectionSet:output_type -> gacha.CollectionSet
-	49, // 100: gacha.Gacha.UpdateCollectionSet:output_type -> gacha.CollectionSet
-	49, // 101: gacha.Gacha.SetCollectionSetStatus:output_type -> gacha.CollectionSet
-	57, // 102: gacha.Gacha.GetCollectionSetData:output_type -> gacha.GetCollectionSetDataResponse
-	60, // 103: gacha.Gacha.VoidAdminPools:output_type -> gacha.VoidAdminPoolsResponse
-	63, // 104: gacha.Gacha.ListPoolHistory:output_type -> gacha.ListPoolHistoryResponse
-	68, // 105: gacha.Gacha.ListAdminGameSessions:output_type -> gacha.ListAdminGameSessionsResponse
-	71, // 106: gacha.Gacha.ListAdminGameSessionTransitions:output_type -> gacha.ListAdminGameSessionTransitionsResponse
-	73, // 107: gacha.Gacha.ResolveAdminGameSession:output_type -> gacha.ResolveAdminGameSessionResponse
-	77, // 108: gacha.Gacha.ListAdminGameModes:output_type -> gacha.ListAdminGameModesResponse
-	76, // [76:109] is the sub-list for method output_type
-	43, // [43:76] is the sub-list for method input_type
-	43, // [43:43] is the sub-list for extension type_name
-	43, // [43:43] is the sub-list for extension extendee
-	0,  // [0:43] is the sub-list for field type_name
+	66, // 43: gacha.ResyncAdminGameSessionResponse.session:type_name -> gacha.AdminGameSession
+	12, // 44: gacha.Gacha.GetPool:input_type -> gacha.GetPoolRequest
+	13, // 45: gacha.Gacha.ListPools:input_type -> gacha.ListPoolsRequest
+	15, // 46: gacha.Gacha.Reserve:input_type -> gacha.ReserveRequest
+	16, // 47: gacha.Gacha.Release:input_type -> gacha.ReleaseRequest
+	17, // 48: gacha.Gacha.Draw:input_type -> gacha.DrawRequest
+	18, // 49: gacha.Gacha.GetOrder:input_type -> gacha.GetOrderRequest
+	19, // 50: gacha.Gacha.ListRecords:input_type -> gacha.ListRecordsRequest
+	33, // 51: gacha.Gacha.ListWarehouse:input_type -> gacha.ListWarehouseRequest
+	35, // 52: gacha.Gacha.GetWarehouseItem:input_type -> gacha.GetWarehouseItemRequest
+	37, // 53: gacha.Gacha.OpenBox:input_type -> gacha.OpenBoxRequest
+	40, // 54: gacha.Gacha.ListBoxOpenRecords:input_type -> gacha.ListBoxOpenRecordsRequest
+	43, // 55: gacha.Gacha.ListBoxTemplates:input_type -> gacha.ListBoxTemplatesRequest
+	45, // 56: gacha.Gacha.GetBoxTemplate:input_type -> gacha.GetBoxTemplateRequest
+	46, // 57: gacha.Gacha.CreateBoxTemplate:input_type -> gacha.CreateBoxTemplateRequest
+	47, // 58: gacha.Gacha.UpdateBoxTemplate:input_type -> gacha.UpdateBoxTemplateRequest
+	24, // 59: gacha.Gacha.CreatePool:input_type -> gacha.CreatePoolRequest
+	25, // 60: gacha.Gacha.UpdatePool:input_type -> gacha.UpdatePoolRequest
+	26, // 61: gacha.Gacha.PublishPool:input_type -> gacha.PublishPoolRequest
+	27, // 62: gacha.Gacha.RetirePool:input_type -> gacha.RetirePoolRequest
+	28, // 63: gacha.Gacha.VoidPool:input_type -> gacha.VoidPoolRequest
+	64, // 64: gacha.Gacha.AssignLuckyUser:input_type -> gacha.AssignLuckyUserRequest
+	29, // 65: gacha.Gacha.ListAdminPools:input_type -> gacha.ListAdminPoolsRequest
+	51, // 66: gacha.Gacha.ListCollectionSets:input_type -> gacha.ListCollectionSetsRequest
+	53, // 67: gacha.Gacha.CreateCollectionSet:input_type -> gacha.CreateCollectionSetRequest
+	54, // 68: gacha.Gacha.UpdateCollectionSet:input_type -> gacha.UpdateCollectionSetRequest
+	55, // 69: gacha.Gacha.SetCollectionSetStatus:input_type -> gacha.SetCollectionSetStatusRequest
+	56, // 70: gacha.Gacha.GetCollectionSetData:input_type -> gacha.GetCollectionSetDataRequest
+	59, // 71: gacha.Gacha.VoidAdminPools:input_type -> gacha.VoidAdminPoolsRequest
+	62, // 72: gacha.Gacha.ListPoolHistory:input_type -> gacha.ListPoolHistoryRequest
+	67, // 73: gacha.Gacha.ListAdminGameSessions:input_type -> gacha.ListAdminGameSessionsRequest
+	70, // 74: gacha.Gacha.ListAdminGameSessionTransitions:input_type -> gacha.ListAdminGameSessionTransitionsRequest
+	72, // 75: gacha.Gacha.ResolveAdminGameSession:input_type -> gacha.ResolveAdminGameSessionRequest
+	78, // 76: gacha.Gacha.ResyncAdminGameSession:input_type -> gacha.ResyncAdminGameSessionRequest
+	76, // 77: gacha.Gacha.ListAdminGameModes:input_type -> gacha.ListAdminGameModesRequest
+	21, // 78: gacha.Gacha.GetPool:output_type -> gacha.PoolResponse
+	14, // 79: gacha.Gacha.ListPools:output_type -> gacha.ListPoolsResponse
+	22, // 80: gacha.Gacha.Reserve:output_type -> gacha.OrderResponse
+	23, // 81: gacha.Gacha.Release:output_type -> gacha.ReleaseResponse
+	22, // 82: gacha.Gacha.Draw:output_type -> gacha.OrderResponse
+	22, // 83: gacha.Gacha.GetOrder:output_type -> gacha.OrderResponse
+	20, // 84: gacha.Gacha.ListRecords:output_type -> gacha.ListRecordsResponse
+	34, // 85: gacha.Gacha.ListWarehouse:output_type -> gacha.ListWarehouseResponse
+	36, // 86: gacha.Gacha.GetWarehouseItem:output_type -> gacha.WarehouseItemResponse
+	38, // 87: gacha.Gacha.OpenBox:output_type -> gacha.OpenBoxResponse
+	41, // 88: gacha.Gacha.ListBoxOpenRecords:output_type -> gacha.ListBoxOpenRecordsResponse
+	44, // 89: gacha.Gacha.ListBoxTemplates:output_type -> gacha.ListBoxTemplatesResponse
+	48, // 90: gacha.Gacha.GetBoxTemplate:output_type -> gacha.BoxTemplateResponse
+	48, // 91: gacha.Gacha.CreateBoxTemplate:output_type -> gacha.BoxTemplateResponse
+	48, // 92: gacha.Gacha.UpdateBoxTemplate:output_type -> gacha.BoxTemplateResponse
+	21, // 93: gacha.Gacha.CreatePool:output_type -> gacha.PoolResponse
+	21, // 94: gacha.Gacha.UpdatePool:output_type -> gacha.PoolResponse
+	21, // 95: gacha.Gacha.PublishPool:output_type -> gacha.PoolResponse
+	21, // 96: gacha.Gacha.RetirePool:output_type -> gacha.PoolResponse
+	21, // 97: gacha.Gacha.VoidPool:output_type -> gacha.PoolResponse
+	65, // 98: gacha.Gacha.AssignLuckyUser:output_type -> gacha.AssignLuckyUserReply
+	30, // 99: gacha.Gacha.ListAdminPools:output_type -> gacha.ListAdminPoolsResponse
+	52, // 100: gacha.Gacha.ListCollectionSets:output_type -> gacha.ListCollectionSetsResponse
+	49, // 101: gacha.Gacha.CreateCollectionSet:output_type -> gacha.CollectionSet
+	49, // 102: gacha.Gacha.UpdateCollectionSet:output_type -> gacha.CollectionSet
+	49, // 103: gacha.Gacha.SetCollectionSetStatus:output_type -> gacha.CollectionSet
+	57, // 104: gacha.Gacha.GetCollectionSetData:output_type -> gacha.GetCollectionSetDataResponse
+	60, // 105: gacha.Gacha.VoidAdminPools:output_type -> gacha.VoidAdminPoolsResponse
+	63, // 106: gacha.Gacha.ListPoolHistory:output_type -> gacha.ListPoolHistoryResponse
+	68, // 107: gacha.Gacha.ListAdminGameSessions:output_type -> gacha.ListAdminGameSessionsResponse
+	71, // 108: gacha.Gacha.ListAdminGameSessionTransitions:output_type -> gacha.ListAdminGameSessionTransitionsResponse
+	73, // 109: gacha.Gacha.ResolveAdminGameSession:output_type -> gacha.ResolveAdminGameSessionResponse
+	79, // 110: gacha.Gacha.ResyncAdminGameSession:output_type -> gacha.ResyncAdminGameSessionResponse
+	77, // 111: gacha.Gacha.ListAdminGameModes:output_type -> gacha.ListAdminGameModesResponse
+	78, // [78:112] is the sub-list for method output_type
+	44, // [44:78] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_gacha_proto_init() }
@@ -6314,7 +6422,7 @@ func file_gacha_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gacha_proto_rawDesc), len(file_gacha_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   71,
+			NumMessages:   73,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

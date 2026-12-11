@@ -190,6 +190,11 @@ func (s *GachaServer) ResolveAdminGameSession(ctx context.Context, in *gacha.Res
 	return l.ResolveAdminGameSession(in)
 }
 
+func (s *GachaServer) ResyncAdminGameSession(ctx context.Context, in *gacha.ResyncAdminGameSessionRequest) (*gacha.ResyncAdminGameSessionResponse, error) {
+	l := logic.NewResyncAdminGameSessionLogic(ctx, s.svcCtx)
+	return l.ResyncAdminGameSession(in)
+}
+
 func (s *GachaServer) ListAdminGameModes(ctx context.Context, in *gacha.ListAdminGameModesRequest) (*gacha.ListAdminGameModesResponse, error) {
 	l := logic.NewListAdminGameModesLogic(ctx, s.svcCtx)
 	return l.ListAdminGameModes(in)

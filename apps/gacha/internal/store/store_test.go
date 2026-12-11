@@ -158,6 +158,25 @@ func TestStoreReserveDrawRelease(t *testing.T) {
 	if drawTransitions != 1 {
 		t.Fatalf("expected 1 draw transition, got %d", drawTransitions)
 	}
+	if err := s.db.Exec(`UPDATE game_sessions SET state=? WHERE tenant_id=1 AND mode='gashapon' AND request_id=?`,
+		orderExpired, req).Error; err != nil {
+		t.Fatalf("corrupt projection: %v", err)
+	}
+	changed, err := s.ResyncGashaponSession(ctx, req, orderExpired)
+	if err != nil || !changed {
+		t.Fatalf("resync projection: changed=%v err=%v", changed, err)
+	}
+	if err := s.db.Raw(`SELECT state FROM gacha_play.game_sessions
+		WHERE tenant_id=1 AND mode='gashapon' AND request_id=?`, req).Scan(&session.State).Error; err != nil {
+		t.Fatalf("reload projection: %v", err)
+	}
+	if session.State != orderDrawn {
+		t.Fatalf("expected projection repaired to DRAWN, got %d", session.State)
+	}
+	changed, err = s.ResyncGashaponSession(ctx, req, orderDrawn)
+	if err != nil || changed {
+		t.Fatalf("resync should be no-op when states match: changed=%v err=%v", changed, err)
+	}
 	var next int64
 	if err := s.db.Raw("SELECT ticket_next FROM gashapon_pools WHERE tenant_id=1 AND id=?",
 		pool.ID).Scan(&next).Error; err != nil {

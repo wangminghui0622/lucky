@@ -603,6 +603,15 @@ message ListAdminGameModesResponse {
   repeated AdminGameMode modes = 1;
 }
 
+message ResyncAdminGameSessionRequest {
+  int64 session_id = 1;
+}
+
+message ResyncAdminGameSessionResponse {
+  AdminGameSession session = 1;
+  bool changed = 2;
+}
+
 service Gacha {
   // 玩家
   rpc GetPool(GetPoolRequest) returns (PoolResponse);
@@ -649,5 +658,6 @@ service Gacha {
   rpc ListAdminGameSessions(ListAdminGameSessionsRequest) returns (ListAdminGameSessionsResponse);
   rpc ListAdminGameSessionTransitions(ListAdminGameSessionTransitionsRequest) returns (ListAdminGameSessionTransitionsResponse);
   rpc ResolveAdminGameSession(ResolveAdminGameSessionRequest) returns (ResolveAdminGameSessionResponse);
+  rpc ResyncAdminGameSession(ResyncAdminGameSessionRequest) returns (ResyncAdminGameSessionResponse);
   rpc ListAdminGameModes(ListAdminGameModesRequest) returns (ListAdminGameModesResponse);
 }

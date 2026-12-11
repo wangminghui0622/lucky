@@ -69,6 +69,25 @@ func transitionMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, sess
 	return syncMatchSession(ctx, tx, tenant, session, to)
 }
 
+// ResyncMatchSession 按 match_sessions 事实源修复投影。
+func (s *Server) ResyncMatchSession(ctx context.Context, requestID string, projectionState int32) (bool, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return false, err
+	}
+	sess, err := s.loadSessionByRequest(ctx, s.db, tenant, requestID)
+	if err != nil {
+		return false, err
+	}
+	if sess.State == projectionState {
+		return false, nil
+	}
+	if err := syncMatchSession(ctx, s.db, tenant, sess, sess.State); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func transitionMatchSessionBySessionID(ctx context.Context, tx *gorm.DB, tenant, sessionID int64, to int32) error {
 	var current struct {
 		RequestID string

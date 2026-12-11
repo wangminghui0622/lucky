@@ -34,6 +34,26 @@ func syncInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, user
 		tenant, gameSessionModeInfinite, requestID, userID, poolID, state, string(blob)).Error
 }
 
+// ResyncInfiniteSession 按 infinite_orders 事实源修复投影。
+func (s *Server) ResyncInfiniteSession(ctx context.Context, requestID string, projectionState int32) (bool, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return false, err
+	}
+	order, err := s.loadOrder(ctx, s.db, tenant, requestID)
+	if err != nil {
+		return false, err
+	}
+	if order.Status == projectionState {
+		return false, nil
+	}
+	if err := syncInfiniteSession(ctx, s.db, tenant, order.ID, order.UserID, order.PoolID,
+		order.RequestID, order.Count, order.AmountFen, order.Status); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // transitionInfiniteSession 只允许从当前状态迁移；投影缺失时补建。
 func transitionInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, userID, poolID int64,
 	requestID string, count int32, amountFen int64, from, to int32) error {

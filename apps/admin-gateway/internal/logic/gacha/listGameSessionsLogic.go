@@ -44,19 +44,7 @@ func (l *ListGameSessionsLogic) ListGameSessions(req *types.ListGameSessionsReq)
 	}
 	out := &types.ListGameSessionsResp{List: []types.AdminGameSessionItem{}, Total: resp.Total}
 	for _, session := range resp.Sessions {
-		out.List = append(out.List, types.AdminGameSessionItem{
-			Id:        session.Id,
-			Mode:      session.Mode,
-			RequestId: session.RequestId,
-			UserId:    session.UserId,
-			PoolId:    session.PoolId,
-			State:     session.State,
-			StateBlob: session.StateBlob,
-			Version:   session.Version,
-			CreatedAt: session.CreatedAt,
-			UpdatedAt: session.UpdatedAt,
-			Stuck:     session.Stuck,
-		})
+		out.List = append(out.List, toGameSessionItem(session))
 	}
 	return out, nil
 }

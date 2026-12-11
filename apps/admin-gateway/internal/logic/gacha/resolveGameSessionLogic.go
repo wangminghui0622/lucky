@@ -29,20 +29,6 @@ func (l *ResolveGameSessionLogic) ResolveGameSession(req *types.ResolveGameSessi
 		return nil, err
 	}
 	out := &types.ResolveGameSessionResp{Changed: resp.Changed}
-	if resp.Session != nil {
-		out.Session = types.AdminGameSessionItem{
-			Id:        resp.Session.Id,
-			Mode:      resp.Session.Mode,
-			RequestId: resp.Session.RequestId,
-			UserId:    resp.Session.UserId,
-			PoolId:    resp.Session.PoolId,
-			State:     resp.Session.State,
-			StateBlob: resp.Session.StateBlob,
-			Version:   resp.Session.Version,
-			CreatedAt: resp.Session.CreatedAt,
-			UpdatedAt: resp.Session.UpdatedAt,
-			Stuck:     resp.Session.Stuck,
-		}
-	}
+	out.Session = toGameSessionItem(resp.Session)
 	return out, nil
 }

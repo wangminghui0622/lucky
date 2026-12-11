@@ -414,6 +414,9 @@ service gateway-api {
 	@handler ResolveGameSession
 	post /gacha/sessions/:sessionId/actions (Empty) returns (Empty)
 
+	@handler ResyncGameSession
+	post /gacha/sessions/:sessionId/resync (Empty) returns (Empty)
+
 }
 
 @server (

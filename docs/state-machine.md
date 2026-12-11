@@ -236,6 +236,18 @@ POST /console/v2/api/gacha/sessions/:sessionId/actions
 body: {"action":"release_unpaid"|"skip_match"}
 ```
 
+### 投影同步
+
+```text
+POST /console/v2/api/gacha/sessions/:sessionId/resync
+```
+
+按各玩法事实源（`gashapon_orders` / `infinite_orders` / `match_sessions`）重建 `game_sessions` 投影：
+
+- 源状态与投影一致时直接返回 `changed=false`，不刷新 `updated_at`
+- 不一致时修复投影，不改变业务状态
+- 用于排查投影漂移和历史数据修复
+
 代码：
 
 ```text
@@ -339,6 +351,7 @@ type GameEngine interface {
 - 已完成：吉祥赏/无限赏/对对碰写入 `game_sessions` 投影
 - 已完成：后台状态中心（会话列表、卡单筛选、迁移历史）
 - 已完成：受限后台补偿（未支付吉祥赏释放、对对碰跳过）
+- 已完成：投影同步/漂移修复
 - 已完成：玩法元数据注册（玩法/状态字典动态下发）
 - 已完成：投影玩法补写迁移历史
 - 待完成：三个玩法的事实源迁移到 `game_sessions`

@@ -43,6 +43,26 @@ func syncGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, order *
 		state, string(blob)).Error
 }
 
+// ResyncGashaponSession 按 gashapon_orders 事实源修复投影。
+// 只有源状态与投影状态不一致时才更新，避免刷新 updated_at 影响卡单筛选。
+func (s *Store) ResyncGashaponSession(ctx context.Context, requestID string, projectionState int32) (bool, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return false, err
+	}
+	order, err := s.loadOrder(ctx, s.db, tenant, requestID, false)
+	if err != nil {
+		return false, err
+	}
+	if order.Status == projectionState {
+		return false, nil
+	}
+	if err := syncGashaponSession(ctx, s.db, tenant, order, order.Status); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // transitionGashaponSession 只允许从当前状态迁移；投影缺失时补建。
 func transitionGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, from, to int32) error {
 	if order == nil {
