@@ -72,6 +72,16 @@ elif [ "$stale_orders" -gt 0 ]; then
   add_fail "stale-orders:$stale_orders"
 fi
 
+stale_sessions=$(mysql_query "
+SELECT COUNT(*) FROM gacha_play.game_sessions
+WHERE (mode='gashapon' AND state=1 AND updated_at < NOW()-INTERVAL 30 MINUTE)
+   OR (mode='match' AND state NOT IN (3,4) AND updated_at < NOW()-INTERVAL 26 HOUR);" || true)
+if [ -z "$stale_sessions" ]; then
+  add_fail "sessions-query"
+elif [ "$stale_sessions" -gt 0 ]; then
+  add_fail "stale-game-sessions:$stale_sessions"
+fi
+
 disk_pct=$(df --output=pcent /home | tail -1 | tr -dc '0-9')
 if [ -z "$disk_pct" ]; then
   add_fail "disk-query"
@@ -81,10 +91,10 @@ fi
 
 ts=$(date -Is)
 if [ "$fail" -eq 0 ]; then
-  echo "$ts status=ok disk=${disk_pct}% outbox=${outbox:-?} stale_orders=${stale_orders:-?}" >> "$LOG"
+  echo "$ts status=ok disk=${disk_pct}% outbox=${outbox:-?} stale_orders=${stale_orders:-?} stale_sessions=${stale_sessions:-?}" >> "$LOG"
 else
   detail=$(IFS=,; echo "${issues[*]}")
-  echo "$ts status=fail disk=${disk_pct:-?}% outbox=${outbox:-?} stale_orders=${stale_orders:-?} issues=$detail" >> "$LOG"
+  echo "$ts status=fail disk=${disk_pct:-?}% outbox=${outbox:-?} stale_orders=${stale_orders:-?} stale_sessions=${stale_sessions:-?} issues=$detail" >> "$LOG"
   echo "$ts ALERT $detail" >> "$ALERT_LOG"
   if [ -n "${ALERT_WEBHOOK:-}" ]; then
     curl -fsS --max-time 5 -X POST -H 'Content-Type: application/json' \
