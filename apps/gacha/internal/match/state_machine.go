@@ -5,6 +5,7 @@ import (
 )
 
 // SessionMachine 是对对碰会话的合法状态迁移表。
+// game_sessions.state 是状态事实源；写入前统一校验。
 // 数据库中的 match_sessions.state 仍是唯一事实源；状态写入前统一校验。
 var SessionMachine = statekit.MustMachine("match.session", []statekit.Transition{
 	{From: st(MatchSessionAwaitingDestiny), To: st(MatchSessionPlaying), Name: "select_destiny"},

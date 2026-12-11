@@ -22,7 +22,7 @@ const (
 	MatchPoolVoid    int32 = 3 // 3 VOID：已作废
 )
 
-// 对对碰会话状态（match_sessions.state）。
+// 对对碰会话状态（game_sessions.state / match_sessions.state）。
 const (
 	MatchSessionAwaitingDestiny       int32 = 0 // 0 等待选择命定图案
 	MatchSessionPlaying               int32 = 1 // 1 牌局进行中

@@ -10,7 +10,7 @@ const (
 	poolVoid    int32 = 3 // 3 VOID：已作废
 )
 
-// 无限赏订单状态（infinite_orders.status），与吉祥赏订单状态字典一致。
+// 无限赏订单状态（game_sessions.state / infinite_orders.status），与吉祥赏订单状态字典一致。
 const (
 	orderCreated  int32 = 0 // 0 CREATED：已创建
 	orderReserved int32 = 1 // 1 RESERVED：已预占

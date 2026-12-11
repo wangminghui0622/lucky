@@ -766,13 +766,32 @@ func (s *Server) SkipMatch(ctx context.Context, in *matchpb.SkipMatchRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	if err := s.db.WithContext(ctx).Exec(`UPDATE match_sessions SET state=?, updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND user_id=? AND state IN (?,?,?)`,
-		MatchSessionExpired, tenant, in.SessionId, in.UserId,
-		MatchSessionAwaitingDestiny, MatchSessionPlaying, MatchSessionAwaitingSecondDestiny).Error; err != nil {
-		return nil, err
-	}
-	if err := transitionMatchSessionBySessionID(ctx, s.db, tenant, in.SessionId, MatchSessionExpired); err != nil {
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		sess, err := s.loadSessionForUpdate(ctx, tx, tenant, in.SessionId)
+		if err != nil {
+			return err
+		}
+		if in.UserId > 0 && sess.UserID != in.UserId {
+			return status.Error(codes.FailedPrecondition, "session belongs to another user")
+		}
+		if IsSessionFinished(sess.State) {
+			return nil
+		}
+		fromState := sess.State
+		if !CanTransitionSession(fromState, MatchSessionExpired) {
+			return errConflict
+		}
+		if err := tx.Exec(`UPDATE match_sessions SET state=?, updated_at=NOW()
+			WHERE tenant_id=? AND id=?`, MatchSessionExpired, tenant, sess.ID).Error; err != nil {
+			return err
+		}
+		sess.State = MatchSessionExpired
+		return transitionMatchSession(ctx, tx, tenant, sess, fromState, MatchSessionExpired)
+	})
+	if err != nil {
+		if errors.Is(err, errNotFound) {
+			return nil, status.Error(codes.NotFound, "session not found")
+		}
 		return nil, err
 	}
 	return s.GetSession(ctx, &matchpb.GetSessionRequest{SessionId: in.SessionId, UserId: in.UserId})
@@ -1174,10 +1193,16 @@ func (s *Server) ListAdminPools(ctx context.Context, in *matchpb.ListAdminPoolsR
 
 func (s *Server) loadSession(ctx context.Context, tx *gorm.DB, tenant, id int64) (*sessionRow, error) {
 	var sess sessionRow
-	res := tx.WithContext(ctx).Raw(`SELECT id, request_id, pool_id, pool_version, user_id, state,
-		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, buff_offered, buff_active, buff_choice, engine_seed,
-		purchased_rounds, max_pair_count, price_fen, rules_json, appearance_json, payment_id, created_at, updated_at
-		FROM match_sessions WHERE tenant_id=? AND id=?`, tenant, id).Scan(&sess)
+	res := tx.WithContext(ctx).Raw(`SELECT ms.id, ms.request_id, ms.pool_id, ms.pool_version, ms.user_id,
+		COALESCE(gs.state, ms.state) AS state,
+		ms.current_round_no, ms.total_pair_count, ms.destiny_pattern, ms.second_destiny_pattern,
+		ms.buff_offered, ms.buff_active, ms.buff_choice, ms.engine_seed,
+		ms.purchased_rounds, ms.max_pair_count, ms.price_fen, ms.rules_json, ms.appearance_json,
+		ms.payment_id, ms.created_at, ms.updated_at
+		FROM match_sessions ms
+		LEFT JOIN game_sessions gs
+		  ON gs.tenant_id=ms.tenant_id AND gs.mode='match' AND gs.request_id=ms.request_id
+		WHERE ms.tenant_id=? AND ms.id=?`, tenant, id).Scan(&sess)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -1190,10 +1215,16 @@ func (s *Server) loadSession(ctx context.Context, tx *gorm.DB, tenant, id int64)
 
 func (s *Server) loadSessionForUpdate(ctx context.Context, tx *gorm.DB, tenant, id int64) (*sessionRow, error) {
 	var sess sessionRow
-	res := tx.WithContext(ctx).Raw(`SELECT id, request_id, pool_id, pool_version, user_id, state,
-		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, buff_offered, buff_active, buff_choice, engine_seed,
-		purchased_rounds, max_pair_count, price_fen, rules_json, appearance_json, payment_id, created_at, updated_at
-		FROM match_sessions WHERE tenant_id=? AND id=? FOR UPDATE`, tenant, id).Scan(&sess)
+	res := tx.WithContext(ctx).Raw(`SELECT ms.id, ms.request_id, ms.pool_id, ms.pool_version, ms.user_id,
+		COALESCE(gs.state, ms.state) AS state,
+		ms.current_round_no, ms.total_pair_count, ms.destiny_pattern, ms.second_destiny_pattern,
+		ms.buff_offered, ms.buff_active, ms.buff_choice, ms.engine_seed,
+		ms.purchased_rounds, ms.max_pair_count, ms.price_fen, ms.rules_json, ms.appearance_json,
+		ms.payment_id, ms.created_at, ms.updated_at
+		FROM match_sessions ms
+		LEFT JOIN game_sessions gs
+		  ON gs.tenant_id=ms.tenant_id AND gs.mode='match' AND gs.request_id=ms.request_id
+		WHERE ms.tenant_id=? AND ms.id=? FOR UPDATE`, tenant, id).Scan(&sess)
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -1205,10 +1236,16 @@ func (s *Server) loadSessionForUpdate(ctx context.Context, tx *gorm.DB, tenant, 
 
 func (s *Server) loadSessionByRequest(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*sessionRow, error) {
 	var sess sessionRow
-	res := tx.WithContext(ctx).Raw(`SELECT id, request_id, pool_id, pool_version, user_id, state,
-		current_round_no, total_pair_count, destiny_pattern, second_destiny_pattern, buff_offered, buff_active, buff_choice, engine_seed,
-		purchased_rounds, max_pair_count, price_fen, rules_json, appearance_json, payment_id, created_at, updated_at
-		FROM match_sessions WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&sess)
+	res := tx.WithContext(ctx).Raw(`SELECT ms.id, ms.request_id, ms.pool_id, ms.pool_version, ms.user_id,
+		COALESCE(gs.state, ms.state) AS state,
+		ms.current_round_no, ms.total_pair_count, ms.destiny_pattern, ms.second_destiny_pattern,
+		ms.buff_offered, ms.buff_active, ms.buff_choice, ms.engine_seed,
+		ms.purchased_rounds, ms.max_pair_count, ms.price_fen, ms.rules_json, ms.appearance_json,
+		ms.payment_id, ms.created_at, ms.updated_at
+		FROM match_sessions ms
+		LEFT JOIN game_sessions gs
+		  ON gs.tenant_id=ms.tenant_id AND gs.mode='match' AND gs.request_id=ms.request_id
+		WHERE ms.tenant_id=? AND ms.request_id=?`, tenant, requestID).Scan(&sess)
 	if res.Error != nil {
 		return nil, res.Error
 	}

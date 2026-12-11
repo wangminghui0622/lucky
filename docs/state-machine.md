@@ -296,11 +296,12 @@ gashapon:
   读路径使用 COALESCE(gs.state, o.status)
 
 match:
-  仍以 match_sessions 为状态事实源
-  同步写入 game_sessions 投影
+  game_sessions.state 为状态事实源
+  match_sessions 保存牌局、回合和结算明细
+  读路径使用 COALESCE(gs.state, ms.state)
 ```
 
-投影用于统一查看、后台筛选和后续 GameEngine 适配；对对碰的事实源迁移仍待完成。
+投影用于统一查看、后台筛选和后续 GameEngine 适配；三种现有玩法的状态事实源都已迁到 `game_sessions`。
 
 ## 5. 新增玩法的接入方式
 
@@ -364,6 +365,8 @@ type GameEngine interface {
 - 已完成：投影同步/漂移修复
 - 已完成：无限赏状态事实源迁到 `game_sessions`
 - 已完成：吉祥赏状态事实源迁到 `game_sessions`
+- 已完成：对对碰状态事实源迁到 `game_sessions`
 - 已完成：玩法元数据注册（玩法/状态字典动态下发）
 - 已完成：投影玩法补写迁移历史
-- 待完成：对对碰状态事实源迁移到 `game_sessions`
+- 待完成：`GameEngine` 具体实现
+- 待完成：新玩法接入

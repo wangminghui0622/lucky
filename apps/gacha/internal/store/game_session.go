@@ -11,8 +11,8 @@ import (
 
 const gameSessionModeGashapon = "gashapon"
 
-// syncGashaponSession 在公共 game_sessions 表维护吉祥赏会话投影。
-// 现有 gashapon_orders 仍是事实源；这里用于统一状态查看和后续 GameEngine 接入。
+// syncGashaponSession 维护吉祥赏在 game_sessions 的状态快照。
+// game_sessions.state 是状态事实源；gashapon_orders 保存订单、票号和履约明细。
 func syncGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, state int32) error {
 	if order == nil {
 		return nil

@@ -11,7 +11,8 @@ import (
 
 const gameSessionModeMatch = "match"
 
-// syncMatchSession 在公共 game_sessions 表维护对对碰会话投影。
+// syncMatchSession 维护对对碰在 game_sessions 的状态快照。
+// game_sessions.state 是状态事实源；match_sessions.state 保留历史兼容。
 // match_sessions 仍是事实源；投影用于统一状态查看和后续后台能力。
 func syncMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, state int32) error {
 	if session == nil {
@@ -69,52 +70,31 @@ func transitionMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, sess
 	return syncMatchSession(ctx, tx, tenant, session, to)
 }
 
-// ResyncMatchSession 按 match_sessions 事实源修复投影。
+// ResyncMatchSession 用 match_sessions 的旧状态做前向修复。
+// game_sessions.state 是对对碰的状态事实源：只有旧表状态领先且迁移合法时才推进投影。
 func (s *Server) ResyncMatchSession(ctx context.Context, requestID string, projectionState int32) (bool, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return false, err
 	}
+	var legacyState int32
+	res := s.db.WithContext(ctx).Raw(`SELECT state FROM match_sessions
+		WHERE tenant_id=? AND request_id=?`, tenant, requestID).Scan(&legacyState)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return false, errNotFound
+	}
+	if legacyState == projectionState || !CanTransitionSession(projectionState, legacyState) {
+		return false, nil
+	}
 	sess, err := s.loadSessionByRequest(ctx, s.db, tenant, requestID)
 	if err != nil {
 		return false, err
 	}
-	if sess.State == projectionState {
-		return false, nil
-	}
-	if err := syncMatchSession(ctx, s.db, tenant, sess, sess.State); err != nil {
+	if err := syncMatchSession(ctx, s.db, tenant, sess, legacyState); err != nil {
 		return false, err
 	}
 	return true, nil
-}
-
-func transitionMatchSessionBySessionID(ctx context.Context, tx *gorm.DB, tenant, sessionID int64, to int32) error {
-	var current struct {
-		RequestID string
-		State     int32
-	}
-	res := tx.WithContext(ctx).Raw(`SELECT gs.request_id, gs.state
-		FROM game_sessions gs
-		JOIN match_sessions s ON s.tenant_id=gs.tenant_id AND s.request_id=gs.request_id
-		WHERE gs.tenant_id=? AND gs.mode=? AND s.id=?`,
-		tenant, gameSessionModeMatch, sessionID).Scan(&current)
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil
-	}
-	upd := tx.WithContext(ctx).Exec(`UPDATE game_sessions gs
-		JOIN match_sessions s ON s.tenant_id=gs.tenant_id AND s.request_id=gs.request_id
-		SET gs.state=?, gs.version=gs.version+1, gs.updated_at=NOW()
-		WHERE gs.tenant_id=? AND gs.mode=? AND s.id=?`,
-		to, tenant, gameSessionModeMatch, sessionID)
-	if upd.Error != nil {
-		return upd.Error
-	}
-	if upd.RowsAffected == 0 {
-		return nil
-	}
-	return gamekit.RecordTransitionTx(ctx, tx, tenant, gameSessionModeMatch, current.RequestID,
-		current.State, to, "projection.transition", "gacha")
 }

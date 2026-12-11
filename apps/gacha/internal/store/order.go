@@ -12,7 +12,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// 吉祥赏订单状态（gashapon_orders.status）。
+// 吉祥赏订单状态（game_sessions.state / gashapon_orders.status）。
 const (
 	orderCreated  int32 = 0 // 0 CREATED：已创建
 	orderReserved int32 = 1 // 1 RESERVED：已预占库存
