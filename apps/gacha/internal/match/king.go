@@ -182,6 +182,12 @@ func (s *Server) applyKing(ctx context.Context, tx *gorm.DB, tenant int64, sessi
 
 // settleKingReign 结算当前吉王：区间抽数 × 每抽奖励，收益进入吉祥值钱包。
 func (s *Server) settleKingReign(ctx context.Context, tx *gorm.DB, tenant int64, state *kingStateRow, fallbackReward int64) error {
+	// 先锁吉祥值进位行，再锁任期行，避免不同赏池同时结算同一用户时
+	// 出现 reign -> carry 与 carry -> reign 的锁顺序反转。
+	carry, err := lockKingCarry(tx, tenant, state.KingUserID)
+	if err != nil {
+		return err
+	}
 	var reign kingReignRow
 	res := tx.Raw(`SELECT id, tenant_id, pool_id, pool_version, user_id, session_id, start_draw,
 		end_draw, draw_count, reward_per_draw_centi, reward_centi_points, credited_points,
@@ -197,6 +203,9 @@ func (s *Server) settleKingReign(ctx context.Context, tx *gorm.DB, tenant int64,
 		// 状态表有王但任期表缺失，直接开启新任期，避免阻塞新王。
 		return nil
 	}
+	if reign.UserID != state.KingUserID {
+		return errConflict
+	}
 
 	interval := state.DrawSeq - reign.StartDraw
 	if interval < 0 {
@@ -211,7 +220,7 @@ func (s *Server) settleKingReign(ctx context.Context, tx *gorm.DB, tenant int64,
 	}
 	rewardCenti := interval * rewardPerDraw
 
-	creditPoints, _, err := creditKingReward(tx, tenant, reign.UserID, rewardCenti)
+	creditPoints, _, err := creditKingRewardLocked(tx, tenant, reign.UserID, carry, rewardCenti)
 	if err != nil {
 		return err
 	}
@@ -248,20 +257,36 @@ func (s *Server) settleKingReign(ctx context.Context, tx *gorm.DB, tenant int64,
 }
 
 // creditKingReward 把 0.01 吉祥值精度的收益换算成整数吉祥值入账，并保留进位余额。
+// 供测试和单点调用使用；事务内先锁 carry 再锁 reign 时应使用 lockKingCarry + creditKingRewardLocked。
 func creditKingReward(tx *gorm.DB, tenant, userID, rewardCenti int64) (int64, int64, error) {
-	if rewardCenti < 0 {
-		rewardCenti = 0
+	carry, err := lockKingCarry(tx, tenant, userID)
+	if err != nil {
+		return 0, 0, err
 	}
+	return creditKingRewardLocked(tx, tenant, userID, carry, rewardCenti)
+}
+
+// lockKingCarry 创建并锁定用户的吉祥值进位行，返回当前进位余额。
+// 所有吉王结算必须先调用本函数，再锁任期行，保证跨赏池锁顺序一致。
+func lockKingCarry(tx *gorm.DB, tenant, userID int64) (int64, error) {
 	if err := tx.Exec(`INSERT INTO match_king_reward_carry
 		(tenant_id, user_id, remainder_centi, version, created_at, updated_at)
 		VALUES (?, ?, 0, 1, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE updated_at=updated_at`, tenant, userID).Error; err != nil {
-		return 0, 0, err
+		return 0, err
 	}
 	var carry int64
 	if err := tx.Raw(`SELECT remainder_centi FROM match_king_reward_carry
 		WHERE tenant_id=? AND user_id=? FOR UPDATE`, tenant, userID).Scan(&carry).Error; err != nil {
-		return 0, 0, err
+		return 0, err
+	}
+	return carry, nil
+}
+
+// creditKingRewardLocked 在 carry 行已锁定的前提下更新进位余额。
+func creditKingRewardLocked(tx *gorm.DB, tenant, userID, carry, rewardCenti int64) (int64, int64, error) {
+	if rewardCenti < 0 {
+		rewardCenti = 0
 	}
 	if carry > 0 && rewardCenti > math.MaxInt64-carry {
 		return 0, 0, errInvalid
