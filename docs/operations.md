@@ -90,6 +90,19 @@ cron 每 2 分钟执行一次，检查：
 
 迁移历史 `game_session_transitions` 保留 180 天，由 worker 每 6 小时清理一次。
 
+## 并发回归
+
+并发、超卖、幂等和死锁回归：
+
+```bash
+LUCKY_TEST_MYSQL_DSN='user:pass@tcp(127.0.0.1:3306)/gacha_play?charset=utf8mb4&parseTime=True&loc=Local' \
+  bash script/test/concurrency.sh
+```
+
+脚本会执行 `go vet`、`go test -race -count=3`，并重点跑 5 轮并发用例。
+
+`-race` 需要 Linux + CGO + gcc；Windows 本地默认 `CGO_ENABLED=0` 无法启用竞态检测，发布前应在 Linux CI/测试机执行一次。
+
 ## Outbox 投递
 
 业务事务提交后通过 `NotifyOutbox` 唤醒本地 Dispatcher，正常路径无需等待轮询。  
