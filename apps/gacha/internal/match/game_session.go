@@ -13,7 +13,6 @@ const gameSessionModeMatch = "match"
 
 // syncMatchSession 维护对对碰在 game_sessions 的状态快照。
 // game_sessions.state 是状态事实源；match_sessions.state 保留历史兼容。
-// match_sessions 仍是事实源；投影用于统一状态查看和后续后台能力。
 func syncMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, state int32) error {
 	if session == nil {
 		return nil

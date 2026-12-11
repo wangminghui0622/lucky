@@ -9,6 +9,7 @@ import (
 
 type Config struct {
 	config.RPCConfig
-	AssetsRpc zrpc.RpcClientConf
-	Kafka     kafka.Config
+	AssetsRpc    zrpc.RpcClientConf
+	MarketingRpc zrpc.RpcClientConf
+	Kafka        kafka.Config
 }

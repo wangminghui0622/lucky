@@ -43,3 +43,48 @@ func TestGashaponSessionStateIsAuthoritative(t *testing.T) {
 		t.Fatalf("expected record from game_sessions state, got %+v", records)
 	}
 }
+
+func TestExpireReservedOrderReleasesCapacity(t *testing.T) {
+	s := testStore(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	pool := newTestPool(t, s, 2, 1, false)
+	req := fmt.Sprintf("gashapon-expire-%d", time.Now().UnixNano())
+	if _, err := s.Reserve(ctx, ReserveInput{
+		RequestID: req, PoolID: pool.ID, UserID: 1001, Count: 1,
+		PaymentMethod: 1, EngineSeed: testEngineSeed,
+		ExpireAt: time.Now().Add(-time.Minute),
+	}); err != nil {
+		t.Fatalf("reserve: %v", err)
+	}
+	rows, err := s.ListExpiredReservedOrders(context.Background(), 10)
+	if err != nil {
+		t.Fatalf("list expired: %v", err)
+	}
+	found := false
+	for _, row := range rows {
+		if row.TenantID == 1 && row.RequestID == req {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expired order not listed: %+v", rows)
+	}
+	ok, err := s.ExpireReservedOrder(ctx, req)
+	if err != nil || !ok {
+		t.Fatalf("expire order: ok=%v err=%v", ok, err)
+	}
+	order, err := s.GetOrder(ctx, req, 1001)
+	if err != nil {
+		t.Fatalf("get order: %v", err)
+	}
+	if order.Status != orderExpired {
+		t.Fatalf("expected EXPIRED, got %d", order.Status)
+	}
+	p, err := s.GetPool(ctx, pool.ID, false)
+	if err != nil {
+		t.Fatalf("get pool: %v", err)
+	}
+	if p.RemainingTickets != 2 {
+		t.Fatalf("expected capacity restored to 2, got %d", p.RemainingTickets)
+	}
+}

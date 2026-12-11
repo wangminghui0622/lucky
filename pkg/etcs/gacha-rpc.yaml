@@ -29,6 +29,13 @@ AssetsRpc:
       - ${ETCD_ENDPOINTS}
     Key: assets.rpc
 
+MarketingRpc:
+  Timeout: 10000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: marketing.rpc
+
 Kafka:
   # 必填：gacha 发奖 outbox 走 Kafka。
   Brokers: "${KAFKA_BROKERS}"

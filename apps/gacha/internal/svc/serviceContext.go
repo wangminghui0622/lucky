@@ -8,6 +8,7 @@ import (
 	"lucky/apps/gacha/internal/config"
 	"lucky/apps/gacha/internal/engine"
 	"lucky/apps/gacha/internal/store"
+	marketingclient "lucky/apps/marketing/marketingClient"
 	"lucky/pkg/gamekit"
 	"lucky/pkg/utils/dbx"
 	"lucky/pkg/utils/redisx"
@@ -16,12 +17,13 @@ import (
 )
 
 type ServiceContext struct {
-	Config config.Config
-	DB     *gorm.DB
-	Redis  *redis.Client
-	Store  *store.Store
-	Assets assetsclient.Assets
-	Games  *gamekit.Registry
+	Config    config.Config
+	DB        *gorm.DB
+	Redis     *redis.Client
+	Store     *store.Store
+	Assets    assetsclient.Assets
+	Marketing marketingclient.Marketing
+	Games     *gamekit.Registry
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -38,11 +40,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 	return &ServiceContext{
-		Config: c,
-		DB:     db,
-		Redis:  rdb,
-		Store:  store.New(db),
-		Assets: assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
-		Games:  games,
+		Config:    c,
+		DB:        db,
+		Redis:     rdb,
+		Store:     store.New(db),
+		Assets:    assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
+		Marketing: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc)),
+		Games:     games,
 	}
 }

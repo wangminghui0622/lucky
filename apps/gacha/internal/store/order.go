@@ -338,6 +338,41 @@ func reserveBucketAt(ctx context.Context, tx *gorm.DB, tenant, poolID int64, buc
 }
 
 func (s *Store) Release(ctx context.Context, requestID, reason string) (bool, error) {
+	return s.releaseOrder(ctx, requestID, reason, orderClosed, false)
+}
+
+// ExpireReservedOrder 释放已过期且未支付的 RESERVED 订单，并迁移到 EXPIRED。
+// 已支付订单不自动过期，必须走退款流程。
+func (s *Store) ExpireReservedOrder(ctx context.Context, requestID string) (bool, error) {
+	return s.releaseOrder(ctx, requestID, "reservation expired", orderExpired, true)
+}
+
+// ExpiredReservedOrder 是待过期的预占订单。
+type ExpiredReservedOrder struct {
+	TenantID  int64  `gorm:"column:tenant_id"`
+	RequestID string `gorm:"column:request_id"`
+}
+
+// ListExpiredReservedOrders 返回跨租户的过期未支付预占订单，供 worker 释放容量。
+func (s *Store) ListExpiredReservedOrders(ctx context.Context, limit int) ([]ExpiredReservedOrder, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 200
+	}
+	var rows []ExpiredReservedOrder
+	err := s.db.WithContext(ctx).Raw(`SELECT o.tenant_id, o.request_id
+		FROM gashapon_orders o
+		LEFT JOIN game_sessions gs
+		  ON gs.tenant_id=o.tenant_id AND gs.mode='gashapon' AND gs.request_id=o.request_id
+		WHERE COALESCE(gs.state, o.status)=?
+		  AND o.payment_id=''
+		  AND o.expire_at IS NOT NULL
+		  AND o.expire_at < ?
+		ORDER BY o.id
+		LIMIT ?`, orderReserved, time.Now(), limit).Scan(&rows).Error
+	return rows, err
+}
+
+func (s *Store) releaseOrder(ctx context.Context, requestID, reason string, target int32, expiredOnly bool) (bool, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return false, err
@@ -352,18 +387,33 @@ func (s *Store) Release(ctx context.Context, requestID, reason string) (bool, er
 		if err != nil {
 			return err
 		}
-		switch order.Status {
-		case orderDrawn, orderGranted:
-			return fmt.Errorf("%w: order already drawn", ErrConflict)
-		case orderClosed, orderExpired, orderFailed, orderRefunded:
-			released = true
-			return nil
-		case orderCreated, orderReserved:
-			if !CanTransitionGashaponOrder(order.Status, orderClosed) {
+		if expiredOnly {
+			if order.Status != orderReserved {
+				return nil
+			}
+			if order.PaymentID != "" {
+				return fmt.Errorf("%w: order already paid", ErrConflict)
+			}
+			if order.ExpireAt == nil || order.ExpireAt.After(time.Now()) {
+				return nil
+			}
+			if !CanTransitionGashaponOrder(order.Status, target) {
+				return fmt.Errorf("%w: order status cannot expire", ErrConflict)
+			}
+		} else {
+			switch order.Status {
+			case orderDrawn, orderGranted:
+				return fmt.Errorf("%w: order already drawn", ErrConflict)
+			case orderClosed, orderExpired, orderFailed, orderRefunded:
+				released = true
+				return nil
+			case orderCreated, orderReserved:
+				if !CanTransitionGashaponOrder(order.Status, target) {
+					return fmt.Errorf("%w: order status cannot be released", ErrConflict)
+				}
+			default:
 				return fmt.Errorf("%w: order status cannot be released", ErrConflict)
 			}
-		default:
-			return fmt.Errorf("%w: order status cannot be released", ErrConflict)
 		}
 
 		var allocs []bucketAllocation
@@ -391,11 +441,11 @@ func (s *Store) Release(ctx context.Context, requestID, reason string) (bool, er
 		}
 		fromStatus := order.Status
 		if err := tx.Exec("UPDATE gashapon_orders SET status=?, updated_at=NOW() WHERE tenant_id=? AND id=?",
-			orderClosed, tenant, order.ID).Error; err != nil {
+			target, tenant, order.ID).Error; err != nil {
 			return err
 		}
-		order.Status = orderClosed
-		if err := transitionGashaponSession(ctx, tx, tenant, order, fromStatus, orderClosed); err != nil {
+		order.Status = target
+		if err := transitionGashaponSession(ctx, tx, tenant, order, fromStatus, target); err != nil {
 			return err
 		}
 		released = true

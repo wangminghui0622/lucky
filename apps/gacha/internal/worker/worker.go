@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"lucky/apps/assets/assets"
+	"lucky/apps/gacha/internal/match"
 	"lucky/apps/gacha/internal/store"
 	"lucky/apps/gacha/internal/svc"
+	marketingclient "lucky/apps/marketing/marketingClient"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -38,7 +40,54 @@ func Start(svcCtx *svc.ServiceContext) {
 		panic(err)
 	}
 	go expireLoop(svcCtx)
+	go expireOrderLoop(svcCtx)
+	go expireMatchLoop(svcCtx)
 	go cleanupLoop(svcCtx)
+}
+
+// expireMatchLoop 自动跳过长时间未操作的对对碰会话。
+func expireMatchLoop(svcCtx *svc.ServiceContext) {
+	ticker := time.NewTicker(5 * time.Minute)
+	defer ticker.Stop()
+	for {
+		n, err := match.NewServer(svcCtx.DB).ExpireStaleSessions(context.Background(), 120, 200)
+		if err != nil {
+			logx.Errorf("expire stale match sessions: %v", err)
+		} else if n > 0 {
+			logx.Infof("expired %d stale match sessions", n)
+		}
+		<-ticker.C
+	}
+}
+
+// expireOrderLoop 释放超时未支付的吉祥赏预占订单，避免桶容量被永久占用。
+func expireOrderLoop(svcCtx *svc.ServiceContext) {
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for {
+		ctx := context.Background()
+		rows, err := svcCtx.Store.ListExpiredReservedOrders(ctx, 200)
+		if err != nil {
+			logx.Errorf("list expired reserved orders: %v", err)
+		} else {
+			expired := 0
+			for _, row := range rows {
+				tenantCtx := tenantctx.WithTenant(ctx, row.TenantID)
+				ok, err := svcCtx.Store.ExpireReservedOrder(tenantCtx, row.RequestID)
+				if err != nil {
+					logx.Errorf("expire reserved order %s: %v", row.RequestID, err)
+					continue
+				}
+				if ok {
+					expired++
+				}
+			}
+			if expired > 0 {
+				logx.Infof("expired %d reserved gashapon orders", expired)
+			}
+		}
+		<-ticker.C
+	}
 }
 
 func expireLoop(svcCtx *svc.ServiceContext) {
@@ -98,6 +147,21 @@ func process(svcCtx *svc.ServiceContext, tenantID int64, event *store.OutboxEven
 	return ops.complete(context.Background(), tenantID, event.ID)
 }
 
+// grantPlayCoupon 调用营销服务发放玩法券。
+// requestID 必须在同一笔奖励上保持稳定，营销服务按 coupon_no="uc_"+requestID 幂等。
+func grantPlayCoupon(svcCtx *svc.ServiceContext, tenantID int64, requestID string, userID int64, templateNo string) error {
+	if templateNo == "" {
+		return fmt.Errorf("coupon template is required")
+	}
+	ctx := tenantctx.Outgoing(context.Background(), tenantID)
+	_, err := svcCtx.Marketing.GrantPlayCoupon(ctx, &marketingclient.GrantPlayCouponReq{
+		RequestId:  requestID,
+		UserId:     userID,
+		TemplateNo: templateNo,
+	})
+	return err
+}
+
 func fulfill(svcCtx *svc.ServiceContext, tenantID int64, award *store.Award) error {
 	if award.RequestID == "" || award.Unit <= 0 {
 		return fmt.Errorf("invalid award")
@@ -113,7 +177,9 @@ func fulfill(svcCtx *svc.ServiceContext, tenantID int64, award *store.Award) err
 	case store.PrizeKindPoints:
 		walletKind, amount = assets.WalletKind_WALLET_KIND_POINTS, award.PointsAmount
 	case store.PrizeKindCoupon:
-		return fmt.Errorf("coupon grant not implemented: template=%s", award.CouponTemplateNo)
+		return grantPlayCoupon(svcCtx, tenantID,
+			fmt.Sprintf("gashapon:%s:%d", award.RequestID, award.Unit),
+			award.UserID, award.CouponTemplateNo)
 	case store.PrizeKindGoods:
 		ctx := tenantctx.WithTenant(context.Background(), tenantID)
 		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{
@@ -215,7 +281,9 @@ func fulfillInfinite(svcCtx *svc.ServiceContext, tenantID int64, award *infinite
 		})
 		return err
 	case store.PrizeKindCoupon:
-		return fmt.Errorf("coupon grant not implemented: template=%s", award.CouponTemplateNo)
+		return grantPlayCoupon(svcCtx, tenantID,
+			fmt.Sprintf("infinite:%s:%d", award.RequestID, award.Unit),
+			award.UserID, award.CouponTemplateNo)
 	case store.PrizeKindGoods:
 		ctx := tenantctx.WithTenant(context.Background(), tenantID)
 		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{

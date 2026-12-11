@@ -254,7 +254,9 @@ func fulfillMatchAward(svcCtx *svc.ServiceContext, tenantID int64, award *matchA
 		})
 		return err
 	case store.PrizeKindCoupon:
-		return fmt.Errorf("coupon grant not implemented: template=%s", award.CouponTemplateNo)
+		return grantPlayCoupon(svcCtx, tenantID,
+			fmt.Sprintf("match:%s:%d", award.RequestID, award.PrizeIndex),
+			award.UserID, award.CouponTemplateNo)
 	case store.PrizeKindGoods:
 		ctx := tenantctx.WithTenant(context.Background(), tenantID)
 		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{

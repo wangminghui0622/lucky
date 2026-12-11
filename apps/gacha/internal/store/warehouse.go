@@ -389,8 +389,8 @@ func (s *Store) ExpireWarehouseBoxes(ctx context.Context, limit int) (int64, err
 	}
 	res := s.db.WithContext(ctx).Exec(`UPDATE user_warehouse_items
 		SET status = ?, updated_at = NOW()
-		WHERE item_type = ? AND status = ? AND expires_at IS NOT NULL AND expires_at < NOW()
-		LIMIT ?`, WarehouseStatusExpired, WarehouseItemBox, WarehouseStatusInWarehouse, limit)
+		WHERE item_type = ? AND status = ? AND expires_at IS NOT NULL AND expires_at < ?
+		LIMIT ?`, WarehouseStatusExpired, WarehouseItemBox, WarehouseStatusInWarehouse, time.Now(), limit)
 	return res.RowsAffected, res.Error
 }
 
