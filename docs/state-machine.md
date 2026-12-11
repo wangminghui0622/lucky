@@ -3,7 +3,7 @@
 本项目没有照搬 server_v2 的完整事件溯源内核，而是先落一层轻量状态机：
 
 ```text
-pkg/utils/statekit
+pkg/statekit
   ├─ State
   ├─ Transition
   ├─ Machine
@@ -392,7 +392,7 @@ MatchEngine
 
 ## 8. 当前进度
 
-- 已完成：`pkg/utils/statekit`
+- 已完成：`pkg/statekit`
 - 已完成：交易订单状态机接入
 - 已完成：对对碰会话状态迁移校验
 - 已完成：对对碰 `SETTLING` 状态实际使用
