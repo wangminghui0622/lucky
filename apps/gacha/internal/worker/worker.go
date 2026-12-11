@@ -11,6 +11,7 @@ import (
 	"lucky/apps/gacha/internal/store"
 	"lucky/apps/gacha/internal/svc"
 	marketingclient "lucky/apps/marketing/marketingClient"
+	"lucky/pkg/gamekit"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -27,6 +28,8 @@ const (
 	maxAttempts = 5
 	// 已完成的 outbox 事件保留 30 天。
 	outboxRetention = 30 * 24 * time.Hour
+	// 会话迁移历史保留 180 天，供后台审计和排障。
+	transitionRetention = 180 * 24 * time.Hour
 	// outbox 清理任务执行间隔。
 	outboxCleanupInterval = 6 * time.Hour
 )
@@ -117,6 +120,15 @@ func cleanupLoop(svcCtx *svc.ServiceContext) {
 		}
 		if n > 0 {
 			logx.Infof("cleaned %d expired outbox events", n)
+		}
+		transitions, err := gamekit.NewSessionStore(svcCtx.DB).
+			CleanupTransitions(ctx, time.Now().Add(-transitionRetention), 1000, 50)
+		if err != nil {
+			logx.Errorf("cleanup game session transitions: %v", err)
+			return
+		}
+		if transitions > 0 {
+			logx.Infof("cleaned %d expired game session transitions", transitions)
 		}
 	}
 	run()

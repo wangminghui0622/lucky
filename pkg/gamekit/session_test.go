@@ -120,3 +120,42 @@ func TestSessionStoreLifecycle(t *testing.T) {
 		t.Fatalf("illegal transition should be rejected, got %v", err)
 	}
 }
+
+func TestSessionStoreCleanupTransitions(t *testing.T) {
+	store := testSessionDB(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	requestID := fmt.Sprintf("game-session-cleanup-%d", time.Now().UnixNano())
+	t.Cleanup(func() {
+		_ = store.db.Exec(`DELETE FROM game_session_transitions WHERE tenant_id=1 AND mode=? AND request_id=?`,
+			"cleanup_mode", requestID).Error
+		_ = store.db.Exec(`DELETE FROM game_sessions WHERE tenant_id=1 AND mode=? AND request_id=?`,
+			"cleanup_mode", requestID).Error
+	})
+	machine := statekit.MustMachine("cleanup.session", []statekit.Transition{{From: 0, To: 1}})
+	created, err := store.Create(ctx, SessionInput{
+		Mode: "cleanup_mode", RequestID: requestID, UserID: 1001, PoolID: 2001,
+		State: 0, Blob: json.RawMessage(`{}`),
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if err := store.Transition(ctx, machine, "cleanup_mode", created.ID, 0, 1,
+		json.RawMessage(`{}`), 1); err != nil {
+		t.Fatalf("transition: %v", err)
+	}
+	if err := store.db.Exec(`UPDATE game_session_transitions SET created_at='2000-01-01 00:00:00'
+		WHERE tenant_id=1 AND mode='cleanup_mode' AND request_id=?`, requestID).Error; err != nil {
+		t.Fatalf("age transitions: %v", err)
+	}
+	n, err := store.CleanupTransitions(ctx, time.Now().Add(-180*24*time.Hour), 1000, 10)
+	if err != nil || n < 2 {
+		t.Fatalf("cleanup transitions: n=%d err=%v", n, err)
+	}
+	logs, err := store.ListTransitions(ctx, "cleanup_mode", created.ID, 10)
+	if err != nil {
+		t.Fatalf("list transitions: %v", err)
+	}
+	if len(logs) != 0 {
+		t.Fatalf("expected transitions deleted, got %+v", logs)
+	}
+}

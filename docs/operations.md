@@ -88,6 +88,8 @@ cron 每 2 分钟执行一次，检查：
 
 已支付订单不会自动过期，退款仍走人工流程。
 
+迁移历史 `game_session_transitions` 保留 180 天，由 worker 每 6 小时清理一次。
+
 ## Outbox 投递
 
 业务事务提交后通过 `NotifyOutbox` 唤醒本地 Dispatcher，正常路径无需等待轮询。  

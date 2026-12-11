@@ -254,6 +254,30 @@ func (s *SessionStore) ListTransitions(ctx context.Context, mode string, session
 	return rows, err
 }
 
+// CleanupTransitions 分批删除超过保留期的迁移历史。表会随玩法长期增长，
+// 由 worker 定期清理；审计要求更久时可调大 cutoff。
+func (s *SessionStore) CleanupTransitions(ctx context.Context, cutoff time.Time, batch, maxBatches int) (int64, error) {
+	if batch <= 0 || batch > 5000 {
+		batch = 1000
+	}
+	if maxBatches <= 0 {
+		maxBatches = 50
+	}
+	var total int64
+	for i := 0; i < maxBatches; i++ {
+		res := s.db.WithContext(ctx).Exec(`DELETE FROM game_session_transitions
+			WHERE created_at < ? LIMIT ?`, cutoff, batch)
+		if res.Error != nil {
+			return total, res.Error
+		}
+		total += res.RowsAffected
+		if res.RowsAffected < int64(batch) {
+			break
+		}
+	}
+	return total, nil
+}
+
 // sessionTerminalStates 保存各玩法已终结的状态，供后台“卡单”筛选使用。
 // 新玩法接入 game_sessions 时通过 RegisterTerminalStates 登记终态。
 var (
