@@ -252,6 +252,14 @@ func TestMatchSkipLogsTransition(t *testing.T) {
 	if transitions != 1 {
 		t.Fatalf("expected 1 expire transition, got %d", transitions)
 	}
+	var recordStatus int32
+	if err := s.db.Raw(`SELECT status FROM gacha_play.match_records
+		WHERE tenant_id=1 AND request_id=?`, requestID).Scan(&recordStatus).Error; err != nil {
+		t.Fatalf("load match record: %v", err)
+	}
+	if recordStatus != MatchRecordExpired {
+		t.Fatalf("expected record EXPIRED, got %d", recordStatus)
+	}
 }
 
 func TestMatchKingReward(t *testing.T) {

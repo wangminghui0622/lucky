@@ -785,6 +785,10 @@ func (s *Server) SkipMatch(ctx context.Context, in *matchpb.SkipMatchRequest) (*
 			WHERE tenant_id=? AND id=?`, MatchSessionExpired, tenant, sess.ID).Error; err != nil {
 			return err
 		}
+		if err := tx.Exec(`UPDATE match_records SET status=? WHERE tenant_id=? AND request_id=?`,
+			MatchRecordExpired, tenant, sess.RequestID).Error; err != nil {
+			return err
+		}
 		sess.State = MatchSessionExpired
 		return transitionMatchSession(ctx, tx, tenant, sess, fromState, MatchSessionExpired)
 	})

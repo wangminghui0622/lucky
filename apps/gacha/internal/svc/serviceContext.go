@@ -1,7 +1,10 @@
 package svc
 
 import (
+	"context"
+
 	"github.com/redis/go-redis/v9"
+	"google.golang.org/grpc"
 	"gorm.io/gorm"
 
 	assetsclient "lucky/apps/assets/assetsClient"
@@ -16,13 +19,19 @@ import (
 	"github.com/zeromicro/go-zero/zrpc"
 )
 
+// MarketingClient 是 gacha 需要的营销服务能力子集。
+type MarketingClient interface {
+	GrantPlayCoupon(ctx context.Context, in *marketingclient.GrantPlayCouponReq,
+		opts ...grpc.CallOption) (*marketingclient.GrantPlayCouponResp, error)
+}
+
 type ServiceContext struct {
 	Config    config.Config
 	DB        *gorm.DB
 	Redis     *redis.Client
 	Store     *store.Store
 	Assets    assetsclient.Assets
-	Marketing marketingclient.Marketing
+	Marketing MarketingClient
 	Games     *gamekit.Registry
 }
 
