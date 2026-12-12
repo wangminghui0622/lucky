@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -17,6 +18,7 @@ import (
 
 	infinitepb "lucky/apps/gacha/infinite"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
@@ -28,6 +30,15 @@ var (
 	errPrizeExhausted  = errors.New("prize exhausted")
 	errUnauthenticated = errors.New("unauthenticated")
 )
+
+// isMySQLDeadlock 判断事务失败是否由 InnoDB 1213 死锁引起。
+func isMySQLDeadlock(err error) bool {
+	var mysqlErr *mysql.MySQLError
+	if errors.As(err, &mysqlErr) {
+		return mysqlErr.Number == 1213
+	}
+	return strings.Contains(err.Error(), "Deadlock found")
+}
 
 type Server struct {
 	infinitepb.UnimplementedInfiniteServer
@@ -282,104 +293,123 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 	}
 
 	var out *orderRow
-	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var p poolRow
-		res := tx.Raw(`SELECT id, name, status, price_fen, config_json, version, published_at, created_at, updated_at
+	// 并发抽奖会对多个奖品行做 remaining-1。不同请求的命中顺序不同，
+	// 直接按随机结果更新会形成环路并触发 MySQL 1213 死锁。
+	// drawPrizes 已按奖品 ID 排序更新；这里再对死锁做有限重试，保证接口稳定。
+	const maxDrawAttempts = 3
+	for attempt := 0; attempt < maxDrawAttempts; attempt++ {
+		out = nil
+		err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			var p poolRow
+			res := tx.Raw(`SELECT id, name, status, price_fen, config_json, version, published_at, created_at, updated_at
 			FROM infinite_pools WHERE tenant_id = ? AND id = ?`, tenant, in.PoolId).Scan(&p)
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 0 {
-			return errNotFound
-		}
-		if p.Status != poolLive {
-			return errConflict
-		}
-		prizes, err := s.loadPrizesTx(ctx, tx, tenant, in.PoolId)
-		if err != nil {
-			return err
-		}
-		// KUJI 默认按剩余数量；config_json.probabilityStrategy=FIXED_WEIGHT 时按权重。
-		awards, err := drawPrizes(ctx, tx, tenant, p.ID, uint64(p.Version), prizes, int(in.Count), in.RequestId, in.UserId, in.EngineSeed, infiniteQuantityWeighted(p.ConfigJSON))
-		if err != nil {
-			return err
-		}
-		amount := p.PriceFen * int64(in.Count)
-		if err := tx.Exec(`INSERT INTO infinite_orders
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected == 0 {
+				return errNotFound
+			}
+			if p.Status != poolLive {
+				return errConflict
+			}
+			prizes, err := s.loadPrizesTx(ctx, tx, tenant, in.PoolId)
+			if err != nil {
+				return err
+			}
+			// KUJI 默认按剩余数量；config_json.probabilityStrategy=FIXED_WEIGHT 时按权重。
+			awards, err := drawPrizes(ctx, tx, tenant, p.ID, uint64(p.Version), prizes, int(in.Count), in.RequestId, in.UserId, in.EngineSeed, infiniteQuantityWeighted(p.ConfigJSON))
+			if err != nil {
+				return err
+			}
+			amount := p.PriceFen * int64(in.Count)
+			if err := tx.Exec(`INSERT INTO infinite_orders
 			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen,
 			 payment_method, status, payment_id, engine_seed, created_at, updated_at)
 			VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), orderReserved, in.PaymentId, in.EngineSeed).Error; err != nil {
-			return err
-		}
-		var orderID int64
-		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&orderID).Error; err != nil {
-			return err
-		}
-		if err := syncInfiniteSession(ctx, tx, tenant, orderID, in.UserId, in.PoolId,
-			in.RequestId, in.Count, amount, orderReserved); err != nil {
-			return err
-		}
-		entries, _ := json.Marshal(awards)
-		if err := tx.Exec(`INSERT INTO infinite_records
+				tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), orderReserved, in.PaymentId, in.EngineSeed).Error; err != nil {
+				return err
+			}
+			var orderID int64
+			if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&orderID).Error; err != nil {
+				return err
+			}
+			if err := syncInfiniteSession(ctx, tx, tenant, orderID, in.UserId, in.PoolId,
+				in.RequestId, in.Count, amount, orderReserved); err != nil {
+				return err
+			}
+			entries, _ := json.Marshal(awards)
+			if err := tx.Exec(`INSERT INTO infinite_records
 			(tenant_id, request_id, pool_id, user_id, count, entries_json, status, created_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
-			tenant, in.RequestId, in.PoolId, in.UserId, in.Count, string(entries), recordStatusDrawn).Error; err != nil {
-			return err
-		}
-		for _, a := range awards {
-			grantStatus := awardPending
-			var grantedAt any
-			if a.BoxTemplateID > 0 {
-				grantStatus = awardGranted
-				grantedAt = time.Now()
+				tenant, in.RequestId, in.PoolId, in.UserId, in.Count, string(entries), recordStatusDrawn).Error; err != nil {
+				return err
 			}
-			if err := tx.Exec(`INSERT INTO infinite_awards
+			for _, a := range awards {
+				grantStatus := awardPending
+				var grantedAt any
+				if a.BoxTemplateID > 0 {
+					grantStatus = awardGranted
+					grantedAt = time.Now()
+				}
+				if err := tx.Exec(`INSERT INTO infinite_awards
 				(tenant_id, request_id, pool_id, user_id, prize_index, unit, prize_kind,
 				 cash_fen, points_amount, coupon_template_no, sku_id, box_template_id,
 				 grant_status, granted_at, created_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-				tenant, in.RequestId, in.PoolId, in.UserId, a.PrizeIndex, a.Unit, a.PrizeKind,
-				a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.SkuID, a.BoxTemplateID,
-				grantStatus, grantedAt).Error; err != nil {
-				return err
-			}
-			if a.BoxTemplateID > 0 {
-				if err := addInfiniteBoxToWarehouse(ctx, tx, tenant, in.RequestId, in.PoolId, in.UserId, a); err != nil {
+					tenant, in.RequestId, in.PoolId, in.UserId, a.PrizeIndex, a.Unit, a.PrizeKind,
+					a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.SkuID, a.BoxTemplateID,
+					grantStatus, grantedAt).Error; err != nil {
 					return err
 				}
-				continue
+				if a.BoxTemplateID > 0 {
+					if err := addInfiniteBoxToWarehouse(ctx, tx, tenant, in.RequestId, in.PoolId, in.UserId, a); err != nil {
+						return err
+					}
+					continue
+				}
+				if err := saveOutbox(ctx, tx, tenant, fmt.Sprintf("infinite.prize.grant:%s:%d", in.RequestId, a.Unit),
+					in.RequestId, "infinite.prize.grant", a); err != nil {
+					return err
+				}
 			}
-			if err := saveOutbox(ctx, tx, tenant, fmt.Sprintf("infinite.prize.grant:%s:%d", in.RequestId, a.Unit),
-				in.RequestId, "infinite.prize.grant", a); err != nil {
+			res = tx.Exec(`UPDATE infinite_orders SET status=?, updated_at=NOW()
+			WHERE tenant_id=? AND id=? AND status=?`,
+				orderDrawn, tenant, orderID, orderReserved)
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected != 1 {
+				return errConflict
+			}
+			if err := transitionInfiniteSession(ctx, tx, tenant, orderID, in.UserId, in.PoolId,
+				in.RequestId, in.Count, amount, orderReserved, orderDrawn); err != nil {
 				return err
 			}
+			order := orderRow{
+				ID: orderID, RequestID: in.RequestId, PoolID: in.PoolId, UserID: in.UserId,
+				Count: in.Count, AmountFen: amount, PaymentMethod: int32(in.PaymentMethod),
+				Status: orderDrawn, PaymentID: in.PaymentId, CreatedAt: time.Now(), Awards: awards,
+			}
+			if err := saveOutbox(ctx, tx, tenant, "infinite.draw.completed:"+in.RequestId,
+				in.RequestId, "infinite.draw.completed", order); err != nil {
+				return err
+			}
+			out = &order
+			return nil
+		})
+		if err == nil {
+			break
 		}
-		res = tx.Exec(`UPDATE infinite_orders SET status=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=? AND status=?`,
-			orderDrawn, tenant, orderID, orderReserved)
-		if res.Error != nil {
-			return res.Error
+		if !isMySQLDeadlock(err) || attempt == maxDrawAttempts-1 {
+			break
 		}
-		if res.RowsAffected != 1 {
-			return errConflict
+		logx.Errorf("infinite draw deadlock request=%s attempt=%d, retrying: %v", in.RequestId, attempt+1, err)
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(time.Duration(attempt+1) * 20 * time.Millisecond):
 		}
-		if err := transitionInfiniteSession(ctx, tx, tenant, orderID, in.UserId, in.PoolId,
-			in.RequestId, in.Count, amount, orderReserved, orderDrawn); err != nil {
-			return err
-		}
-		order := orderRow{
-			ID: orderID, RequestID: in.RequestId, PoolID: in.PoolId, UserID: in.UserId,
-			Count: in.Count, AmountFen: amount, PaymentMethod: int32(in.PaymentMethod),
-			Status: orderDrawn, PaymentID: in.PaymentId, CreatedAt: time.Now(), Awards: awards,
-		}
-		if err := saveOutbox(ctx, tx, tenant, "infinite.draw.completed:"+in.RequestId,
-			in.RequestId, "infinite.draw.completed", order); err != nil {
-			return err
-		}
-		out = &order
-		return nil
-	})
+	}
 	if err != nil {
 		if existing, e := s.loadOrder(ctx, s.db, tenant, in.RequestId); e == nil {
 			return &infinitepb.OrderResponse{Order: toOrder(existing)}, nil
@@ -815,7 +845,11 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 	if err != nil {
 		return nil, err
 	}
-	awards := make([]awardRow, 0, count)
+	type pendingUnit struct {
+		unit  int
+		prize prizeRow
+	}
+	units := make([]pendingUnit, 0, count)
 	for unit, outcome := range result.Outcomes {
 		idx := -1
 		for i, p := range prizes {
@@ -827,7 +861,19 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 		if idx < 0 {
 			return nil, errPrizeExhausted
 		}
-		p := prizes[idx]
+		units = append(units, pendingUnit{unit: unit, prize: prizes[idx]})
+	}
+	// 所有并发事务都按奖品行 ID 升序扣库存，避免交叉加锁形成死锁。
+	sort.Slice(units, func(i, j int) bool {
+		if units[i].prize.ID != units[j].prize.ID {
+			return units[i].prize.ID < units[j].prize.ID
+		}
+		return units[i].unit < units[j].unit
+	})
+	awards := make([]awardRow, 0, count)
+	for _, item := range units {
+		unit := item.unit
+		p := item.prize
 		if p.StockMode == stockFinite {
 			res := tx.WithContext(ctx).Exec("UPDATE infinite_prizes SET remaining=remaining-1 WHERE tenant_id=? AND id=? AND remaining>0", tenant, p.ID)
 			if res.Error != nil {
@@ -848,6 +894,7 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 			CouponTemplateNo: p.CouponTemplateNo, ImageURL: p.ImageURL, SkuID: p.SkuID, BoxTemplateID: p.BoxTemplateID,
 		})
 	}
+	sort.Slice(awards, func(i, j int) bool { return awards[i].Unit < awards[j].Unit })
 	return awards, nil
 }
 

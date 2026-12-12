@@ -304,7 +304,32 @@ func (s *Store) Credit(ctx context.Context, requestID string, userID int64, wall
 	if walletKind == 0 {
 		walletKind = WalletKindCash
 	}
+	ledgerNo := "cr:" + requestID
 	return s.transactionWithNotify(ctx, func(tx *gorm.DB) error {
+		// Credit 可能因下游重试被重复调用；先按 ledger_no 判重。
+		// 如果同一 request_id 已经入账且金额/用户/钱包一致，直接返回成功，
+		// 避免再次增加余额后撞唯一键，让调用方误判为失败。
+		var existed struct {
+			UserID     int64 `gorm:"column:user_id"`
+			WalletKind int32 `gorm:"column:wallet_kind"`
+			AmountFen  int64 `gorm:"column:amount_fen"`
+			Direction  int32 `gorm:"column:direction"`
+		}
+		check := tx.WithContext(ctx).Table("wallet_ledgers").
+			Select("user_id, wallet_kind, amount_fen, direction").
+			Where("tenant_id = ? AND ledger_no = ?", tenant, ledgerNo).
+			Limit(1).Find(&existed)
+		if check.Error != nil {
+			return check.Error
+		}
+		if check.RowsAffected > 0 {
+			if existed.UserID != userID || existed.WalletKind != walletKind ||
+				existed.AmountFen != amount || existed.Direction != LedgerDirectionCredit {
+				return ErrConflict
+			}
+			return nil
+		}
+
 		res := tx.WithContext(ctx).Table("wallet_accounts").
 			Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{
 				"available":  gorm.Expr("available + ?", amount),
