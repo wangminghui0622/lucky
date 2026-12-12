@@ -108,3 +108,21 @@ mysql -e "SET GLOBAL max_connections=1000;"
 
 - `Assets.Hold` 从 `SELECT ... FOR UPDATE` + `UPDATE` 改为单条条件 `UPDATE ... WHERE available >= ?`，缩短同一 `wallet_accounts` 行的锁持有时间。
 - 500 同用户并发可稳定完成 500/500。
+
+## 三玩法收益压测
+
+```bash
+# 创建并发布三种玩法各 10 个赏池
+go run ./test/tools/seedpools -addr 192.168.197.128:9316
+
+# 每个赏池 200 次购买；吉祥赏/无限赏含 1 次 200 连；对对碰购买后自动打完并结算
+node test/load/profit-load.mjs \
+  --url http://192.168.197.128:9310 --secret "$JWT_SECRET" \
+  --modes gashapon,infinite,match --purchases 200 --concurrency 50
+
+# 生成每个赏池的收入、商品成本、积分、吉王和净收益报表
+node test/load/profit-report.mjs test/tmp/profit_report.tsv
+```
+
+压测前用 `reset_for_profit_test.sql` 清空订单/赏池并把钱包重置为现金 5,000,000 分。
+高并发下网关可能对部分请求返回 `429 service overloaded`；收益报表按实际成功订单统计。

@@ -12,6 +12,7 @@ seed_showcase_pools.sql       真实环境 6 个赏池：2 吉祥赏 + 2 无限�
 tune_mysql_concurrency.sql    并发压测前持久化 MySQL max_connections
 reset_pools.sql               清空全部赏池、订单、记录（危险操作，先备份）
 reset_play_data.sql           重置三玩法游玩数据、吉仓、订单、支付/钱包流水并重置钱包余额（危险操作，先备份）
+reset_for_profit_test.sql     清空三玩法赏池/订单/吉王/状态机数据，重建固定赏池 ID 区间并重置钱包（危险操作，先备份）
 ```
 
 禁止在生产库执行。
