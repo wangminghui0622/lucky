@@ -21,6 +21,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -137,6 +138,172 @@ type awardRow struct {
 	BoxTemplateID    int64  `gorm:"column:box_template_id"`
 }
 
+// TableName 让 GORM 查询/更新直接使用赏池表，而不是默认的 pool_rows。
+func (poolRow) TableName() string { return "infinite_pools" }
+
+func (prizeRow) TableName() string { return "infinite_prizes" }
+
+func (groupRow) TableName() string { return "infinite_prize_groups" }
+
+func (orderRow) TableName() string { return "infinite_orders" }
+
+// poolInsert 只用于创建赏池，避免读模型（poolRow）承担插入字段。
+type poolInsert struct {
+	ID          int64      `gorm:"column:id;primaryKey;autoIncrement"`
+	TenantID    int64      `gorm:"column:tenant_id"`
+	Name        string     `gorm:"column:name"`
+	Status      int32      `gorm:"column:status"`
+	PriceFen    int64      `gorm:"column:price_fen"`
+	ConfigJSON  string     `gorm:"column:config_json"`
+	Version     int32      `gorm:"column:version"`
+	PublishedAt *time.Time `gorm:"column:published_at"`
+	CreatedAt   time.Time  `gorm:"column:created_at"`
+	UpdatedAt   time.Time  `gorm:"column:updated_at"`
+}
+
+func (poolInsert) TableName() string { return "infinite_pools" }
+
+// prizeInsert 只用于创建/更新赏池时批量插入奖品。
+type prizeInsert struct {
+	ID               int64     `gorm:"column:id;primaryKey;autoIncrement"`
+	TenantID         int64     `gorm:"column:tenant_id"`
+	PoolID           int64     `gorm:"column:pool_id"`
+	PrizeIndex       int32     `gorm:"column:prize_index"`
+	Name             string    `gorm:"column:name"`
+	Grade            string    `gorm:"column:grade"`
+	Weight           int32     `gorm:"column:weight"`
+	StockMode        int32     `gorm:"column:stock_mode"`
+	Quantity         int32     `gorm:"column:quantity"`
+	Remaining        int32     `gorm:"column:remaining"`
+	PrizeKind        int32     `gorm:"column:prize_kind"`
+	CashFen          int64     `gorm:"column:cash_fen"`
+	PointsAmount     int64     `gorm:"column:points_amount"`
+	CouponTemplateNo string    `gorm:"column:coupon_template_no"`
+	ImageURL         string    `gorm:"column:image_url"`
+	SkuID            int64     `gorm:"column:sku_id"`
+	BoxTemplateID    int64     `gorm:"column:box_template_id"`
+	GroupCode        string    `gorm:"column:group_code"`
+	CreatedAt        time.Time `gorm:"column:created_at"`
+	UpdatedAt        time.Time `gorm:"column:updated_at"`
+}
+
+func (prizeInsert) TableName() string { return "infinite_prizes" }
+
+// groupInsert 只用于创建/更新赏池时批量插入分组。
+type groupInsert struct {
+	ID        int64     `gorm:"column:id;primaryKey;autoIncrement"`
+	TenantID  int64     `gorm:"column:tenant_id"`
+	PoolID    int64     `gorm:"column:pool_id"`
+	GroupCode string    `gorm:"column:group_code"`
+	Name      string    `gorm:"column:name"`
+	Weight    int32     `gorm:"column:weight"`
+	SortOrder int32     `gorm:"column:sort_order"`
+	CreatedAt time.Time `gorm:"column:created_at"`
+	UpdatedAt time.Time `gorm:"column:updated_at"`
+}
+
+func (groupInsert) TableName() string { return "infinite_prize_groups" }
+
+// orderInsert 只用于抽奖事务内创建订单，Create 后可直接拿到自增 ID。
+type orderInsert struct {
+	ID            int64     `gorm:"column:id;primaryKey;autoIncrement"`
+	TenantID      int64     `gorm:"column:tenant_id"`
+	RequestID     string    `gorm:"column:request_id"`
+	RequestHash   string    `gorm:"column:request_hash"`
+	PoolID        int64     `gorm:"column:pool_id"`
+	UserID        int64     `gorm:"column:user_id"`
+	Count         int32     `gorm:"column:count"`
+	AmountFen     int64     `gorm:"column:amount_fen"`
+	PaymentMethod int32     `gorm:"column:payment_method"`
+	Status        int32     `gorm:"column:status"`
+	PaymentID     string    `gorm:"column:payment_id"`
+	EngineSeed    string    `gorm:"column:engine_seed"`
+	CreatedAt     time.Time `gorm:"column:created_at"`
+	UpdatedAt     time.Time `gorm:"column:updated_at"`
+}
+
+func (orderInsert) TableName() string { return "infinite_orders" }
+
+// recordInsert 只用于抽奖记录批量写入。
+type recordInsert struct {
+	ID          int64     `gorm:"column:id;primaryKey;autoIncrement"`
+	TenantID    int64     `gorm:"column:tenant_id"`
+	RequestID   string    `gorm:"column:request_id"`
+	PoolID      int64     `gorm:"column:pool_id"`
+	UserID      int64     `gorm:"column:user_id"`
+	Count       int32     `gorm:"column:count"`
+	EntriesJSON string    `gorm:"column:entries_json"`
+	Status      int32     `gorm:"column:status"`
+	CreatedAt   time.Time `gorm:"column:created_at"`
+}
+
+func (recordInsert) TableName() string { return "infinite_records" }
+
+// awardInsert 只用于抽奖事务内批量插入奖品，避免 200 连时逐条 INSERT。
+type awardInsert struct {
+	ID               int64      `gorm:"column:id;primaryKey;autoIncrement"`
+	TenantID         int64      `gorm:"column:tenant_id"`
+	RequestID        string     `gorm:"column:request_id"`
+	PoolID           int64      `gorm:"column:pool_id"`
+	UserID           int64      `gorm:"column:user_id"`
+	PrizeIndex       int32      `gorm:"column:prize_index"`
+	Unit             int32      `gorm:"column:unit"`
+	PrizeKind        int32      `gorm:"column:prize_kind"`
+	CashFen          int64      `gorm:"column:cash_fen"`
+	PointsAmount     int64      `gorm:"column:points_amount"`
+	CouponTemplateNo string     `gorm:"column:coupon_template_no"`
+	SkuID            int64      `gorm:"column:sku_id"`
+	BoxTemplateID    int64      `gorm:"column:box_template_id"`
+	GrantStatus      int32      `gorm:"column:grant_status"`
+	GrantedAt        *time.Time `gorm:"column:granted_at"`
+	CreatedAt        time.Time  `gorm:"column:created_at"`
+}
+
+func (awardInsert) TableName() string { return "infinite_awards" }
+
+// outboxInsert 只用于批量写入发奖事件。event_key 冲突时保持原记录不变。
+type outboxInsert struct {
+	ID              int64     `gorm:"column:id;primaryKey;autoIncrement"`
+	TenantID        int64     `gorm:"column:tenant_id"`
+	EventKey        string    `gorm:"column:event_key"`
+	AggregateID     string    `gorm:"column:aggregate_id"`
+	EventType       string    `gorm:"column:event_type"`
+	Payload         string    `gorm:"column:payload"`
+	Status          int32     `gorm:"column:status"`
+	Attempts        int32     `gorm:"column:attempts"`
+	PublishAttempts int32     `gorm:"column:publish_attempts"`
+	NextAt          time.Time `gorm:"column:next_at"`
+	LastError       string    `gorm:"column:last_error"`
+	CreatedAt       time.Time `gorm:"column:created_at"`
+	UpdatedAt       time.Time `gorm:"column:updated_at"`
+}
+
+func (outboxInsert) TableName() string { return "infinite_outbox_events" }
+
+// warehouseInsert 只用于宝箱奖入吉仓，字段是 user_warehouse_items 的子集。
+type warehouseInsert struct {
+	ID              int64      `gorm:"column:id;primaryKey;autoIncrement"`
+	TenantID        int64      `gorm:"column:tenant_id"`
+	UserID          int64      `gorm:"column:user_id"`
+	ItemType        int32      `gorm:"column:item_type"`
+	SourceType      string     `gorm:"column:source_type"`
+	SourceRequestID string     `gorm:"column:source_request_id"`
+	SourceKey       string     `gorm:"column:source_key"`
+	PoolID          int64      `gorm:"column:pool_id"`
+	PrizeIndex      int32      `gorm:"column:prize_index"`
+	BoxTemplateID   int64      `gorm:"column:box_template_id"`
+	SkuID           int64      `gorm:"column:sku_id"`
+	Name            string     `gorm:"column:name"`
+	ImageURL        string     `gorm:"column:image_url"`
+	Quantity        int32      `gorm:"column:quantity"`
+	Status          int32      `gorm:"column:status"`
+	ExpiresAt       *time.Time `gorm:"column:expires_at"`
+	CreatedAt       time.Time  `gorm:"column:created_at"`
+	UpdatedAt       time.Time  `gorm:"column:updated_at"`
+}
+
+func (warehouseInsert) TableName() string { return "user_warehouse_items" }
+
 // tenantID 从 RPC metadata/context 读取租户 ID。
 // 缺失、解析失败或非正数都按未认证处理，避免跨租户读写。
 func tenantID(ctx context.Context) (int64, error) {
@@ -155,13 +322,13 @@ func (s *Server) GetPool(ctx context.Context, in *infinitepb.GetPoolRequest) (*i
 		return nil, err
 	}
 	var p poolRow
-	res := s.db.WithContext(ctx).Raw(`SELECT id, name, status, price_fen, config_json, version, published_at, created_at, updated_at
-		FROM infinite_pools WHERE tenant_id = ? AND id = ?`, tenant, in.PoolId).Scan(&p)
-	if res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, errNotFound
+	if err := s.db.WithContext(ctx).
+		Where("tenant_id = ? AND id = ?", tenant, in.PoolId).
+		Take(&p).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errNotFound
+		}
+		return nil, err
 	}
 	prizes, err := s.loadPrizes(ctx, tenant, in.PoolId)
 	if err != nil {
@@ -185,7 +352,9 @@ func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsReque
 		return nil, errInvalid
 	}
 	var exists int64
-	if err := s.db.WithContext(ctx).Raw(`SELECT COUNT(*) FROM infinite_pools WHERE tenant_id=? AND id=?`, tenant, in.PoolId).Scan(&exists).Error; err != nil {
+	if err := s.db.WithContext(ctx).Model(&poolInsert{}).
+		Where("tenant_id = ? AND id = ?", tenant, in.PoolId).
+		Count(&exists).Error; err != nil {
 		return nil, err
 	}
 	if exists == 0 {
@@ -249,9 +418,10 @@ func (s *Server) ListPools(ctx context.Context, in *infinitepb.ListPoolsRequest)
 	}
 	offset := parseOffset(in.PageToken)
 	var rows []poolRow
-	if err := s.db.WithContext(ctx).Raw(`SELECT id, name, status, price_fen, config_json, version, published_at, created_at, updated_at
-		FROM infinite_pools WHERE tenant_id = ? AND status = ? ORDER BY id DESC LIMIT ? OFFSET ?`,
-		tenant, poolLive, limit, offset).Scan(&rows).Error; err != nil {
+	if err := s.db.WithContext(ctx).
+		Where("tenant_id = ? AND status = ?", tenant, poolLive).
+		Order("id DESC").Limit(limit).Offset(offset).
+		Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &infinitepb.ListPoolsResponse{}
@@ -318,13 +488,13 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		out = nil
 		err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			var p poolRow
-			res := tx.Raw(`SELECT id, name, status, price_fen, config_json, version, published_at, created_at, updated_at
-			FROM infinite_pools WHERE tenant_id = ? AND id = ?`, tenant, in.PoolId).Scan(&p)
-			if res.Error != nil {
-				return res.Error
-			}
-			if res.RowsAffected == 0 {
-				return errNotFound
+			if err := tx.WithContext(ctx).
+				Where("tenant_id = ? AND id = ?", tenant, in.PoolId).
+				Take(&p).Error; err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return errNotFound
+				}
+				return err
 			}
 			if p.Status != poolLive {
 				return errConflict
@@ -340,61 +510,77 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 			}
 			// 金额由赏池单价 * 抽数计算；钱包冻结/扣款已在 trade 层完成，这里只落订单和奖品。
 			amount := p.PriceFen * int64(in.Count)
-			if err := tx.Exec(`INSERT INTO infinite_orders
-			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen,
-			 payment_method, status, payment_id, engine_seed, created_at, updated_at)
-			VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-				tenant, in.RequestId, in.PoolId, in.UserId, in.Count, amount, int32(in.PaymentMethod), orderReserved, in.PaymentId, in.EngineSeed).Error; err != nil {
+			now := time.Now()
+			orderRec := orderInsert{
+				TenantID: tenant, RequestID: in.RequestId, RequestHash: "",
+				PoolID: in.PoolId, UserID: in.UserId, Count: in.Count, AmountFen: amount,
+				PaymentMethod: int32(in.PaymentMethod), Status: orderReserved,
+				PaymentID: in.PaymentId, EngineSeed: in.EngineSeed,
+				CreatedAt: now, UpdatedAt: now,
+			}
+			if err := tx.Create(&orderRec).Error; err != nil {
 				return err
 			}
-			var orderID int64
-			if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&orderID).Error; err != nil {
-				return err
-			}
+			orderID := orderRec.ID
 			if err := syncInfiniteSession(ctx, tx, tenant, orderID, in.UserId, in.PoolId,
 				in.RequestId, in.Count, amount, orderReserved); err != nil {
 				return err
 			}
 			entries, _ := json.Marshal(awards)
-			if err := tx.Exec(`INSERT INTO infinite_records
-			(tenant_id, request_id, pool_id, user_id, count, entries_json, status, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
-				tenant, in.RequestId, in.PoolId, in.UserId, in.Count, string(entries), recordStatusDrawn).Error; err != nil {
+			if err := tx.Create(&recordInsert{
+				TenantID: tenant, RequestID: in.RequestId, PoolID: in.PoolId, UserID: in.UserId,
+				Count: in.Count, EntriesJSON: string(entries), Status: recordStatusDrawn, CreatedAt: now,
+			}).Error; err != nil {
 				return err
 			}
 			// 宝箱奖在抽奖事务内直接入吉仓；其他奖品写 PENDING，由 outbox worker 异步发放。
+			// 200 连时这里只做一次批量插入，避免逐条 INSERT 拉长事务和锁持有时间。
+			awardRows := make([]awardInsert, 0, len(awards))
+			outboxRows := make([]outboxInsert, 0, len(awards)+1)
+			boxAwards := make([]awardRow, 0)
 			for _, a := range awards {
 				grantStatus := awardPending
-				var grantedAt any
+				var grantedAt *time.Time
 				if a.BoxTemplateID > 0 {
 					grantStatus = awardGranted
-					grantedAt = time.Now()
-				}
-				if err := tx.Exec(`INSERT INTO infinite_awards
-				(tenant_id, request_id, pool_id, user_id, prize_index, unit, prize_kind,
-				 cash_fen, points_amount, coupon_template_no, sku_id, box_template_id,
-				 grant_status, granted_at, created_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-					tenant, in.RequestId, in.PoolId, in.UserId, a.PrizeIndex, a.Unit, a.PrizeKind,
-					a.CashFen, a.PointsAmount, a.CouponTemplateNo, a.SkuID, a.BoxTemplateID,
-					grantStatus, grantedAt).Error; err != nil {
-					return err
-				}
-				if a.BoxTemplateID > 0 {
-					if err := addInfiniteBoxToWarehouse(ctx, tx, tenant, in.RequestId, in.PoolId, in.UserId, a); err != nil {
+					t := now
+					grantedAt = &t
+					boxAwards = append(boxAwards, a)
+				} else {
+					payload, err := json.Marshal(a)
+					if err != nil {
 						return err
 					}
-					continue
+					outboxRows = append(outboxRows, outboxInsert{
+						TenantID:    tenant,
+						EventKey:    fmt.Sprintf("infinite.prize.grant:%s:%d", in.RequestId, a.Unit),
+						AggregateID: in.RequestId, EventType: "infinite.prize.grant",
+						Payload: string(payload), Status: kafka.OutboxStatusPending,
+						NextAt: now, CreatedAt: now, UpdatedAt: now,
+					})
 				}
-				if err := saveOutbox(ctx, tx, tenant, fmt.Sprintf("infinite.prize.grant:%s:%d", in.RequestId, a.Unit),
-					in.RequestId, "infinite.prize.grant", a); err != nil {
+				awardRows = append(awardRows, awardInsert{
+					TenantID: tenant, RequestID: in.RequestId, PoolID: in.PoolId, UserID: in.UserId,
+					PrizeIndex: a.PrizeIndex, Unit: a.Unit, PrizeKind: a.PrizeKind,
+					CashFen: a.CashFen, PointsAmount: a.PointsAmount,
+					CouponTemplateNo: a.CouponTemplateNo, SkuID: a.SkuID, BoxTemplateID: a.BoxTemplateID,
+					GrantStatus: grantStatus, GrantedAt: grantedAt, CreatedAt: now,
+				})
+			}
+			if len(awardRows) > 0 {
+				if err := tx.Create(&awardRows).Error; err != nil {
+					return err
+				}
+			}
+			for _, a := range boxAwards {
+				if err := addInfiniteBoxToWarehouse(ctx, tx, tenant, in.RequestId, in.PoolId, in.UserId, a); err != nil {
 					return err
 				}
 			}
 			// 订单状态和 game_sessions 在同一事务内推进，避免“已出奖但状态未同步”。
-			res = tx.Exec(`UPDATE infinite_orders SET status=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=? AND status=?`,
-				orderDrawn, tenant, orderID, orderReserved)
+			res := tx.Model(&orderInsert{}).
+				Where("tenant_id=? AND id=? AND status=?", tenant, orderID, orderReserved).
+				Updates(map[string]any{"status": orderDrawn, "updated_at": now})
 			if res.Error != nil {
 				return res.Error
 			}
@@ -408,11 +594,22 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 			order := orderRow{
 				ID: orderID, RequestID: in.RequestId, PoolID: in.PoolId, UserID: in.UserId,
 				Count: in.Count, AmountFen: amount, PaymentMethod: int32(in.PaymentMethod),
-				Status: orderDrawn, PaymentID: in.PaymentId, CreatedAt: time.Now(), Awards: awards,
+				Status: orderDrawn, PaymentID: in.PaymentId, CreatedAt: now, Awards: awards,
 			}
-			// 完成事件供报表/通知等下游使用；发奖事件按奖品单位逐条写，失败可单独重试。
-			if err := saveOutbox(ctx, tx, tenant, "infinite.draw.completed:"+in.RequestId,
-				in.RequestId, "infinite.draw.completed", order); err != nil {
+			// 完成事件供报表/通知等下游使用；与奖品事件一起批量写 outbox。
+			completedPayload, err := json.Marshal(order)
+			if err != nil {
+				return err
+			}
+			outboxRows = append(outboxRows, outboxInsert{
+				TenantID: tenant, EventKey: "infinite.draw.completed:" + in.RequestId,
+				AggregateID: in.RequestId, EventType: "infinite.draw.completed",
+				Payload: string(completedPayload), Status: kafka.OutboxStatusPending,
+				NextAt: now, CreatedAt: now, UpdatedAt: now,
+			})
+			if err := tx.Clauses(clause.OnConflict{
+				DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")}),
+			}).Create(&outboxRows).Error; err != nil {
 				return err
 			}
 			out = &order
@@ -448,27 +645,32 @@ func addInfiniteBoxToWarehouse(ctx context.Context, tx *gorm.DB, tenant int64, r
 		ExpiresDays int32  `gorm:"column:expires_days"`
 		ImageURL    string `gorm:"column:image_url"`
 	}
-	res := tx.WithContext(ctx).Raw(`SELECT expires_days, image_url FROM box_templates
-		WHERE tenant_id = ? AND id = ? AND status = ?`, tenant, a.BoxTemplateID, boxEnabled).Scan(&tpl)
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		return fmt.Errorf("%w: box template not found", errNotFound)
+	if err := tx.WithContext(ctx).Table("box_templates").
+		Select("expires_days, image_url").
+		Where("tenant_id = ? AND id = ? AND status = ?", tenant, a.BoxTemplateID, boxEnabled).
+		Take(&tpl).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return fmt.Errorf("%w: box template not found", errNotFound)
+		}
+		return err
 	}
 	var expiresAt *time.Time
 	if tpl.ExpiresDays > 0 {
 		t := time.Now().AddDate(0, 0, int(tpl.ExpiresDays))
 		expiresAt = &t
 	}
+	now := time.Now()
 	sourceKey := fmt.Sprintf("infinite:%s:%d:%d", requestID, a.PrizeIndex, a.Unit)
-	return tx.WithContext(ctx).Exec(`INSERT INTO user_warehouse_items
-		(tenant_id, user_id, item_type, source_type, source_request_id, source_key, pool_id, prize_index,
-		 box_template_id, sku_id, name, image_url, quantity, status, expires_at, created_at, updated_at)
-		VALUES (?, ?, ?, 'infinite', ?, ?, ?, ?, ?, 0, ?, ?, 1, ?, ?, NOW(), NOW())
-		ON DUPLICATE KEY UPDATE id=id`,
-		tenant, userID, warehouseItemBox, requestID, sourceKey, poolID, a.PrizeIndex, a.BoxTemplateID,
-		a.Name, tpl.ImageURL, warehouseStatusInWarehouse, expiresAt).Error
+	return tx.WithContext(ctx).Clauses(clause.OnConflict{
+		DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")}),
+	}).Create(&warehouseInsert{
+		TenantID: tenant, UserID: userID, ItemType: warehouseItemBox,
+		SourceType: "infinite", SourceRequestID: requestID, SourceKey: sourceKey,
+		PoolID: poolID, PrizeIndex: a.PrizeIndex, BoxTemplateID: a.BoxTemplateID,
+		SkuID: 0, Name: a.Name, ImageURL: tpl.ImageURL, Quantity: 1,
+		Status: warehouseStatusInWarehouse, ExpiresAt: expiresAt,
+		CreatedAt: now, UpdatedAt: now,
+	}).Error
 }
 
 // GetOrder 按 request_id 查询订单及奖品明细。
@@ -500,24 +702,20 @@ func (s *Server) ListRecords(ctx context.Context, in *infinitepb.ListRecordsRequ
 		limit = 20
 	}
 	offset := parseOffset(in.PageToken)
-	q := `SELECT o.id, o.request_id, o.pool_id, o.user_id, o.count, o.amount_fen,
-		o.payment_method, COALESCE(gs.state, o.status) AS status, o.payment_id, o.created_at
-		FROM infinite_orders o
-		LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id
-		WHERE o.tenant_id = ? AND COALESCE(gs.state, o.status) = ?`
-	args := []any{tenant, orderDrawn}
+	q := s.db.WithContext(ctx).Table("infinite_orders AS o").
+		Select(`o.id, o.request_id, o.pool_id, o.user_id, o.count, o.amount_fen,
+			o.payment_method, COALESCE(gs.state, o.status) AS status, o.payment_id, o.created_at`).
+		Joins("LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id").
+		Where("o.tenant_id = ? AND COALESCE(gs.state, o.status) = ?", tenant, orderDrawn)
 	if in.UserId > 0 {
-		q += " AND o.user_id = ?"
-		args = append(args, in.UserId)
+		q = q.Where("o.user_id = ?", in.UserId)
 	}
 	if in.PoolId > 0 {
-		q += " AND o.pool_id = ?"
-		args = append(args, in.PoolId)
+		q = q.Where("o.pool_id = ?", in.PoolId)
 	}
-	q += " ORDER BY o.created_at DESC, o.id DESC LIMIT ? OFFSET ?"
-	args = append(args, limit, offset)
 	var rows []orderRow
-	if err := s.db.WithContext(ctx).Raw(q, args...).Scan(&rows).Error; err != nil {
+	if err := q.Order("o.created_at DESC, o.id DESC").Limit(limit).Offset(offset).
+		Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &infinitepb.ListRecordsResponse{}
@@ -552,18 +750,19 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 	}
 	var poolID int64
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`INSERT INTO infinite_pools
-			(tenant_id, name, status, price_fen, config_json, version, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, 1, NOW(), NOW())`,
-			tenant, in.Name, poolDraft, in.PriceFen, configJSON).Error; err != nil {
+		now := time.Now()
+		pool := poolInsert{
+			TenantID: tenant, Name: in.Name, Status: poolDraft, PriceFen: in.PriceFen,
+			ConfigJSON: configJSON, Version: 1, CreatedAt: now, UpdatedAt: now,
+		}
+		if err := tx.Create(&pool).Error; err != nil {
 			return err
 		}
-		if err := tx.Raw("SELECT LAST_INSERT_ID()").Scan(&poolID).Error; err != nil {
-			return err
-		}
+		poolID = pool.ID
 		if err := insertGroupsTx(ctx, tx, tenant, poolID, in.Groups); err != nil {
 			return err
 		}
+		prizeRows := make([]prizeInsert, 0, len(in.Prizes))
 		for _, p := range in.Prizes {
 			if p.PrizeIndex <= 0 || strings.TrimSpace(p.Name) == "" || p.Weight <= 0 {
 				return errInvalid
@@ -581,12 +780,17 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			if p.PrizeKind == 5 && p.BoxTemplateId <= 0 {
 				return errInvalid
 			}
-			if err := tx.Exec(`INSERT INTO infinite_prizes
-				(tenant_id, pool_id, prize_index, name, grade, weight, stock_mode, quantity, remaining,
-				 prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-				tenant, poolID, p.PrizeIndex, p.Name, p.Grade, p.Weight, stockMode, quantity, remaining,
-				int32(p.PrizeKind), p.CashFen, p.PointsAmount, p.CouponTemplateNo, p.ImageUrl, p.SkuId, p.BoxTemplateId, p.GroupCode).Error; err != nil {
+			prizeRows = append(prizeRows, prizeInsert{
+				TenantID: tenant, PoolID: poolID, PrizeIndex: p.PrizeIndex, Name: p.Name,
+				Grade: p.Grade, Weight: p.Weight, StockMode: stockMode, Quantity: quantity,
+				Remaining: remaining, PrizeKind: int32(p.PrizeKind), CashFen: p.CashFen,
+				PointsAmount: p.PointsAmount, CouponTemplateNo: p.CouponTemplateNo,
+				ImageURL: p.ImageUrl, SkuID: p.SkuId, BoxTemplateID: p.BoxTemplateId,
+				GroupCode: p.GroupCode, CreatedAt: now, UpdatedAt: now,
+			})
+		}
+		if len(prizeRows) > 0 {
+			if err := tx.Create(&prizeRows).Error; err != nil {
 				return err
 			}
 		}
@@ -612,13 +816,13 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 	}
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var p poolRow
-		res := tx.Raw(`SELECT id, name, status, price_fen, config_json, version, published_at, created_at, updated_at
-			FROM infinite_pools WHERE tenant_id = ? AND id = ? FOR UPDATE`, tenant, in.PoolId).Scan(&p)
-		if res.Error != nil {
-			return res.Error
-		}
-		if res.RowsAffected == 0 {
-			return errNotFound
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("tenant_id = ? AND id = ?", tenant, in.PoolId).
+			Take(&p).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errNotFound
+			}
+			return err
 		}
 		if p.Status != poolDraft {
 			return errConflict
@@ -635,24 +839,32 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 		if in.ConfigJson != "" {
 			config = in.ConfigJson
 		}
-		if err := tx.Exec(`UPDATE infinite_pools SET name=?, price_fen=?, config_json=?, version=version+1, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`, name, price, config, tenant, in.PoolId).Error; err != nil {
+		now := time.Now()
+		if err := tx.Model(&poolInsert{}).
+			Where("tenant_id = ? AND id = ?", tenant, in.PoolId).
+			Updates(map[string]any{
+				"name": name, "price_fen": price, "config_json": config,
+				"version": gorm.Expr("version + 1"), "updated_at": now,
+			}).Error; err != nil {
 			return err
 		}
 		if len(in.Prizes) > 0 || len(in.Groups) > 0 {
 			if len(in.Prizes) > 0 {
-				if err := tx.Exec("DELETE FROM infinite_prizes WHERE tenant_id=? AND pool_id=?", tenant, in.PoolId).Error; err != nil {
+				if err := tx.Where("tenant_id = ? AND pool_id = ?", tenant, in.PoolId).
+					Delete(&prizeInsert{}).Error; err != nil {
 					return err
 				}
 			}
 			if len(in.Groups) > 0 {
-				if err := tx.Exec("DELETE FROM infinite_prize_groups WHERE tenant_id=? AND pool_id=?", tenant, in.PoolId).Error; err != nil {
+				if err := tx.Where("tenant_id = ? AND pool_id = ?", tenant, in.PoolId).
+					Delete(&groupInsert{}).Error; err != nil {
 					return err
 				}
 				if err := insertGroupsTx(ctx, tx, tenant, in.PoolId, in.Groups); err != nil {
 					return err
 				}
 			}
+			prizeRows := make([]prizeInsert, 0, len(in.Prizes))
 			for _, prize := range in.Prizes {
 				if prize.PrizeIndex <= 0 || strings.TrimSpace(prize.Name) == "" || prize.Weight <= 0 {
 					return errInvalid
@@ -668,13 +880,18 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 				if prize.PrizeKind == 5 && prize.BoxTemplateId <= 0 {
 					return errInvalid
 				}
-				if err := tx.Exec(`INSERT INTO infinite_prizes
-					(tenant_id, pool_id, prize_index, name, grade, weight, stock_mode, quantity, remaining,
-					 prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code, created_at, updated_at)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-					tenant, in.PoolId, prize.PrizeIndex, prize.Name, prize.Grade, prize.Weight, stockMode,
-					quantity, remaining, int32(prize.PrizeKind), prize.CashFen, prize.PointsAmount,
-					prize.CouponTemplateNo, prize.ImageUrl, prize.SkuId, prize.BoxTemplateId, prize.GroupCode).Error; err != nil {
+				prizeRows = append(prizeRows, prizeInsert{
+					TenantID: tenant, PoolID: in.PoolId, PrizeIndex: prize.PrizeIndex,
+					Name: prize.Name, Grade: prize.Grade, Weight: prize.Weight, StockMode: stockMode,
+					Quantity: quantity, Remaining: remaining, PrizeKind: int32(prize.PrizeKind),
+					CashFen: prize.CashFen, PointsAmount: prize.PointsAmount,
+					CouponTemplateNo: prize.CouponTemplateNo, ImageURL: prize.ImageUrl,
+					SkuID: prize.SkuId, BoxTemplateID: prize.BoxTemplateId, GroupCode: prize.GroupCode,
+					CreatedAt: now, UpdatedAt: now,
+				})
+			}
+			if len(prizeRows) > 0 {
+				if err := tx.Create(&prizeRows).Error; err != nil {
 					return err
 				}
 			}
@@ -710,9 +927,14 @@ func (s *Server) setStatus(ctx context.Context, poolID int64, from, to int32) (*
 	if err != nil {
 		return nil, err
 	}
-	res := s.db.WithContext(ctx).Exec(`UPDATE infinite_pools
-		SET status=?, version=version+1, published_at=IF(?=?, NOW(), published_at), updated_at=NOW()
-		WHERE tenant_id=? AND id=? AND status=?`, to, to, poolLive, tenant, poolID, from)
+	now := time.Now()
+	res := s.db.WithContext(ctx).Model(&poolInsert{}).
+		Where("tenant_id = ? AND id = ? AND status = ?", tenant, poolID, from).
+		Updates(map[string]any{
+			"status": to, "version": gorm.Expr("version + 1"),
+			"published_at": gorm.Expr("IF(? = ?, NOW(), published_at)", to, poolLive),
+			"updated_at":   now,
+		})
 	if res.Error != nil {
 		return nil, res.Error
 	}
@@ -734,17 +956,12 @@ func (s *Server) ListAdminPools(ctx context.Context, in *infinitepb.ListAdminPoo
 		limit = 20
 	}
 	offset := parseOffset(in.PageToken)
-	q := `SELECT id, name, status, price_fen, config_json, version, published_at, created_at, updated_at
-		FROM infinite_pools WHERE tenant_id = ?`
-	args := []any{tenant}
+	q := s.db.WithContext(ctx).Where("tenant_id = ?", tenant)
 	if in.Status != infinitepb.PoolStatus_POOL_STATUS_UNSPECIFIED {
-		q += " AND status = ?"
-		args = append(args, fromProtoPoolStatus(in.Status))
+		q = q.Where("status = ?", fromProtoPoolStatus(in.Status))
 	}
-	q += " ORDER BY id DESC LIMIT ? OFFSET ?"
-	args = append(args, limit, offset)
 	var rows []poolRow
-	if err := s.db.WithContext(ctx).Raw(q, args...).Scan(&rows).Error; err != nil {
+	if err := q.Order("id DESC").Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := &infinitepb.ListAdminPoolsResponse{}
@@ -774,9 +991,10 @@ func (s *Server) loadPrizes(ctx context.Context, tenant, poolID int64) ([]prizeR
 // 抽奖事务使用它读取最新 remaining，避免事务外读到过期库存。
 func (s *Server) loadPrizesTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64) ([]prizeRow, error) {
 	var rows []prizeRow
-	err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight, stock_mode,
-		quantity, remaining, prize_kind, cash_fen, points_amount, coupon_template_no, image_url, sku_id, box_template_id, group_code
-		FROM infinite_prizes WHERE tenant_id = ? AND pool_id = ? ORDER BY prize_index`, tenant, poolID).Scan(&rows).Error
+	err := tx.WithContext(ctx).
+		Where("tenant_id = ? AND pool_id = ?", tenant, poolID).
+		Order("prize_index").
+		Find(&rows).Error
 	return rows, err
 }
 
@@ -788,9 +1006,10 @@ func (s *Server) loadGroups(ctx context.Context, tenant, poolID int64) ([]groupR
 // loadGroupsTx 在指定事务内加载奖品分组。
 func (s *Server) loadGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64) ([]groupRow, error) {
 	var rows []groupRow
-	err := tx.WithContext(ctx).Raw(`SELECT id, group_code, name, weight, sort_order
-		FROM infinite_prize_groups WHERE tenant_id = ? AND pool_id = ? ORDER BY sort_order, id`,
-		tenant, poolID).Scan(&rows).Error
+	err := tx.WithContext(ctx).
+		Where("tenant_id = ? AND pool_id = ?", tenant, poolID).
+		Order("sort_order").Order("id").
+		Find(&rows).Error
 	return rows, err
 }
 
@@ -798,6 +1017,8 @@ func (s *Server) loadGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID i
 // group_code/name 不能为空，weight 不能为负，同一赏池内 group_code 不能重复。
 func insertGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64, groups []*infinitepb.PrizeGroup) error {
 	seen := make(map[string]struct{}, len(groups))
+	now := time.Now()
+	rows := make([]groupInsert, 0, len(groups))
 	for _, g := range groups {
 		if g == nil {
 			continue
@@ -810,30 +1031,32 @@ func insertGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64, grou
 			return errInvalid
 		}
 		seen[code] = struct{}{}
-		if err := tx.WithContext(ctx).Exec(`INSERT INTO infinite_prize_groups
-			(tenant_id, pool_id, group_code, name, weight, sort_order, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())`,
-			tenant, poolID, code, g.Name, g.Weight, g.SortOrder).Error; err != nil {
-			return err
-		}
+		rows = append(rows, groupInsert{
+			TenantID: tenant, PoolID: poolID, GroupCode: code, Name: g.Name,
+			Weight: g.Weight, SortOrder: g.SortOrder, CreatedAt: now, UpdatedAt: now,
+		})
 	}
-	return nil
+	if len(rows) == 0 {
+		return nil
+	}
+	return tx.WithContext(ctx).Create(&rows).Error
 }
 
 // loadOrder 读取订单并合并奖品明细。
 // 状态优先取 game_sessions.state；infinite_orders.status 只作为历史兼容回退。
 func (s *Server) loadOrder(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*orderRow, error) {
 	var o orderRow
-	res := tx.WithContext(ctx).Raw(`SELECT o.id, o.request_id, o.pool_id, o.user_id, o.count, o.amount_fen,
-		o.payment_method, COALESCE(gs.state, o.status) AS status, o.payment_id, o.engine_seed, o.created_at
-		FROM infinite_orders o
-		LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id
-		WHERE o.tenant_id = ? AND o.request_id = ?`, tenant, requestID).Scan(&o)
-	if res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, errNotFound
+	err := tx.WithContext(ctx).Table("infinite_orders AS o").
+		Select(`o.id, o.request_id, o.pool_id, o.user_id, o.count, o.amount_fen,
+			o.payment_method, COALESCE(gs.state, o.status) AS status, o.payment_id, o.engine_seed, o.created_at`).
+		Joins("LEFT JOIN game_sessions gs ON gs.tenant_id=o.tenant_id AND gs.mode='infinite' AND gs.request_id=o.request_id").
+		Where("o.tenant_id = ? AND o.request_id = ?", tenant, requestID).
+		Take(&o).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errNotFound
+		}
+		return nil, err
 	}
 	o.Awards, _ = s.loadAwards(ctx, tenant, requestID, o.UserID)
 	return &o, nil
@@ -843,12 +1066,13 @@ func (s *Server) loadOrder(ctx context.Context, tx *gorm.DB, tenant int64, reque
 // 返回顺序按 unit 升序，保证前端展示与抽奖单位一致。
 func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string, userID int64) ([]awardRow, error) {
 	var rows []awardRow
-	err := s.db.WithContext(ctx).Raw(`SELECT a.id, a.request_id, a.pool_id, a.user_id, a.prize_index, a.unit,
-		p.name, p.grade, a.prize_kind, a.cash_fen, a.points_amount, a.coupon_template_no, p.image_url, a.sku_id, a.box_template_id
-		FROM infinite_awards a
-		LEFT JOIN infinite_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index
-		WHERE a.tenant_id=? AND a.request_id=? AND a.user_id=? ORDER BY a.unit`,
-		tenant, requestID, userID).Scan(&rows).Error
+	err := s.db.WithContext(ctx).Table("infinite_awards AS a").
+		Select(`a.id, a.request_id, a.pool_id, a.user_id, a.prize_index, a.unit,
+			p.name, p.grade, a.prize_kind, a.cash_fen, a.points_amount, a.coupon_template_no, p.image_url, a.sku_id, a.box_template_id`).
+		Joins("LEFT JOIN infinite_prizes p ON p.tenant_id=a.tenant_id AND p.pool_id=a.pool_id AND p.prize_index=a.prize_index").
+		Where("a.tenant_id=? AND a.request_id=? AND a.user_id=?", tenant, requestID, userID).
+		Order("a.unit").
+		Find(&rows).Error
 	return rows, err
 }
 
@@ -936,7 +1160,9 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 		unit := item.unit
 		p := item.prize
 		if p.StockMode == stockFinite {
-			res := tx.WithContext(ctx).Exec("UPDATE infinite_prizes SET remaining=remaining-1 WHERE tenant_id=? AND id=? AND remaining>0", tenant, p.ID)
+			res := tx.WithContext(ctx).Model(&prizeInsert{}).
+				Where("tenant_id=? AND id=? AND remaining>0", tenant, p.ID).
+				UpdateColumn("remaining", gorm.Expr("remaining - 1"))
 			if res.Error != nil {
 				return nil, res.Error
 			}
@@ -997,7 +1223,9 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poo
 		idx := indexes[outcome.Outcomes[0].EntryID-1]
 		p := &(*prizes)[idx]
 		if p.StockMode == stockFinite {
-			res := tx.WithContext(ctx).Exec("UPDATE infinite_prizes SET remaining=remaining-1 WHERE tenant_id=? AND id=? AND remaining>0", tenant, p.ID)
+			res := tx.WithContext(ctx).Model(&prizeInsert{}).
+				Where("tenant_id=? AND id=? AND remaining>0", tenant, p.ID).
+				UpdateColumn("remaining", gorm.Expr("remaining - 1"))
 			if res.Error != nil {
 				return nil, res.Error
 			}
@@ -1013,19 +1241,6 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poo
 		return p, nil
 	}
 	return nil, errPrizeExhausted
-}
-
-// saveOutbox 在抽奖事务内写入 PENDING 发奖事件。
-// event_key 由 caller 生成，保证同一请求/奖品单位不会重复入队；payload 统一转 JSON。
-func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID, eventType string, payload any) error {
-	b, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	return tx.WithContext(ctx).Exec(`INSERT INTO infinite_outbox_events
-		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), '', NOW(), NOW())`,
-		tenant, key, aggregateID, eventType, string(b), kafka.OutboxStatusPending).Error
 }
 
 // toPool 把数据库赏池、奖品、分组转换为 proto。
