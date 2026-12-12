@@ -59,6 +59,7 @@ func infiniteQuantityWeighted(configJSON string) bool {
 	return true
 }
 
+// NewServer 创建无限赏 RPC 服务。db 由 svc 层注入，所有数据库读写都必须带 tenant_id。
 func NewServer(db *gorm.DB) *Server {
 	return &Server{db: db}
 }
@@ -136,6 +137,8 @@ type awardRow struct {
 	BoxTemplateID    int64  `gorm:"column:box_template_id"`
 }
 
+// tenantID 从 RPC metadata/context 读取租户 ID。
+// 缺失、解析失败或非正数都按未认证处理，避免跨租户读写。
 func tenantID(ctx context.Context) (int64, error) {
 	id, err := tenantctx.FromContext(ctx)
 	if err != nil || id <= 0 {
@@ -144,6 +147,8 @@ func tenantID(ctx context.Context) (int64, error) {
 	return id, nil
 }
 
+// GetPool 返回赏池详情，包括奖品、分组、资格绑定和展示概率。
+// 前台和后台共用；是否可购买由调用方根据 status 判断。
 func (s *Server) GetPool(ctx context.Context, in *infinitepb.GetPoolRequest) (*infinitepb.PoolResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -169,6 +174,8 @@ func (s *Server) GetPool(ctx context.Context, in *infinitepb.GetPoolRequest) (*i
 	return &infinitepb.PoolResponse{Pool: toPool(p, prizes, groups)}, nil
 }
 
+// GetPoolStats 返回赏池累计抽数和各奖品分组“距上次命中”的抽数。
+// 累计抽数优先读 game_sessions.state，旧订单状态仅作为兼容回退。
 func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsRequest) (*infinitepb.PoolStatsResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -230,6 +237,7 @@ func (s *Server) GetPoolStats(ctx context.Context, in *infinitepb.PoolStatsReque
 	return &infinitepb.PoolStatsResponse{Stats: stats}, nil
 }
 
+// ListPools 返回前台在售赏池，仅包含 LIVE 状态，按 id 倒序分页。
 func (s *Server) ListPools(ctx context.Context, in *infinitepb.ListPoolsRequest) (*infinitepb.ListPoolsResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -264,6 +272,14 @@ func (s *Server) ListPools(ctx context.Context, in *infinitepb.ListPoolsRequest)
 	return out, nil
 }
 
+// Draw 是无限赏的核心抽奖入口。
+//
+// 关键约束：
+//   - request_id 全局幂等：重复请求校验参数后直接读回已有订单；
+//   - 单次最多 200 抽；
+//   - engine_seed 必须是 32 字节十六进制，保证抽奖结果可审计；
+//   - 库存扣减、订单、奖品、记录、状态机和 outbox 在同一个事务内完成；
+//   - 遇到 MySQL 1213 死锁时有限重试，事务回滚后重试不会重复扣款或出奖。
 func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinitepb.OrderResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -279,6 +295,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 	if _, err := infiniteSeed(in.EngineSeed); err != nil {
 		return nil, err
 	}
+	// 幂等：同一 request_id 已出过奖时，只校验参数一致后读回，不重复扣库存。
 	if existing, err := s.loadOrder(ctx, s.db, tenant, in.RequestId); err == nil {
 		if existing.UserID != in.UserId || existing.PoolID != in.PoolId || existing.Count != in.Count ||
 			existing.PaymentMethod != int32(in.PaymentMethod) {
@@ -321,6 +338,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 			if err != nil {
 				return err
 			}
+			// 金额由赏池单价 * 抽数计算；钱包冻结/扣款已在 trade 层完成，这里只落订单和奖品。
 			amount := p.PriceFen * int64(in.Count)
 			if err := tx.Exec(`INSERT INTO infinite_orders
 			(tenant_id, request_id, request_hash, pool_id, user_id, count, amount_fen,
@@ -344,6 +362,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 				tenant, in.RequestId, in.PoolId, in.UserId, in.Count, string(entries), recordStatusDrawn).Error; err != nil {
 				return err
 			}
+			// 宝箱奖在抽奖事务内直接入吉仓；其他奖品写 PENDING，由 outbox worker 异步发放。
 			for _, a := range awards {
 				grantStatus := awardPending
 				var grantedAt any
@@ -372,6 +391,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 					return err
 				}
 			}
+			// 订单状态和 game_sessions 在同一事务内推进，避免“已出奖但状态未同步”。
 			res = tx.Exec(`UPDATE infinite_orders SET status=?, updated_at=NOW()
 			WHERE tenant_id=? AND id=? AND status=?`,
 				orderDrawn, tenant, orderID, orderReserved)
@@ -390,6 +410,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 				Count: in.Count, AmountFen: amount, PaymentMethod: int32(in.PaymentMethod),
 				Status: orderDrawn, PaymentID: in.PaymentId, CreatedAt: time.Now(), Awards: awards,
 			}
+			// 完成事件供报表/通知等下游使用；发奖事件按奖品单位逐条写，失败可单独重试。
 			if err := saveOutbox(ctx, tx, tenant, "infinite.draw.completed:"+in.RequestId,
 				in.RequestId, "infinite.draw.completed", order); err != nil {
 				return err
@@ -420,6 +441,8 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 	return &infinitepb.OrderResponse{Order: toOrder(out)}, nil
 }
 
+// addInfiniteBoxToWarehouse 把无限赏命中的宝箱直接写入吉仓。
+// 宝箱不经过 outbox：抽奖事务内入仓，source_key 保证同一奖品单位只入仓一次。
 func addInfiniteBoxToWarehouse(ctx context.Context, tx *gorm.DB, tenant int64, requestID string, poolID, userID int64, a awardRow) error {
 	var tpl struct {
 		ExpiresDays int32  `gorm:"column:expires_days"`
@@ -448,6 +471,8 @@ func addInfiniteBoxToWarehouse(ctx context.Context, tx *gorm.DB, tenant int64, r
 		a.Name, tpl.ImageURL, warehouseStatusInWarehouse, expiresAt).Error
 }
 
+// GetOrder 按 request_id 查询订单及奖品明细。
+// 传入 user_id 时会校验归属，防止越权读取他人订单。
 func (s *Server) GetOrder(ctx context.Context, in *infinitepb.GetOrderRequest) (*infinitepb.OrderResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -463,6 +488,8 @@ func (s *Server) GetOrder(ctx context.Context, in *infinitepb.GetOrderRequest) (
 	return &infinitepb.OrderResponse{Order: toOrder(order)}, nil
 }
 
+// ListRecords 返回用户/赏池维度的抽奖记录，只包含已出奖状态。
+// 每条记录会附带奖品明细，按创建时间倒序分页。
 func (s *Server) ListRecords(ctx context.Context, in *infinitepb.ListRecordsRequest) (*infinitepb.ListRecordsResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -508,6 +535,9 @@ func (s *Server) ListRecords(ctx context.Context, in *infinitepb.ListRecordsRequ
 	return out, nil
 }
 
+// CreatePool 创建 DRAFT 状态的无限赏池，并写入奖品和分组。
+// 当前发放引擎只支持 FINITE 库存；UNLIMITED 预留给后续模式。
+// 创建后还需要 PublishPool 才会对前台可见。
 func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolRequest) (*infinitepb.PoolResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -538,6 +568,7 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 			if p.PrizeIndex <= 0 || strings.TrimSpace(p.Name) == "" || p.Weight <= 0 {
 				return errInvalid
 			}
+			// 当前发放引擎只支持 FINITE；UNLIMITED 预留给后续模式。
 			stockMode := int32(p.StockMode)
 			quantity := p.Quantity
 			remaining := p.Remaining
@@ -567,6 +598,8 @@ func (s *Server) CreatePool(ctx context.Context, in *infinitepb.CreatePoolReques
 	return s.GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: poolID})
 }
 
+// UpdatePool 更新 DRAFT 赏池。
+// 用 FOR UPDATE 锁住赏池行，避免并发编辑；替换奖品/分组时先删后插，并递增 version。
 func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolRequest) (*infinitepb.PoolResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -654,6 +687,8 @@ func (s *Server) UpdatePool(ctx context.Context, in *infinitepb.UpdatePoolReques
 	return s.GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: in.PoolId})
 }
 
+// PublishPool 将 DRAFT 或 OFFLINE 赏池上架为 LIVE。
+// 已下架赏池允许重新上架，保留原奖品和库存。
 func (s *Server) PublishPool(ctx context.Context, in *infinitepb.PoolKeyRequest) (*infinitepb.PoolResponse, error) {
 	resp, err := s.setStatus(ctx, in.PoolId, 0, 1)
 	if err == nil {
@@ -663,10 +698,13 @@ func (s *Server) PublishPool(ctx context.Context, in *infinitepb.PoolKeyRequest)
 	return s.setStatus(ctx, in.PoolId, 2, 1)
 }
 
+// OfflinePool 将 LIVE 赏池下架为 OFFLINE，不影响已产生的订单和奖品。
 func (s *Server) OfflinePool(ctx context.Context, in *infinitepb.PoolKeyRequest) (*infinitepb.PoolResponse, error) {
 	return s.setStatus(ctx, in.PoolId, 1, 2)
 }
 
+// setStatus 用状态条件更新实现 CAS：只有当前状态等于 from 时才迁移到 to。
+// 迁移到 LIVE 时刷新 published_at；其他状态保留首次发布时间。
 func (s *Server) setStatus(ctx context.Context, poolID int64, from, to int32) (*infinitepb.PoolResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -684,6 +722,8 @@ func (s *Server) setStatus(ctx context.Context, poolID int64, from, to int32) (*
 	return s.GetPool(ctx, &infinitepb.GetPoolRequest{PoolId: poolID})
 }
 
+// ListAdminPools 返回后台赏池列表，可按 proto 状态筛选。
+// 与前台 ListPools 不同，这里包含 DRAFT/OFFLINE 等所有状态。
 func (s *Server) ListAdminPools(ctx context.Context, in *infinitepb.ListAdminPoolsRequest) (*infinitepb.ListAdminPoolsResponse, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
@@ -725,10 +765,13 @@ func (s *Server) ListAdminPools(ctx context.Context, in *infinitepb.ListAdminPoo
 	return out, nil
 }
 
+// loadPrizes 在非事务场景加载赏池全部奖品，按 prize_index 升序。
 func (s *Server) loadPrizes(ctx context.Context, tenant, poolID int64) ([]prizeRow, error) {
 	return s.loadPrizesTx(ctx, s.db, tenant, poolID)
 }
 
+// loadPrizesTx 在指定事务内加载奖品。
+// 抽奖事务使用它读取最新 remaining，避免事务外读到过期库存。
 func (s *Server) loadPrizesTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64) ([]prizeRow, error) {
 	var rows []prizeRow
 	err := tx.WithContext(ctx).Raw(`SELECT id, pool_id, prize_index, name, grade, weight, stock_mode,
@@ -737,10 +780,12 @@ func (s *Server) loadPrizesTx(ctx context.Context, tx *gorm.DB, tenant, poolID i
 	return rows, err
 }
 
+// loadGroups 在非事务场景加载奖品分组，按 sort_order、id 升序。
 func (s *Server) loadGroups(ctx context.Context, tenant, poolID int64) ([]groupRow, error) {
 	return s.loadGroupsTx(ctx, s.db, tenant, poolID)
 }
 
+// loadGroupsTx 在指定事务内加载奖品分组。
 func (s *Server) loadGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64) ([]groupRow, error) {
 	var rows []groupRow
 	err := tx.WithContext(ctx).Raw(`SELECT id, group_code, name, weight, sort_order
@@ -749,6 +794,8 @@ func (s *Server) loadGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID i
 	return rows, err
 }
 
+// insertGroupsTx 在事务内批量插入奖品分组。
+// group_code/name 不能为空，weight 不能为负，同一赏池内 group_code 不能重复。
 func insertGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64, groups []*infinitepb.PrizeGroup) error {
 	seen := make(map[string]struct{}, len(groups))
 	for _, g := range groups {
@@ -773,9 +820,10 @@ func insertGroupsTx(ctx context.Context, tx *gorm.DB, tenant, poolID int64, grou
 	return nil
 }
 
+// loadOrder 读取订单并合并奖品明细。
+// 状态优先取 game_sessions.state；infinite_orders.status 只作为历史兼容回退。
 func (s *Server) loadOrder(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*orderRow, error) {
 	var o orderRow
-	// game_sessions.state 是状态事实源；infinite_orders.status 仅作为历史兼容回退。
 	res := tx.WithContext(ctx).Raw(`SELECT o.id, o.request_id, o.pool_id, o.user_id, o.count, o.amount_fen,
 		o.payment_method, COALESCE(gs.state, o.status) AS status, o.payment_id, o.engine_seed, o.created_at
 		FROM infinite_orders o
@@ -791,6 +839,8 @@ func (s *Server) loadOrder(ctx context.Context, tx *gorm.DB, tenant int64, reque
 	return &o, nil
 }
 
+// loadAwards 按 request_id + user_id 读取奖品明细，并关联奖品表补全名称/档位/图片。
+// 返回顺序按 unit 升序，保证前端展示与抽奖单位一致。
 func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string, userID int64) ([]awardRow, error) {
 	var rows []awardRow
 	err := s.db.WithContext(ctx).Raw(`SELECT a.id, a.request_id, a.pool_id, a.user_id, a.prize_index, a.unit,
@@ -802,6 +852,8 @@ func (s *Server) loadAwards(ctx context.Context, tenant int64, requestID string,
 	return rows, err
 }
 
+// infiniteSeed 校验并解码 64 位十六进制种子为 32 字节。
+// 种子参与 drawengine 的确定性计算，是抽奖审计和幂等复现的基础。
 func infiniteSeed(seedHex string) ([]byte, error) {
 	if len(seedHex) != 64 {
 		return nil, errInvalid
@@ -813,6 +865,15 @@ func infiniteSeed(seedHex string) ([]byte, error) {
 	return raw, nil
 }
 
+// drawPrizes 执行一次无限赏抽奖并扣减库存。
+//
+// 流程：
+//  1. 过滤可抽奖品：FINITE 看 remaining，UNLIMITED 使用固定剩余量；
+//  2. 调用 drawengine 按 request_id + seed 生成确定性结果；
+//  3. 将命中结果映射回奖品行；
+//  4. 按奖品行 ID 升序扣库存，避免并发事务交叉加锁；
+//  5. 库存被并发抢空时用 pickPrize 选 fallback 奖；
+//  6. 最终按 unit 排序返回，保持奖品单位与请求顺序一致。
 func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poolVersion uint64, prizes []prizeRow, count int, requestID string, userID int64, engineSeed string, quantityWeighted bool) ([]awardRow, error) {
 	seed, err := infiniteSeed(engineSeed)
 	if err != nil {
@@ -898,6 +959,9 @@ func drawPrizes(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, po
 	return awards, nil
 }
 
+// pickPrize 在目标奖品库存被并发抢空时选一个 fallback 奖品。
+// 每次尝试重新构造可用奖品集合；扣库存失败就把该奖品移出集合后重试。
+// drawKey 会附加 attempt 后缀，保证每次 fallback 的结果仍然确定可复现。
 func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poolVersion uint64, prizes *[]prizeRow, drawKey string, seed []byte, quantityWeighted bool) (*prizeRow, error) {
 	for attempt := 0; attempt <= len(*prizes)+5; attempt++ {
 		if len(*prizes) == 0 {
@@ -951,6 +1015,8 @@ func pickPrize(ctx context.Context, tx *gorm.DB, tenant int64, poolID int64, poo
 	return nil, errPrizeExhausted
 }
 
+// saveOutbox 在抽奖事务内写入 PENDING 发奖事件。
+// event_key 由 caller 生成，保证同一请求/奖品单位不会重复入队；payload 统一转 JSON。
 func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID, eventType string, payload any) error {
 	b, err := json.Marshal(payload)
 	if err != nil {
@@ -962,6 +1028,8 @@ func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID
 		tenant, key, aggregateID, eventType, string(b), kafka.OutboxStatusPending).Error
 }
 
+// toPool 把数据库赏池、奖品、分组转换为 proto。
+// 同时解析资格绑定，并根据当前概率策略计算奖品/分组的展示概率。
 func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 	out := &infinitepb.Pool{
 		Id: p.ID, Name: p.Name, Status: toProtoPoolStatus(p.Status),
@@ -979,6 +1047,7 @@ func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 			})
 		}
 	}
+	// 展示概率必须与实际抽取策略一致：KUJI 按 remaining，FIXED_WEIGHT 按 weight。
 	quantityWeighted := infiniteQuantityWeighted(p.ConfigJSON)
 	selectionWeight := func(prize prizeRow) int64 {
 		if quantityWeighted {
@@ -1036,6 +1105,7 @@ func toPool(p poolRow, prizes []prizeRow, groups []groupRow) *infinitepb.Pool {
 	return out
 }
 
+// toOrder 把订单和奖品明细转换为 proto。
 func toOrder(o *orderRow) *infinitepb.Order {
 	out := &infinitepb.Order{
 		RequestId: o.RequestID, PoolId: o.PoolID, UserId: o.UserID, Count: o.Count,
@@ -1054,6 +1124,8 @@ func toOrder(o *orderRow) *infinitepb.Order {
 	return out
 }
 
+// infiniteOrderStatus 把内部订单/会话状态映射为 proto 订单状态。
+// PAID 和 DRAWN 在无限赏里都表示已出奖，对外统一返回 DRAWN。
 func infiniteOrderStatus(sqlStatus int32) infinitepb.OrderStatus {
 	switch sqlStatus {
 	case orderPaid, orderDrawn:
@@ -1073,6 +1145,7 @@ func infiniteOrderStatus(sqlStatus int32) infinitepb.OrderStatus {
 	}
 }
 
+// unixPtr 把可空时间转换为 Unix 秒；nil 返回 0，方便 proto 展示。
 func unixPtr(t *time.Time) int64 {
 	if t == nil {
 		return 0
@@ -1080,6 +1153,8 @@ func unixPtr(t *time.Time) int64 {
 	return t.Unix()
 }
 
+// parseOffset 解析分页 token 中的 offset。
+// 空串、非法格式和负数都按 0 处理。
 func parseOffset(token string) int {
 	var n int
 	_, _ = fmt.Sscanf(token, "%d", &n)
@@ -1089,6 +1164,7 @@ func parseOffset(token string) int {
 	return n
 }
 
+// defaultJSON 保证 config_json 至少是合法的空对象，避免下游 JSON 解析报错。
 func defaultJSON(s string) string {
 	if s == "" {
 		return "{}"
