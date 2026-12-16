@@ -126,3 +126,12 @@ node test/load/profit-report.mjs test/tmp/profit_report.tsv
 
 压测前用 `reset_for_profit_test.sql` 清空订单/赏池并把钱包重置为现金 5,000,000 分。
 高并发下网关可能对部分请求返回 `429 service overloaded`；收益报表按实际成功订单统计。
+
+### 生成接近真实的演示数据
+
+```bash
+# 先执行 test/sql/reset_for_realistic_data.sql，并重建 30 个赏池
+node test/load/seed-realistic.mjs
+```
+
+脚本会注册 24 个测试用户、模拟充值，然后按价格档位生成三玩法购买/对对碰完整对局数据。
