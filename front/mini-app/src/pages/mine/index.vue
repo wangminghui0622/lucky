@@ -79,6 +79,20 @@ function goRecharge() {
   uni.navigateTo({ url: '/pages/recharge/index' })
 }
 
+function goShipOrders() {
+  uni.navigateTo({
+    url: '/pages/ship-orders/index',
+    fail: () => uni.reLaunch({ url: '/pages/ship-orders/index' }),
+  })
+}
+
+function goAddress() {
+  uni.navigateTo({
+    url: '/pages/address/index',
+    fail: () => uni.reLaunch({ url: '/pages/address/index' }),
+  })
+}
+
 function showAssets() {
   uni.showModal({
     title: t('mine.assetsTitle'),
@@ -169,6 +183,16 @@ function onLogout() {
     </view>
 
     <view class="menu-card">
+      <view class="menu-row" @click="goShipOrders">
+        <uni-icons type="list" size="21" color="#f0f5ed" />
+        <text class="menu-label">发货订单</text>
+        <uni-icons type="right" size="15" color="#626b5f" />
+      </view>
+      <view class="menu-row" @click="goAddress">
+        <uni-icons type="location-filled" size="21" color="#f0f5ed" />
+        <text class="menu-label">地址管理</text>
+        <uni-icons type="right" size="15" color="#626b5f" />
+      </view>
       <!-- #ifdef MP-WEIXIN -->
       <button class="menu-row menu-btn" open-type="contact">
         <uni-icons type="phone" size="21" color="#f0f5ed" />

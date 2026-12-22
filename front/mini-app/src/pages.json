@@ -201,6 +201,16 @@
 			}
 		},
 		{
+			"path": "pages/address/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "地址管理",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#0c0e0c",
+				"backgroundTextStyle": "light"
+			}
+		},
+		{
 			"path": "pages/boxes/index",
 			"style": {
 				"navigationStyle": "custom",
