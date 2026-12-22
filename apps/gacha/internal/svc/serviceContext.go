@@ -15,6 +15,7 @@ import (
 	"lucky/pkg/utils/dbx"
 	"lucky/pkg/utils/gamekit"
 	"lucky/pkg/utils/redisx"
+	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/zrpc"
 )
@@ -48,13 +49,14 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err := engine.Register(games, db); err != nil {
 		panic(err)
 	}
+	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
 	return &ServiceContext{
 		Config:    c,
 		DB:        db,
 		Redis:     rdb,
 		Store:     store.New(db),
-		Assets:    assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
-		Marketing: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc)),
+		Assets:    assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, interceptor)),
+		Marketing: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
 		Games:     games,
 	}
 }

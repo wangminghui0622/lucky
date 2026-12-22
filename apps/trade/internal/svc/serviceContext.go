@@ -12,6 +12,7 @@ import (
 	"lucky/apps/trade/internal/store"
 	"lucky/pkg/utils/dbx"
 	"lucky/pkg/utils/redisx"
+	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/zrpc"
 )
@@ -36,14 +37,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err != nil {
 		panic(err)
 	}
+	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
 	return &ServiceContext{
 		Config:    c,
 		DB:        db,
 		Redis:     rdb,
 		Store:     store.New(db),
-		Gacha:     gachaclient.NewGachaWithInfinite(zrpc.MustNewClient(c.GachaRpc)),
-		Assets:    assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc)),
-		Base:      baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc)),
-		Marketing: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc)),
+		Gacha:     gachaclient.NewGachaWithInfinite(zrpc.MustNewClient(c.GachaRpc, interceptor)),
+		Assets:    assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, interceptor)),
+		Base:      baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc, interceptor)),
+		Marketing: marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
 	}
 }
