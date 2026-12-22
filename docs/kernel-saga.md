@@ -116,6 +116,26 @@ inst, _ := runner.Start(ctx, tenantID, "trade.external.order", requestID, payloa
 - 补偿按已完成步骤逆序执行；补偿本身同样支持重试和租约恢复；
 - `RunOnce` 可直接接入现有 `worker/recovery.go` 的 ticker，替换各业务各自维护的恢复扫描。
 
+trade 当前已接入的 SAGA 类型（统一定义在 `apps/trade/internal/logic/compensation.go`，
+由 `NewTradeSagaRunner` 注册，同步调用与 worker `RunOnce` 共用）：
+
+| SAGA 类型 | 场景 | 步骤 |
+|---|---|---|
+| `trade.external.expire` | 外部支付失败/关闭后过期 | 释放冻结/报价/库存 → 订单 EXPIRED |
+| `trade.wallet.expire` | 钱包/零现金订单过期 | 释放冻结/报价/库存 → 订单 EXPIRED |
+| `trade.order.cancel` | 用户取消订单 | 释放冻结/报价/库存 → 订单 CLOSED |
+| `trade.order.abort` | 钱包购买失败中止 | 释放冻结/报价/库存 → 订单 FAILED |
+| `trade.paid.refund` | 已支付但预占/开奖确定失败 | 释放库存 → 渠道退款 → 释放报价 → 订单 REFUNDED/FAILED |
+
+同步路径会立即推进实例；若下游暂时失败，实例保留为待重试状态并返回可重试错误，
+由 worker 的 `RunOnce` 按退避继续完成，避免释放和退款被吞掉。
+`CancelOrder` 在实例完成前返回 `Unavailable` 提示客户端重试；退款步骤幂等，
+依靠 assets 的 `request_id` 去重。
+
+另外，Lucky 两个网关（`gateway` / `admin-gateway`）已统一接入
+`pkg/utils/httpcors` 中间件，支持跨域预检和 `Origin` 回显，供内网不同主机/端口的
+管理后台、H5 和小程序直接访问。
+
 ## 4. 迁移进展
 
 1. **第一阶段（已完成）**：引入 kernel/saga 包、数据库表、测试和文档；
@@ -129,6 +149,8 @@ inst, _ := runner.Start(ctx, tenantID, "trade.external.order", requestID, payloa
    - `apps/trade/internal/worker/saga_recovery.go` 将外部支付失败/关闭后的释放与关单
      收敛为 `trade.external.expire` SAGA（release_holds → release_quote → release_gacha →
      expire_order），由 `saga.Runner` 重试和恢复；
+   - 后续已把钱包过期、用户取消、钱包购买失败中止、支付后失败退款统一接入同一套
+     trade SAGA 定义；`saga.Runner.Get` 支持同步检查实例状态；
 3. **第三阶段（玩法链路，已完成首版接入）**：
    - `pkg/utils/gamekit/kernel.go` 新增 `SessionDecider` / `SessionKernel`，把现有
      `statekit.Machine` 适配为 `kernel.Decider`，每个玩法会话对应一个内核聚合：

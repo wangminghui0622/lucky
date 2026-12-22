@@ -3,11 +3,10 @@ package logic
 import (
 	"context"
 
-	"lucky/apps/assets/assets"
-	"lucky/apps/gacha/gacha"
 	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
 	"lucky/apps/trade/trade"
+	"lucky/pkg/utils/saga"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -38,13 +37,14 @@ func (l *CancelOrderLogic) CancelOrder(in *trade.CancelOrderRequest) (*trade.Can
 		return nil, status.Error(codes.FailedPrecondition, "order already drawn")
 	}
 	ctx := tenantctx.Outgoing(l.ctx, tenant)
-	_, _ = l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: in.RequestId, Reason: in.Reason})
-	_, _ = l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: LoyaltyHoldID(in.RequestId), Reason: in.Reason})
-	_ = releaseMarketingQuote(ctx, l.svcCtx, in.RequestId, order.QuoteToken)
-	_, _ = l.svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: in.RequestId, Reason: in.Reason})
-	if err := l.svcCtx.Store.Update(l.ctx, in.RequestId, order.AmountFen, store.PaymentStatusClosed, store.OrderStatusClosed, ""); err != nil {
-		return nil, mapError(l.ctx, err)
+	inst, err := runClosingSagaWithRunner(ctx, l.svcCtx, nil, SagaTypeOrderCancel, order, in.Reason,
+		store.OrderStatusClosed, store.PaymentStatusClosed)
+	if err != nil {
+		l.Logger.Errorf("cancel order saga request_id=%s: %v", in.RequestId, err)
+		return nil, status.Error(codes.Internal, "cancel order failed")
 	}
-	_ = l.svcCtx.Store.AddLog(l.ctx, in.RequestId, order.OrderStatus, store.OrderStatusClosed, in.Reason)
+	if inst == nil || inst.State != saga.StateCompleted {
+		return nil, status.Error(codes.Unavailable, "order cancellation is pending, retry")
+	}
 	return &trade.CancelOrderResponse{Canceled: true}, nil
 }

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"lucky/apps/assets/assets"
 	"lucky/apps/assets/assetsClient"
 	gachaclient "lucky/apps/gacha/gachaClient"
 	"lucky/apps/marketing/marketingClient"
@@ -24,11 +25,20 @@ import (
 type fakeExpiryAssets struct {
 	assetsClient.Assets
 	released []string
+	refunds  []*assetsClient.RefundRequest
 }
 
 func (f *fakeExpiryAssets) ReleaseHold(_ context.Context, in *assetsClient.ReleaseHoldRequest, _ ...grpc.CallOption) (*assetsClient.ReleaseHoldResponse, error) {
 	f.released = append(f.released, in.GetRequestId())
 	return &assetsClient.ReleaseHoldResponse{}, nil
+}
+
+func (f *fakeExpiryAssets) Refund(_ context.Context, in *assetsClient.RefundRequest, _ ...grpc.CallOption) (*assetsClient.RefundResponse, error) {
+	f.refunds = append(f.refunds, in)
+	return &assetsClient.RefundResponse{Refund: &assetsClient.RefundOrder{
+		RequestId: in.GetRequestId(), PaymentId: in.GetPaymentId(), AmountFen: in.GetAmountFen(),
+		Status: assets.RefundStatus_REFUND_STATUS_SUCCEEDED,
+	}}, nil
 }
 
 type fakeExpiryMarketing struct {

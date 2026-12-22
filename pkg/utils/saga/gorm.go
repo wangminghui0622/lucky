@@ -65,6 +65,22 @@ func (r *Runner) backoff(attempts int32) time.Duration {
 	return delay
 }
 
+// Get 读取单个 SAGA 实例，供调用方在同步推进后检查最终状态。
+func (r *Runner) Get(ctx context.Context, id int64) (*Instance, error) {
+	if r == nil || r.db == nil {
+		return nil, errors.New("saga runner is not configured")
+	}
+	var instance Instance
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&instance).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrSagaNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &instance, nil
+}
+
 // Start 幂等创建一个 SAGA 实例；相同 tenant/type/key 已存在时返回已有实例。
 func (r *Runner) Start(ctx context.Context, tenantID int64, sagaType, sagaKey string, payload json.RawMessage) (*Instance, error) {
 	if r == nil || r.db == nil || r.registry == nil {

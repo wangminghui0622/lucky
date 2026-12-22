@@ -10,6 +10,7 @@ import (
 	"lucky/apps/admin-gateway/internal/config"
 	"lucky/apps/admin-gateway/internal/handler"
 	"lucky/apps/admin-gateway/internal/svc"
+	"lucky/pkg/utils/httpcors"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/rest"
@@ -27,6 +28,7 @@ func main() {
 	defer server.Stop()
 
 	ctx := svc.NewServiceContext(c)
+	server.Use(httpcors.Middleware)
 	handler.RegisterHandlers(server, ctx)
 
 	fmt.Printf("Starting server at %s:%d...\n", c.Host, c.Port)

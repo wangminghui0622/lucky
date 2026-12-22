@@ -12,6 +12,7 @@ import (
 	"lucky/apps/gateway/internal/httperr"
 	"lucky/apps/gateway/internal/middleware"
 	"lucky/apps/gateway/internal/svc"
+	"lucky/pkg/utils/httpcors"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/rest"
@@ -31,6 +32,7 @@ func main() {
 	defer server.Stop()
 
 	ctx := svc.NewServiceContext(c)
+	server.Use(httpcors.Middleware)
 	server.Use(middleware.TenantMiddleware)
 	handler.RegisterHandlers(server, ctx)
 

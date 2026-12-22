@@ -44,6 +44,15 @@ identity -> assets -> catalog -> base -> gacha -> marketing -> task -> trade -> 
 
 历史的单服务重启脚本已归档到 `/home/master/workspace/archive/20261207-pre-security/`，不要继续使用，避免旧密钥覆盖当前配置。
 
+## 跨域
+
+两个 REST 网关均已接入 `pkg/utils/httpcors`：
+
+- 自动回显请求 `Origin`，允许携带 Cookie/Authorization；
+- 自动应答 `OPTIONS` 预检（204），并放行 `X-Tenant-Id`、`X-Admin-Token`、
+  `Idempotency-Key` 等前端自定义请求头；
+- 内网其他机器访问管理后台（9374）或 H5（9375）时，可直接跨域调用 9310/9321。
+
 ## 健康检查
 
 脚本：
