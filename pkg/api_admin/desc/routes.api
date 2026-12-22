@@ -315,6 +315,12 @@ service gateway-api {
 	@handler UpdateShipmentOrder
 	put /shipment-orders/:id (Empty) returns (Empty)
 
+	@handler PrepareShipmentOrder
+	post /shipment-orders/:id/prepare (Empty) returns (Empty)
+
+	@handler ShipShipmentOrder
+	post /shipment-orders/:id/ship (Empty) returns (Empty)
+
 	@handler CloseShipmentOrder
 	post /shipment-orders/:id/close (Empty) returns (Empty)
 

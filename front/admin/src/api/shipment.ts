@@ -18,6 +18,7 @@ export type ShipmentOrderStatus =
   | 'SHIPMENT_ORDER_STATUS_COMPLETED'
   | 'SHIPMENT_ORDER_STATUS_CLOSED'
   | 'SHIPMENT_ORDER_STATUS_USER_CLOSED'
+  | 'SHIPMENT_ORDER_STATUS_PREPARING'
 
 export interface ShipmentOrder {
   id?: string
@@ -61,6 +62,8 @@ export function shipmentClient() {
     List(params: {
       keyword?: string
       status?: number
+      pendingOnly?: boolean
+      shippedOnly?: boolean
       page?: number
       pageSize?: number
     }): Promise<ListShipmentOrdersReply> {
@@ -68,6 +71,8 @@ export function shipmentClient() {
         params: {
           keyword: params.keyword ?? '',
           status: params.status ?? 0,
+          pendingOnly: params.pendingOnly ? 1 : 0,
+          shippedOnly: params.shippedOnly ? 1 : 0,
           page: params.page ?? 1,
           pageSize: params.pageSize ?? 15,
         },
@@ -78,6 +83,12 @@ export function shipmentClient() {
     },
     Update(id: string | number, payload: UpdateShipmentOrderPayload): Promise<ShipmentOrder> {
       return http.put(`/console/v2/api/shipment-orders/${encodeURIComponent(String(id))}`, payload)
+    },
+    Prepare(id: string | number): Promise<ShipmentOrder> {
+      return http.post(`/console/v2/api/shipment-orders/${encodeURIComponent(String(id))}/prepare`, {})
+    },
+    Ship(id: string | number, payload: { logisticsCompany: string; trackingNo: string }): Promise<ShipmentOrder> {
+      return http.post(`/console/v2/api/shipment-orders/${encodeURIComponent(String(id))}/ship`, payload)
     },
     Close(id: string | number, status = 6): Promise<ShipmentOrder> {
       return http.post(`/console/v2/api/shipment-orders/${encodeURIComponent(String(id))}/close`, { status })

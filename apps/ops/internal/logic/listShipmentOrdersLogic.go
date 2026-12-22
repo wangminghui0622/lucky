@@ -42,6 +42,14 @@ func (l *ListShipmentOrdersLogic) ListShipmentOrders(in *ops.ListShipmentOrdersR
 		where = append(where, "status=?")
 		args = append(args, in.Status)
 	}
+	if in.PendingOnly {
+		where = append(where, "status IN (?, ?)")
+		args = append(args, ShipmentOrderStatusPendingShipment, ShipmentOrderStatusPreparing)
+	}
+	if in.ShippedOnly {
+		where = append(where, "status=?")
+		args = append(args, ShipmentOrderStatusPendingReceipt)
+	}
 	page := int(in.Page)
 	if page <= 0 {
 		page = 1

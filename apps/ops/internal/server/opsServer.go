@@ -315,6 +315,16 @@ func (s *OpsServer) UpdateShipmentOrder(ctx context.Context, in *ops.UpdateShipm
 	return l.UpdateShipmentOrder(in)
 }
 
+func (s *OpsServer) PrepareShipmentOrder(ctx context.Context, in *ops.PrepareShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewPrepareShipmentOrderLogic(ctx, s.svcCtx)
+	return l.PrepareShipmentOrder(in)
+}
+
+func (s *OpsServer) ShipShipmentOrder(ctx context.Context, in *ops.ShipShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewShipShipmentOrderLogic(ctx, s.svcCtx)
+	return l.ShipShipmentOrder(in)
+}
+
 func (s *OpsServer) CloseShipmentOrder(ctx context.Context, in *ops.CloseShipmentOrderRequest) (*ops.ShipmentOrder, error) {
 	l := logic.NewCloseShipmentOrderLogic(ctx, s.svcCtx)
 	return l.CloseShipmentOrder(in)

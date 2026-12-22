@@ -520,6 +520,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodPost,
+					Path:    "/shipment-orders/:id/prepare",
+					Handler: customer.PrepareShipmentOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/shipment-orders/:id/ship",
+					Handler: customer.ShipShipmentOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
 					Path:    "/shipment-orders/:id/close",
 					Handler: customer.CloseShipmentOrderHandler(serverCtx),
 				},

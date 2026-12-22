@@ -115,6 +115,7 @@ type (
 	PermissionCatalogResource             = ops.PermissionCatalogResource
 	PermissionGrant                       = ops.PermissionGrant
 	PermissionNode                        = ops.PermissionNode
+	PrepareShipmentOrderRequest           = ops.PrepareShipmentOrderRequest
 	PrincipalRoles                        = ops.PrincipalRoles
 	PublishDashboardRequest               = ops.PublishDashboardRequest
 	PublishTaskPlanRequest                = ops.PublishTaskPlanRequest
@@ -153,6 +154,7 @@ type (
 	RoleMember                            = ops.RoleMember
 	RolePermission                        = ops.RolePermission
 	SaveDashboardRequest                  = ops.SaveDashboardRequest
+	ShipShipmentOrderRequest              = ops.ShipShipmentOrderRequest
 	ShipmentOrder                         = ops.ShipmentOrder
 	ShipmentOrderItem                     = ops.ShipmentOrderItem
 	SmsRecord                             = ops.SmsRecord
@@ -250,6 +252,8 @@ type (
 		ListShipmentOrders(ctx context.Context, in *ListShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error)
 		GetShipmentOrder(ctx context.Context, in *GetShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 		UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		PrepareShipmentOrder(ctx context.Context, in *PrepareShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		ShipShipmentOrder(ctx context.Context, in *ShipShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 		CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 		ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
 		// ── 物品流水查询 ──
@@ -569,6 +573,16 @@ func (m *defaultOps) GetShipmentOrder(ctx context.Context, in *GetShipmentOrderR
 func (m *defaultOps) UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.UpdateShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) PrepareShipmentOrder(ctx context.Context, in *PrepareShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.PrepareShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) ShipShipmentOrder(ctx context.Context, in *ShipShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ShipShipmentOrder(ctx, in, opts...)
 }
 
 func (m *defaultOps) CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {

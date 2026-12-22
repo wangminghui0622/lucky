@@ -91,6 +91,8 @@ service Ops {
     rpc ListShipmentOrders(ListShipmentOrdersRequest) returns (ListShipmentOrdersReply);
     rpc GetShipmentOrder(GetShipmentOrderRequest) returns (ShipmentOrder);
     rpc UpdateShipmentOrder(UpdateShipmentOrderRequest) returns (ShipmentOrder);
+    rpc PrepareShipmentOrder(PrepareShipmentOrderRequest) returns (ShipmentOrder);
+    rpc ShipShipmentOrder(ShipShipmentOrderRequest) returns (ShipmentOrder);
     rpc CloseShipmentOrder(CloseShipmentOrderRequest) returns (ShipmentOrder);
     rpc ListSmsRecords(ListSmsRecordsRequest) returns (ListSmsRecordsReply);
     // ── 物品流水查询 ──
@@ -1212,9 +1214,17 @@ message ShipmentOrder {
     repeated ShipmentOrderItem items = 16;
     uint32 item_count = 17;
 }
-message ListShipmentOrdersRequest { uint64 tenant_id = 1; string keyword = 2; int32 status = 3; uint32 page = 4; uint32 page_size = 5; }
+message ListShipmentOrdersRequest { uint64 tenant_id = 1; string keyword = 2; int32 status = 3; uint32 page = 4; uint32 page_size = 5; bool pending_only = 6; bool shipped_only = 7; }
 message ListShipmentOrdersReply { repeated ShipmentOrder items = 1; uint64 total = 2; }
 message GetShipmentOrderRequest { uint64 tenant_id = 1; uint64 id = 2; }
+message PrepareShipmentOrderRequest { uint64 tenant_id = 1; uint64 id = 2; }
+message ShipShipmentOrderRequest {
+    uint64 tenant_id = 1;
+    uint64 id = 2;
+    string logistics_company = 3;
+    string tracking_no = 4;
+    int64 shipped_at_unix_millis = 5;
+}
 message UpdateShipmentOrderRequest {
     uint64 tenant_id = 1;
     uint64 id = 2;

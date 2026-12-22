@@ -1052,10 +1052,23 @@ type ListRolesResp struct {
 }
 
 type ListShipmentOrdersReq struct {
-	Keyword  string `form:"keyword,optional"`
-	Status   int32  `form:"status,optional"`
-	Page     int64  `form:"page,optional"`
-	PageSize int64  `form:"pageSize,optional"`
+	Keyword     string `form:"keyword,optional"`
+	Status      int32  `form:"status,optional"`
+	PendingOnly bool   `form:"pendingOnly,optional"`
+	ShippedOnly bool   `form:"shippedOnly,optional"`
+	Page        int64  `form:"page,optional"`
+	PageSize    int64  `form:"pageSize,optional"`
+}
+
+type PrepareShipmentOrderReq struct {
+	Id int64 `path:"id"`
+}
+
+type ShipShipmentOrderReq struct {
+	Id                  int64  `path:"id"`
+	LogisticsCompany    string `json:"logisticsCompany"`
+	TrackingNo          string `json:"trackingNo"`
+	ShippedAtUnixMillis int64  `json:"shippedAtUnixMillis,optional"`
 }
 
 type ListShipmentOrdersResp struct {

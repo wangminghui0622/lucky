@@ -30,6 +30,7 @@ func toShipmentOrder(item *ops.ShipmentOrder) types.ShipmentOrderResp {
 func (l *CustomerOrdersLogic) ListShipment(req *types.ListShipmentOrdersReq) (*types.ListShipmentOrdersResp, error) {
 	reply, err := l.svcCtx.OpsRpc.ListShipmentOrders(l.ctx, &ops.ListShipmentOrdersRequest{
 		TenantId: customerTenant(l.ctx), Keyword: req.Keyword, Status: req.Status,
+		PendingOnly: req.PendingOnly, ShippedOnly: req.ShippedOnly,
 		Page: uint32(req.Page), PageSize: uint32(req.PageSize),
 	})
 	if err != nil {
@@ -70,6 +71,30 @@ func (l *CustomerOrdersLogic) UpdateShipment(req *types.UpdateShipmentOrderReq) 
 func (l *CustomerOrdersLogic) CloseShipment(req *types.CloseShipmentOrderReq) (*types.ShipmentOrderResp, error) {
 	item, err := l.svcCtx.OpsRpc.CloseShipmentOrder(l.ctx, &ops.CloseShipmentOrderRequest{
 		TenantId: customerTenant(l.ctx), Id: uint64(req.Id), Status: req.Status,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toShipmentOrder(item)
+	return &out, nil
+}
+
+func (l *CustomerOrdersLogic) PrepareShipment(req *types.PrepareShipmentOrderReq) (*types.ShipmentOrderResp, error) {
+	item, err := l.svcCtx.OpsRpc.PrepareShipmentOrder(l.ctx, &ops.PrepareShipmentOrderRequest{
+		TenantId: customerTenant(l.ctx), Id: uint64(req.Id),
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := toShipmentOrder(item)
+	return &out, nil
+}
+
+func (l *CustomerOrdersLogic) ShipShipment(req *types.ShipShipmentOrderReq) (*types.ShipmentOrderResp, error) {
+	item, err := l.svcCtx.OpsRpc.ShipShipmentOrder(l.ctx, &ops.ShipShipmentOrderRequest{
+		TenantId: customerTenant(l.ctx), Id: uint64(req.Id),
+		LogisticsCompany: req.LogisticsCompany, TrackingNo: req.TrackingNo,
+		ShippedAtUnixMillis: req.ShippedAtUnixMillis,
 	})
 	if err != nil {
 		return nil, err

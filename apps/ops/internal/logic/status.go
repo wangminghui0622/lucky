@@ -74,6 +74,8 @@ const (
 	ShipmentOrderStatusClosed = 6
 	// ShipmentOrderStatusUserClosed 用户关闭。
 	ShipmentOrderStatusUserClosed = 7
+	// ShipmentOrderStatusPreparing 备货中。
+	ShipmentOrderStatusPreparing = 8
 )
 
 // 后台退款订单状态（admin_refund_orders.status）。

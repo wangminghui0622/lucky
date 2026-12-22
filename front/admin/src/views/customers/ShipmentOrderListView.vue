@@ -8,11 +8,17 @@
         allow-clear
         @press-enter="search"
       />
+      <a-radio-group v-model:value="viewMode" button-style="solid" @change="onViewModeChange">
+        <a-radio-button value="all">全部</a-radio-button>
+        <a-radio-button value="pending">待处理</a-radio-button>
+        <a-radio-button value="shipped">已发货</a-radio-button>
+      </a-radio-group>
       <a-select
         v-model:value="filters.status"
         class="filter-status"
         placeholder="订单状态"
         :options="statusOptions"
+        :disabled="viewMode !== 'all'"
         allow-clear
       />
       <a-button class="btn-query" type="primary" :loading="loading" @click="search">查 询</a-button>
@@ -59,9 +65,26 @@
       <a-table-column title="备注" min-width="160" align="center">
         <template #default="{ record }">{{ record.remark || '-' }}</template>
       </a-table-column>
-      <a-table-column title="操作" width="170" align="center" fixed="right">
+      <a-table-column title="操作" width="250" align="center" fixed="right">
         <template #default="{ record }">
           <a-space v-if="canWrite" :size="6">
+            <a-button
+              v-if="canStock(record)"
+              size="small"
+              :loading="stockingId === String(record.id)"
+              :disabled="!!stockingId"
+              @click="prepareOrder(record)"
+            >
+              备货
+            </a-button>
+            <a-button
+              v-if="canShip(record)"
+              type="primary"
+              size="small"
+              @click="openShip(record)"
+            >
+              发货
+            </a-button>
             <a-button class="btn-edit" size="small" @click="openEdit(record)">编辑</a-button>
             <a-button
               v-if="canClose(record)"
@@ -190,6 +213,46 @@
         <a-button @click="editOpen = false">取 消</a-button>
       </div>
     </a-modal>
+
+    <a-modal
+      v-if="shipOpen"
+      v-model:open="shipOpen"
+      title="订单发货"
+      centered
+      :width="520"
+      :confirm-loading="shipping"
+      ok-text="确认发货"
+      cancel-text="取消"
+      :mask-closable="false"
+      :destroy-on-close="true"
+      @ok="submitShip"
+    >
+      <a-descriptions :column="1" size="small" bordered style="margin-bottom: 16px">
+        <a-descriptions-item label="发货订单号">{{ shippingOrder?.orderNo || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="用户ID">{{ shippingOrder?.userId || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="收件人">
+          {{ shippingOrder?.receiverName || '-' }} {{ shippingOrder?.receiverPhone || '' }}
+        </a-descriptions-item>
+        <a-descriptions-item label="收货地址">{{ shippingOrder?.receiverAddress || '-' }}</a-descriptions-item>
+        <a-descriptions-item label="商品数量">
+          {{ shippingOrder?.itemCount ?? shippingOrder?.items?.length ?? 0 }}
+        </a-descriptions-item>
+      </a-descriptions>
+      <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
+        <a-form-item label="物流公司" required>
+          <a-select
+            v-model:value="shipForm.logisticsCompany"
+            :options="logisticsCompanyOptions"
+            placeholder="请选择物流公司"
+            show-search
+            option-filter-prop="label"
+          />
+        </a-form-item>
+        <a-form-item label="物流单号" required>
+          <a-input v-model:value="shipForm.trackingNo" maxlength="64" placeholder="请输入物流单号" />
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </div>
 </template>
 
@@ -207,6 +270,7 @@ const session = useSessionStore()
 const canRead = computed(() => allows(session.permissionNodes, 'identity.user', 'read'))
 const canWrite = computed(() => allows(session.permissionNodes, 'identity.user', 'write'))
 
+const viewMode = ref<'all' | 'pending' | 'shipped'>('all')
 const filters = reactive({
   keyword: '',
   status: undefined as number | undefined,
@@ -215,7 +279,8 @@ const filters = reactive({
 const statusOptions = [
   { label: '待付款', value: 1 },
   { label: '待支付尾款', value: 2 },
-  { label: '待发货', value: 3 },
+  { label: '待备货', value: 3 },
+  { label: '备货中', value: 8 },
   { label: '待收货', value: 4 },
   { label: '已完成', value: 5 },
   { label: '已关闭', value: 6 },
@@ -241,6 +306,23 @@ const editOpen = ref(false)
 const editing = ref<ShipmentOrder | null>(null)
 const saving = ref(false)
 const closingId = ref('')
+const stockingId = ref('')
+const shipOpen = ref(false)
+const shipping = ref(false)
+const shippingOrder = ref<ShipmentOrder | null>(null)
+const logisticsCompanyOptions = [
+  { label: '顺丰速运', value: '顺丰速运' },
+  { label: '圆通速递', value: '圆通速递' },
+  { label: '中通快递', value: '中通快递' },
+  { label: '申通快递', value: '申通快递' },
+  { label: '韵达快递', value: '韵达快递' },
+  { label: '京东物流', value: '京东物流' },
+  { label: '邮政EMS', value: '邮政EMS' },
+]
+const shipForm = reactive({
+  logisticsCompany: '',
+  trackingNo: '',
+})
 const editForm = reactive({
   status: 3,
   receiverName: '',
@@ -259,7 +341,9 @@ async function load() {
   try {
     const reply = await shipmentClient().List({
       keyword: filters.keyword.trim(),
-      status: filters.status ?? 0,
+      status: viewMode.value === 'all' ? (filters.status ?? 0) : 0,
+      pendingOnly: viewMode.value === 'pending',
+      shippedOnly: viewMode.value === 'shipped',
       page: page.value,
       pageSize: pageSize.value,
     })
@@ -276,6 +360,14 @@ async function load() {
 
 function search() {
   page.value = 1
+  void load()
+}
+
+function onViewModeChange() {
+  page.value = 1
+  if (viewMode.value !== 'all') {
+    filters.status = undefined
+  }
   void load()
 }
 
@@ -299,6 +391,7 @@ function statusCode(status?: string): number {
     case 'SHIPMENT_ORDER_STATUS_COMPLETED': return 5
     case 'SHIPMENT_ORDER_STATUS_CLOSED': return 6
     case 'SHIPMENT_ORDER_STATUS_USER_CLOSED': return 7
+    case 'SHIPMENT_ORDER_STATUS_PREPARING': return 8
     default: return 0
   }
 }
@@ -316,19 +409,83 @@ function statusColor(status?: string): string {
     case 5: return 'green'
     case 6: return 'red'
     case 7: return 'default'
+    case 8: return 'purple'
     default: return 'default'
   }
 }
 
 function submittedDaysText(record: ShipmentOrder): string {
   const code = statusCode(record.status)
-  if (code !== 3 && code !== 4) return '--'
+  if (code !== 3 && code !== 4 && code !== 8) return '--'
   return String(record.submittedDays ?? 0)
+}
+
+function canStock(record: ShipmentOrder): boolean {
+  return statusCode(record.status) === 3
+}
+
+function canShip(record: ShipmentOrder): boolean {
+  const code = statusCode(record.status)
+  return code === 3 || code === 8
 }
 
 function canClose(record: ShipmentOrder): boolean {
   const code = statusCode(record.status)
-  return code >= 1 && code <= 4
+  return code >= 1 && code <= 4 || code === 8
+}
+
+function errorText(error: unknown): string {
+  const value = error as { response?: { data?: { message?: string } }; message?: string }
+  return value?.response?.data?.message || value?.message || '操作失败'
+}
+
+async function prepareOrder(record: ShipmentOrder) {
+  if (!record.id || stockingId.value) return
+  stockingId.value = String(record.id)
+  try {
+    await shipmentClient().Prepare(record.id)
+    message.success('备货成功')
+    await load()
+  } catch (error) {
+    message.error(errorText(error))
+  } finally {
+    stockingId.value = ''
+  }
+}
+
+function openShip(record: ShipmentOrder) {
+  shippingOrder.value = record
+  const existing = (record.logisticsCompany ?? '').trim()
+  shipForm.logisticsCompany = existing && logisticsCompanyOptions.some((item) => item.value === existing)
+    ? existing
+    : logisticsCompanyOptions[0]?.value ?? ''
+  shipForm.trackingNo = record.trackingNo ?? ''
+  shipOpen.value = true
+}
+
+async function submitShip() {
+  if (shipping.value || !shippingOrder.value?.id) return
+  const company = shipForm.logisticsCompany.trim()
+  const trackingNo = shipForm.trackingNo.trim()
+  if (!company) {
+    message.warning('请选择物流公司')
+    return
+  }
+  if (!trackingNo) {
+    message.warning('请填写物流单号')
+    return
+  }
+  shipping.value = true
+  try {
+    await shipmentClient().Ship(shippingOrder.value.id, { logisticsCompany: company, trackingNo })
+    message.success('发货成功')
+    shipOpen.value = false
+    void load()
+  } catch (error) {
+    message.error(errorText(error))
+  } finally {
+    shipping.value = false
+  }
 }
 
 function formatTime(value?: string | number): string {

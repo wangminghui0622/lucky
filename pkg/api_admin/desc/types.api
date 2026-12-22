@@ -823,8 +823,19 @@ type (
 	ListShipmentOrdersReq {
 		Keyword string `form:"keyword,optional"`
 		Status int32 `form:"status,optional"`
+		PendingOnly bool `form:"pendingOnly,optional"`
+		ShippedOnly bool `form:"shippedOnly,optional"`
 		Page int64 `form:"page,optional"`
 		PageSize int64 `form:"pageSize,optional"`
+	}
+	PrepareShipmentOrderReq {
+		Id int64 `path:"id"`
+	}
+	ShipShipmentOrderReq {
+		Id int64 `path:"id"`
+		LogisticsCompany string `json:"logisticsCompany"`
+		TrackingNo string `json:"trackingNo"`
+		ShippedAtUnixMillis int64 `json:"shippedAtUnixMillis,optional"`
 	}
 	ListShipmentOrdersResp {
 		Items []ShipmentOrderResp `json:"items"`

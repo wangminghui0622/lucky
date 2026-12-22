@@ -74,6 +74,8 @@ const (
 	Ops_ListShipmentOrders_FullMethodName             = "/ops.Ops/ListShipmentOrders"
 	Ops_GetShipmentOrder_FullMethodName               = "/ops.Ops/GetShipmentOrder"
 	Ops_UpdateShipmentOrder_FullMethodName            = "/ops.Ops/UpdateShipmentOrder"
+	Ops_PrepareShipmentOrder_FullMethodName           = "/ops.Ops/PrepareShipmentOrder"
+	Ops_ShipShipmentOrder_FullMethodName              = "/ops.Ops/ShipShipmentOrder"
 	Ops_CloseShipmentOrder_FullMethodName             = "/ops.Ops/CloseShipmentOrder"
 	Ops_ListSmsRecords_FullMethodName                 = "/ops.Ops/ListSmsRecords"
 	Ops_ListItemFlows_FullMethodName                  = "/ops.Ops/ListItemFlows"
@@ -164,6 +166,8 @@ type OpsClient interface {
 	ListShipmentOrders(ctx context.Context, in *ListShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error)
 	GetShipmentOrder(ctx context.Context, in *GetShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 	UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	PrepareShipmentOrder(ctx context.Context, in *PrepareShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	ShipShipmentOrder(ctx context.Context, in *ShipShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 	CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 	ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
 	// ── 物品流水查询 ──
@@ -685,6 +689,24 @@ func (c *opsClient) UpdateShipmentOrder(ctx context.Context, in *UpdateShipmentO
 	return out, nil
 }
 
+func (c *opsClient) PrepareShipmentOrder(ctx context.Context, in *PrepareShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_PrepareShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) ShipShipmentOrder(ctx context.Context, in *ShipShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_ShipShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
 	out := new(ShipmentOrder)
 	err := c.cc.Invoke(ctx, Ops_CloseShipmentOrder_FullMethodName, in, out, opts...)
@@ -869,6 +891,8 @@ type OpsServer interface {
 	ListShipmentOrders(context.Context, *ListShipmentOrdersRequest) (*ListShipmentOrdersReply, error)
 	GetShipmentOrder(context.Context, *GetShipmentOrderRequest) (*ShipmentOrder, error)
 	UpdateShipmentOrder(context.Context, *UpdateShipmentOrderRequest) (*ShipmentOrder, error)
+	PrepareShipmentOrder(context.Context, *PrepareShipmentOrderRequest) (*ShipmentOrder, error)
+	ShipShipmentOrder(context.Context, *ShipShipmentOrderRequest) (*ShipmentOrder, error)
 	CloseShipmentOrder(context.Context, *CloseShipmentOrderRequest) (*ShipmentOrder, error)
 	ListSmsRecords(context.Context, *ListSmsRecordsRequest) (*ListSmsRecordsReply, error)
 	// ── 物品流水查询 ──
@@ -1056,6 +1080,12 @@ func (UnimplementedOpsServer) GetShipmentOrder(context.Context, *GetShipmentOrde
 }
 func (UnimplementedOpsServer) UpdateShipmentOrder(context.Context, *UpdateShipmentOrderRequest) (*ShipmentOrder, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) PrepareShipmentOrder(context.Context, *PrepareShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PrepareShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) ShipShipmentOrder(context.Context, *ShipShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ShipShipmentOrder not implemented")
 }
 func (UnimplementedOpsServer) CloseShipmentOrder(context.Context, *CloseShipmentOrderRequest) (*ShipmentOrder, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CloseShipmentOrder not implemented")
@@ -2096,6 +2126,42 @@ func _Ops_UpdateShipmentOrder_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_PrepareShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PrepareShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).PrepareShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_PrepareShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).PrepareShipmentOrder(ctx, req.(*PrepareShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_ShipShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ShipShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ShipShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ShipShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ShipShipmentOrder(ctx, req.(*ShipShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_CloseShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CloseShipmentOrderRequest)
 	if err := dec(in); err != nil {
@@ -2538,6 +2604,14 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateShipmentOrder",
 			Handler:    _Ops_UpdateShipmentOrder_Handler,
+		},
+		{
+			MethodName: "PrepareShipmentOrder",
+			Handler:    _Ops_PrepareShipmentOrder_Handler,
+		},
+		{
+			MethodName: "ShipShipmentOrder",
+			Handler:    _Ops_ShipShipmentOrder_Handler,
 		},
 		{
 			MethodName: "CloseShipmentOrder",
