@@ -1,4 +1,5 @@
 import { get, post } from './api'
+import { randomUUID } from '@/utils/id'
 import type {
   BoxDetailResponse,
   BoxItem,
@@ -446,4 +447,140 @@ export function openWarehouseItem(itemId: number, idempotencyKey: string): Promi
     {},
     { headers: { 'Idempotency-Key': idempotencyKey } },
   ).then((res) => ({ box: mapWarehouseItem(res.box), item: mapWarehouseItem(res.item) }))
+}
+
+export interface ShipAddress {
+  id: string
+  name: string
+  phone: string
+  address: string
+}
+
+const SHIP_ADDRESS_LIST_KEY = 'ship_addresses'
+const SHIP_SELECTED_ADDRESS_KEY = 'ship_selected_address'
+
+export function loadShipAddresses(): ShipAddress[] {
+  try {
+    const raw = uni.getStorageSync(SHIP_ADDRESS_LIST_KEY)
+    if (!Array.isArray(raw)) return []
+    return raw
+      .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+      .map((item) => ({
+        id: String(item.id ?? ''),
+        name: String(item.name ?? ''),
+        phone: String(item.phone ?? ''),
+        address: String(item.address ?? ''),
+      }))
+      .filter((item) => item.id && item.name && item.phone && item.address)
+  } catch {
+    return []
+  }
+}
+
+export function saveShipAddresses(list: ShipAddress[]): void {
+  try {
+    uni.setStorageSync(SHIP_ADDRESS_LIST_KEY, list)
+  } catch {
+    // 忽略本地存储异常
+  }
+}
+
+export function loadSelectedShipAddressId(): string {
+  try {
+    return String(uni.getStorageSync(SHIP_SELECTED_ADDRESS_KEY) || '')
+  } catch {
+    return ''
+  }
+}
+
+export function saveSelectedShipAddressId(id: string): void {
+  try {
+    uni.setStorageSync(SHIP_SELECTED_ADDRESS_KEY, id)
+  } catch {
+    // 忽略本地存储异常
+  }
+}
+
+export interface ShipOrderPayload {
+  assetIds: string[]
+  receiverName: string
+  receiverPhone: string
+  receiverAddress: string
+  remark: string
+  requestId?: string
+}
+
+export interface ShipOrderItem {
+  id: string
+  assetId: string
+  warehouseItemId: string
+  boxId: number
+  itemName: string
+  imageUrl: string
+  quantity: number
+  createdAtUnixMillis: number
+}
+
+export interface ShipOrderResponse {
+  orderId: string
+  orderNo: string
+  status: number
+  statusText: string
+  itemCount: number
+  freightFen: number
+  createdAt: number
+  createdAtUnixMillis?: number
+  paidAtUnixMillis?: number
+  shippedAtUnixMillis?: number
+  completedAtUnixMillis?: number
+  closedAtUnixMillis?: number
+  closedBy?: string
+  closeReason?: string
+  assetsReleased?: boolean
+  afterSaleStatus?: string
+  canCancel?: boolean
+  receiverName?: string
+  receiverPhone?: string
+  receiverAddress?: string
+  logisticsCompany?: string
+  trackingNo?: string
+  remark?: string
+  items?: ShipOrderItem[]
+}
+
+export interface ShipOrderListResponse {
+  list: ShipOrderResponse[]
+  nextPageToken?: string
+}
+
+export function createShipOrder(payload: ShipOrderPayload): Promise<ShipOrderResponse> {
+  const requestId = payload.requestId || randomUUID()
+  return post<ShipOrderResponse>(
+    '/warehouse/ship-orders',
+    {
+      assetIds: payload.assetIds,
+      receiverName: payload.receiverName,
+      receiverPhone: payload.receiverPhone,
+      receiverAddress: payload.receiverAddress,
+      remark: payload.remark,
+      requestId,
+    },
+    { headers: { 'Idempotency-Key': requestId } },
+  )
+}
+
+export function listShipOrders(status?: number): Promise<ShipOrderListResponse> {
+  return get<ShipOrderListResponse>('/warehouse/ship-orders', status ? { status } : undefined)
+}
+
+export function getShipOrder(orderNo: string): Promise<ShipOrderResponse> {
+  return get<ShipOrderResponse>(`/warehouse/ship-orders/${encodeURIComponent(orderNo)}`)
+}
+
+export function cancelShipOrder(orderNo: string): Promise<ShipOrderResponse> {
+  return post<ShipOrderResponse>(`/warehouse/ship-orders/${encodeURIComponent(orderNo)}/cancel`, {})
+}
+
+export function receiveShipOrder(orderNo: string): Promise<ShipOrderResponse> {
+  return post<ShipOrderResponse>(`/warehouse/ship-orders/${encodeURIComponent(orderNo)}/receive`, {})
 }

@@ -246,14 +246,9 @@ function showRules() {
 }
 
 function shipSelected() {
-  if (selectedCount.value <= 0) {
-    uni.showToast({ title: t('warehouse.selectFirst'), icon: 'none' })
-    return
-  }
-  uni.showModal({
-    title: t('warehouse.shipTitle'),
-    content: t('warehouse.shipPending', { n: selectedCount.value }),
-    showCancel: false,
+  uni.navigateTo({
+    url: '/pages/warehouse-ship/index',
+    fail: () => uni.reLaunch({ url: '/pages/warehouse-ship/index' }),
   })
 }
 
@@ -261,6 +256,13 @@ function goDraw() {
   uni.switchTab({
     url: '/pages/index/index',
     fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+  })
+}
+
+function goShipOrders() {
+  uni.navigateTo({
+    url: '/pages/ship-orders/index',
+    fail: () => uni.reLaunch({ url: '/pages/ship-orders/index' }),
   })
 }
 </script>
@@ -273,9 +275,14 @@ function goDraw() {
           <text class="page-title">{{ t('warehouse.myTitle') }}</text>
           <view class="title-underline" />
         </view>
-        <view class="rules-pill" @click="showRules">
-          <text>{{ t('warehouse.rules') }}</text>
-          <view class="rules-dot">!</view>
+        <view class="warehouse-actions">
+          <view class="rules-pill" @click="goShipOrders">
+            <text>发货单</text>
+          </view>
+          <view class="rules-pill" @click="showRules">
+            <text>{{ t('warehouse.rules') }}</text>
+            <view class="rules-dot">!</view>
+          </view>
         </view>
       </view>
 
@@ -426,6 +433,12 @@ page {
   align-items: flex-start;
   justify-content: space-between;
   padding: 26rpx 28rpx 0;
+}
+
+.warehouse-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
 }
 
 .title-wrap {

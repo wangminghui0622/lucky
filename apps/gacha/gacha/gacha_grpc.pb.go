@@ -28,6 +28,7 @@ const (
 	Gacha_ListRecords_FullMethodName                     = "/gacha.Gacha/ListRecords"
 	Gacha_ListWarehouse_FullMethodName                   = "/gacha.Gacha/ListWarehouse"
 	Gacha_GetWarehouseItem_FullMethodName                = "/gacha.Gacha/GetWarehouseItem"
+	Gacha_MarkWarehouseItemsShipped_FullMethodName       = "/gacha.Gacha/MarkWarehouseItemsShipped"
 	Gacha_OpenBox_FullMethodName                         = "/gacha.Gacha/OpenBox"
 	Gacha_ListBoxOpenRecords_FullMethodName              = "/gacha.Gacha/ListBoxOpenRecords"
 	Gacha_ListBoxTemplates_FullMethodName                = "/gacha.Gacha/ListBoxTemplates"
@@ -70,6 +71,7 @@ type GachaClient interface {
 	// 吉仓 / 宝箱
 	ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error)
 	GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
+	MarkWarehouseItemsShipped(ctx context.Context, in *MarkWarehouseItemsShippedRequest, opts ...grpc.CallOption) (*MarkWarehouseItemsShippedResponse, error)
 	OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
 	ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
 	// 宝箱模板管理
@@ -185,6 +187,15 @@ func (c *gachaClient) ListWarehouse(ctx context.Context, in *ListWarehouseReques
 func (c *gachaClient) GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error) {
 	out := new(WarehouseItemResponse)
 	err := c.cc.Invoke(ctx, Gacha_GetWarehouseItem_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) MarkWarehouseItemsShipped(ctx context.Context, in *MarkWarehouseItemsShippedRequest, opts ...grpc.CallOption) (*MarkWarehouseItemsShippedResponse, error) {
+	out := new(MarkWarehouseItemsShippedResponse)
+	err := c.cc.Invoke(ctx, Gacha_MarkWarehouseItemsShipped_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -431,6 +442,7 @@ type GachaServer interface {
 	// 吉仓 / 宝箱
 	ListWarehouse(context.Context, *ListWarehouseRequest) (*ListWarehouseResponse, error)
 	GetWarehouseItem(context.Context, *GetWarehouseItemRequest) (*WarehouseItemResponse, error)
+	MarkWarehouseItemsShipped(context.Context, *MarkWarehouseItemsShippedRequest) (*MarkWarehouseItemsShippedResponse, error)
 	OpenBox(context.Context, *OpenBoxRequest) (*OpenBoxResponse, error)
 	ListBoxOpenRecords(context.Context, *ListBoxOpenRecordsRequest) (*ListBoxOpenRecordsResponse, error)
 	// 宝箱模板管理
@@ -494,6 +506,9 @@ func (UnimplementedGachaServer) ListWarehouse(context.Context, *ListWarehouseReq
 }
 func (UnimplementedGachaServer) GetWarehouseItem(context.Context, *GetWarehouseItemRequest) (*WarehouseItemResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetWarehouseItem not implemented")
+}
+func (UnimplementedGachaServer) MarkWarehouseItemsShipped(context.Context, *MarkWarehouseItemsShippedRequest) (*MarkWarehouseItemsShippedResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method MarkWarehouseItemsShipped not implemented")
 }
 func (UnimplementedGachaServer) OpenBox(context.Context, *OpenBoxRequest) (*OpenBoxResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method OpenBox not implemented")
@@ -741,6 +756,24 @@ func _Gacha_GetWarehouseItem_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(GachaServer).GetWarehouseItem(ctx, req.(*GetWarehouseItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_MarkWarehouseItemsShipped_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MarkWarehouseItemsShippedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).MarkWarehouseItemsShipped(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_MarkWarehouseItemsShipped_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).MarkWarehouseItemsShipped(ctx, req.(*MarkWarehouseItemsShippedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1237,6 +1270,10 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetWarehouseItem",
 			Handler:    _Gacha_GetWarehouseItem_Handler,
+		},
+		{
+			MethodName: "MarkWarehouseItemsShipped",
+			Handler:    _Gacha_MarkWarehouseItemsShipped_Handler,
 		},
 		{
 			MethodName: "OpenBox",

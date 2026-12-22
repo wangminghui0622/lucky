@@ -180,6 +180,27 @@
 			}
 		},
 		{
+			"path": "pages/ship-orders/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "发货订单",
+				"navigationBarTextStyle": "white",
+				"enablePullDownRefresh": true,
+				"backgroundColor": "#050706",
+				"backgroundTextStyle": "light"
+			}
+		},
+		{
+			"path": "pages/warehouse-ship/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "申请发货",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050706",
+				"backgroundTextStyle": "light"
+			}
+		},
+		{
 			"path": "pages/boxes/index",
 			"style": {
 				"navigationStyle": "custom",

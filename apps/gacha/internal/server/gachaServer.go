@@ -70,6 +70,11 @@ func (s *GachaServer) GetWarehouseItem(ctx context.Context, in *gacha.GetWarehou
 	return l.GetWarehouseItem(in)
 }
 
+func (s *GachaServer) MarkWarehouseItemsShipped(ctx context.Context, in *gacha.MarkWarehouseItemsShippedRequest) (*gacha.MarkWarehouseItemsShippedResponse, error) {
+	l := logic.NewMarkWarehouseItemsShippedLogic(ctx, s.svcCtx)
+	return l.MarkWarehouseItemsShipped(in)
+}
+
 func (s *GachaServer) OpenBox(ctx context.Context, in *gacha.OpenBoxRequest) (*gacha.OpenBoxResponse, error) {
 	l := logic.NewOpenBoxLogic(ctx, s.svcCtx)
 	return l.OpenBox(in)

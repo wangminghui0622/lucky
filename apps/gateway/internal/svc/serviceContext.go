@@ -9,6 +9,7 @@ import (
 	"lucky/apps/gateway/internal/middleware"
 	"lucky/apps/identity/identityClient"
 	marketingclient "lucky/apps/marketing/marketingClient"
+	opsclient "lucky/apps/ops/opsClient"
 	taskclient "lucky/apps/task/taskClient"
 	"lucky/apps/trade/tradeClient"
 	"lucky/pkg/utils/tenantctx"
@@ -30,6 +31,7 @@ type ServiceContext struct {
 	BaseRpc      baseclient.Base
 	MarketingRpc marketingclient.Marketing
 	TaskRpc      taskclient.Task
+	OpsRpc       opsclient.Ops
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -50,5 +52,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		BaseRpc:         baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc, interceptor)),
 		MarketingRpc:    marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
 		TaskRpc:         taskclient.NewTask(zrpc.MustNewClient(c.TaskRpc, interceptor)),
+		OpsRpc:          opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc, interceptor)),
 	}
 }

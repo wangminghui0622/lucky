@@ -14,10 +14,12 @@ import (
 )
 
 type (
-	AssignLuckyUserReply                    = gacha.AssignLuckyUserReply
-	AssignLuckyUserRequest                  = gacha.AssignLuckyUserRequest
+	AdminGameMode                           = gacha.AdminGameMode
+	AdminGameModeState                      = gacha.AdminGameModeState
 	AdminGameSession                        = gacha.AdminGameSession
 	AdminGameSessionTransition              = gacha.AdminGameSessionTransition
+	AssignLuckyUserReply                    = gacha.AssignLuckyUserReply
+	AssignLuckyUserRequest                  = gacha.AssignLuckyUserRequest
 	Award                                   = gacha.Award
 	BoxDropItem                             = gacha.BoxDropItem
 	BoxOpenRecord                           = gacha.BoxOpenRecord
@@ -36,18 +38,12 @@ type (
 	GetOrderRequest                         = gacha.GetOrderRequest
 	GetPoolRequest                          = gacha.GetPoolRequest
 	GetWarehouseItemRequest                 = gacha.GetWarehouseItemRequest
-	ListAdminGameSessionsRequest            = gacha.ListAdminGameSessionsRequest
-	ListAdminGameSessionsResponse           = gacha.ListAdminGameSessionsResponse
-	ListAdminGameSessionTransitionsRequest  = gacha.ListAdminGameSessionTransitionsRequest
-	ListAdminGameSessionTransitionsResponse = gacha.ListAdminGameSessionTransitionsResponse
-	ResolveAdminGameSessionRequest          = gacha.ResolveAdminGameSessionRequest
-	ResolveAdminGameSessionResponse         = gacha.ResolveAdminGameSessionResponse
-	ResyncAdminGameSessionRequest           = gacha.ResyncAdminGameSessionRequest
-	ResyncAdminGameSessionResponse          = gacha.ResyncAdminGameSessionResponse
-	AdminGameMode                           = gacha.AdminGameMode
-	AdminGameModeState                      = gacha.AdminGameModeState
 	ListAdminGameModesRequest               = gacha.ListAdminGameModesRequest
 	ListAdminGameModesResponse              = gacha.ListAdminGameModesResponse
+	ListAdminGameSessionTransitionsRequest  = gacha.ListAdminGameSessionTransitionsRequest
+	ListAdminGameSessionTransitionsResponse = gacha.ListAdminGameSessionTransitionsResponse
+	ListAdminGameSessionsRequest            = gacha.ListAdminGameSessionsRequest
+	ListAdminGameSessionsResponse           = gacha.ListAdminGameSessionsResponse
 	ListAdminPoolsRequest                   = gacha.ListAdminPoolsRequest
 	ListAdminPoolsResponse                  = gacha.ListAdminPoolsResponse
 	ListBoxOpenRecordsRequest               = gacha.ListBoxOpenRecordsRequest
@@ -64,6 +60,8 @@ type (
 	ListRecordsResponse                     = gacha.ListRecordsResponse
 	ListWarehouseRequest                    = gacha.ListWarehouseRequest
 	ListWarehouseResponse                   = gacha.ListWarehouseResponse
+	MarkWarehouseItemsShippedRequest        = gacha.MarkWarehouseItemsShippedRequest
+	MarkWarehouseItemsShippedResponse       = gacha.MarkWarehouseItemsShippedResponse
 	OpenBoxRequest                          = gacha.OpenBoxRequest
 	OpenBoxResponse                         = gacha.OpenBoxResponse
 	Order                                   = gacha.Order
@@ -76,6 +74,10 @@ type (
 	ReleaseRequest                          = gacha.ReleaseRequest
 	ReleaseResponse                         = gacha.ReleaseResponse
 	ReserveRequest                          = gacha.ReserveRequest
+	ResolveAdminGameSessionRequest          = gacha.ResolveAdminGameSessionRequest
+	ResolveAdminGameSessionResponse         = gacha.ResolveAdminGameSessionResponse
+	ResyncAdminGameSessionRequest           = gacha.ResyncAdminGameSessionRequest
+	ResyncAdminGameSessionResponse          = gacha.ResyncAdminGameSessionResponse
 	RetirePoolRequest                       = gacha.RetirePoolRequest
 	SetCollectionSetStatusRequest           = gacha.SetCollectionSetStatusRequest
 	UpdateBoxTemplateRequest                = gacha.UpdateBoxTemplateRequest
@@ -100,6 +102,7 @@ type (
 		// 吉仓 / 宝箱
 		ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error)
 		GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
+		MarkWarehouseItemsShipped(ctx context.Context, in *MarkWarehouseItemsShippedRequest, opts ...grpc.CallOption) (*MarkWarehouseItemsShippedResponse, error)
 		OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
 		ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
 		// 宝箱模板管理
@@ -188,6 +191,11 @@ func (m *defaultGacha) ListWarehouse(ctx context.Context, in *ListWarehouseReque
 func (m *defaultGacha) GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.GetWarehouseItem(ctx, in, opts...)
+}
+
+func (m *defaultGacha) MarkWarehouseItemsShipped(ctx context.Context, in *MarkWarehouseItemsShippedRequest, opts ...grpc.CallOption) (*MarkWarehouseItemsShippedResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.MarkWarehouseItemsShipped(ctx, in, opts...)
 }
 
 func (m *defaultGacha) OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error) {

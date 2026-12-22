@@ -16,4 +16,5 @@ type Config struct {
 	AssetsRpc    zrpc.RpcClientConf
 	MarketingRpc zrpc.RpcClientConf
 	TaskRpc      zrpc.RpcClientConf
+	OpsRpc       zrpc.RpcClientConf
 }

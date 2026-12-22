@@ -30,6 +30,7 @@ type (
 	BusinessDailyReportRequest            = ops.BusinessDailyReportRequest
 	BusinessDailyRow                      = ops.BusinessDailyRow
 	BusinessDailySummary                  = ops.BusinessDailySummary
+	CancelUserShipmentOrderRequest        = ops.CancelUserShipmentOrderRequest
 	CloseShipmentOrderRequest             = ops.CloseShipmentOrderRequest
 	ConsoleLoginReply                     = ops.ConsoleLoginReply
 	ConsoleLoginRequest                   = ops.ConsoleLoginRequest
@@ -44,6 +45,8 @@ type (
 	CouponRewardReference                 = ops.CouponRewardReference
 	CreateRoleRequest                     = ops.CreateRoleRequest
 	CreateTaskPlanDraftRequest            = ops.CreateTaskPlanDraftRequest
+	CreateUserShipmentOrderItem           = ops.CreateUserShipmentOrderItem
+	CreateUserShipmentOrderRequest        = ops.CreateUserShipmentOrderRequest
 	Dashboard                             = ops.Dashboard
 	DashboardWidget                       = ops.DashboardWidget
 	ExportTask                            = ops.ExportTask
@@ -56,6 +59,7 @@ type (
 	GetShipmentOrderRequest               = ops.GetShipmentOrderRequest
 	GetTaskPlanPublicationApprovalRequest = ops.GetTaskPlanPublicationApprovalRequest
 	GetTaskPlanRequest                    = ops.GetTaskPlanRequest
+	GetUserShipmentOrderRequest           = ops.GetUserShipmentOrderRequest
 	GetWalletResetTaskRequest             = ops.GetWalletResetTaskRequest
 	InventoryRewardReference              = ops.InventoryRewardReference
 	InviteReportReply                     = ops.InviteReportReply
@@ -98,6 +102,7 @@ type (
 	ListTasksRequest                      = ops.ListTasksRequest
 	ListUserBagItemsReply                 = ops.ListUserBagItemsReply
 	ListUserBagItemsRequest               = ops.ListUserBagItemsRequest
+	ListUserShipmentOrdersRequest         = ops.ListUserShipmentOrdersRequest
 	MarketReportReply                     = ops.MarketReportReply
 	MarketReportRequest                   = ops.MarketReportRequest
 	MarketReportRow                       = ops.MarketReportRow
@@ -131,6 +136,7 @@ type (
 	RealtimeReportRequest                 = ops.RealtimeReportRequest
 	RealtimeSeries                        = ops.RealtimeSeries
 	RealtimeSummary                       = ops.RealtimeSummary
+	ReceiveUserShipmentOrderRequest       = ops.ReceiveUserShipmentOrderRequest
 	RechargeOrder                         = ops.RechargeOrder
 	RecycleUserBagItemsReply              = ops.RecycleUserBagItemsReply
 	RecycleUserBagItemsRequest            = ops.RecycleUserBagItemsRequest
@@ -255,6 +261,11 @@ type (
 		PrepareShipmentOrder(ctx context.Context, in *PrepareShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 		ShipShipmentOrder(ctx context.Context, in *ShipShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 		CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		ListUserShipmentOrders(ctx context.Context, in *ListUserShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error)
+		GetUserShipmentOrder(ctx context.Context, in *GetUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		CreateUserShipmentOrder(ctx context.Context, in *CreateUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		CancelUserShipmentOrder(ctx context.Context, in *CancelUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+		ReceiveUserShipmentOrder(ctx context.Context, in *ReceiveUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 		ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
 		// ── 物品流水查询 ──
 		ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error)
@@ -588,6 +599,31 @@ func (m *defaultOps) ShipShipmentOrder(ctx context.Context, in *ShipShipmentOrde
 func (m *defaultOps) CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.CloseShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) ListUserShipmentOrders(ctx context.Context, in *ListUserShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ListUserShipmentOrders(ctx, in, opts...)
+}
+
+func (m *defaultOps) GetUserShipmentOrder(ctx context.Context, in *GetUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.GetUserShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) CreateUserShipmentOrder(ctx context.Context, in *CreateUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.CreateUserShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) CancelUserShipmentOrder(ctx context.Context, in *CancelUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.CancelUserShipmentOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) ReceiveUserShipmentOrder(ctx context.Context, in *ReceiveUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ReceiveUserShipmentOrder(ctx, in, opts...)
 }
 
 func (m *defaultOps) ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error) {

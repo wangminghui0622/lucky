@@ -54,6 +54,13 @@ TaskRpc:
       - ${ETCD_ENDPOINTS}
     Key: task.rpc
 
+OpsRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: ops.rpc
+
 Log:
   ServiceName: gateway-api
   Mode: console

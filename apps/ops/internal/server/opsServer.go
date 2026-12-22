@@ -330,6 +330,31 @@ func (s *OpsServer) CloseShipmentOrder(ctx context.Context, in *ops.CloseShipmen
 	return l.CloseShipmentOrder(in)
 }
 
+func (s *OpsServer) ListUserShipmentOrders(ctx context.Context, in *ops.ListUserShipmentOrdersRequest) (*ops.ListShipmentOrdersReply, error) {
+	l := logic.NewListUserShipmentOrdersLogic(ctx, s.svcCtx)
+	return l.ListUserShipmentOrders(in)
+}
+
+func (s *OpsServer) GetUserShipmentOrder(ctx context.Context, in *ops.GetUserShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewGetUserShipmentOrderLogic(ctx, s.svcCtx)
+	return l.GetUserShipmentOrder(in)
+}
+
+func (s *OpsServer) CreateUserShipmentOrder(ctx context.Context, in *ops.CreateUserShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewCreateUserShipmentOrderLogic(ctx, s.svcCtx)
+	return l.CreateUserShipmentOrder(in)
+}
+
+func (s *OpsServer) CancelUserShipmentOrder(ctx context.Context, in *ops.CancelUserShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewCancelUserShipmentOrderLogic(ctx, s.svcCtx)
+	return l.CancelUserShipmentOrder(in)
+}
+
+func (s *OpsServer) ReceiveUserShipmentOrder(ctx context.Context, in *ops.ReceiveUserShipmentOrderRequest) (*ops.ShipmentOrder, error) {
+	l := logic.NewReceiveUserShipmentOrderLogic(ctx, s.svcCtx)
+	return l.ReceiveUserShipmentOrder(in)
+}
+
 func (s *OpsServer) ListSmsRecords(ctx context.Context, in *ops.ListSmsRecordsRequest) (*ops.ListSmsRecordsReply, error) {
 	l := logic.NewListSmsRecordsLogic(ctx, s.svcCtx)
 	return l.ListSmsRecords(in)

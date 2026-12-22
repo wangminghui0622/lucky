@@ -94,6 +94,11 @@ service Ops {
     rpc PrepareShipmentOrder(PrepareShipmentOrderRequest) returns (ShipmentOrder);
     rpc ShipShipmentOrder(ShipShipmentOrderRequest) returns (ShipmentOrder);
     rpc CloseShipmentOrder(CloseShipmentOrderRequest) returns (ShipmentOrder);
+    rpc ListUserShipmentOrders(ListUserShipmentOrdersRequest) returns (ListShipmentOrdersReply);
+    rpc GetUserShipmentOrder(GetUserShipmentOrderRequest) returns (ShipmentOrder);
+    rpc CreateUserShipmentOrder(CreateUserShipmentOrderRequest) returns (ShipmentOrder);
+    rpc CancelUserShipmentOrder(CancelUserShipmentOrderRequest) returns (ShipmentOrder);
+    rpc ReceiveUserShipmentOrder(ReceiveUserShipmentOrderRequest) returns (ShipmentOrder);
     rpc ListSmsRecords(ListSmsRecordsRequest) returns (ListSmsRecordsReply);
     // ── 物品流水查询 ──
     rpc ListItemFlows(ListItemFlowsRequest) returns (ListItemFlowsReply);
@@ -1239,6 +1244,26 @@ message UpdateShipmentOrderRequest {
     int64 completed_at_unix_millis = 11;
 }
 message CloseShipmentOrderRequest { uint64 tenant_id = 1; uint64 id = 2; int32 status = 3; }
+message ListUserShipmentOrdersRequest { uint64 tenant_id = 1; uint64 user_id = 2; int32 status = 3; uint32 page = 4; uint32 page_size = 5; }
+message GetUserShipmentOrderRequest { uint64 tenant_id = 1; uint64 user_id = 2; string order_no = 3; }
+message CreateUserShipmentOrderItem {
+    uint64 warehouse_item_id = 1;
+    uint64 box_id = 2;
+    string item_name = 3;
+    string image_url = 4;
+    uint32 quantity = 5;
+}
+message CreateUserShipmentOrderRequest {
+    uint64 tenant_id = 1;
+    uint64 user_id = 2;
+    string receiver_name = 3;
+    string receiver_phone = 4;
+    string receiver_address = 5;
+    string remark = 6;
+    repeated CreateUserShipmentOrderItem items = 7;
+}
+message CancelUserShipmentOrderRequest { uint64 tenant_id = 1; uint64 user_id = 2; string order_no = 3; }
+message ReceiveUserShipmentOrderRequest { uint64 tenant_id = 1; uint64 user_id = 2; string order_no = 3; }
 
 // ── 短信记录 ──
 message SmsRecord {

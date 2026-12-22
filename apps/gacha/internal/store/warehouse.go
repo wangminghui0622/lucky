@@ -84,6 +84,22 @@ type AddWarehouseItemInput struct {
 	ExpiresAt       *time.Time
 }
 
+// MarkWarehouseItemsShipped 用户提交发货申请后，把对应吉仓商品标记为已发货。
+func (s *Store) MarkWarehouseItemsShipped(ctx context.Context, userID int64, itemIDs []int64) (int64, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if userID <= 0 || len(itemIDs) == 0 {
+		return 0, nil
+	}
+	res := s.db.WithContext(ctx).Table("user_warehouse_items").
+		Where("tenant_id = ? AND user_id = ? AND id IN ? AND status = ? AND item_type = ?",
+			tenant, userID, itemIDs, WarehouseStatusInWarehouse, WarehouseItemGoods).
+		Updates(map[string]any{"status": WarehouseStatusShipped, "updated_at": time.Now()})
+	return res.RowsAffected, res.Error
+}
+
 func (s *Store) AddWarehouseItem(ctx context.Context, in AddWarehouseItemInput) (*WarehouseItem, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {

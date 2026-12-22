@@ -159,6 +159,31 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/warehouse/records",
 					Handler: gacha.BoxRecordsHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/warehouse/ship-orders",
+					Handler: gacha.ShipOrderListHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/warehouse/ship-orders",
+					Handler: gacha.ShipOrderCreateHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/warehouse/ship-orders/:orderNo",
+					Handler: gacha.ShipOrderGetHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/warehouse/ship-orders/:orderNo/cancel",
+					Handler: gacha.ShipOrderCancelHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/warehouse/ship-orders/:orderNo/receive",
+					Handler: gacha.ShipOrderReceiveHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/gacha/api/v1"),

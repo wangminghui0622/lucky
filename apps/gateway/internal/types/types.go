@@ -538,3 +538,61 @@ type WarehouseListResp struct {
 	List          []WarehouseItem `json:"list"`
 	NextPageToken string          `json:"nextPageToken"`
 }
+
+type WarehouseShipOrderItem struct {
+	Id                  string `json:"id"`
+	AssetId             string `json:"assetId"`
+	WarehouseItemId     string `json:"warehouseItemId"`
+	BoxId               int64  `json:"boxId"`
+	ItemName            string `json:"itemName"`
+	ImageUrl            string `json:"imageUrl"`
+	Quantity            int32  `json:"quantity"`
+	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
+}
+
+type WarehouseShipOrder struct {
+	OrderId               string                   `json:"orderId"`
+	OrderNo               string                   `json:"orderNo"`
+	Status                int32                    `json:"status"`
+	StatusText            string                   `json:"statusText"`
+	ItemCount             int32                    `json:"itemCount"`
+	FreightFen            int64                    `json:"freightFen"`
+	CreatedAt             int64                    `json:"createdAt"`
+	CreatedAtUnixMillis   int64                    `json:"createdAtUnixMillis,omitempty"`
+	PaidAtUnixMillis      int64                    `json:"paidAtUnixMillis,omitempty"`
+	ShippedAtUnixMillis   int64                    `json:"shippedAtUnixMillis,omitempty"`
+	CompletedAtUnixMillis int64                    `json:"completedAtUnixMillis,omitempty"`
+	CanCancel             bool                     `json:"canCancel"`
+	ReceiverName          string                   `json:"receiverName,omitempty"`
+	ReceiverPhone         string                   `json:"receiverPhone,omitempty"`
+	ReceiverAddress       string                   `json:"receiverAddress,omitempty"`
+	LogisticsCompany      string                   `json:"logisticsCompany,omitempty"`
+	TrackingNo            string                   `json:"trackingNo,omitempty"`
+	Remark                string                   `json:"remark,omitempty"`
+	Items                 []WarehouseShipOrderItem `json:"items,omitempty"`
+}
+
+type WarehouseShipOrderListReq struct {
+	Status   int32 `json:"status,optional" form:"status,optional"`
+	Page     int   `json:"page,optional" form:"page,optional"`
+	PageSize int   `json:"pageSize,optional" form:"pageSize,optional"`
+}
+
+type WarehouseShipOrderListResp struct {
+	List          []WarehouseShipOrder `json:"list"`
+	NextPageToken string               `json:"nextPageToken"`
+}
+
+type WarehouseShipOrderNoReq struct {
+	OrderNo string `path:"orderNo" validate:"required,min=1,max=64"`
+}
+
+type CreateWarehouseShipOrderReq struct {
+	ItemIds         []int64  `json:"itemIds,optional"`
+	AssetIds        []string `json:"assetIds,optional"`
+	ReceiverName    string   `json:"receiverName"`
+	ReceiverPhone   string   `json:"receiverPhone"`
+	ReceiverAddress string   `json:"receiverAddress"`
+	Remark          string   `json:"remark,optional"`
+	RequestId       string   `json:"requestId,optional"`
+}

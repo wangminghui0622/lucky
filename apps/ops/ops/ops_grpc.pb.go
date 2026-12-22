@@ -77,6 +77,11 @@ const (
 	Ops_PrepareShipmentOrder_FullMethodName           = "/ops.Ops/PrepareShipmentOrder"
 	Ops_ShipShipmentOrder_FullMethodName              = "/ops.Ops/ShipShipmentOrder"
 	Ops_CloseShipmentOrder_FullMethodName             = "/ops.Ops/CloseShipmentOrder"
+	Ops_ListUserShipmentOrders_FullMethodName         = "/ops.Ops/ListUserShipmentOrders"
+	Ops_GetUserShipmentOrder_FullMethodName           = "/ops.Ops/GetUserShipmentOrder"
+	Ops_CreateUserShipmentOrder_FullMethodName        = "/ops.Ops/CreateUserShipmentOrder"
+	Ops_CancelUserShipmentOrder_FullMethodName        = "/ops.Ops/CancelUserShipmentOrder"
+	Ops_ReceiveUserShipmentOrder_FullMethodName       = "/ops.Ops/ReceiveUserShipmentOrder"
 	Ops_ListSmsRecords_FullMethodName                 = "/ops.Ops/ListSmsRecords"
 	Ops_ListItemFlows_FullMethodName                  = "/ops.Ops/ListItemFlows"
 	Ops_ListBalanceFlows_FullMethodName               = "/ops.Ops/ListBalanceFlows"
@@ -169,6 +174,11 @@ type OpsClient interface {
 	PrepareShipmentOrder(ctx context.Context, in *PrepareShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 	ShipShipmentOrder(ctx context.Context, in *ShipShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 	CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	ListUserShipmentOrders(ctx context.Context, in *ListUserShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error)
+	GetUserShipmentOrder(ctx context.Context, in *GetUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	CreateUserShipmentOrder(ctx context.Context, in *CreateUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	CancelUserShipmentOrder(ctx context.Context, in *CancelUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
+	ReceiveUserShipmentOrder(ctx context.Context, in *ReceiveUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error)
 	ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error)
 	// ── 物品流水查询 ──
 	ListItemFlows(ctx context.Context, in *ListItemFlowsRequest, opts ...grpc.CallOption) (*ListItemFlowsReply, error)
@@ -716,6 +726,51 @@ func (c *opsClient) CloseShipmentOrder(ctx context.Context, in *CloseShipmentOrd
 	return out, nil
 }
 
+func (c *opsClient) ListUserShipmentOrders(ctx context.Context, in *ListUserShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error) {
+	out := new(ListShipmentOrdersReply)
+	err := c.cc.Invoke(ctx, Ops_ListUserShipmentOrders_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) GetUserShipmentOrder(ctx context.Context, in *GetUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_GetUserShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) CreateUserShipmentOrder(ctx context.Context, in *CreateUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_CreateUserShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) CancelUserShipmentOrder(ctx context.Context, in *CancelUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_CancelUserShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) ReceiveUserShipmentOrder(ctx context.Context, in *ReceiveUserShipmentOrderRequest, opts ...grpc.CallOption) (*ShipmentOrder, error) {
+	out := new(ShipmentOrder)
+	err := c.cc.Invoke(ctx, Ops_ReceiveUserShipmentOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) ListSmsRecords(ctx context.Context, in *ListSmsRecordsRequest, opts ...grpc.CallOption) (*ListSmsRecordsReply, error) {
 	out := new(ListSmsRecordsReply)
 	err := c.cc.Invoke(ctx, Ops_ListSmsRecords_FullMethodName, in, out, opts...)
@@ -894,6 +949,11 @@ type OpsServer interface {
 	PrepareShipmentOrder(context.Context, *PrepareShipmentOrderRequest) (*ShipmentOrder, error)
 	ShipShipmentOrder(context.Context, *ShipShipmentOrderRequest) (*ShipmentOrder, error)
 	CloseShipmentOrder(context.Context, *CloseShipmentOrderRequest) (*ShipmentOrder, error)
+	ListUserShipmentOrders(context.Context, *ListUserShipmentOrdersRequest) (*ListShipmentOrdersReply, error)
+	GetUserShipmentOrder(context.Context, *GetUserShipmentOrderRequest) (*ShipmentOrder, error)
+	CreateUserShipmentOrder(context.Context, *CreateUserShipmentOrderRequest) (*ShipmentOrder, error)
+	CancelUserShipmentOrder(context.Context, *CancelUserShipmentOrderRequest) (*ShipmentOrder, error)
+	ReceiveUserShipmentOrder(context.Context, *ReceiveUserShipmentOrderRequest) (*ShipmentOrder, error)
 	ListSmsRecords(context.Context, *ListSmsRecordsRequest) (*ListSmsRecordsReply, error)
 	// ── 物品流水查询 ──
 	ListItemFlows(context.Context, *ListItemFlowsRequest) (*ListItemFlowsReply, error)
@@ -1089,6 +1149,21 @@ func (UnimplementedOpsServer) ShipShipmentOrder(context.Context, *ShipShipmentOr
 }
 func (UnimplementedOpsServer) CloseShipmentOrder(context.Context, *CloseShipmentOrderRequest) (*ShipmentOrder, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CloseShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) ListUserShipmentOrders(context.Context, *ListUserShipmentOrdersRequest) (*ListShipmentOrdersReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListUserShipmentOrders not implemented")
+}
+func (UnimplementedOpsServer) GetUserShipmentOrder(context.Context, *GetUserShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) CreateUserShipmentOrder(context.Context, *CreateUserShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateUserShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) CancelUserShipmentOrder(context.Context, *CancelUserShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CancelUserShipmentOrder not implemented")
+}
+func (UnimplementedOpsServer) ReceiveUserShipmentOrder(context.Context, *ReceiveUserShipmentOrderRequest) (*ShipmentOrder, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReceiveUserShipmentOrder not implemented")
 }
 func (UnimplementedOpsServer) ListSmsRecords(context.Context, *ListSmsRecordsRequest) (*ListSmsRecordsReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListSmsRecords not implemented")
@@ -2180,6 +2255,96 @@ func _Ops_CloseShipmentOrder_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_ListUserShipmentOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUserShipmentOrdersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ListUserShipmentOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ListUserShipmentOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ListUserShipmentOrders(ctx, req.(*ListUserShipmentOrdersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_GetUserShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).GetUserShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_GetUserShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).GetUserShipmentOrder(ctx, req.(*GetUserShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_CreateUserShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateUserShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).CreateUserShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_CreateUserShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).CreateUserShipmentOrder(ctx, req.(*CreateUserShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_CancelUserShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelUserShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).CancelUserShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_CancelUserShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).CancelUserShipmentOrder(ctx, req.(*CancelUserShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_ReceiveUserShipmentOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReceiveUserShipmentOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ReceiveUserShipmentOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ReceiveUserShipmentOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ReceiveUserShipmentOrder(ctx, req.(*ReceiveUserShipmentOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_ListSmsRecords_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListSmsRecordsRequest)
 	if err := dec(in); err != nil {
@@ -2616,6 +2781,26 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CloseShipmentOrder",
 			Handler:    _Ops_CloseShipmentOrder_Handler,
+		},
+		{
+			MethodName: "ListUserShipmentOrders",
+			Handler:    _Ops_ListUserShipmentOrders_Handler,
+		},
+		{
+			MethodName: "GetUserShipmentOrder",
+			Handler:    _Ops_GetUserShipmentOrder_Handler,
+		},
+		{
+			MethodName: "CreateUserShipmentOrder",
+			Handler:    _Ops_CreateUserShipmentOrder_Handler,
+		},
+		{
+			MethodName: "CancelUserShipmentOrder",
+			Handler:    _Ops_CancelUserShipmentOrder_Handler,
+		},
+		{
+			MethodName: "ReceiveUserShipmentOrder",
+			Handler:    _Ops_ReceiveUserShipmentOrder_Handler,
 		},
 		{
 			MethodName: "ListSmsRecords",
