@@ -102,3 +102,11 @@ CREATE TABLE IF NOT EXISTS `kernel_aggregates` LIKE `gacha_play`.`kernel_aggrega
 CREATE TABLE IF NOT EXISTS `kernel_aggregate_events` LIKE `gacha_play`.`kernel_aggregate_events`;
 CREATE TABLE IF NOT EXISTS `kernel_effects` LIKE `gacha_play`.`kernel_effects`;
 CREATE TABLE IF NOT EXISTS `saga_instances` LIKE `gacha_play`.`saga_instances`;
+
+-- ---------- gacha_marketing ----------
+USE `gacha_marketing`;
+
+CREATE TABLE IF NOT EXISTS `kernel_aggregates` LIKE `gacha_play`.`kernel_aggregates`;
+CREATE TABLE IF NOT EXISTS `kernel_aggregate_events` LIKE `gacha_play`.`kernel_aggregate_events`;
+CREATE TABLE IF NOT EXISTS `kernel_effects` LIKE `gacha_play`.`kernel_effects`;
+CREATE TABLE IF NOT EXISTS `saga_instances` LIKE `gacha_play`.`saga_instances`;

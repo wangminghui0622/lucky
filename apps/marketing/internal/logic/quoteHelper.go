@@ -2,9 +2,11 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
+	"lucky/apps/marketing/internal/store"
 	"lucky/apps/marketing/internal/svc"
 	"lucky/apps/marketing/marketing"
 
@@ -69,6 +71,14 @@ type entitlementRow struct {
 
 func quoteToken(requestID string) string {
 	return "q_" + requestID
+}
+
+func quoteStateBlob(q *quoteRow, status int32) json.RawMessage {
+	if q == nil {
+		return json.RawMessage(`{}`)
+	}
+	return store.QuoteBlob(q.QuoteToken, q.RequestID, q.UserID, q.BoxID,
+		q.GrossFen, q.PayableFen, q.CashFen, status)
 }
 
 func quoteStatusName(status int32) string {

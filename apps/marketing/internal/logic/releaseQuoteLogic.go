@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"lucky/apps/marketing/internal/store"
 	"lucky/apps/marketing/internal/svc"
 	"lucky/apps/marketing/marketing"
 
@@ -72,6 +73,15 @@ func (l *ReleaseQuoteLogic) ReleaseQuote(in *marketing.ReleaseQuoteReq) (*market
 		if err := tx.Exec(`UPDATE quote_locks SET status=?, updated_at=NOW()
 			WHERE tenant_id=? AND id=?`, quoteStatusReleased, tenant, q.ID).Error; err != nil {
 			return err
+		}
+		if l.svcCtx.QuoteState != nil {
+			if err := l.svcCtx.QuoteState.TransitionTx(l.ctx, tx, tenant, token,
+				q.Status, quoteStatusReleased, quoteStateBlob(q, quoteStatusReleased), "release quote", "marketing"); err != nil {
+				if errors.Is(err, store.ErrQuoteConflict) {
+					return status.Error(codes.Aborted, "quote status changed, retry")
+				}
+				return err
+			}
 		}
 		if err := l.restoreQuoteLocks(tx, tenant, q, token); err != nil {
 			return err

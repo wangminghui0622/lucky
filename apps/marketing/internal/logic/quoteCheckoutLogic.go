@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"lucky/apps/assets/assets"
+	"lucky/apps/marketing/internal/store"
 	"lucky/apps/marketing/internal/svc"
 	"lucky/apps/marketing/marketing"
 
@@ -159,19 +160,31 @@ func (l *QuoteCheckoutLogic) QuoteCheckout(in *marketing.QuoteCheckoutReq) (*mar
 	token := quoteToken(requestID)
 	expiresAt := time.Now().Add(quoteTTL)
 
-	if existing != nil {
-		if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE quote_locks
-			SET gross_fen=?, coupon_no=?, coupon_discount_fen=?, entitlement_no=?,
-			    use_loyalty_offset=?, loyalty_points_debit=?, loyalty_fen=?, payable_fen=?, cash_fen=?,
-			    status=?, expires_at=?, updated_at=NOW()
-			WHERE tenant_id=? AND id=?`,
-			in.GrossFen, couponNo, couponDiscount, entitlementNo,
-			in.UseLoyaltyOffset, loyaltyPoints, loyaltyFen, payableFen, cashFen,
-			quoteStatusOpen, expiresAt, tenant, existing.ID).Error; err != nil {
-			return nil, status.Error(codes.Internal, err.Error())
+	blob := store.QuoteBlob(token, requestID, in.UserId, in.BoxId, in.GrossFen, payableFen, cashFen, quoteStatusOpen)
+	if err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+		if existing != nil {
+			if err := tx.Exec(`UPDATE quote_locks
+				SET gross_fen=?, coupon_no=?, coupon_discount_fen=?, entitlement_no=?,
+				    use_loyalty_offset=?, loyalty_points_debit=?, loyalty_fen=?, payable_fen=?, cash_fen=?,
+				    status=?, expires_at=?, updated_at=NOW()
+				WHERE tenant_id=? AND id=?`,
+				in.GrossFen, couponNo, couponDiscount, entitlementNo,
+				in.UseLoyaltyOffset, loyaltyPoints, loyaltyFen, payableFen, cashFen,
+				quoteStatusOpen, expiresAt, tenant, existing.ID).Error; err != nil {
+				return err
+			}
+			if l.svcCtx.QuoteState != nil {
+				if err := l.svcCtx.QuoteState.TransitionTx(l.ctx, tx, tenant, token,
+					existing.Status, quoteStatusOpen, blob, "quote recheckout", "marketing"); err != nil {
+					if errors.Is(err, store.ErrQuoteConflict) {
+						return status.Error(codes.Aborted, "quote status changed, retry")
+					}
+					return err
+				}
+			}
+			return nil
 		}
-	} else {
-		if err := l.svcCtx.DB.WithContext(l.ctx).Exec(`INSERT INTO quote_locks
+		if err := tx.Exec(`INSERT INTO quote_locks
 			(quote_token, request_id, user_id, box_id, gross_fen, coupon_no, coupon_discount_fen,
 			 entitlement_no, use_loyalty_offset, loyalty_points_debit, loyalty_fen, payable_fen, cash_fen,
 			 status, expires_at, created_at, updated_at, tenant_id)
@@ -180,8 +193,19 @@ func (l *QuoteCheckoutLogic) QuoteCheckout(in *marketing.QuoteCheckoutReq) (*mar
 			token, requestID, in.UserId, in.BoxId, in.GrossFen, couponNo, couponDiscount,
 			entitlementNo, in.UseLoyaltyOffset, loyaltyPoints, loyaltyFen, payableFen, cashFen,
 			quoteStatusOpen, expiresAt, tenant).Error; err != nil {
-			return nil, status.Error(codes.Internal, err.Error())
+			return err
 		}
+		if l.svcCtx.QuoteState != nil {
+			if err := l.svcCtx.QuoteState.EnsureTx(l.ctx, tx, tenant, token, quoteStatusOpen, blob); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		if _, ok := status.FromError(err); ok {
+			return nil, err
+		}
+		return nil, status.Error(codes.Internal, err.Error())
 	}
 
 	row, err := loadQuote(l.ctx, l.svcCtx.DB, tenant, token, false)

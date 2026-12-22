@@ -12,10 +12,11 @@ import (
 )
 
 type ServiceContext struct {
-	Config  config.Config
-	DB      *gorm.DB
-	Content *store.ContentStore
-	Assets  assetsClient.Assets
+	Config     config.Config
+	DB         *gorm.DB
+	Content    *store.ContentStore
+	QuoteState *store.QuoteStateStore
+	Assets     assetsClient.Assets
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -24,9 +25,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 	return &ServiceContext{
-		Config:  c,
-		DB:      db,
-		Content: store.NewContentStore(db),
-		Assets:  assetsClient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor()))),
+		Config:     c,
+		DB:         db,
+		Content:    store.NewContentStore(db),
+		QuoteState: store.NewQuoteStateStore(db),
+		Assets:     assetsClient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor()))),
 	}
 }

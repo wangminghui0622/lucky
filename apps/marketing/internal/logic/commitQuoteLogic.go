@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"lucky/apps/marketing/internal/store"
 	"lucky/apps/marketing/internal/svc"
 	"lucky/apps/marketing/marketing"
 
@@ -62,6 +63,15 @@ func (l *CommitQuoteLogic) CommitQuote(in *marketing.CommitQuoteReq) (*marketing
 		}
 		if res.RowsAffected == 0 {
 			return status.Error(codes.Aborted, "quote status changed, retry")
+		}
+		if l.svcCtx.QuoteState != nil {
+			if err := l.svcCtx.QuoteState.TransitionTx(l.ctx, tx, tenant, token,
+				quoteStatusLocked, quoteStatusUsed, quoteStateBlob(q, quoteStatusUsed), "commit quote", "marketing"); err != nil {
+				if errors.Is(err, store.ErrQuoteConflict) {
+					return status.Error(codes.Aborted, "quote status changed, retry")
+				}
+				return err
+			}
 		}
 		if q.CouponNo != "" {
 			uc, err := loadUserCouponByNo(l.ctx, tx, tenant, q.UserID, q.CouponNo)
