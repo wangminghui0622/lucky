@@ -89,7 +89,6 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 		return nil, err
 	}
 	ctx := tenantctx.Outgoing(context.WithoutCancel(l.ctx), tenant)
-	from := order.OrderStatus
 	client := l.svcCtx.Gacha.Infinite()
 
 	// 无限赏钱包购买是可重入状态机：
@@ -154,30 +153,14 @@ func (l *BuyLogic) runInfinite(order *store.Order) (*trade.BuyResponse, error) {
 	}
 	order.OrderStatus = store.OrderStatusDrawn
 
-	cashFen := order.CashFen
-	if order.QuoteToken == "" {
-		cashFen = order.AmountFen
-	}
-	if cashFen > 0 {
-		if _, err := l.svcCtx.Assets.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: order.RequestID}); err != nil {
-			l.Logger.Errorf("infinite capture failed request_id=%s: %v", order.RequestID, err)
-			return l.responseInfiniteWith(order, drawn.Order)
-		}
-	}
-	if order.LoyaltyPointsDebit > 0 {
-		if _, err := l.svcCtx.Assets.CaptureHold(ctx, &assets.CaptureHoldRequest{RequestId: LoyaltyHoldID(order.RequestID)}); err != nil {
-			l.Logger.Errorf("infinite loyalty capture failed request_id=%s: %v", order.RequestID, err)
-			return l.responseInfiniteWith(order, drawn.Order)
-		}
-	}
-	if err := commitMarketingQuote(ctx, l.svcCtx, order.QuoteToken); err != nil {
-		l.Logger.Errorf("infinite commit quote failed request_id=%s: %v", order.RequestID, err)
+	inst, err := RunWalletSettlementSaga(ctx, l.svcCtx, order)
+	if err != nil {
+		l.Logger.Errorf("infinite settle saga request_id=%s: %v", order.RequestID, err)
 		return l.responseInfiniteWith(order, drawn.Order)
 	}
-	if err := l.svcCtx.Store.Grant(ctx, order.RequestID, order.AmountFen, from); err != nil {
-		return nil, mapError(l.ctx, err)
+	if inst != nil && inst.State == saga.StateCompleted {
+		order.OrderStatus, order.PaymentStatus = store.OrderStatusGranted, store.PaymentStatusPaid
 	}
-	order.OrderStatus, order.PaymentStatus = store.OrderStatusGranted, store.PaymentStatusPaid
 	return l.responseInfiniteWith(order, drawn.Order)
 }
 

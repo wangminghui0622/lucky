@@ -442,36 +442,17 @@ func (l *BuyLogic) drawOrder(ctx context.Context, order *store.Order) (*gacha.Or
 	return drawn.Order, nil
 }
 
-// settleOrder 在开奖后扣款、提交营销报价并写 trade 订单终态。
-func (l *BuyLogic) settleOrder(ctx context.Context, order *store.Order, from int32) error {
-	cashFen := order.CashFen
-	if order.QuoteToken == "" {
-		// 兼容升级前的无报价订单。
-		cashFen = order.AmountFen
-	}
-	if cashFen > 0 {
-		if err := l.capture(ctx, order.RequestID); err != nil {
-			// 奖品已经产生，不能回滚。下一次同 request_id 查询会继续 capture。
-			l.Logger.Errorf("capture failed request_id=%s: %v", order.RequestID, err)
-			return nil
-		}
-	}
-	if order.LoyaltyPointsDebit > 0 {
-		if err := l.capture(ctx, LoyaltyHoldID(order.RequestID)); err != nil {
-			l.Logger.Errorf("loyalty capture failed request_id=%s: %v", order.RequestID, err)
-			return nil
-		}
-	}
-	if err := commitMarketingQuote(ctx, l.svcCtx, order.QuoteToken); err != nil {
-		// 奖品已产生，保留 DRAWN，等待同 request_id 重试提交报价。
-		l.Logger.Errorf("commit quote failed request_id=%s: %v", order.RequestID, err)
+// settleOrder 在开奖后通过 SAGA 完成扣款、提交营销报价并写 trade 订单终态。
+// 任一步失败时实例会保留，由 recovery worker 按退避继续推进。
+func (l *BuyLogic) settleOrder(ctx context.Context, order *store.Order, _ int32) error {
+	inst, err := RunWalletSettlementSaga(ctx, l.svcCtx, order)
+	if err != nil {
+		l.Logger.Errorf("settle order saga request_id=%s: %v", order.RequestID, err)
 		return nil
 	}
-	// 写订单终态 + order_state_logs；Grant 内部是事务，失败可安全重试。
-	if err := l.svcCtx.Store.Grant(ctx, order.RequestID, order.AmountFen, from); err != nil {
-		return mapError(l.ctx, err)
+	if inst != nil && inst.State == saga.StateCompleted {
+		order.OrderStatus, order.PaymentStatus = store.OrderStatusGranted, store.PaymentStatusPaid
 	}
-	order.OrderStatus, order.PaymentStatus = store.OrderStatusGranted, store.PaymentStatusPaid
 	return nil
 }
 

@@ -25,12 +25,18 @@ import (
 type fakeExpiryAssets struct {
 	assetsClient.Assets
 	released []string
+	captured []string
 	refunds  []*assetsClient.RefundRequest
 }
 
 func (f *fakeExpiryAssets) ReleaseHold(_ context.Context, in *assetsClient.ReleaseHoldRequest, _ ...grpc.CallOption) (*assetsClient.ReleaseHoldResponse, error) {
 	f.released = append(f.released, in.GetRequestId())
 	return &assetsClient.ReleaseHoldResponse{}, nil
+}
+
+func (f *fakeExpiryAssets) CaptureHold(_ context.Context, in *assetsClient.CaptureHoldRequest, _ ...grpc.CallOption) (*assetsClient.CaptureHoldResponse, error) {
+	f.captured = append(f.captured, in.GetRequestId())
+	return &assetsClient.CaptureHoldResponse{}, nil
 }
 
 func (f *fakeExpiryAssets) Refund(_ context.Context, in *assetsClient.RefundRequest, _ ...grpc.CallOption) (*assetsClient.RefundResponse, error) {
@@ -43,12 +49,18 @@ func (f *fakeExpiryAssets) Refund(_ context.Context, in *assetsClient.RefundRequ
 
 type fakeExpiryMarketing struct {
 	marketingClient.Marketing
-	released []string
+	released  []string
+	committed []string
 }
 
 func (f *fakeExpiryMarketing) ReleaseQuote(_ context.Context, in *marketingClient.ReleaseQuoteReq, _ ...grpc.CallOption) (*marketingClient.ReleaseQuoteResp, error) {
 	f.released = append(f.released, in.GetRequestId())
 	return &marketingClient.ReleaseQuoteResp{}, nil
+}
+
+func (f *fakeExpiryMarketing) CommitQuote(_ context.Context, in *marketingClient.CommitQuoteReq, _ ...grpc.CallOption) (*marketingClient.CommitQuoteResp, error) {
+	f.committed = append(f.committed, in.GetQuoteToken())
+	return &marketingClient.CommitQuoteResp{}, nil
 }
 
 type fakeExpiryGacha struct {

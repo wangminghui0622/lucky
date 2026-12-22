@@ -100,6 +100,46 @@ func TestCancelOrderUsesSaga(t *testing.T) {
 	}
 }
 
+func TestWalletSettlementUsesSaga(t *testing.T) {
+	db, svcCtx, assets, marketing, _ := openTradeSagaTest(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	requestID := fmt.Sprintf("trade-saga-settle-%d", time.Now().UnixNano())
+	cleanupTradeSagaOrder(t, db, requestID, logic.SagaTypeOrderSettle)
+	if _, err := svcCtx.Store.Create(ctx, requestID, "key-settle", "hash-settle", 1001, 1000001,
+		store.ModeGashapon, 1, 100, 1, 0, false, "{}", "{}", strings.Repeat("s", 64), time.Now().Add(time.Hour)); err != nil {
+		t.Fatalf("create order: %v", err)
+	}
+	if err := svcCtx.Store.SaveQuote(ctx, requestID, store.QuoteContext{
+		QuoteToken: "quote-settle", GrossFen: 100, PayableFen: 100, CashFen: 100,
+	}); err != nil {
+		t.Fatalf("save quote: %v", err)
+	}
+	order, err := svcCtx.Store.Get(ctx, requestID)
+	if err != nil {
+		t.Fatalf("load order: %v", err)
+	}
+	inst, err := logic.RunWalletSettlementSaga(ctx, svcCtx, order)
+	if err != nil {
+		t.Fatalf("settle saga: %v", err)
+	}
+	if inst == nil || inst.State != saga.StateCompleted || inst.StepIndex != 4 {
+		t.Fatalf("unexpected settlement saga: %+v", inst)
+	}
+	got, err := svcCtx.Store.Get(ctx, requestID)
+	if err != nil {
+		t.Fatalf("reload order: %v", err)
+	}
+	if got.OrderStatus != store.OrderStatusGranted || got.PaymentStatus != store.PaymentStatusPaid {
+		t.Fatalf("unexpected settled order: status=%d payment=%d", got.OrderStatus, got.PaymentStatus)
+	}
+	if len(assets.captured) != 1 || assets.captured[0] != requestID {
+		t.Fatalf("unexpected captures: %v", assets.captured)
+	}
+	if len(marketing.committed) != 1 || marketing.committed[0] != "quote-settle" {
+		t.Fatalf("unexpected quote commits: %v", marketing.committed)
+	}
+}
+
 func TestPaidFailureCompensationUsesSaga(t *testing.T) {
 	db, svcCtx, assets, marketing, gacha := openTradeSagaTest(t)
 	ctx := tenantctx.WithTenant(context.Background(), 1)

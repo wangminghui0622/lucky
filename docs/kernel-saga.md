@@ -125,6 +125,7 @@ trade 当前已接入的 SAGA 类型（统一定义在 `apps/trade/internal/logi
 | `trade.wallet.expire` | 钱包/零现金订单过期 | 释放冻结/报价/库存 → 订单 EXPIRED |
 | `trade.order.cancel` | 用户取消订单 | 释放冻结/报价/库存 → 订单 CLOSED |
 | `trade.order.abort` | 钱包购买失败中止 | 释放冻结/报价/库存 → 订单 FAILED |
+| `trade.order.settle` | 钱包/无限赏开奖后结算 | 捕获现金/积分冻结 → 核销报价 → 订单 GRANTED |
 | `trade.paid.refund` | 已支付但预占/开奖确定失败 | 释放库存 → 渠道退款 → 释放报价 → 订单 REFUNDED/FAILED |
 
 同步路径会立即推进实例；若下游暂时失败，实例保留为待重试状态并返回可重试错误，
@@ -149,7 +150,7 @@ trade 当前已接入的 SAGA 类型（统一定义在 `apps/trade/internal/logi
    - `apps/trade/internal/worker/saga_recovery.go` 将外部支付失败/关闭后的释放与关单
      收敛为 `trade.external.expire` SAGA（release_holds → release_quote → release_gacha →
      expire_order），由 `saga.Runner` 重试和恢复；
-   - 后续已把钱包过期、用户取消、钱包购买失败中止、支付后失败退款统一接入同一套
+   - 后续已把钱包过期、用户取消、钱包购买失败中止、开奖后结算、支付后失败退款统一接入同一套
      trade SAGA 定义；`saga.Runner.Get` 支持同步检查实例状态；
 3. **第三阶段（玩法链路，已完成首版接入）**：
    - `pkg/utils/gamekit/kernel.go` 新增 `SessionDecider` / `SessionKernel`，把现有

@@ -28,10 +28,23 @@ const (
 	SagaTypeOrderAbort = "trade.order.abort"
 	// SagaTypePaidRefund 已支付但预占/开奖确定失败后的退款补偿。
 	SagaTypePaidRefund = "trade.paid.refund"
+	// SagaTypeOrderSettle 钱包购买开奖后的扣款、核销报价和履约。
+	SagaTypeOrderSettle = "trade.order.settle"
 
 	orderClosingStepCount = 4
 	paidRefundStepCount   = 4
+	orderSettleStepCount  = 4
 )
+
+type orderSettlePayload struct {
+	RequestID          string `json:"requestId"`
+	AmountFen          int64  `json:"amountFen"`
+	PaymentID          string `json:"paymentId"`
+	QuoteToken         string `json:"quoteToken"`
+	Reason             string `json:"reason"`
+	CashFen            int64  `json:"cashFen"`
+	LoyaltyPointsDebit int64  `json:"loyaltyPointsDebit"`
+}
 
 type orderClosingPayload struct {
 	RequestID     string `json:"requestId"`
@@ -76,6 +89,11 @@ func NewTradeSagaRunner(svcCtx *svc.ServiceContext) *saga.Runner {
 	registry.MustRegister(saga.Definition{
 		Type:        SagaTypePaidRefund,
 		Steps:       paidRefundSteps(svcCtx),
+		MaxAttempts: 5,
+	})
+	registry.MustRegister(saga.Definition{
+		Type:        SagaTypeOrderSettle,
+		Steps:       orderSettleSteps(svcCtx),
 		MaxAttempts: 5,
 	})
 	return saga.NewRunner(svcCtx.DB, registry)
@@ -278,6 +296,145 @@ func paidRefundSteps(svcCtx *svc.ServiceContext) []saga.Step {
 			},
 		},
 	}
+}
+
+func orderSettleSteps(svcCtx *svc.ServiceContext) []saga.Step {
+	return []saga.Step{
+		{
+			Name: "capture_cash_hold",
+			Execute: func(ctx context.Context, inst *saga.Instance) error {
+				payload, err := decodeSettlePayload(inst)
+				if err != nil {
+					return saga.Permanent(err)
+				}
+				if payload.CashFen <= 0 {
+					return nil
+				}
+				orderCtx := tenantctx.WithTenant(ctx, inst.TenantID)
+				if _, err := svcCtx.Assets.CaptureHold(orderCtx, &assets.CaptureHoldRequest{RequestId: payload.RequestID}); err != nil {
+					return err
+				}
+				return nil
+			},
+		},
+		{
+			Name: "capture_loyalty_hold",
+			Execute: func(ctx context.Context, inst *saga.Instance) error {
+				payload, err := decodeSettlePayload(inst)
+				if err != nil {
+					return saga.Permanent(err)
+				}
+				if payload.LoyaltyPointsDebit <= 0 {
+					return nil
+				}
+				orderCtx := tenantctx.WithTenant(ctx, inst.TenantID)
+				if _, err := svcCtx.Assets.CaptureHold(orderCtx, &assets.CaptureHoldRequest{
+					RequestId: LoyaltyHoldID(payload.RequestID),
+				}); err != nil {
+					return err
+				}
+				return nil
+			},
+		},
+		{
+			Name: "commit_quote",
+			Execute: func(ctx context.Context, inst *saga.Instance) error {
+				payload, err := decodeSettlePayload(inst)
+				if err != nil {
+					return saga.Permanent(err)
+				}
+				if payload.QuoteToken == "" {
+					return nil
+				}
+				orderCtx := tenantctx.WithTenant(ctx, inst.TenantID)
+				return commitMarketingQuote(orderCtx, svcCtx, payload.QuoteToken)
+			},
+		},
+		{
+			Name: "grant_order",
+			Execute: func(ctx context.Context, inst *saga.Instance) error {
+				payload, err := decodeSettlePayload(inst)
+				if err != nil {
+					return saga.Permanent(err)
+				}
+				orderCtx := tenantctx.WithTenant(ctx, inst.TenantID)
+				order, err := svcCtx.Store.Get(orderCtx, payload.RequestID)
+				if err != nil {
+					if errors.Is(err, store.ErrNotFound) {
+						return saga.Permanent(err)
+					}
+					return err
+				}
+				if order.OrderStatus == store.OrderStatusGranted || store.IsOrderFinal(order.OrderStatus) {
+					return nil
+				}
+				if !store.CanTransitionOrder(order.OrderStatus, store.OrderStatusGranted) {
+					return nil
+				}
+				from := order.OrderStatus
+				if err := svcCtx.Store.Grant(orderCtx, payload.RequestID, order.AmountFen, from); err != nil {
+					if errors.Is(err, store.ErrInvalidTransition) || errors.Is(err, store.ErrConflict) {
+						return nil
+					}
+					return err
+				}
+				_ = svcCtx.Store.AddLog(orderCtx, payload.RequestID, from, store.OrderStatusGranted, payload.Reason)
+				return nil
+			},
+		},
+	}
+}
+
+func decodeSettlePayload(inst *saga.Instance) (*orderSettlePayload, error) {
+	var payload orderSettlePayload
+	if err := json.Unmarshal(inst.Payload, &payload); err != nil {
+		return nil, err
+	}
+	if payload.RequestID == "" {
+		return nil, errors.New("requestId is required")
+	}
+	if payload.Reason == "" {
+		payload.Reason = "wallet order settled"
+	}
+	return &payload, nil
+}
+
+// RunWalletSettlementSaga 用于钱包购物开奖后的扣款、核销报价和订单履约。
+// 任一步失败会保留实例，由 recovery worker 继续推进。
+func RunWalletSettlementSaga(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order) (*saga.Instance, error) {
+	if svcCtx == nil || order == nil || order.RequestID == "" {
+		return nil, errors.New("invalid order settlement saga request")
+	}
+	runner := NewTradeSagaRunner(svcCtx)
+	if runner == nil {
+		return nil, errors.New("trade saga runner is not configured")
+	}
+	tenant := order.TenantID
+	if tenant <= 0 {
+		if id, err := tenantID(ctx); err == nil {
+			tenant = id
+		}
+	}
+	if tenant <= 0 {
+		return nil, errors.New("tenant is required for settlement saga")
+	}
+	cashFen := order.CashFen
+	if order.QuoteToken == "" {
+		cashFen = order.AmountFen
+	}
+	payload, err := json.Marshal(orderSettlePayload{
+		RequestID: order.RequestID, AmountFen: order.AmountFen, PaymentID: order.PaymentID,
+		QuoteToken: order.QuoteToken, Reason: "wallet order settled",
+		CashFen: cashFen, LoyaltyPointsDebit: order.LoyaltyPointsDebit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	inst, err := runner.Start(ctx, tenant, SagaTypeOrderSettle, order.RequestID, payload)
+	if err != nil {
+		return nil, err
+	}
+	return advanceSaga(ctx, runner, inst.ID, orderSettleStepCount)
 }
 
 func decodeClosingPayload(inst *saga.Instance, defaultTarget, defaultPayment int32) (*orderClosingPayload, error) {
