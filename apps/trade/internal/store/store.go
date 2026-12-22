@@ -2,9 +2,11 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
+	"lucky/pkg/utils/kernel"
 	"lucky/pkg/utils/tenantctx"
 
 	"gorm.io/gorm"
@@ -18,11 +20,46 @@ var (
 )
 
 type Store struct {
-	db *gorm.DB
+	db     *gorm.DB
+	kernel *kernel.GormStore
 }
 
 func New(db *gorm.DB) *Store {
-	return &Store{db: db}
+	registry := kernel.NewRegistry()
+	registry.MustRegister(&OrderDecider{})
+	return &Store{db: db, kernel: kernel.NewGormStore(db, registry)}
+}
+
+func (s *Store) orderRef(tenant int64, requestID string) kernel.AggregateRef {
+	return kernel.AggregateRef{TenantID: tenant, Type: OrderAggregateType, Key: requestID}
+}
+
+// applyOrderTransition 通过统一内核校验状态迁移、写聚合事件，再更新 orders 投影。
+func (s *Store) applyOrderTransition(ctx context.Context, tx *gorm.DB, tenant int64, requestID string, from int32, transition OrderTransition) error {
+	ref := s.orderRef(tenant, requestID)
+	if err := s.kernel.EnsureTx(ctx, tx, ref, from, json.RawMessage(`{}`)); err != nil {
+		return err
+	}
+	payload, err := json.Marshal(transition)
+	if err != nil {
+		return err
+	}
+	actor := transition.Actor
+	if actor == "" {
+		actor = "trade-rpc"
+	}
+	_, _, err = s.kernel.ExecuteTx(ctx, tx, ref, kernel.Command{
+		Type:    "transition",
+		Payload: payload,
+		Actor:   actor,
+	})
+	if err != nil {
+		if errors.Is(err, kernel.ErrDeciderNotFound) {
+			return ErrInvalidTransition
+		}
+		return err
+	}
+	return nil
 }
 
 type Order struct {
@@ -166,7 +203,12 @@ func (s *Store) Create(ctx context.Context, requestID, idempotencyKey, hash stri
 		EngineSeed:           engineSeed,
 		ExpireAt:             expireAt,
 	}
-	if err := s.db.WithContext(ctx).Create(order).Error; err != nil {
+	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(order).Error; err != nil {
+			return err
+		}
+		return s.kernel.EnsureTx(ctx, tx, s.orderRef(tenant, requestID), OrderStatusCreated, json.RawMessage(`{}`))
+	}); err != nil {
 		return nil, err
 	}
 	return order, nil
@@ -195,6 +237,12 @@ func (s *Store) Update(ctx context.Context, requestID string, amount int64, paym
 		if !CanTransitionOrder(current, orderStatus) {
 			return ErrInvalidTransition
 		}
+		if err := s.applyOrderTransition(ctx, tx, tenant, requestID, current, OrderTransition{
+			OrderStatus: orderStatus, PaymentStatus: paymentStatus, AmountFen: amount,
+			PaymentID: paymentID, Reason: "store.update", Actor: "trade-rpc",
+		}); err != nil {
+			return err
+		}
 		updated := tx.Model(&Order{}).
 			Where("tenant_id = ? AND request_id = ? AND order_status = ?", tenant, requestID, current).
 			Updates(map[string]any{
@@ -220,20 +268,51 @@ func (s *Store) MarkPaying(ctx context.Context, requestID string, amount int64, 
 	if err != nil {
 		return false, err
 	}
-	res := s.db.WithContext(ctx).Model(&Order{}).
-		Where("tenant_id = ? AND request_id = ? AND order_status IN (?, ?)",
-			tenant, requestID, OrderStatusCreated, OrderStatusReserved).
-		Updates(map[string]any{
-			"amount_fen":     amount,
-			"payment_status": PaymentStatusPaying,
-			"order_status":   OrderStatusPaying,
-			"payment_id":     paymentID,
-			"updated_at":     time.Now(),
-		})
-	if res.Error != nil {
-		return false, res.Error
+	affected := false
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var current int32
+		res := tx.Model(&Order{}).
+			Clauses(clause.Locking{Strength: "UPDATE"}).
+			Select("order_status").
+			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
+			Scan(&current)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return nil
+		}
+		if current != OrderStatusCreated && current != OrderStatusReserved {
+			return nil
+		}
+		if err := s.applyOrderTransition(ctx, tx, tenant, requestID, current, OrderTransition{
+			OrderStatus: OrderStatusPaying, PaymentStatus: PaymentStatusPaying,
+			AmountFen: amount, PaymentID: paymentID, Reason: "mark paying", Actor: "trade-rpc",
+		}); err != nil {
+			return err
+		}
+		updated := tx.Model(&Order{}).
+			Where("tenant_id = ? AND request_id = ? AND order_status = ?", tenant, requestID, current).
+			Updates(map[string]any{
+				"amount_fen":     amount,
+				"payment_status": PaymentStatusPaying,
+				"order_status":   OrderStatusPaying,
+				"payment_id":     paymentID,
+				"updated_at":     time.Now(),
+			})
+		if updated.Error != nil {
+			return updated.Error
+		}
+		if updated.RowsAffected != 1 {
+			return ErrConflict
+		}
+		affected = true
+		return nil
+	})
+	if err != nil {
+		return false, err
 	}
-	return res.RowsAffected == 1, nil
+	return affected, nil
 }
 
 func (s *Store) Grant(ctx context.Context, requestID string, amount int64, from int32) error {
@@ -245,6 +324,12 @@ func (s *Store) Grant(ctx context.Context, requestID string, amount int64, from 
 		return ErrInvalidTransition
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := s.applyOrderTransition(ctx, tx, tenant, requestID, from, OrderTransition{
+			OrderStatus: OrderStatusGranted, PaymentStatus: PaymentStatusPaid,
+			AmountFen: amount, Reason: "wallet purchase granted", Actor: "trade-rpc",
+		}); err != nil {
+			return err
+		}
 		updated := tx.Model(&Order{}).
 			Where("tenant_id = ? AND request_id = ? AND order_status = ?", tenant, requestID, from).
 			Updates(map[string]any{
@@ -279,6 +364,12 @@ func (s *Store) Fail(ctx context.Context, requestID string, amount int64, from i
 		return ErrInvalidTransition
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := s.applyOrderTransition(ctx, tx, tenant, requestID, from, OrderTransition{
+			OrderStatus: OrderStatusFailed, PaymentStatus: PaymentStatusUnpaid,
+			AmountFen: amount, Reason: reason, Actor: "trade-rpc",
+		}); err != nil {
+			return err
+		}
 		updated := tx.Model(&Order{}).
 			Where("tenant_id = ? AND request_id = ? AND order_status = ?", tenant, requestID, from).
 			Updates(map[string]any{

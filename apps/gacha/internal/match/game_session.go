@@ -11,7 +11,11 @@ import (
 
 const gameSessionModeMatch = "match"
 
-// syncMatchSession 维护对对碰在 game_sessions 的状态快照。
+var matchSessionKernel = gamekit.NewSessionKernel(
+	gamekit.NewSessionDecider(gameSessionModeMatch, SessionMachine, MatchSessionAwaitingDestiny),
+)
+
+// syncMatchSession 维护对对碰在 game_sessions 的状态快照，并同步统一内核聚合。
 // game_sessions.state 是状态事实源；match_sessions.state 保留历史兼容。
 func syncMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, state int32) error {
 	if session == nil {
@@ -28,7 +32,7 @@ func syncMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, session *s
 	if err != nil {
 		return err
 	}
-	return tx.WithContext(ctx).Exec(`INSERT INTO game_sessions
+	if err := tx.WithContext(ctx).Exec(`INSERT INTO game_sessions
 		(tenant_id, mode, request_id, user_id, pool_id, state, state_blob, version, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE
@@ -37,7 +41,11 @@ func syncMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, session *s
 			version=version+1,
 			updated_at=NOW()`,
 		tenant, gameSessionModeMatch, session.RequestID, session.UserID, session.PoolID,
-		state, string(blob)).Error
+		state, string(blob)).Error; err != nil {
+		return err
+	}
+	return matchSessionKernel.SyncStateTx(ctx, tx, tenant, gameSessionModeMatch,
+		session.RequestID, state, blob)
 }
 
 func transitionMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, session *sessionRow, from, to int32) error {
@@ -53,6 +61,10 @@ func transitionMatchSession(ctx context.Context, tx *gorm.DB, tenant int64, sess
 		"destinyPattern":  session.DestinyPattern,
 	})
 	if err != nil {
+		return err
+	}
+	if err := matchSessionKernel.TransitionTx(ctx, tx, tenant, gameSessionModeMatch,
+		session.RequestID, from, to, blob, "projection.transition", "gacha"); err != nil {
 		return err
 	}
 	res := tx.WithContext(ctx).Exec(`UPDATE game_sessions

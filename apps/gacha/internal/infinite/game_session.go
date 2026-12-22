@@ -11,7 +11,11 @@ import (
 
 const gameSessionModeInfinite = "infinite"
 
-// syncInfiniteSession 维护无限赏在 game_sessions 的状态快照。
+var infiniteSessionKernel = gamekit.NewSessionKernel(
+	gamekit.NewSessionDecider(gameSessionModeInfinite, InfiniteOrderMachine, orderCreated),
+)
+
+// syncInfiniteSession 维护无限赏在 game_sessions 的状态快照，并同步统一内核聚合。
 // game_sessions.state 是状态事实源；infinite_orders.status 仅保留历史兼容。
 func syncInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, userID, poolID int64,
 	requestID string, count int32, amountFen int64, state int32) error {
@@ -24,7 +28,7 @@ func syncInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, user
 	if err != nil {
 		return err
 	}
-	return tx.WithContext(ctx).Exec(`INSERT INTO game_sessions
+	if err := tx.WithContext(ctx).Exec(`INSERT INTO game_sessions
 		(tenant_id, mode, request_id, user_id, pool_id, state, state_blob, version, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE
@@ -32,7 +36,11 @@ func syncInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID, user
 			state_blob=VALUES(state_blob),
 			version=version+1,
 			updated_at=NOW()`,
-		tenant, gameSessionModeInfinite, requestID, userID, poolID, state, string(blob)).Error
+		tenant, gameSessionModeInfinite, requestID, userID, poolID, state, string(blob)).Error; err != nil {
+		return err
+	}
+	return infiniteSessionKernel.SyncStateTx(ctx, tx, tenant, gameSessionModeInfinite,
+		requestID, state, blob)
 }
 
 // ResyncInfiniteSession 用 infinite_orders 的旧状态做前向修复。
@@ -79,6 +87,10 @@ func transitionInfiniteSession(ctx context.Context, tx *gorm.DB, tenant, orderID
 		"amountFen": amountFen,
 	})
 	if err != nil {
+		return err
+	}
+	if err := infiniteSessionKernel.TransitionTx(ctx, tx, tenant, gameSessionModeInfinite,
+		requestID, from, to, blob, "projection.transition", "gacha"); err != nil {
 		return err
 	}
 	res := tx.WithContext(ctx).Exec(`UPDATE game_sessions

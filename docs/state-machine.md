@@ -1,6 +1,9 @@
 # 状态机与玩法接入
 
-本项目没有照搬 server_v2 的完整事件溯源内核，而是先落一层轻量状态机：
+> 统一内核与通用 SAGA 的落地及迁移进展见 [kernel-saga.md](kernel-saga.md)。
+> 本文保留现有 `statekit` / `gamekit` / `game_sessions` 状态机的实现说明。
+
+现有玩法仍复用轻量状态机：
 
 ```text
 pkg/utils/statekit
@@ -11,6 +14,8 @@ pkg/utils/statekit
 ```
 
 状态机只负责“迁移是否合法”，数据库事务、幂等和 side effect 仍由业务层负责。
+交易订单与三玩法会话已在同一事务内同步写入统一内核聚合与事件流，见
+[kernel-saga.md](kernel-saga.md)；`game_sessions` 仍是状态事实源和后台状态中心投影。
 
 ## 1. 交易订单状态机
 

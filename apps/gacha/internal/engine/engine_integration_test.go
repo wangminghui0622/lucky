@@ -43,6 +43,10 @@ func testEngineDB(t *testing.T) (*gorm.DB, context.Context) {
 func cleanupEnginePool(t *testing.T, db *gorm.DB, poolID int64) {
 	t.Helper()
 	_ = db.Exec("DELETE FROM gashapon_outbox_events WHERE tenant_id=1 AND aggregate_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id=1 AND pool_id=?)", poolID).Error
+	_ = db.Exec(`DELETE FROM kernel_aggregate_events WHERE tenant_id=1 AND aggregate_type='game.session.gashapon'
+		AND aggregate_key IN (SELECT request_id FROM gashapon_orders WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
+	_ = db.Exec(`DELETE FROM kernel_aggregates WHERE tenant_id=1 AND aggregate_type='game.session.gashapon'
+		AND aggregate_key IN (SELECT request_id FROM gashapon_orders WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
 	for _, q := range []string{
 		"DELETE FROM game_session_transitions WHERE tenant_id=1 AND mode='gashapon' AND request_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM game_sessions WHERE tenant_id=1 AND mode='gashapon' AND request_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id=1 AND pool_id=?)",
@@ -102,11 +106,42 @@ func TestGashaponEngineLifecycle(t *testing.T) {
 	if err != nil || snapshot.Version != 2 {
 		t.Fatalf("unexpected snapshot: %+v err=%v", snapshot, err)
 	}
+	assertSessionKernel(t, db, "game.session.gashapon", requestID, 4, 1, 1)
+}
+
+func assertSessionKernel(t *testing.T, db *gorm.DB, aggregateType, requestID string,
+	wantState int32, minVersion, minEvents int64) {
+	t.Helper()
+	var row struct {
+		State   int32
+		Version int64
+	}
+	if err := db.Raw(`SELECT state, version FROM kernel_aggregates
+		WHERE tenant_id=1 AND aggregate_type=? AND aggregate_key=?`, aggregateType, requestID).
+		Scan(&row).Error; err != nil {
+		t.Fatalf("load kernel aggregate: %v", err)
+	}
+	if row.State != wantState || row.Version < minVersion {
+		t.Fatalf("unexpected kernel aggregate %s/%s state=%d version=%d", aggregateType, requestID, row.State, row.Version)
+	}
+	var events int64
+	if err := db.Raw(`SELECT COUNT(*) FROM kernel_aggregate_events
+		WHERE tenant_id=1 AND aggregate_type=? AND aggregate_key=?`, aggregateType, requestID).
+		Scan(&events).Error; err != nil {
+		t.Fatalf("count kernel events: %v", err)
+	}
+	if events < minEvents {
+		t.Fatalf("expected at least %d kernel events for %s/%s, got %d", minEvents, aggregateType, requestID, events)
+	}
 }
 
 func cleanupInfiniteEnginePool(t *testing.T, db *gorm.DB, poolID int64) {
 	t.Helper()
 	_ = db.Exec("DELETE FROM infinite_outbox_events WHERE tenant_id=1 AND aggregate_id IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)", poolID).Error
+	_ = db.Exec(`DELETE FROM kernel_aggregate_events WHERE tenant_id=1 AND aggregate_type='game.session.infinite'
+		AND aggregate_key IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
+	_ = db.Exec(`DELETE FROM kernel_aggregates WHERE tenant_id=1 AND aggregate_type='game.session.infinite'
+		AND aggregate_key IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
 	for _, q := range []string{
 		"DELETE FROM game_session_transitions WHERE tenant_id=1 AND mode='infinite' AND request_id IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM game_sessions WHERE tenant_id=1 AND mode='infinite' AND request_id IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)",
@@ -147,8 +182,9 @@ func TestInfiniteEngineLifecycle(t *testing.T) {
 		"paymentMethod": 1,
 		"engineSeed":    "4444444444444444444444444444444444444444444444444444444444444444",
 	})
+	requestID := fmt.Sprintf("engine-infinite-draw-%d", time.Now().UnixNano())
 	sessionID, err := engine.Start(ctx, gamekit.StartInput{
-		UserID: 1001, PoolID: pool.Pool.Id, RequestID: fmt.Sprintf("engine-infinite-draw-%d", time.Now().UnixNano()),
+		UserID: 1001, PoolID: pool.Pool.Id, RequestID: requestID,
 		Count: 1, Options: options,
 	})
 	if err != nil {
@@ -158,6 +194,7 @@ func TestInfiniteEngineLifecycle(t *testing.T) {
 	if err != nil || snapshot.State != 4 {
 		t.Fatalf("unexpected infinite snapshot: %+v err=%v", snapshot, err)
 	}
+	assertSessionKernel(t, db, "game.session.infinite", requestID, 4, 1, 1)
 }
 
 func cleanupMatchEnginePool(t *testing.T, db *gorm.DB, poolID int64) {
@@ -166,6 +203,10 @@ func cleanupMatchEnginePool(t *testing.T, db *gorm.DB, poolID int64) {
 		aggregate_id IN (SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?) OR
 		aggregate_id IN (SELECT CAST(id AS CHAR) COLLATE utf8mb4_0900_ai_ci FROM match_sessions WHERE tenant_id=1 AND pool_id=?))`,
 		poolID, poolID).Error
+	_ = db.Exec(`DELETE FROM kernel_aggregate_events WHERE tenant_id=1 AND aggregate_type='game.session.match'
+		AND aggregate_key IN (SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
+	_ = db.Exec(`DELETE FROM kernel_aggregates WHERE tenant_id=1 AND aggregate_type='game.session.match'
+		AND aggregate_key IN (SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
 	for _, q := range []string{
 		"DELETE FROM match_awards WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM match_settlements WHERE tenant_id=1 AND session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
@@ -204,9 +245,10 @@ func TestMatchEngineLifecycle(t *testing.T) {
 
 	engine := NewMatchEngine(db)
 	options, _ := json.Marshal(map[string]any{"paymentId": "pay-match"})
+	requestID := fmt.Sprintf("engine-match-start-%d", time.Now().UnixNano())
 	sessionID, err := engine.Start(ctx, gamekit.StartInput{
 		UserID: 1001, PoolID: pool.Pool.Id,
-		RequestID: fmt.Sprintf("engine-match-start-%d", time.Now().UnixNano()), Options: options,
+		RequestID: requestID, Options: options,
 	})
 	if err != nil {
 		t.Fatalf("engine start: %v", err)
@@ -219,4 +261,5 @@ func TestMatchEngineLifecycle(t *testing.T) {
 	if result.State != match.MatchSessionPlaying {
 		t.Fatalf("expected PLAYING state, got %d", result.State)
 	}
+	assertSessionKernel(t, db, "game.session.match", requestID, match.MatchSessionPlaying, 1, 1)
 }

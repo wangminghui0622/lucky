@@ -11,8 +11,13 @@ import (
 
 const gameSessionModeGashapon = "gashapon"
 
+var gashaponSessionKernel = gamekit.NewSessionKernel(
+	gamekit.NewSessionDecider(gameSessionModeGashapon, GashaponOrderMachine, orderCreated),
+)
+
 // syncGashaponSession 维护吉祥赏在 game_sessions 的状态快照。
 // game_sessions.state 是状态事实源；gashapon_orders 保存订单、票号和履约明细。
+// 同时把状态同步到统一内核聚合与事件流，供跨玩法审计和后续副作用统一。
 func syncGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, order *Order, state int32) error {
 	if order == nil {
 		return nil
@@ -31,7 +36,7 @@ func syncGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, order *
 	if err != nil {
 		return err
 	}
-	return tx.WithContext(ctx).Exec(`INSERT INTO game_sessions
+	if err := tx.WithContext(ctx).Exec(`INSERT INTO game_sessions
 		(tenant_id, mode, request_id, user_id, pool_id, state, state_blob, version, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
 		ON DUPLICATE KEY UPDATE
@@ -40,7 +45,11 @@ func syncGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, order *
 			version=version+1,
 			updated_at=NOW()`,
 		tenant, gameSessionModeGashapon, order.RequestID, order.UserID, order.PoolID,
-		state, string(blob)).Error
+		state, string(blob)).Error; err != nil {
+		return err
+	}
+	return gashaponSessionKernel.SyncStateTx(ctx, tx, tenant, gameSessionModeGashapon,
+		order.RequestID, state, blob)
 }
 
 // ResyncGashaponSession 用 gashapon_orders 的旧状态做前向修复。
@@ -90,6 +99,10 @@ func transitionGashaponSession(ctx context.Context, tx *gorm.DB, tenant int64, o
 		"paymentMethod": order.PaymentMethod,
 	})
 	if err != nil {
+		return err
+	}
+	if err := gashaponSessionKernel.TransitionTx(ctx, tx, tenant, gameSessionModeGashapon,
+		order.RequestID, from, to, blob, "projection.transition", "gacha"); err != nil {
 		return err
 	}
 	res := tx.WithContext(ctx).Exec(`UPDATE game_sessions

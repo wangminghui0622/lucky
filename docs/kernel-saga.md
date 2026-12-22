@@ -1,0 +1,150 @@
+# 统一内核与通用 SAGA（保留 GORM）
+
+## 1. 结论
+
+可以保留 GORM，不需要切换 sqlc/纯 SQL。GORM 只是持久化层，统一内核和 SAGA 是
+领域建模与一致性编排层；两者不冲突。
+
+本次先在旧项目 `lucky` 增加可复用的基础设施，不破坏现有 `game_sessions`、
+`statekit`、`gamekit`、五张 outbox 表和现有业务接口：
+
+- `pkg/utils/kernel`：Aggregate / Command / Event / Effect / Decider / Registry + GORM Store + EffectWorker
+- `pkg/utils/saga`：GORM 持久化 SAGA Runner + 步骤重试/逆向补偿/租约恢复
+- `script/sqls/38_kernel_saga.sql`：`kernel_aggregates`、`kernel_aggregate_events`、
+  `kernel_effects`、`saga_instances` 建表脚本（`gacha_play` / `gacha_trade` / `gacha_assets`）
+
+## 2. 统一内核
+
+核心约束：
+
+1. **决策纯函数化**：`kernel.Decider` 只接收当前聚合快照和命令，返回下一状态、事件和
+   副作用。业务不再把“状态迁移 + 事件生成”散落在 handler 中。
+2. **聚合是状态事实源**：`kernel_aggregates` 保存 `state`、`state_blob`、`version`；
+   更新使用 `WHERE id=? AND version=?` 乐观锁。
+3. **事务内落事件**：每次 `ExecuteTx` 在同一 GORM 事务内更新聚合、写
+   `kernel_aggregate_events`、写 `kernel_effects`，业务表写入也在调用方同一事务内。
+4. **统一异步副作用**：需要发奖、通知、补偿的动作通过 `kernel.Effect` 写入
+   `kernel_effects`，由 `kernel.EffectWorker` 按租约领取、幂等重试、失败落死信/失败态。
+5. **迁移兼容**：旧 `statekit.Machine` 可以直接在 `Decider.Decide` 中调用；也可实现
+   `kernel.TransitionValidator` 让 `GormStore` 在落库前统一校验收敛。
+
+示例（伪代码）：
+
+```go
+type OrderDecider struct{}
+
+func (d *OrderDecider) AggregateType() string { return "trade.order" }
+func (d *OrderDecider) InitialState() int32   { return 0 }
+
+func (d *OrderDecider) Decide(ctx context.Context, agg kernel.Aggregate, cmd kernel.Command) (kernel.Result, error) {
+    // 用已有 statekit / 业务规则校验迁移
+    // 生成事件和副作用
+    return kernel.Result{
+        State: nextStatus,
+        Blob:  nextBlob,
+        Events: []kernel.Event{{Type: "order.paid", Payload: payload}},
+        Effects: []kernel.Effect{{Type: "gacha.draw", Payload: payload}},
+    }, nil
+}
+```
+
+## 3. 通用 SAGA
+
+`pkg/utils/saga` 使用 `saga_instances` 表保存每个实例的状态、步骤进度、尝试次数、
+租约和步骤间上下文：
+
+```text
+1 RUNNING       执行中
+2 COMPLETED     正向步骤全部成功
+3 COMPENSATING  正在逆向补偿
+4 COMPENSATED   补偿完成
+5 FAILED        补偿失败/不可恢复
+```
+
+使用方式：
+
+```go
+registry := saga.NewRegistry()
+registry.MustRegister(saga.Definition{
+    Type: "trade.external.order",
+    Steps: []saga.Step{
+        {
+            Name:       "reserve_gacha",
+            Execute:    func(ctx context.Context, s *saga.Instance) error { ... },
+            Compensate: func(ctx context.Context, s *saga.Instance) error { ... },
+        },
+        {
+            Name:       "create_payment",
+            Execute:    func(ctx context.Context, s *saga.Instance) error { ... },
+            Compensate: func(ctx context.Context, s *saga.Instance) error { ... },
+        },
+    },
+})
+runner := saga.NewRunner(db, registry)
+inst, _ := runner.Start(ctx, tenantID, "trade.external.order", requestID, payload)
+```
+
+特性：
+
+- `Start` 按 `(tenant_id, saga_type, saga_key)` 幂等创建，重复请求返回同一实例；
+- `Advance` 通过 `FOR UPDATE SKIP LOCKED` 领取，执行步骤时升级版本并持有租约；
+- 步骤失败按指数退避重试；超过 `MaxAttempts` 或返回 `saga.Permanent(err)` 时自动进入补偿；
+- 补偿按已完成步骤逆序执行；补偿本身同样支持重试和租约恢复；
+- `RunOnce` 可直接接入现有 `worker/recovery.go` 的 ticker，替换各业务各自维护的恢复扫描。
+
+## 4. 迁移进展
+
+1. **第一阶段（已完成）**：引入 kernel/saga 包、数据库表、测试和文档；
+2. **第二阶段（交易链路，已完成首版接入）**：
+   - `apps/trade/internal/store/order_decider.go` 定义 `trade.order` 聚合 Decider，复用
+     `OrderMachine` 校验迁移并生成 `trade.order.transition` 事件；
+   - `Store.Create/Update/MarkPaying/Grant/Fail` 统一走 `kernel.GormStore`：状态迁移由
+     内核决策，聚合版本、事件落 `kernel_aggregates` / `kernel_aggregate_events`，
+     `orders` 表保留为查询投影；
+   - 历史订单首次操作时通过 `EnsureTx` 从当前 `order_status` 平滑初始化聚合，无需停机；
+   - `apps/trade/internal/worker/saga_recovery.go` 将外部支付失败/关闭后的释放与关单
+     收敛为 `trade.external.expire` SAGA（release_holds → release_quote → release_gacha →
+     expire_order），由 `saga.Runner` 重试和恢复；
+3. **第三阶段（玩法链路，已完成首版接入）**：
+   - `pkg/utils/gamekit/kernel.go` 新增 `SessionDecider` / `SessionKernel`，把现有
+     `statekit.Machine` 适配为 `kernel.Decider`，每个玩法会话对应一个内核聚合：
+     `game.session.gashapon` / `game.session.infinite` / `game.session.match`，
+     业务键统一使用 `request_id`；
+   - `apps/gacha/internal/store/game_session.go`、`apps/gacha/internal/infinite/game_session.go`、
+     `apps/gacha/internal/match/game_session.go` 在更新 `game_sessions` 的同一事务内
+     写入 `kernel_aggregates` / `kernel_aggregate_events`，事件类型为
+     `game.session.transition`；
+   - `game_sessions` 继续作为状态事实源和后台状态中心投影，`game_session_transitions`
+     与旧接口保持兼容；管理员 `Resync*Session` 修复投影时通过 `SyncStateTx`
+     同步内核聚合，支持历史会话补建聚合；
+   - 会话迁移校验复用原 `statekit.Machine`，非法迁移由内核拒绝并回滚整个业务事务；
+   - `kernel.GormStore.EnsureTx` / `ExecuteTx` 改为“普通读 + `ON CONFLICT DO NOTHING`
+     + 冲突时当前读”，避免高并发创建不同聚合时因唯一键间隙锁产生死锁；
+4. **第四阶段（副作用统一，待推进）**：把现有三张 gacha outbox 表和 assets/trade outbox 的
+   发件箱投递统一到 `kernel_effects`，Kafka 只做最终传输通道；
+5. **第五阶段（收尾，待推进）**：删除遗留的重复状态判断和各自维护的 recovery 代码，保留
+   `statekit.Machine` 作为 `Decider` 内的合法迁移校验器。
+
+## 5. 兼容原则
+
+- 不替换 GORM，不强制改现有表名/字段名；
+- `game_sessions`、`game_session_transitions` 保留，后台状态中心和现有接口继续可用；
+- 现有 `statekit.Machine` 状态图不重写，作为内核 Decider 的迁移校验器复用；
+- 所有新表都通过 `CREATE TABLE IF NOT EXISTS` / `LIKE` 创建，支持旧库平滑升级。
+
+## 6. 本地验证
+
+建表脚本需在目标环境执行一次 `script/sqls/38_kernel_saga.sql`（会为 `gacha_play`、
+`gacha_trade`、`gacha_assets` 创建四张表）。测试依赖本地 MySQL，按库分别设置
+`LUCKY_TEST_MYSQL_DSN`：
+
+```powershell
+# 玩法内核/投影
+$env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_play?charset=utf8mb4&parseTime=True&loc=UTC'
+go test ./pkg/utils/kernel ./pkg/utils/gamekit ./apps/gacha/internal/store `
+  ./apps/gacha/internal/infinite ./apps/gacha/internal/match ./apps/gacha/internal/engine ./apps/gacha/internal/worker
+
+# 交易内核/SAGA
+$env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_trade?charset=utf8mb4&parseTime=True&loc=UTC'
+go test ./pkg/utils/saga ./apps/trade/internal/store ./apps/trade/internal/logic ./apps/trade/internal/worker
+```

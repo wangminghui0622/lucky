@@ -6,21 +6,21 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"lucky/pkg/utils/kernel"
 	"lucky/pkg/utils/statekit"
 	"sort"
 )
 
 type SessionID int64
 
-type Command struct {
-	Type    string
-	Payload json.RawMessage
-}
-
-type Event struct {
-	Type    string
-	Payload json.RawMessage
-}
+// Command / Event / Result / Settlement 复用统一内核的原语，
+// 避免 gamekit 和 kernel 两套命令/事件模型继续分叉。
+type (
+	Command    = kernel.Command
+	Event      = kernel.Event
+	Result     = kernel.Result
+	Settlement = kernel.Result
+)
 
 type StartInput struct {
 	TenantID  int64
@@ -36,18 +36,6 @@ type Snapshot struct {
 	State   int32
 	Blob    json.RawMessage
 	Version int64
-}
-
-type Result struct {
-	State  int32
-	Blob   json.RawMessage
-	Events []Event
-}
-
-type Settlement struct {
-	State  int32
-	Blob   json.RawMessage
-	Events []Event
 }
 
 type Engine interface {

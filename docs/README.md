@@ -38,6 +38,7 @@
 | [architecture.md](architecture.md) | 服务边界、数据边界、支付/库存/Outbox 主链路 | 当前 |
 | [play-details.md](play-details.md) | 三种玩法的表、字段、流程、接口、状态字典、排障 SQL | 当前 |
 | [state-machine.md](state-machine.md) | 交易/订单/会话状态机、`game_sessions`、状态中心、GameEngine | 当前 |
+| [kernel-saga.md](kernel-saga.md) | 统一状态内核、通用 SAGA 编排与补偿、GORM 保留方案与迁移路线 | 当前 |
 | [operations.md](operations.md) | 部署、健康检查、自动过期、并发回归 | 当前 |
 | [kafka-outbox.md](kafka-outbox.md) | Outbox、Kafka、消费、DLQ、重放 | 当前 |
 | [service-flow.md](service-flow.md) | 核心服务流转图 | 当前 |

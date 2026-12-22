@@ -5,12 +5,11 @@ import (
 	"time"
 
 	"lucky/apps/assets/assets"
-	"lucky/apps/gacha/gacha"
-	"lucky/apps/marketing/marketing"
 	"lucky/apps/trade/internal/logic"
 	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
 	"lucky/apps/trade/trade"
+	"lucky/pkg/utils/saga"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -24,13 +23,19 @@ const recoveryInterval = 30 * time.Second
 func startRecovery(ctx context.Context, svcCtx *svc.ServiceContext) {
 	ticker := time.NewTicker(recoveryInterval)
 	defer ticker.Stop()
+	expiryRunner := newExpirySagaRunner(svcCtx)
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			recoverExternalOrders(ctx, svcCtx)
+			recoverExternalOrders(ctx, svcCtx, expiryRunner)
 			recoverWalletOrders(ctx, svcCtx)
+			if expiryRunner != nil {
+				if _, err := expiryRunner.RunOnce(ctx, 50); err != nil {
+					logx.WithContext(ctx).Errorf("trade recovery saga sweep: %v", err)
+				}
+			}
 		}
 	}
 }
@@ -67,7 +72,7 @@ func recoverWalletOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 	}
 }
 
-func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
+func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext, expiryRunner *saga.Runner) {
 	var orders []store.Order
 	err := svcCtx.DB.WithContext(ctx).Table("orders").
 		Select(`id, tenant_id, request_id, idempotency_key, user_id, pool_id, mode, count,
@@ -106,22 +111,7 @@ func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 				logx.WithContext(orderCtx).Errorf("trade recovery confirm payment request_id=%s: %v", order.RequestID, err)
 			}
 		case assets.PaymentStatus_PAYMENT_STATUS_FAILED, assets.PaymentStatus_PAYMENT_STATUS_CLOSED:
-			expireExternalOrder(orderCtx, svcCtx, order)
+			expireExternalOrder(orderCtx, svcCtx, order, expiryRunner)
 		}
 	}
-}
-
-func expireExternalOrder(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order) {
-	if !store.IsOrderBeforeDrawn(order.OrderStatus) {
-		return
-	}
-	_, _ = svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: order.RequestID, Reason: "external payment expired"})
-	_, _ = svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{RequestId: logic.LoyaltyHoldID(order.RequestID), Reason: "external payment expired"})
-	_, _ = svcCtx.Marketing.ReleaseQuote(ctx, &marketing.ReleaseQuoteReq{RequestId: logic.QuoteRequestID(order.RequestID), QuoteToken: order.QuoteToken})
-	_, _ = svcCtx.Gacha.Release(ctx, &gacha.ReleaseRequest{RequestId: order.RequestID, Reason: "external payment expired"})
-	if err := svcCtx.Store.Update(ctx, order.RequestID, order.AmountFen, store.PaymentStatusClosed, store.OrderStatusExpired, order.PaymentID); err != nil {
-		logx.WithContext(ctx).Errorf("trade recovery expire order request_id=%s: %v", order.RequestID, err)
-		return
-	}
-	_ = svcCtx.Store.AddLog(ctx, order.RequestID, order.OrderStatus, store.OrderStatusExpired, "external payment expired")
 }
