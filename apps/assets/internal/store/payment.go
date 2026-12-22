@@ -100,6 +100,47 @@ func (s *Store) GetPayment(ctx context.Context, requestID string) (*Payment, err
 	return s.getPayment(ctx, tenant, requestID, false)
 }
 
+// FindPaymentByProviderOrder resolves a channel callback's out_trade_no when
+// it differs from the business request_id (for example, sanitized Alipay order
+// numbers). The REPLACE branch also covers callbacks received after paid rows
+// have stored the channel trade_no in provider_order_id.
+func (s *Store) FindPaymentByProviderOrder(ctx context.Context, provider, providerOrderID string) (*Payment, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	provider = strings.TrimSpace(provider)
+	providerOrderID = strings.TrimSpace(providerOrderID)
+	if provider == "" || providerOrderID == "" {
+		return nil, ErrNotFound
+	}
+	var p Payment
+	selectColumns := "request_id, user_id, amount_fen, method, provider, provider_order_id, status, pay_url, metadata_json, pay_params_json, expire_at, paid_at, created_at"
+	res := s.db.WithContext(ctx).Table("payment_orders").
+		Select(selectColumns).
+		Where("tenant_id = ? AND provider = ? AND (provider_order_id = ? OR request_id = ?)",
+			tenant, provider, providerOrderID, providerOrderID).
+		Limit(1).Find(&p)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected > 0 {
+		return &p, nil
+	}
+	res = s.db.WithContext(ctx).Table("payment_orders").
+		Select(selectColumns).
+		Where("tenant_id = ? AND provider = ? AND REPLACE(request_id, '-', '_') = ?",
+			tenant, provider, providerOrderID).
+		Limit(1).Find(&p)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, ErrNotFound
+	}
+	return &p, nil
+}
+
 func (s *Store) getPayment(ctx context.Context, tenant int64, requestID string, forUpdate bool) (*Payment, error) {
 	return getPaymentWithDB(ctx, s.db, tenant, requestID, forUpdate)
 }

@@ -36,13 +36,14 @@ func (p *AlipayProvider) Create(ctx context.Context, in CreateInput) (*CreateRes
 	if err := p.validateRealConfig(); err != nil {
 		return nil, err
 	}
+	outTradeNo := alipayOutTradeNo(in.RequestID)
 	mode := strings.ToLower(strings.TrimSpace(p.cfg.Mode))
 	if mode == "" || mode == "wap" || mode == "h5" || mode == "mweb" {
 		// Mobile web / in-app browser payment: return a signed Alipay gateway
 		// redirect URL. This matches the server_v2 H5 flow and works without an
 		// extra pre-create round trip.
 		bizMap := map[string]any{
-			"out_trade_no":    in.RequestID,
+			"out_trade_no":    outTradeNo,
 			"total_amount":    fenToYuan(in.AmountFen),
 			"subject":         truncateText(in.Subject, 256),
 			"product_code":    "QUICK_WAP_WAY",
@@ -74,7 +75,7 @@ func (p *AlipayProvider) Create(ctx context.Context, in CreateInput) (*CreateRes
 			sep = "&"
 		}
 		return &CreateResult{
-			ProviderOrderID: in.RequestID,
+			ProviderOrderID: outTradeNo,
 			PayURL:          gateway + sep + values.Encode(),
 		}, nil
 	}
@@ -82,7 +83,7 @@ func (p *AlipayProvider) Create(ctx context.Context, in CreateInput) (*CreateRes
 		return nil, fmt.Errorf("%w: unsupported alipay mode %q", ErrNotImplemented, p.cfg.Mode)
 	}
 	biz := map[string]any{
-		"out_trade_no":    in.RequestID,
+		"out_trade_no":    outTradeNo,
 		"total_amount":    fenToYuan(in.AmountFen),
 		"subject":         truncateText(in.Subject, 256),
 		"timeout_express": alipayTimeout(in.ExpireAt),
@@ -105,9 +106,39 @@ func (p *AlipayProvider) Create(ctx context.Context, in CreateInput) (*CreateRes
 		return nil, fmt.Errorf("alipay precreate returned empty qr_code")
 	}
 	return &CreateResult{
-		ProviderOrderID: in.RequestID,
+		ProviderOrderID: outTradeNo,
 		PayURL:          result.QrCode,
 	}, nil
+}
+
+// ProviderOutTradeNo maps a business request id to the out_trade_no sent to
+// the channel. Alipay only accepts letters, digits and underscores.
+func ProviderOutTradeNo(providerName, requestID string) string {
+	if strings.EqualFold(strings.TrimSpace(providerName), "alipay") {
+		return alipayOutTradeNo(requestID)
+	}
+	return strings.TrimSpace(requestID)
+}
+
+// alipayOutTradeNo maps business request ids (for example UUIDs containing
+// hyphens) to the charset accepted by Alipay out_trade_no.
+func alipayOutTradeNo(requestID string) string {
+	requestID = strings.TrimSpace(requestID)
+	var b strings.Builder
+	b.Grow(len(requestID))
+	for _, r := range requestID {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '_':
+			b.WriteRune(r)
+		default:
+			b.WriteByte('_')
+		}
+	}
+	out := b.String()
+	if len(out) > 64 {
+		out = out[:64]
+	}
+	return out
 }
 
 func (p *AlipayProvider) validateRealConfig() error {
@@ -126,7 +157,7 @@ func (p *AlipayProvider) Query(ctx context.Context, in QueryInput) (*QueryResult
 		strings.TrimSpace(p.cfg.PublicKey) == "" {
 		return nil, fmt.Errorf("%w: alipay app_id/private_key/public_key not configured", ErrNotImplemented)
 	}
-	biz, _ := json.Marshal(map[string]any{"out_trade_no": in.RequestID})
+	biz, _ := json.Marshal(map[string]any{"out_trade_no": alipayOutTradeNo(in.RequestID)})
 	resp, err := p.call(ctx, "alipay.trade.query", string(biz))
 	if err != nil {
 		return nil, err
@@ -216,7 +247,7 @@ func (p *AlipayProvider) Refund(ctx context.Context, in RefundInput) (*RefundRes
 		return nil, fmt.Errorf("%w: alipay app_id/private_key/public_key not configured", ErrNotImplemented)
 	}
 	biz, _ := json.Marshal(map[string]any{
-		"out_trade_no":   in.PaymentID,
+		"out_trade_no":   alipayOutTradeNo(in.PaymentID),
 		"refund_amount":  fenToYuan(in.AmountFen),
 		"out_request_no": in.RequestID,
 		"refund_reason":  truncateText(in.Reason, 256),

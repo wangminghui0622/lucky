@@ -272,6 +272,18 @@ func TestAlipayWapPayURLCreate(t *testing.T) {
 	}
 }
 
+func TestAlipayOutTradeNoNormalization(t *testing.T) {
+	if got := alipayOutTradeNo("550e8400-e29b-41d4-a716-446655440000"); got != "550e8400_e29b_41d4_a716_446655440000" {
+		t.Fatalf("unexpected out_trade_no: %q", got)
+	}
+	if got := ProviderOutTradeNo("alipay", "RC_123"); got != "RC_123" {
+		t.Fatalf("valid id changed: %q", got)
+	}
+	if got := ProviderOutTradeNo("wechat", "req-1"); got != "req-1" {
+		t.Fatalf("non-alipay provider id changed: %q", got)
+	}
+}
+
 func TestAlipayRealQuery(t *testing.T) {
 	key, publicPEM := testRSAKey(t)
 	privatePEM := testPrivatePEM(t, key)

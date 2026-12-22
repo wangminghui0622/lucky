@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"lucky/apps/assets/assets"
@@ -65,6 +66,9 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 	}
 	if current == nil {
 		current, err = l.svcCtx.Store.GetPayment(l.ctx, event.RequestID)
+		if errors.Is(err, store.ErrNotFound) {
+			current, err = l.svcCtx.Store.FindPaymentByProviderOrder(l.ctx, provider.Name(), event.RequestID)
+		}
 		if err != nil {
 			return nil, mapError(l.ctx, err)
 		}
@@ -73,7 +77,8 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 			return nil, status.Error(codes.InvalidArgument, "callback provider mismatch")
 		}
 	}
-	if event.RequestID != current.RequestID {
+	if event.RequestID != current.RequestID && event.RequestID != current.ProviderOrderID &&
+		event.RequestID != payment.ProviderOutTradeNo(provider.Name(), current.RequestID) {
 		return nil, status.Error(codes.FailedPrecondition, "callback request_id mismatch")
 	}
 	if !event.Paid {
@@ -83,7 +88,7 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 		return nil, status.Error(codes.FailedPrecondition, "callback amount mismatch")
 	}
 	paymentID := firstNonEmpty(event.PaymentID, in.PaymentId, event.RequestID)
-	requestID := firstNonEmpty(event.RequestID, in.RequestId)
+	requestID := current.RequestID
 	eventID := firstNonEmpty(event.ProviderEventID, in.ProviderEventId)
 	p, err := l.svcCtx.Store.MarkPaymentPaid(l.ctx, provider.Name(), paymentID, requestID, eventID, in.Payload)
 	if err != nil {
