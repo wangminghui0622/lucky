@@ -73,11 +73,37 @@ export function getBalance(): Promise<string> {
   return get<ApiBalance>('/user/balance').then((r) => yuan(r.balanceFen))
 }
 
-/** 充值（mock，直接加款）；金额从元转分提交 */
+/** 旧版充值（mock，直接加款）；保留兼容，页面使用支付宝充值订单 */
 export function recharge(amount: string, idempotencyKey: string): Promise<RechargeResponse> {
   return post<ApiBalance>('/user/recharge', { amountFen: Math.round(Number(amount) * 100) }, {
     headers: { 'Idempotency-Key': idempotencyKey },
   }).then((res) => ({ balance: yuan(res.balanceFen) }))
+}
+
+export interface RechargePaymentOrder {
+  orderId: string
+  orderNo: string
+  amountFen: number
+  status: string
+  paid: boolean
+  paymentMethod?: string
+  payUrl?: string
+  payParams?: string
+  balanceFen?: number
+}
+
+/** 创建支付宝充值订单并获取支付链接 */
+export function createRechargeOrder(amount: string, idempotencyKey: string): Promise<RechargePaymentOrder> {
+  return post<RechargePaymentOrder>(
+    '/user/recharge/orders',
+    { amountFen: Math.round(Number(amount) * 100) },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  )
+}
+
+/** 查询充值订单支付状态；支付成功后后端会幂等到账 */
+export function getRechargeOrder(orderNo: string): Promise<RechargePaymentOrder> {
+  return get<RechargePaymentOrder>(`/user/recharge/orders/${encodeURIComponent(orderNo)}`)
 }
 
 // ── 邀请关系 ──

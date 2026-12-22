@@ -51,7 +51,7 @@ const payableText = computed(() => {
 const canPay = computed(
   () => !!detail.value && !detail.value.soldOut && Number(auth.balance || 0) >= Number(payable.value || 0),
 )
-type PaymentMethodKey = 'WALLET' | 'ALIPAY' | 'WECHAT'
+type PaymentMethodKey = 'WALLET' | 'ALIPAY'
 const paymentMethod = ref<PaymentMethodKey>('WALLET')
 const paymentMethodTouched = ref(false)
 const payAgreed = ref(false)
@@ -61,13 +61,7 @@ const walletBalance = computed(() => Number(auth.balance || 0))
 const payMethods = [
   { value: 'WALLET' as const, label: '余额', icon: '¥', iconClass: 'wallet' },
   { value: 'ALIPAY' as const, label: '支付宝', icon: '支', iconClass: 'alipay' },
-  { value: 'WECHAT' as const, label: '微信支付', icon: '微', iconClass: 'wechat' },
 ]
-
-let defaultExternalMethod: PaymentMethodKey = 'ALIPAY'
-// #ifdef MP-WEIXIN
-defaultExternalMethod = 'WECHAT'
-// #endif
 
 function selectPaymentMethod(value: PaymentMethodKey) {
   paymentMethodTouched.value = true
@@ -76,7 +70,7 @@ function selectPaymentMethod(value: PaymentMethodKey) {
 
 watch(canPay, (ok) => {
   if (paymentMethodTouched.value) return
-  paymentMethod.value = ok ? 'WALLET' : defaultExternalMethod
+  paymentMethod.value = ok ? 'WALLET' : 'ALIPAY'
 }, { immediate: true })
 
 async function loadDetail() {

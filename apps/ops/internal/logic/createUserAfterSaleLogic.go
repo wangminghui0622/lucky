@@ -43,7 +43,9 @@ func (l *CreateUserAfterSaleLogic) CreateUserAfterSale(in *ops.CreateUserAfterSa
 	var ledger userAfterSaleLedgerRow
 	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT request_id, amount_fen, created_at
 		FROM gacha_assets.wallet_ledgers
-		WHERE tenant_id = ? AND user_id = ? AND direction = 1 AND biz_type = 'mock_recharge' AND request_id = ?
+		WHERE tenant_id = ? AND user_id = ? AND direction = 1
+		  AND biz_type IN ('mock_recharge','miniapp_recharge','recharge','wallet_recharge')
+		  AND request_id = ?
 		ORDER BY id LIMIT 1`, in.TenantId, in.UserId, orderNo).Scan(&ledger)
 	if res.Error != nil {
 		return nil, status.Error(codes.Internal, "读取充值订单失败")

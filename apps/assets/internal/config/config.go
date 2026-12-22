@@ -1,6 +1,10 @@
 package config
 
 import (
+	"os"
+	"strconv"
+	"strings"
+
 	"lucky/pkg/config"
 	"lucky/pkg/utils/kafka"
 )
@@ -26,6 +30,36 @@ type AlipayConfig struct {
 	PublicKey  string `json:"PublicKey,optional"`
 	Gateway    string `json:"Gateway,optional"`
 	NotifyUrl  string `json:"NotifyUrl,optional"`
+	// Mode wap (default, mobile web redirect) or precreate (QR code pre-order).
+	Mode      string `json:"Mode,optional"`
+	ReturnUrl string `json:"ReturnUrl,optional"`
+	QuitUrl   string `json:"QuitUrl,optional"`
+}
+
+// ApplyPaymentEnv overrides payment settings from environment variables so the
+// same binary/config can switch between mock and real Alipay without editing
+// YAML on the deployment host.
+func ApplyPaymentEnv(c PaymentConfig) PaymentConfig {
+	if raw := strings.TrimSpace(os.Getenv("PAYMENT_MOCK")); raw != "" {
+		if v, err := strconv.ParseBool(raw); err == nil {
+			c.Mock = v
+		}
+	}
+	overrideString(&c.Alipay.AppId, "ALIPAY_APP_ID")
+	overrideString(&c.Alipay.PrivateKey, "ALIPAY_PRIVATE_KEY")
+	overrideString(&c.Alipay.PublicKey, "ALIPAY_PUBLIC_KEY")
+	overrideString(&c.Alipay.Gateway, "ALIPAY_GATEWAY")
+	overrideString(&c.Alipay.NotifyUrl, "ALIPAY_NOTIFY_URL")
+	overrideString(&c.Alipay.Mode, "ALIPAY_MODE")
+	overrideString(&c.Alipay.ReturnUrl, "ALIPAY_RETURN_URL")
+	overrideString(&c.Alipay.QuitUrl, "ALIPAY_QUIT_URL")
+	return c
+}
+
+func overrideString(dst *string, env string) {
+	if v := strings.TrimSpace(os.Getenv(env)); v != "" {
+		*dst = v
+	}
 }
 
 type WechatConfig struct {

@@ -167,9 +167,17 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 		if p.Status != PaymentOrderCreated && p.Status != PaymentOrderPaying {
 			return ErrConflict
 		}
+		updates := map[string]any{
+			"status": PaymentOrderPaid, "paid_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
+		}
+		if paymentID != "" && paymentID != requestID && paymentID != p.ProviderOrderID {
+			// Keep the channel transaction id for reconciliation and refunds.
+			updates["provider_order_id"] = paymentID
+			p.ProviderOrderID = paymentID
+		}
 		if err := tx.WithContext(ctx).Table("payment_orders").
 			Where("tenant_id = ? AND request_id = ?", tenant, requestID).
-			Updates(map[string]any{"status": PaymentOrderPaid, "paid_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
+			Updates(updates).Error; err != nil {
 			return err
 		}
 		if err := s.applyAssetTransition(ctx, tx,

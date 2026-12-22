@@ -169,8 +169,12 @@ message PaymentCallbackRequest {
 }
 
 message PaymentCallbackResponse {
-  bool          accepted = 1;
-  PaymentStatus status   = 2;
+  bool          accepted   = 1;
+  PaymentStatus status     = 2;
+  string        request_id = 3;
+  string        metadata   = 4;
+  int64         user_id    = 5;
+  int64         amount_fen = 6;
 }
 
 message RefundRequest {

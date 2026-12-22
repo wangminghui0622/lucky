@@ -2,14 +2,18 @@ package payment
 
 import (
 	"context"
+	"strings"
 
 	"lucky/apps/assets/assets"
+	identitylogic "lucky/apps/gateway/internal/logic/identity"
 	matchlogic "lucky/apps/gateway/internal/logic/match"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 	"lucky/apps/trade/trade"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type PaymentCallbackLogic struct {
@@ -39,26 +43,59 @@ func (l *PaymentCallbackLogic) PaymentCallback(req *types.PaymentCallbackReq) (*
 	if err != nil {
 		return nil, err
 	}
-	// 回调已经落库。先判断是否对对碰外部支付：是则直接创建对碰会话并核销报价；
-	// 不是则继续走 trade 的抽奖/发奖流程。
-	handled, matchErr := matchlogic.ConfirmMatchPayment(l.ctx, l.svcCtx, req.RequestId)
-	if matchErr != nil {
-		// 回调不失败，客户端短轮询 /memory-match/payments/:requestId 会继续重试。
-		l.Logger.Errorf("confirm match payment after callback failed request_id=%s: %v", req.RequestId, matchErr)
+	if !resp.Accepted {
+		return &types.PaymentCallbackResp{Status: "ignored"}, nil
 	}
-	if !handled {
-		if _, err := l.svcCtx.TradeRpc.ConfirmPayment(l.ctx, &trade.ConfirmPaymentRequest{
-			RequestId: req.RequestId,
-			PaymentId: req.PaymentId,
-		}); err != nil {
-			// 支付单已落库；返回失败让渠道重试，重试会继续完成发放。
-			l.Logger.Errorf("confirm payment after callback failed request_id=%s: %v", req.RequestId, err)
+	requestID := strings.TrimSpace(resp.RequestId)
+	if requestID == "" {
+		requestID = strings.TrimSpace(req.RequestId)
+	}
+	if requestID == "" {
+		return nil, status.Error(codes.Internal, "payment callback missing request id")
+	}
+	paymentID := strings.TrimSpace(req.PaymentId)
+	biz := identitylogic.PaymentBiz(resp.Metadata)
+	switch {
+	case identitylogic.IsRechargeBiz(biz):
+		if err := identitylogic.ConfirmRechargePayment(l.ctx, l.svcCtx, requestID); err != nil {
+			l.Logger.Errorf("credit recharge after callback failed request_id=%s: %v", requestID, err)
 			return nil, err
 		}
+	case biz == "match":
+		handled, err := matchlogic.ConfirmMatchPayment(l.ctx, l.svcCtx, requestID)
+		if err != nil {
+			l.Logger.Errorf("confirm match payment after callback failed request_id=%s: %v", requestID, err)
+			return nil, err
+		}
+		if !handled {
+			l.Logger.Errorf("match payment handler not found after callback request_id=%s", requestID)
+			return nil, status.Error(codes.Internal, "match payment not found")
+		}
+	case biz == "gacha" || biz == "infinite" || biz == "trade":
+		if _, err := l.svcCtx.TradeRpc.ConfirmPayment(l.ctx, &trade.ConfirmPaymentRequest{
+			RequestId: requestID,
+			PaymentId: paymentID,
+		}); err != nil {
+			l.Logger.Errorf("confirm payment after callback failed request_id=%s: %v", requestID, err)
+			return nil, err
+		}
+	default:
+		// Legacy payments without a biz marker: preserve the old match-then-trade
+		// dispatch order.
+		handled, matchErr := matchlogic.ConfirmMatchPayment(l.ctx, l.svcCtx, requestID)
+		if matchErr != nil {
+			l.Logger.Errorf("confirm match payment after callback failed request_id=%s: %v", requestID, matchErr)
+			return nil, matchErr
+		}
+		if !handled {
+			if _, err := l.svcCtx.TradeRpc.ConfirmPayment(l.ctx, &trade.ConfirmPaymentRequest{
+				RequestId: requestID,
+				PaymentId: paymentID,
+			}); err != nil {
+				l.Logger.Errorf("confirm payment after callback failed request_id=%s: %v", requestID, err)
+				return nil, err
+			}
+		}
 	}
-	status := "success"
-	if !resp.Accepted {
-		status = "ignored"
-	}
-	return &types.PaymentCallbackResp{Status: status}, nil
+	return &types.PaymentCallbackResp{Status: "success"}, nil
 }

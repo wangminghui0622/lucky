@@ -72,7 +72,6 @@ const paymentMethod = ref('WALLET')
 const paymentMethods = [
   { value: 'WALLET', labelKey: 'memoryMatch.payBalance' },
   { value: 'ALIPAY', labelKey: 'memoryMatch.payAlipay' },
-  { value: 'WECHAT', labelKey: 'memoryMatch.payWechat' },
 ]
 const sheetPayMethods = paymentMethods
 const paymentPending = ref(false)

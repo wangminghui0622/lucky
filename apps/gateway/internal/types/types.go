@@ -425,6 +425,28 @@ type RechargeResp struct {
 	BalanceFen int64 `json:"balanceFen"`
 }
 
+type CreateRechargeOrderReq struct {
+	AmountFen      int64  `json:"amountFen" validate:"required,gt=0,lte=100000000"`
+	RequestId      string `json:"requestId,optional" validate:"omitempty,max=64"`
+	IdempotencyKey string `json:"-"`
+}
+
+type RechargeOrderReq struct {
+	OrderNo string `path:"orderNo" validate:"required,min=1,max=64"`
+}
+
+type RechargeOrderResp struct {
+	OrderId       string `json:"orderId"`
+	OrderNo       string `json:"orderNo"`
+	AmountFen     int64  `json:"amountFen"`
+	Status        string `json:"status"`
+	Paid          bool   `json:"paid"`
+	PaymentMethod string `json:"paymentMethod"`
+	PayUrl        string `json:"payUrl,omitempty"`
+	PayParams     string `json:"payParams,omitempty"`
+	BalanceFen    int64  `json:"balanceFen,omitempty"`
+}
+
 type RecordItem struct {
 	RequestId    string        `json:"requestId"`
 	PoolId       int64         `json:"poolId"`

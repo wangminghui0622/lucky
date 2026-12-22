@@ -3,10 +3,13 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"strings"
 	"time"
 
 	"lucky/apps/assets/assets"
 	"lucky/apps/assets/internal/payment"
+	"lucky/apps/assets/internal/store"
 	"lucky/apps/assets/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -25,12 +28,26 @@ func NewCreatePaymentLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cre
 }
 
 func (l *CreatePaymentLogic) CreatePayment(in *assets.CreatePaymentRequest) (*assets.PaymentResponse, error) {
+	if strings.TrimSpace(in.RequestId) == "" || in.UserId <= 0 || in.AmountFen <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "invalid payment request")
+	}
 	if in.Method < assets.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > assets.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
 		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
 	}
 	provider := l.svcCtx.PaymentProviders[int32(in.Method)]
 	if provider == nil {
 		return nil, status.Error(codes.InvalidArgument, "payment provider not configured")
+	}
+	// Check idempotency before calling the channel so a retried request returns
+	// the existing payment instead of creating a second provider order.
+	if existing, err := l.svcCtx.Store.GetPayment(l.ctx, in.RequestId); err == nil {
+		if existing.UserID != in.UserId || existing.AmountFen != in.AmountFen ||
+			existing.Method != int32(in.Method) || existing.Metadata != in.Metadata {
+			return nil, status.Error(codes.FailedPrecondition, "payment request_id conflict")
+		}
+		return &assets.PaymentResponse{Payment: toPayment(existing)}, nil
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return nil, mapError(l.ctx, err)
 	}
 	expireAt := time.Unix(in.ExpireAt, 0)
 	created, err := provider.Create(l.ctx, payment.CreateInput{

@@ -325,28 +325,36 @@ func (s *Store) Credit(ctx context.Context, requestID string, userID int64, wall
 		walletKind = WalletKindCash
 	}
 	ledgerNo := "cr:" + requestID
-	return s.transactionWithNotify(ctx, func(tx *gorm.DB) error {
-		// Credit 可能因下游重试被重复调用；先按 ledger_no 判重。
-		// 如果同一 request_id 已经入账且金额/用户/钱包一致，直接返回成功，
-		// 避免再次增加余额后撞唯一键，让调用方误判为失败。
-		var existed struct {
-			UserID     int64 `gorm:"column:user_id"`
-			WalletKind int32 `gorm:"column:wallet_kind"`
-			AmountFen  int64 `gorm:"column:amount_fen"`
-			Direction  int32 `gorm:"column:direction"`
-		}
-		check := tx.WithContext(ctx).Table("wallet_ledgers").
+	var existed struct {
+		UserID     int64 `gorm:"column:user_id"`
+		WalletKind int32 `gorm:"column:wallet_kind"`
+		AmountFen  int64 `gorm:"column:amount_fen"`
+		Direction  int32 `gorm:"column:direction"`
+	}
+	checkCredit := func(db *gorm.DB) (bool, error) {
+		check := db.WithContext(ctx).Table("wallet_ledgers").
 			Select("user_id, wallet_kind, amount_fen, direction").
 			Where("tenant_id = ? AND ledger_no = ?", tenant, ledgerNo).
 			Limit(1).Find(&existed)
 		if check.Error != nil {
-			return check.Error
+			return false, check.Error
 		}
-		if check.RowsAffected > 0 {
-			if existed.UserID != userID || existed.WalletKind != walletKind ||
-				existed.AmountFen != amount || existed.Direction != LedgerDirectionCredit {
-				return ErrConflict
-			}
+		if check.RowsAffected == 0 {
+			return false, nil
+		}
+		if existed.UserID != userID || existed.WalletKind != walletKind ||
+			existed.AmountFen != amount || existed.Direction != LedgerDirectionCredit {
+			return false, ErrConflict
+		}
+		return true, nil
+	}
+	err = s.transactionWithNotify(ctx, func(tx *gorm.DB) error {
+		// Credit 可能因下游重试被重复调用；先按 ledger_no 判重。
+		// 如果同一 request_id 已经入账且金额/用户/钱包一致，直接返回成功，
+		// 避免再次增加余额后撞唯一键，让调用方误判为失败。
+		if found, err := checkCredit(tx); err != nil {
+			return err
+		} else if found {
 			return nil
 		}
 
@@ -372,6 +380,16 @@ func (s *Store) Credit(ctx context.Context, requestID string, userID int64, wall
 			"userId": userID, "walletKind": walletKind, "amountFen": amount,
 		})
 	})
+	if err != nil {
+		// A concurrent callback/poll may have committed the same credit while
+		// this transaction lost the unique-key race. Verify the committed row
+		// before returning an error so the caller stays idempotent.
+		if found, checkErr := checkCredit(s.db); checkErr == nil && found {
+			return nil
+		}
+		return err
+	}
+	return nil
 }
 
 func (s *Store) loadHold(ctx context.Context, tx *gorm.DB, tenant int64, requestID string) (*holdRow, error) {

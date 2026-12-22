@@ -33,8 +33,53 @@ func (p *AlipayProvider) Create(ctx context.Context, in CreateInput) (*CreateRes
 			PayURL:          fmt.Sprintf("https://pay.lucky.local/alipay/%s", in.RequestID),
 		}, nil
 	}
-	if p.cfg.AppId == "" || p.cfg.PrivateKey == "" {
-		return nil, fmt.Errorf("%w: alipay app_id/private_key not configured", ErrNotImplemented)
+	if err := p.validateRealConfig(); err != nil {
+		return nil, err
+	}
+	mode := strings.ToLower(strings.TrimSpace(p.cfg.Mode))
+	if mode == "" || mode == "wap" || mode == "h5" || mode == "mweb" {
+		// Mobile web / in-app browser payment: return a signed Alipay gateway
+		// redirect URL. This matches the server_v2 H5 flow and works without an
+		// extra pre-create round trip.
+		bizMap := map[string]any{
+			"out_trade_no":    in.RequestID,
+			"total_amount":    fenToYuan(in.AmountFen),
+			"subject":         truncateText(in.Subject, 256),
+			"product_code":    "QUICK_WAP_WAY",
+			"timeout_express": alipayTimeout(in.ExpireAt),
+		}
+		if quitURL := strings.TrimSpace(p.cfg.QuitUrl); quitURL != "" {
+			bizMap["quit_url"] = quitURL
+		}
+		biz, err := json.Marshal(bizMap)
+		if err != nil {
+			return nil, err
+		}
+		params := p.newRequestParams("alipay.trade.wap.pay", string(biz), true)
+		sign, err := rsaSignSHA256(alipayRequestSignContent(params), p.cfg.PrivateKey)
+		if err != nil {
+			return nil, fmt.Errorf("sign alipay wap pay url: %w", err)
+		}
+		params["sign"] = sign
+		values := url.Values{}
+		for k, v := range params {
+			values.Set(k, v)
+		}
+		gateway := strings.TrimSpace(p.cfg.Gateway)
+		if gateway == "" {
+			gateway = alipayDefaultGateway
+		}
+		sep := "?"
+		if strings.Contains(gateway, "?") {
+			sep = "&"
+		}
+		return &CreateResult{
+			ProviderOrderID: in.RequestID,
+			PayURL:          gateway + sep + values.Encode(),
+		}, nil
+	}
+	if mode != "precreate" && mode != "qr" && mode != "native" {
+		return nil, fmt.Errorf("%w: unsupported alipay mode %q", ErrNotImplemented, p.cfg.Mode)
 	}
 	biz := map[string]any{
 		"out_trade_no":    in.RequestID,
@@ -65,9 +110,21 @@ func (p *AlipayProvider) Create(ctx context.Context, in CreateInput) (*CreateRes
 	}, nil
 }
 
+func (p *AlipayProvider) validateRealConfig() error {
+	if strings.TrimSpace(p.cfg.AppId) == "" || strings.TrimSpace(p.cfg.PrivateKey) == "" ||
+		strings.TrimSpace(p.cfg.PublicKey) == "" || strings.TrimSpace(p.cfg.NotifyUrl) == "" {
+		return fmt.Errorf("%w: alipay app_id/private_key/public_key/notify_url not configured", ErrNotImplemented)
+	}
+	return nil
+}
+
 func (p *AlipayProvider) Query(ctx context.Context, in QueryInput) (*QueryResult, error) {
 	if p.mock {
 		return &QueryResult{}, nil
+	}
+	if strings.TrimSpace(p.cfg.AppId) == "" || strings.TrimSpace(p.cfg.PrivateKey) == "" ||
+		strings.TrimSpace(p.cfg.PublicKey) == "" {
+		return nil, fmt.Errorf("%w: alipay app_id/private_key/public_key not configured", ErrNotImplemented)
 	}
 	biz, _ := json.Marshal(map[string]any{"out_trade_no": in.RequestID})
 	resp, err := p.call(ctx, "alipay.trade.query", string(biz))
@@ -109,33 +166,54 @@ func (p *AlipayProvider) VerifyCallback(_ context.Context, in CallbackInput) (*C
 	if signType != "" && signType != "RSA2" {
 		return nil, fmt.Errorf("unsupported alipay sign_type %q", signType)
 	}
+	if strings.TrimSpace(p.cfg.PublicKey) == "" {
+		return nil, fmt.Errorf("alipay callback public key not configured")
+	}
 	if err := rsaVerifySHA256(alipaySignContent(params), sign, p.cfg.PublicKey); err != nil {
 		return nil, fmt.Errorf("alipay callback signature invalid: %w", err)
 	}
-	if p.cfg.AppId != "" && params["app_id"] != "" && params["app_id"] != p.cfg.AppId {
+	if strings.TrimSpace(p.cfg.AppId) != "" && params["app_id"] != p.cfg.AppId {
 		return nil, fmt.Errorf("alipay callback app_id mismatch")
 	}
-	amount, _ := yuanToFen(params["total_amount"])
+	outTradeNo := strings.TrimSpace(params["out_trade_no"])
+	if outTradeNo == "" {
+		return nil, fmt.Errorf("alipay callback missing out_trade_no")
+	}
+	amount, err := yuanToFen(params["total_amount"])
+	if err != nil {
+		return nil, fmt.Errorf("alipay callback invalid total_amount: %w", err)
+	}
 	status := params["trade_status"]
+	paid := status == "TRADE_SUCCESS" || status == "TRADE_FINISHED"
+	if paid && amount <= 0 {
+		return nil, fmt.Errorf("alipay callback invalid paid amount")
+	}
+	if paid && strings.TrimSpace(params["trade_no"]) == "" {
+		return nil, fmt.Errorf("alipay callback missing trade_no")
+	}
 	eventID := params["notify_id"]
 	if eventID == "" {
 		eventID = params["trade_no"]
 	}
 	if eventID == "" {
-		eventID = params["out_trade_no"]
+		eventID = outTradeNo
 	}
 	return &CallbackEvent{
 		PaymentID:       firstNonEmpty(params["trade_no"], in.PaymentID),
-		RequestID:       firstNonEmpty(params["out_trade_no"], in.RequestID),
+		RequestID:       outTradeNo,
 		ProviderEventID: firstNonEmpty(eventID, in.ProviderEventID),
 		AmountFen:       amount,
-		Paid:            status == "TRADE_SUCCESS" || status == "TRADE_FINISHED",
+		Paid:            paid,
 	}, nil
 }
 
 func (p *AlipayProvider) Refund(ctx context.Context, in RefundInput) (*RefundResult, error) {
 	if p.mock {
 		return &RefundResult{ProviderRefundID: "mock-refund-" + in.RequestID}, nil
+	}
+	if strings.TrimSpace(p.cfg.AppId) == "" || strings.TrimSpace(p.cfg.PrivateKey) == "" ||
+		strings.TrimSpace(p.cfg.PublicKey) == "" {
+		return nil, fmt.Errorf("%w: alipay app_id/private_key/public_key not configured", ErrNotImplemented)
 	}
 	biz, _ := json.Marshal(map[string]any{
 		"out_trade_no":   in.PaymentID,
@@ -157,12 +235,7 @@ func (p *AlipayProvider) Refund(ctx context.Context, in RefundInput) (*RefundRes
 	return &RefundResult{ProviderRefundID: firstNonEmpty(result.TradeNo, in.RequestID)}, nil
 }
 
-// call 组装并签名支付宝网关请求，验签响应后返回业务响应原文。
-func (p *AlipayProvider) call(ctx context.Context, method, bizContent string) (json.RawMessage, error) {
-	gateway := strings.TrimSpace(p.cfg.Gateway)
-	if gateway == "" {
-		gateway = alipayDefaultGateway
-	}
+func (p *AlipayProvider) newRequestParams(method, bizContent string, withReturnURL bool) map[string]string {
 	params := map[string]string{
 		"app_id":      p.cfg.AppId,
 		"method":      method,
@@ -176,6 +249,21 @@ func (p *AlipayProvider) call(ctx context.Context, method, bizContent string) (j
 	if p.cfg.NotifyUrl != "" {
 		params["notify_url"] = p.cfg.NotifyUrl
 	}
+	if withReturnURL {
+		if returnURL := strings.TrimSpace(p.cfg.ReturnUrl); returnURL != "" {
+			params["return_url"] = returnURL
+		}
+	}
+	return params
+}
+
+// call 组装并签名支付宝网关请求，验签响应后返回业务响应原文。
+func (p *AlipayProvider) call(ctx context.Context, method, bizContent string) (json.RawMessage, error) {
+	gateway := strings.TrimSpace(p.cfg.Gateway)
+	if gateway == "" {
+		gateway = alipayDefaultGateway
+	}
+	params := p.newRequestParams(method, bizContent, false)
 	sign, err := rsaSignSHA256(alipayRequestSignContent(params), p.cfg.PrivateKey)
 	if err != nil {
 		return nil, fmt.Errorf("sign alipay request: %w", err)

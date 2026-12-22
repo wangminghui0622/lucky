@@ -25,6 +25,7 @@ func main() {
 
 	var c config.Config
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
+	c.Payment = config.ApplyPaymentEnv(c.Payment)
 	ctx := svc.NewServiceContext(c)
 	stopWorker, err := worker.Start(ctx)
 	if err != nil {

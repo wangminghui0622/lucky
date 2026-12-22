@@ -139,7 +139,8 @@ func (l *GetUserAfterSalesLogic) GetUserAfterSales(in *ops.GetUserAfterSalesRequ
 	var ledgers []userAfterSaleLedgerRow
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT request_id, amount_fen, created_at
 		FROM gacha_assets.wallet_ledgers
-		WHERE tenant_id = ? AND user_id = ? AND direction = 1 AND biz_type = 'mock_recharge'
+		WHERE tenant_id = ? AND user_id = ? AND direction = 1
+		  AND biz_type IN ('mock_recharge','miniapp_recharge','recharge','wallet_recharge')
 		ORDER BY id DESC LIMIT 50`, in.TenantId, in.UserId).Scan(&ledgers).Error; err != nil {
 		return nil, status.Error(codes.Internal, "读取充值订单失败")
 	}

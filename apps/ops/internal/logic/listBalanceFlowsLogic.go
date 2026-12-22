@@ -207,7 +207,7 @@ SELECT
     WHEN l.biz_type IN ('infinite','infinite_loyalty','infinite_prize') THEN 'infinite'
     WHEN l.biz_type IN ('match','match_loyalty','match_prize','match_king','match_champion') THEN 'match'
     WHEN l.biz_type='campaign_prize' THEN 'campaign'
-    WHEN l.biz_type='mock_recharge' THEN 'recharge'
+    WHEN l.biz_type IN ('mock_recharge','miniapp_recharge','recharge','wallet_recharge') THEN 'recharge'
     ELSE 'other'
   END AS project,
   COALESCE(gp.name, ip.name, mp.name, mp2.name, gp2.name, ip2.name, mp3.name, mp5.name, '') AS project_name,
@@ -219,7 +219,7 @@ SELECT
     WHEN l.biz_type='match_king' THEN '吉王收益'
     WHEN l.biz_type='match_champion' THEN '冠军收益（历史）'
     WHEN l.biz_type='campaign_prize' THEN '活动奖励'
-    WHEN l.biz_type='mock_recharge' THEN '充值'
+    WHEN l.biz_type IN ('mock_recharge','miniapp_recharge','recharge','wallet_recharge') THEN '充值'
     WHEN l.biz_type='trade' THEN '抽赏冻结'
     WHEN l.biz_type='infinite' THEN '无限赏冻结'
     WHEN l.biz_type='match' THEN '对对碰冻结'

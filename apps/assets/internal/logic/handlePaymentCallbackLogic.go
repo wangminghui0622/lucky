@@ -30,7 +30,8 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 	var current *store.Payment
 
 	if in.RequestId != "" {
-		// 已带业务请求 ID（Mock/手工重放）：先找到支付单再确定渠道。
+		// JSON replay / mock callback with business request id. Load the local
+		// payment first and verify the signed payload belongs to it.
 		var err error
 		current, err = l.svcCtx.Store.GetPayment(l.ctx, in.RequestId)
 		if err != nil {
@@ -44,7 +45,8 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 			return nil, status.Error(codes.InvalidArgument, "callback provider mismatch")
 		}
 	} else {
-		// 真实渠道原始回调：先按路径渠道验签/解密，再从事件里取 request_id。
+		// Raw channel callback: parse and verify the payload before looking up
+		// the payment by the verified out_trade_no.
 		provider = payment.FindProvider(l.svcCtx.PaymentProviders, providerName)
 		if provider == nil {
 			return nil, status.Error(codes.InvalidArgument, "payment provider not configured")
@@ -58,10 +60,10 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
+	if event.RequestID == "" {
+		return nil, status.Error(codes.InvalidArgument, "callback missing request_id")
+	}
 	if current == nil {
-		if event.RequestID == "" {
-			return nil, status.Error(codes.InvalidArgument, "callback missing request_id")
-		}
 		current, err = l.svcCtx.Store.GetPayment(l.ctx, event.RequestID)
 		if err != nil {
 			return nil, mapError(l.ctx, err)
@@ -71,20 +73,37 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 			return nil, status.Error(codes.InvalidArgument, "callback provider mismatch")
 		}
 	}
+	if event.RequestID != current.RequestID {
+		return nil, status.Error(codes.FailedPrecondition, "callback request_id mismatch")
+	}
 	if !event.Paid {
-		return &assets.PaymentCallbackResponse{Accepted: false, Status: toProtoPaymentStatus(current.Status)}, nil
+		return callbackResponse(current, false, current.Status), nil
 	}
 	if event.AmountFen > 0 && event.AmountFen != current.AmountFen {
 		return nil, status.Error(codes.FailedPrecondition, "callback amount mismatch")
 	}
-	paymentID := firstNonEmpty(event.PaymentID, in.PaymentId, in.RequestId)
+	paymentID := firstNonEmpty(event.PaymentID, in.PaymentId, event.RequestID)
 	requestID := firstNonEmpty(event.RequestID, in.RequestId)
 	eventID := firstNonEmpty(event.ProviderEventID, in.ProviderEventId)
 	p, err := l.svcCtx.Store.MarkPaymentPaid(l.ctx, provider.Name(), paymentID, requestID, eventID, in.Payload)
 	if err != nil {
 		return nil, mapError(l.ctx, err)
 	}
-	return &assets.PaymentCallbackResponse{Accepted: true, Status: toProtoPaymentStatus(p.Status)}, nil
+	return callbackResponse(p, true, p.Status), nil
+}
+
+func callbackResponse(p *store.Payment, accepted bool, statusValue int32) *assets.PaymentCallbackResponse {
+	out := &assets.PaymentCallbackResponse{
+		Accepted: accepted,
+		Status:   toProtoPaymentStatus(statusValue),
+	}
+	if p != nil {
+		out.RequestId = p.RequestID
+		out.Metadata = p.Metadata
+		out.UserId = p.UserID
+		out.AmountFen = p.AmountFen
+	}
+	return out
 }
 
 func firstNonEmpty(values ...string) string {

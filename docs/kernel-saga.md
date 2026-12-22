@@ -240,6 +240,15 @@ go test ./apps/assets/internal/store
    Match RPC 新增面画廊/用户面预设/背预设选择接口，Gateway 新增
    `/memory-match/face-gallery`、`face-groups`、`face-presets*`、`back-presets*`，
    小程序新增 `pages/memory-match/face-presets` 与 `face-preset-create`。
+6. **支付宝真实充值流程**：Gateway 新增
+   `POST /gacha/api/v1/user/recharge/orders` 与
+   `GET /gacha/api/v1/user/recharge/orders/:orderNo`，小程序充值页改为创建支付宝支付单、
+   打开支付链接并轮询状态，支付成功后通过 Assets `Credit` 幂等到账；支付回调按
+   metadata `biz` 路由到充值/对对碰/交易，Assets `GetPayment` 在回调未达时按 request_id
+   节流调用渠道查询同步支付状态。`assets-rpc.yaml` 支持 `PAYMENT_MOCK`、`ALIPAY_APP_ID`、
+   `ALIPAY_PRIVATE_KEY`、`ALIPAY_PUBLIC_KEY`、`ALIPAY_NOTIFY_URL`、`ALIPAY_MODE`
+   等环境变量覆盖，真实支付宝默认生成 `alipay.trade.wap.pay` 签名跳转链接；旧
+   `/user/recharge` 仅保留向后兼容。
 
 新增验证命令：
 

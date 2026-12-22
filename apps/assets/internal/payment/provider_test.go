@@ -10,9 +10,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"lucky/apps/assets/internal/config"
 )
@@ -202,5 +206,115 @@ func TestAlipayRequestSignContent(t *testing.T) {
 	notify := alipaySignContent(params)
 	if strings.Contains(notify, "sign_type=") {
 		t.Fatalf("notify content should exclude sign_type: %s", notify)
+	}
+}
+
+func TestAlipayWapPayURLCreate(t *testing.T) {
+	key, publicPEM := testRSAKey(t)
+	provider := &AlipayProvider{cfg: config.AlipayConfig{
+		AppId:      "app-test",
+		PrivateKey: testPrivatePEM(t, key),
+		PublicKey:  publicPEM,
+		Gateway:    "https://openapi.alipay.com/gateway.do",
+		NotifyUrl:  "https://merchant.example.com/gacha/api/v1/payment/callback/alipay",
+		ReturnUrl:  "https://merchant.example.com/#/pages/mine/index",
+		QuitUrl:    "https://merchant.example.com/#/pages/recharge/index",
+	}}
+	result, err := provider.Create(context.Background(), CreateInput{
+		RequestID: "RC202612220001",
+		UserID:    7,
+		AmountFen: 1234,
+		Subject:   "账户充值",
+		ExpireAt:  time.Now().Add(15 * time.Minute),
+	})
+	if err != nil {
+		t.Fatalf("create alipay wap pay: %v", err)
+	}
+	if result.ProviderOrderID != "RC202612220001" {
+		t.Fatalf("provider order id = %q", result.ProviderOrderID)
+	}
+	parsed, err := url.Parse(result.PayURL)
+	if err != nil {
+		t.Fatalf("parse pay url: %v", err)
+	}
+	if !strings.HasPrefix(result.PayURL, "https://openapi.alipay.com/gateway.do?") {
+		t.Fatalf("unexpected gateway url: %s", result.PayURL)
+	}
+	q := parsed.Query()
+	params := make(map[string]string, len(q))
+	for k := range q {
+		params[k] = q.Get(k)
+	}
+	if params["method"] != "alipay.trade.wap.pay" || params["app_id"] != "app-test" ||
+		params["sign_type"] != "RSA2" || params["notify_url"] == "" || params["return_url"] == "" {
+		t.Fatalf("unexpected wap params: %#v", params)
+	}
+	var biz map[string]any
+	if err := json.Unmarshal([]byte(params["biz_content"]), &biz); err != nil {
+		t.Fatalf("decode biz_content: %v", err)
+	}
+	if biz["out_trade_no"] != "RC202612220001" || biz["total_amount"] != "12.34" ||
+		biz["product_code"] != "QUICK_WAP_WAY" || biz["quit_url"] == "" || biz["timeout_express"] == "" {
+		t.Fatalf("unexpected biz_content: %#v", biz)
+	}
+	sign := params["sign"]
+	if sign == "" {
+		t.Fatal("missing sign")
+	}
+	delete(params, "sign")
+	if err := rsaVerifySHA256(alipayRequestSignContent(params), sign, publicPEM); err != nil {
+		t.Fatalf("verify wap url signature: %v", err)
+	}
+
+	missing := &AlipayProvider{cfg: config.AlipayConfig{AppId: "app-test"}}
+	if _, err := missing.Create(context.Background(), CreateInput{RequestID: "r1", AmountFen: 100}); err == nil {
+		t.Fatal("expected incomplete real alipay config to fail")
+	}
+}
+
+func TestAlipayRealQuery(t *testing.T) {
+	key, publicPEM := testRSAKey(t)
+	privatePEM := testPrivatePEM(t, key)
+	var requestParams map[string]string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse form: %v", err)
+			return
+		}
+		requestParams = make(map[string]string, len(r.PostForm))
+		for k := range r.PostForm {
+			requestParams[k] = r.PostForm.Get(k)
+		}
+		rawResponse := `{"code":"10000","msg":"Success","trade_no":"2026122222001","out_trade_no":"req-query-1","trade_status":"TRADE_SUCCESS","total_amount":"9.99"}`
+		signature, signErr := rsaSignSHA256(rawResponse, privatePEM)
+		if signErr != nil {
+			t.Errorf("sign response: %v", signErr)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprintf(w, `{"alipay_trade_query_response":%s,"sign":%q}`, rawResponse, signature)
+	}))
+	defer server.Close()
+
+	provider := &AlipayProvider{cfg: config.AlipayConfig{
+		AppId:      "app-test",
+		PrivateKey: privatePEM,
+		PublicKey:  publicPEM,
+		Gateway:    server.URL,
+	}}
+	result, err := provider.Query(context.Background(), QueryInput{RequestID: "req-query-1"})
+	if err != nil {
+		t.Fatalf("query alipay: %v", err)
+	}
+	if !result.Paid || result.AmountFen != 999 || result.ProviderID != "2026122222001" {
+		t.Fatalf("unexpected query result: %+v", result)
+	}
+	if requestParams["method"] != "alipay.trade.query" || requestParams["app_id"] != "app-test" {
+		t.Fatalf("unexpected query request: %#v", requestParams)
+	}
+	sign := requestParams["sign"]
+	delete(requestParams, "sign")
+	if err := rsaVerifySHA256(alipayRequestSignContent(requestParams), sign, publicPEM); err != nil {
+		t.Fatalf("verify query request signature: %v", err)
 	}
 }

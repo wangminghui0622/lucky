@@ -251,6 +251,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: identity.RechargeHandler(serverCtx),
 				},
 				{
+					Method:  http.MethodPost,
+					Path:    "/user/recharge/orders",
+					Handler: identity.CreateRechargeOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/recharge/orders/:orderNo",
+					Handler: identity.GetRechargeOrderHandler(serverCtx),
+				},
+				{
 					Method:  http.MethodGet,
 					Path:    "/user/after-sales",
 					Handler: identity.AfterSaleOverviewHandler(serverCtx),

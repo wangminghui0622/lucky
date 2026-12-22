@@ -50,6 +50,10 @@ func PaymentCallbackHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		l := payment.NewPaymentCallbackLogic(r.Context(), svcCtx)
 		resp, err := l.PaymentCallback(&req)
 		if err != nil {
+			if rawCallback {
+				writeChannelNack(w, provider)
+				return
+			}
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
@@ -73,6 +77,20 @@ func writeChannelAck(w http.ResponseWriter, provider string) {
 	default:
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write([]byte(`{"status":"success"}`))
+	}
+}
+
+func writeChannelNack(w http.ResponseWriter, provider string) {
+	switch provider {
+	case "alipay":
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("fail"))
+	case "wechat":
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`{"code":"FAIL","message":"retry"}`))
+	default:
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`{"status":"fail"}`))
 	}
 }
 

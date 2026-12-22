@@ -23,6 +23,9 @@ BizRedis:
   MinIdleConns: 10
 
 # 支付渠道配置（先填假值；Mock=true 时走模拟渠道，代码路径与真实一致）
+# 真实支付宝可通过环境变量覆盖：PAYMENT_MOCK=false、ALIPAY_APP_ID、ALIPAY_PRIVATE_KEY、
+# ALIPAY_PUBLIC_KEY、ALIPAY_GATEWAY、ALIPAY_NOTIFY_URL、ALIPAY_MODE(wap/precreate)、
+# ALIPAY_RETURN_URL、ALIPAY_QUIT_URL
 Payment:
   Mock: true
   Alipay:
@@ -31,6 +34,7 @@ Payment:
     PublicKey: "MIIBIjANBgkqhkiG9w0BAQEFAAOC-fake-alipay-public-key"
     Gateway: "https://openapi.alipay.com/gateway.do"
     NotifyUrl: "http://127.0.0.1:9310/gacha/api/v1/payment/callback/alipay"
+    Mode: "wap"
   Wechat:
     AppId: "wx0000000000000000"
     MchId: "1900000000"

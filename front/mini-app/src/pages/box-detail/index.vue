@@ -30,7 +30,7 @@ const drawCountOptions = computed(() => (fireMode.value ? [20, 30, 100, 200] : [
 
 const paySheetOpen = ref(false)
 const payCount = ref(1)
-type PaymentMethodKey = 'WALLET' | 'ALIPAY' | 'WECHAT'
+type PaymentMethodKey = 'WALLET' | 'ALIPAY'
 const paymentMethod = ref<PaymentMethodKey>('WALLET')
 const paymentMethodTouched = ref(false)
 const payAgreed = ref(false)
@@ -57,18 +57,12 @@ const canUseWallet = computed(() => walletBalance.value >= payAmount.value)
 const payMethods = [
   { value: 'WALLET' as const, label: '余额', icon: '¥', iconClass: 'wallet' },
   { value: 'ALIPAY' as const, label: '支付宝', icon: '支', iconClass: 'alipay' },
-  { value: 'WECHAT' as const, label: '微信支付', icon: '微', iconClass: 'wechat' },
 ]
-
-let defaultExternalMethod: PaymentMethodKey = 'ALIPAY'
-// #ifdef MP-WEIXIN
-defaultExternalMethod = 'WECHAT'
-// #endif
 
 watch(
   canUseWallet,
   (ok) => {
-    if (!paymentMethodTouched.value) paymentMethod.value = ok ? 'WALLET' : defaultExternalMethod
+    if (!paymentMethodTouched.value) paymentMethod.value = ok ? 'WALLET' : 'ALIPAY'
   },
   { immediate: true },
 )
@@ -295,7 +289,7 @@ function openPaySheet(count: number) {
   payAgreed.value = hasAcceptedDrawAgreement(auth.user?.userId)
   paySkipAnimation.value = false
   paymentMethodTouched.value = false
-  paymentMethod.value = canUseWallet.value ? 'WALLET' : defaultExternalMethod
+  paymentMethod.value = canUseWallet.value ? 'WALLET' : 'ALIPAY'
   paySheetOpen.value = true
 }
 
