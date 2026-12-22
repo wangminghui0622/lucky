@@ -258,4 +258,6 @@ go test ./apps/gacha/internal/match -run TestMemoryMatchFacePresetsAndBackSelect
 ```
 
 阶段五仍保留旧 outbox 存量排空与旧 dispatcher，待生产存量清零并完成进程级联调后再移除；
-当前 `gateway`/`admin-gateway` 已支持 CORS，远程部署与真实 Kafka/支付渠道联调仍待执行。
+当前 `gateway`/`admin-gateway` 已支持 CORS，并已在测试服务器 `192.168.197.128` 部署独立
+lucky 实例（RPC/HTTP 端口 9410-9421，管理后台 H5 9474，小程序 H5 9475；与同机
+`luckybox` 服务端口和数据完全隔离），真实支付渠道与端到端业务验收仍待执行。
