@@ -29,6 +29,17 @@ func Start(svcCtx *svc.ServiceContext) (func(), error) {
 		_ = producer.Close()
 		return nil, err
 	}
+	// 新事件统一写入 kernel_effects；旧的 outbox_events 投递循环保留用于排空存量。
+	if err := kafka.StartKernelEffectOutboxDispatcher(ctx, kafka.KernelEffectOutboxConfig{
+		DB:           svcCtx.DB,
+		Source:       "trade",
+		Producer:     producer,
+		AckOnPublish: true,
+	}); err != nil {
+		cancel()
+		_ = producer.Close()
+		return nil, err
+	}
 	go startRecovery(ctx, svcCtx)
 	return func() {
 		cancel()

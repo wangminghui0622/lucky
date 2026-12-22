@@ -179,6 +179,7 @@ func (s *Store) Draw(ctx context.Context, in DrawInput) (*Order, []Award, error)
 		return nil, nil, err
 	}
 	kafka.NotifyOutbox(kafka.OutboxNotifyGacha)
+	kafka.NotifyOutbox(kafka.OutboxNotifyKernelEffects)
 	outOrder.RemainingTickets, _ = s.remainingTickets(ctx, s.db, tenant, outOrder.PoolID)
 	return outOrder, outAwards, nil
 }

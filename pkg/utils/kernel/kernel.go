@@ -38,7 +38,7 @@ type Aggregate struct {
 	Type          string          `gorm:"column:aggregate_type;type:varchar(64);not null"`
 	Key           string          `gorm:"column:aggregate_key;type:varchar(128);not null"`
 	State         int32           `gorm:"column:state"`
-	Blob          json.RawMessage `gorm:"column:state_blob"`
+	Blob          json.RawMessage `gorm:"column:state_blob;type:mediumtext;not null"`
 	Version       int64           `gorm:"column:version"`
 	LastErrorCode string          `gorm:"column:last_error_code;type:varchar(64);not null"`
 	CreatedAt     time.Time       `gorm:"column:created_at;autoCreateTime"`

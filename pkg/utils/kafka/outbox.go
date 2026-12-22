@@ -47,6 +47,8 @@ type OutboxEnvelope struct {
 	EventKey    string          `json:"eventKey"`
 	AggregateID string          `json:"aggregateId"`
 	EventType   string          `json:"eventType"`
+	Attempts    int32           `json:"attempts,omitempty"`
+	Store       string          `json:"store,omitempty"`
 	Payload     json.RawMessage `json:"payload"`
 }
 

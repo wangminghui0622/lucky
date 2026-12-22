@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"lucky/pkg/utils/kafka"
+	"lucky/pkg/utils/kernel"
 	"lucky/pkg/utils/poolconfig"
 	"lucky/pkg/utils/tenantctx"
 
@@ -638,6 +639,7 @@ func (s *Server) CompleteRound(ctx context.Context, in *matchpb.CompleteRoundReq
 		return nil, err
 	}
 	kafka.NotifyOutbox(kafka.OutboxNotifyGacha)
+	kafka.NotifyOutbox(kafka.OutboxNotifyKernelEffects)
 	session, err = s.loadSession(ctx, s.db, tenant, session.ID)
 	if err != nil {
 		return nil, err
@@ -1272,10 +1274,10 @@ func (s *Server) saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key,
 	if err != nil {
 		return err
 	}
-	return tx.WithContext(ctx).Exec(`INSERT INTO match_outbox_events
-		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), '', NOW(), NOW())`,
-		tenant, key, aggregateID, eventType, string(b), kafka.OutboxStatusPending).Error
+	if eventType == "match.final_settled" {
+		return kernel.EnqueueOutboxInfoTx(ctx, tx, tenant, "match", key, aggregateID, eventType, b)
+	}
+	return kernel.EnqueueOutboxTx(ctx, tx, tenant, "match", key, aggregateID, eventType, b)
 }
 
 func insertMatchPrizes(ctx context.Context, tx *gorm.DB, tenant, poolID int64, prizes []*matchpb.Prize) error {

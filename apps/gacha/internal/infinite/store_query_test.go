@@ -137,11 +137,13 @@ func TestInfiniteDraw200Batch(t *testing.T) {
 	if awards != 200 {
 		t.Fatalf("expected 200 award rows, got %d", awards)
 	}
-	if err := s.db.Table("infinite_outbox_events").Where("tenant_id=1 AND aggregate_id=?", req).Count(&events).Error; err != nil {
-		t.Fatalf("count outbox: %v", err)
+	if err := s.db.Raw(`SELECT COUNT(*) FROM kernel_effects
+		WHERE tenant_id=1 AND effect_type IN ('outbox.publish', 'outbox.info')
+		  AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.aggregateId'))=?`, req).Scan(&events).Error; err != nil {
+		t.Fatalf("count outbox effects: %v", err)
 	}
 	if events != 201 {
-		t.Fatalf("expected 201 outbox events (200 prize + 1 completed), got %d", events)
+		t.Fatalf("expected 201 outbox effects (200 prize + 1 completed), got %d", events)
 	}
 }
 

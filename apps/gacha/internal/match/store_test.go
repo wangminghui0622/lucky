@@ -69,6 +69,19 @@ func cleanupMatchPool(t *testing.T, s *Server, poolID int64) {
 		aggregate_id IN (SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?) OR
 		aggregate_id IN (SELECT CAST(id AS CHAR) COLLATE utf8mb4_0900_ai_ci FROM match_sessions WHERE tenant_id=1 AND pool_id=?))`,
 		poolID, poolID).Error
+	_ = s.db.WithContext(ctx).Exec(`DELETE ka FROM kernel_aggregates ka
+		JOIN kernel_effects ke ON ke.tenant_id=ka.tenant_id AND ke.aggregate_id=ka.id
+		WHERE ke.tenant_id=1 AND ke.effect_type IN ('outbox.publish', 'outbox.info')
+		  AND JSON_UNQUOTE(JSON_EXTRACT(ke.payload, '$.aggregateId')) IN (
+		      SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?
+		      UNION SELECT CAST(id AS CHAR) FROM match_sessions WHERE tenant_id=1 AND pool_id=?
+		  )`, poolID, poolID).Error
+	_ = s.db.WithContext(ctx).Exec(`DELETE FROM kernel_effects
+		WHERE tenant_id=1 AND effect_type IN ('outbox.publish', 'outbox.info')
+		  AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.aggregateId')) IN (
+		      SELECT request_id FROM match_sessions WHERE tenant_id=1 AND pool_id=?
+		      UNION SELECT CAST(id AS CHAR) FROM match_sessions WHERE tenant_id=1 AND pool_id=?
+		  )`, poolID, poolID).Error
 	for _, q := range []string{
 		"DELETE FROM match_awards WHERE tenant_id=1 AND pool_id=?",
 		"DELETE FROM match_settlements WHERE tenant_id=1 AND session_id IN (SELECT id FROM match_sessions WHERE tenant_id=1 AND pool_id=?)",
@@ -332,8 +345,10 @@ func TestMatchKingReward(t *testing.T) {
 	}
 
 	var events int64
-	if err := s.db.Raw(`SELECT COUNT(*) FROM match_outbox_events
-		WHERE tenant_id=1 AND event_type='match.king.reward' AND aggregate_id=?`,
+	if err := s.db.Raw(`SELECT COUNT(*) FROM kernel_effects
+		WHERE tenant_id=1 AND effect_type='outbox.publish'
+		  AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.eventType'))='match.king.reward'
+		  AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.aggregateId'))=?`,
 		fmt.Sprintf("%d", ids[0])).Scan(&events).Error; err != nil {
 		t.Fatalf("count king reward events: %v", err)
 	}

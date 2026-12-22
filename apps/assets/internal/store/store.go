@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"lucky/pkg/utils/kafka"
+	"lucky/pkg/utils/kernel"
 	"lucky/pkg/utils/tenantctx"
 
 	"gorm.io/gorm"
@@ -418,6 +419,7 @@ func insertLedgerCapture(ctx context.Context, tx *gorm.DB, tenant int64, ledgerN
 
 func notifyOutbox() {
 	kafka.NotifyOutbox("outbox_events")
+	kafka.NotifyOutbox(kafka.OutboxNotifyKernelEffects)
 }
 
 func (s *Store) transactionWithNotify(ctx context.Context, fn func(tx *gorm.DB) error) error {
@@ -433,12 +435,6 @@ func saveOutbox(ctx context.Context, tx *gorm.DB, tenant int64, key, aggregateID
 	if err != nil {
 		return err
 	}
-	return tx.WithContext(ctx).Table("outbox_events").
-		Clauses(clause.OnConflict{DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")})}).
-		Create(map[string]any{
-			"tenant_id": tenant, "event_key": key, "aggregate_id": aggregateID, "event_type": eventType,
-			"payload": string(b), "status": kafka.OutboxStatusPending, "attempts": 0,
-			"next_at": gorm.Expr("NOW()"), "last_error": "",
-			"created_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()"),
-		}).Error
+	// assets 发件箱统一写入 kernel_effects，Kafka 只做最终传输。
+	return kernel.EnqueueOutboxTx(ctx, tx, tenant, "assets", key, aggregateID, eventType, b)
 }

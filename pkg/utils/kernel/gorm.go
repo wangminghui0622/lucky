@@ -22,7 +22,7 @@ type AggregateEventRecord struct {
 	EventType        string          `gorm:"column:event_type;type:varchar(96);not null"`
 	FromState        int32           `gorm:"column:from_state"`
 	ToState          int32           `gorm:"column:to_state"`
-	Payload          json.RawMessage `gorm:"column:payload"`
+	Payload          json.RawMessage `gorm:"column:payload;type:mediumtext;not null"`
 	CreatedAt        time.Time       `gorm:"column:created_at;autoCreateTime"`
 }
 
@@ -38,7 +38,7 @@ type EffectRecord struct {
 	AggregateVersion int64           `gorm:"column:aggregate_version"`
 	EffectIndex      int32           `gorm:"column:effect_index"`
 	EffectType       string          `gorm:"column:effect_type;type:varchar(96);not null"`
-	Payload          json.RawMessage `gorm:"column:payload"`
+	Payload          json.RawMessage `gorm:"column:payload;type:mediumtext;not null"`
 	State            uint8           `gorm:"column:state"`
 	Attempts         int32           `gorm:"column:attempts"`
 	AvailableAt      time.Time       `gorm:"column:available_at"`

@@ -36,3 +36,16 @@ func kafkaOps(s *store.Store, table string, deadLetter func(ctx context.Context,
 		deadLetter: deadLetter,
 	}
 }
+
+// kernelOps 对应统一 kernel_effects 发件箱，状态回写 kernel_effects。
+func kernelOps(s *store.Store, deadLetter func(ctx context.Context, errMsg string) error) outboxOps {
+	return outboxOps{
+		retry: func(ctx context.Context, tenantID, id int64, attempts int32, errMsg string, final bool) error {
+			return s.RetryKernelOutboxConsume(ctx, tenantID, id, attempts, errMsg, final)
+		},
+		complete: func(ctx context.Context, tenantID, id int64) error {
+			return s.CompleteKernelOutbox(ctx, tenantID, id)
+		},
+		deadLetter: deadLetter,
+	}
+}

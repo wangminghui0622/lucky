@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"lucky/pkg/utils/kafka"
+	"lucky/pkg/utils/kernel"
 )
 
 // outboxCleanupSpec 描述一张 outbox 表里不需要长期保留的“信息类”事件。
@@ -46,5 +47,9 @@ func (s *Store) CleanupOutbox(ctx context.Context, cutoff time.Time, batch, maxB
 			}
 		}
 	}
-	return total, nil
+	kernelCleaned, err := kernel.CleanupOutboxEffects(ctx, s.db, cutoff, batch, maxBatches)
+	if err != nil {
+		return total, err
+	}
+	return total + kernelCleaned, nil
 }

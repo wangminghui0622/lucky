@@ -42,6 +42,7 @@ type outboxEnvelope struct {
 	AggregateID string          `json:"aggregateId"`
 	EventType   string          `json:"eventType"`
 	Attempts    int32           `json:"attempts"`
+	Store       string          `json:"store,omitempty"`
 	Payload     json.RawMessage `json:"payload"`
 }
 
@@ -80,6 +81,16 @@ func startKafka(svcCtx *svc.ServiceContext) error {
 			}
 		}
 	}()
+
+	// 新事件统一写入 kernel_effects；旧的 gacha outbox 投递循环继续保留用于排空存量。
+	if err := kafka.StartKernelEffectOutboxDispatcher(context.Background(), kafka.KernelEffectOutboxConfig{
+		DB:           svcCtx.DB,
+		Source:       "gacha",
+		Producer:     producer,
+		AckOnPublish: false,
+	}); err != nil {
+		return fmt.Errorf("start kernel effect outbox dispatcher: %w", err)
+	}
 
 	logx.Infof("kafka outbox worker started brokers=%v topic=%s group=%s",
 		cfg.BrokerList(), cfg.Topic, cfg.ConsumerGroup)
@@ -186,9 +197,15 @@ func (h *kafkaOutboxHandler) Handle(ctx context.Context, msg *sarama.ConsumerMes
 		}
 		return nil
 	}
-	ops := kafkaOps(h.svcCtx.Store, table, func(dlqCtx context.Context, reason string) error {
+	deadLetter := func(dlqCtx context.Context, reason string) error {
 		return h.publishDLQ(dlqCtx, msg, reason)
-	})
+	}
+	var ops outboxOps
+	if envelope.Store == "kernel_effects" {
+		ops = kernelOps(h.svcCtx.Store, deadLetter)
+	} else {
+		ops = kafkaOps(h.svcCtx.Store, table, deadLetter)
+	}
 
 	switch envelope.Source {
 	case kafkaSourceGashapon:

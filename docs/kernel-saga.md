@@ -48,6 +48,30 @@ func (d *OrderDecider) Decide(ctx context.Context, agg kernel.Aggregate, cmd ker
 }
 ```
 
+### 2.1 统一发件箱（kernel_effects）
+
+旧项目原本有三张 gacha outbox 表以及 assets/trade 的 `outbox_events`。第四阶段起
+新事件统一写入 `kernel_effects`：
+
+- `kernel.EnqueueOutboxTx`：在业务同一事务内写入待投递 Kafka 的事件，使用
+  `effect_type = outbox.publish`；每个 `tenant_id + event_key` 对应一个占位聚合
+  `outbox.event`，复用唯一键保证幂等；
+- `kernel.EnqueueOutboxInfoTx`：只落库审计、不投递 Kafka 的信息类事件，使用
+  `effect_type = outbox.info`，创建即完成态；
+- `kernel_effects.payload` 统一保存 `OutboxEffect`：
+  `{source, eventKey, aggregateId, eventType, payload}`；
+- `kernel.ClaimOutboxEffects` 使用租约领取 `outbox.publish`，领取不增加业务重试
+  次数；`RetryOutboxEffectPublish` 处理 Kafka 投递失败退避；
+- `CompleteOutboxEffect` / `RetryOutboxEffectConsume` / `FailOutboxEffect` 由消费者
+  回写消费结果；gacha worker 根据 Kafka envelope 的 `store="kernel_effects"` 自动
+  选择回写 `kernel_effects`，旧 envelope 继续回写三张旧 outbox 表；
+- `pkg/utils/kafka.StartKernelEffectOutboxDispatcher` 只负责把 `kernel_effects`
+  投递到 Kafka：gacha 由消费成功后确认，assets/trade 无服务内消费者，Kafka 投递
+  成功即确认；超时租约回收保证至少一次投递；
+- `CleanupOutboxEffects` 按保留期清理终态投递事件与信息类事件。
+
+旧 outbox 表保留用于排空历史存量，新事件不再写入；Kafka 只做最终传输通道。
+
 ## 3. 通用 SAGA
 
 `pkg/utils/saga` 使用 `saga_instances` 表保存每个实例的状态、步骤进度、尝试次数、
@@ -120,10 +144,17 @@ inst, _ := runner.Start(ctx, tenantID, "trade.external.order", requestID, payloa
    - 会话迁移校验复用原 `statekit.Machine`，非法迁移由内核拒绝并回滚整个业务事务；
    - `kernel.GormStore.EnsureTx` / `ExecuteTx` 改为“普通读 + `ON CONFLICT DO NOTHING`
      + 冲突时当前读”，避免高并发创建不同聚合时因唯一键间隙锁产生死锁；
-4. **第四阶段（副作用统一，待推进）**：把现有三张 gacha outbox 表和 assets/trade outbox 的
-   发件箱投递统一到 `kernel_effects`，Kafka 只做最终传输通道；
+4. **第四阶段（副作用统一，已完成首版接入）**：
+   - 新增 `pkg/utils/kernel/outbox.go` 与 `pkg/utils/kafka/effect_outbox.go`；
+   - gashapon / infinite / match 的发奖与状态事件、assets 的钱包/支付事件、trade
+     后续事件统一写入 `kernel_effects`；信息类事件写入 `outbox.info` 不投递 Kafka；
+   - gacha consumer 支持 `store="kernel_effects"` 与旧 outbox 双读，按消费结果回写
+     `kernel_effects` 状态/重试次数；assets/trade worker 同时运行统一发件箱投递与
+     旧表存量排空；
+   - 保留旧 outbox 表和 `ClaimKafkaOutboxBatch` 等接口，支持平滑升级与历史数据排空；
 5. **第五阶段（收尾，待推进）**：删除遗留的重复状态判断和各自维护的 recovery 代码，保留
-   `statekit.Machine` 作为 `Decider` 内的合法迁移校验器。
+   `statekit.Machine` 作为 `Decider` 内的合法迁移校验器；存量旧 outbox 清空后可移除旧表
+   与旧 dispatcher。
 
 ## 5. 兼容原则
 
@@ -144,7 +175,11 @@ $env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_play?charset=u
 go test ./pkg/utils/kernel ./pkg/utils/gamekit ./apps/gacha/internal/store `
   ./apps/gacha/internal/infinite ./apps/gacha/internal/match ./apps/gacha/internal/engine ./apps/gacha/internal/worker
 
-# 交易内核/SAGA
+# 交易内核/SAGA/统一内核测试
 $env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_trade?charset=utf8mb4&parseTime=True&loc=UTC'
-go test ./pkg/utils/saga ./apps/trade/internal/store ./apps/trade/internal/logic ./apps/trade/internal/worker
+go test ./pkg/utils/kernel ./pkg/utils/saga ./apps/trade/internal/store ./apps/trade/internal/logic ./apps/trade/internal/worker
+
+# assets 统一发件箱
+$env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_assets?charset=utf8mb4&parseTime=True&loc=UTC'
+go test ./apps/assets/internal/store
 ```

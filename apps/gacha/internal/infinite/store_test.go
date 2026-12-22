@@ -73,6 +73,15 @@ func cleanupInfinite(t *testing.T, s *Server, poolID int64) {
 	t.Helper()
 	ctx := context.Background()
 	_ = s.db.WithContext(ctx).Exec("DELETE FROM infinite_outbox_events WHERE tenant_id=1 AND aggregate_id IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)", poolID).Error
+	_ = s.db.WithContext(ctx).Exec(`DELETE ka FROM kernel_aggregates ka
+		JOIN kernel_effects ke ON ke.tenant_id=ka.tenant_id AND ke.aggregate_id=ka.id
+		WHERE ke.tenant_id=1 AND ke.effect_type IN ('outbox.publish', 'outbox.info')
+		  AND JSON_UNQUOTE(JSON_EXTRACT(ke.payload, '$.aggregateId')) IN
+		      (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
+	_ = s.db.WithContext(ctx).Exec(`DELETE FROM kernel_effects
+		WHERE tenant_id=1 AND effect_type IN ('outbox.publish', 'outbox.info')
+		  AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.aggregateId')) IN
+		      (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
 	for _, q := range []string{
 		"DELETE FROM game_session_transitions WHERE tenant_id=1 AND mode='infinite' AND request_id IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)",
 		"DELETE FROM game_sessions WHERE tenant_id=1 AND mode='infinite' AND request_id IN (SELECT request_id FROM infinite_orders WHERE tenant_id=1 AND pool_id=?)",

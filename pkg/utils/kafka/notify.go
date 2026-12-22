@@ -5,6 +5,9 @@ import "sync"
 // OutboxNotifyGacha 是 gacha 自建 outbox dispatcher 的本地唤醒 key。
 const OutboxNotifyGacha = "gacha"
 
+// OutboxNotifyKernelEffects 是统一 kernel_effects 发件箱 dispatcher 的唤醒 key。
+const OutboxNotifyKernelEffects = "kernel_effects"
+
 var outboxNotifyChannels sync.Map
 
 func outboxNotifyChannel(key string) chan struct{} {

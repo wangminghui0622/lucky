@@ -81,6 +81,15 @@ func cleanupPool(t *testing.T, s *Store, poolID int64) {
 	t.Helper()
 	ctx := tenantctx.WithTenant(context.Background(), 1)
 	_ = s.db.WithContext(ctx).Exec("DELETE FROM gashapon_outbox_events WHERE tenant_id = 1 AND aggregate_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)", poolID).Error
+	_ = s.db.WithContext(ctx).Exec(`DELETE ka FROM kernel_aggregates ka
+		JOIN kernel_effects ke ON ke.tenant_id=ka.tenant_id AND ke.aggregate_id=ka.id
+		WHERE ke.tenant_id=1 AND ke.effect_type IN ('outbox.publish', 'outbox.info')
+		  AND JSON_UNQUOTE(JSON_EXTRACT(ke.payload, '$.aggregateId')) IN
+		      (SELECT request_id FROM gashapon_orders WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
+	_ = s.db.WithContext(ctx).Exec(`DELETE FROM kernel_effects
+		WHERE tenant_id=1 AND effect_type IN ('outbox.publish', 'outbox.info')
+		  AND JSON_UNQUOTE(JSON_EXTRACT(payload, '$.aggregateId')) IN
+		      (SELECT request_id FROM gashapon_orders WHERE tenant_id=1 AND pool_id=?)`, poolID).Error
 	for _, q := range []string{
 		"DELETE FROM game_session_transitions WHERE tenant_id = 1 AND mode = 'gashapon' AND request_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)",
 		"DELETE FROM game_sessions WHERE tenant_id = 1 AND mode = 'gashapon' AND request_id IN (SELECT request_id FROM gashapon_orders WHERE tenant_id = 1 AND pool_id = ?)",
@@ -301,8 +310,8 @@ func TestStoreDraw200WithLargePayload(t *testing.T) {
 		t.Fatalf("unexpected ticket range: %d..%d", drawn.TicketStart, drawn.TicketEnd)
 	}
 	var payloadLen int
-	if err := s.db.Raw(`SELECT CHAR_LENGTH(payload) FROM gashapon_outbox_events
-		WHERE tenant_id=1 AND event_type='draw.completed' AND aggregate_id=?`, req).Scan(&payloadLen).Error; err != nil {
+	if err := s.db.Raw(`SELECT CHAR_LENGTH(payload) FROM kernel_effects
+		WHERE tenant_id=1 AND effect_type='outbox.info' AND aggregate_key=?`, "draw.completed:"+req).Scan(&payloadLen).Error; err != nil {
 		t.Fatalf("load outbox payload length: %v", err)
 	}
 	if payloadLen <= 65535 {

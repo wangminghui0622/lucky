@@ -42,8 +42,8 @@ type Instance struct {
 	StepIndex   int32           `gorm:"column:step_index"`
 	Attempts    int32           `gorm:"column:attempts"`
 	MaxAttempts int32           `gorm:"column:max_attempts"`
-	Payload     json.RawMessage `gorm:"column:payload"`
-	Metadata    json.RawMessage `gorm:"column:metadata"`
+	Payload     json.RawMessage `gorm:"column:payload;type:mediumtext;not null"`
+	Metadata    json.RawMessage `gorm:"column:metadata;type:mediumtext;not null"`
 	LastError   string          `gorm:"column:last_error;type:varchar(1024);not null"`
 	NextRunAt   int64           `gorm:"column:next_run_at_unix_millis"`
 	LockedUntil int64           `gorm:"column:locked_until_unix_millis"`

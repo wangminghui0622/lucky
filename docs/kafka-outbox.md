@@ -25,15 +25,19 @@ Outbox Dispatcher
   -> 更新 outbox 状态
 ```
 
-当前接入：
+当前接入（第四阶段起新事件统一写 `kernel_effects`，旧表保留用于排空存量）：
 
-| 服务 | outbox | Kafka | 消费方 |
-|---|---|---|---|
-| gacha-rpc | `gashapon_outbox_events` / `infinite_outbox_events` / `match_outbox_events` | `gacha.outbox` | `gacha-outbox-worker` |
-| assets-rpc | `outbox_events` | `assets.outbox` | 外部消费者（支付/通知/报表） |
-| trade-rpc | `outbox_events` | `trade.outbox` | 外部消费者（订单/对账） |
+| 服务 | 新发件箱 | 存量 outbox | Kafka | 消费方 |
+|---|---|---|---|---|
+| gacha-rpc | `kernel_effects` (`outbox.publish` / `outbox.info`) | `gashapon_outbox_events` / `infinite_outbox_events` / `match_outbox_events` | `gacha.outbox` | `gacha-outbox-worker` |
+| assets-rpc | `kernel_effects` (`outbox.publish`) | `outbox_events` | `assets.outbox` | 外部消费者（支付/通知/报表） |
+| trade-rpc | `kernel_effects` (`outbox.publish`) | `outbox_events` | `trade.outbox` | 外部消费者（订单/对账） |
 
-Kafka 是唯一发奖传输链路；outbox 保留在 MySQL，投递失败按退避重试，不丢事件。
+统一发件箱写入同一业务事务的 `kernel_effects`（`effect_type=outbox.publish`），
+payload 为 `kernel.OutboxEffect` 包装；信息类事件写 `outbox.info` 只落库审计。
+Kafka envelope 新增 `store="kernel_effects"` 标记，gacha 消费者据此把完成/重试/死信
+状态回写 `kernel_effects`；旧消息没有该字段，继续回写旧 outbox 表。
+Kafka 只做最终传输通道，投递失败按退避重试，不丢事件。
 
 Dispatcher 的唤醒方式：
 

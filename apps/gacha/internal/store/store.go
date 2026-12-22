@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"lucky/pkg/utils/kafka"
+	"lucky/pkg/utils/kernel"
 	"lucky/pkg/utils/tenantctx"
 
 	"gorm.io/gorm"
@@ -130,12 +130,11 @@ func (s *Store) saveOutbox(ctx context.Context, tx *gorm.DB, tenantID int64, eve
 	if err != nil {
 		return err
 	}
-	res := tx.WithContext(ctx).Exec(`INSERT INTO gashapon_outbox_events
-		(tenant_id, event_key, aggregate_id, event_type, payload, status, attempts, next_at, last_error, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), '', NOW(), NOW())
-		ON DUPLICATE KEY UPDATE id=id`,
-		tenantID, eventKey, aggregateID, eventType, string(b), kafka.OutboxStatusPending)
-	return res.Error
+	// 发件箱统一写入 kernel_effects；完成/中奖信息类事件只落库审计，不投递 Kafka。
+	if eventType == "draw.completed" {
+		return kernel.EnqueueOutboxInfoTx(ctx, tx, tenantID, "gashapon", eventKey, aggregateID, eventType, b)
+	}
+	return kernel.EnqueueOutboxTx(ctx, tx, tenantID, "gashapon", eventKey, aggregateID, eventType, b)
 }
 
 func validatePrizes(prizes []PrizeInput, totalTickets int64) error {

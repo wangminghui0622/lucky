@@ -13,6 +13,7 @@ import (
 
 	"lucky/apps/gacha/internal/drawengine"
 	"lucky/pkg/utils/kafka"
+	"lucky/pkg/utils/kernel"
 	"lucky/pkg/utils/poolconfig"
 	"lucky/pkg/utils/tenantctx"
 
@@ -260,25 +261,6 @@ type awardInsert struct {
 }
 
 func (awardInsert) TableName() string { return "infinite_awards" }
-
-// outboxInsert 只用于批量写入发奖事件。event_key 冲突时保持原记录不变。
-type outboxInsert struct {
-	ID              int64     `gorm:"column:id;primaryKey;autoIncrement"`
-	TenantID        int64     `gorm:"column:tenant_id"`
-	EventKey        string    `gorm:"column:event_key"`
-	AggregateID     string    `gorm:"column:aggregate_id"`
-	EventType       string    `gorm:"column:event_type"`
-	Payload         string    `gorm:"column:payload"`
-	Status          int32     `gorm:"column:status"`
-	Attempts        int32     `gorm:"column:attempts"`
-	PublishAttempts int32     `gorm:"column:publish_attempts"`
-	NextAt          time.Time `gorm:"column:next_at"`
-	LastError       string    `gorm:"column:last_error"`
-	CreatedAt       time.Time `gorm:"column:created_at"`
-	UpdatedAt       time.Time `gorm:"column:updated_at"`
-}
-
-func (outboxInsert) TableName() string { return "infinite_outbox_events" }
 
 // warehouseInsert 只用于宝箱奖入吉仓，字段是 user_warehouse_items 的子集。
 type warehouseInsert struct {
@@ -533,10 +515,13 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 			}).Error; err != nil {
 				return err
 			}
-			// 宝箱奖在抽奖事务内直接入吉仓；其他奖品写 PENDING，由 outbox worker 异步发放。
-			// 200 连时这里只做一次批量插入，避免逐条 INSERT 拉长事务和锁持有时间。
+			// 宝箱奖在抽奖事务内直接入吉仓；其他奖品统一写 kernel_effects，由 worker 异步发放。
+			type pendingOutbox struct {
+				eventKey, eventType string
+				payload             json.RawMessage
+			}
 			awardRows := make([]awardInsert, 0, len(awards))
-			outboxRows := make([]outboxInsert, 0, len(awards)+1)
+			pendingOutboxEvents := make([]pendingOutbox, 0, len(awards)+1)
 			boxAwards := make([]awardRow, 0)
 			for _, a := range awards {
 				grantStatus := awardPending
@@ -551,12 +536,10 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 					if err != nil {
 						return err
 					}
-					outboxRows = append(outboxRows, outboxInsert{
-						TenantID:    tenant,
-						EventKey:    fmt.Sprintf("infinite.prize.grant:%s:%d", in.RequestId, a.Unit),
-						AggregateID: in.RequestId, EventType: "infinite.prize.grant",
-						Payload: string(payload), Status: kafka.OutboxStatusPending,
-						NextAt: now, CreatedAt: now, UpdatedAt: now,
+					pendingOutboxEvents = append(pendingOutboxEvents, pendingOutbox{
+						eventKey:  fmt.Sprintf("infinite.prize.grant:%s:%d", in.RequestId, a.Unit),
+						eventType: "infinite.prize.grant",
+						payload:   payload,
 					})
 				}
 				awardRows = append(awardRows, awardInsert{
@@ -596,20 +579,20 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 				Count: in.Count, AmountFen: amount, PaymentMethod: int32(in.PaymentMethod),
 				Status: orderDrawn, PaymentID: in.PaymentId, CreatedAt: now, Awards: awards,
 			}
-			// 完成事件供报表/通知等下游使用；与奖品事件一起批量写 outbox。
+			for _, event := range pendingOutboxEvents {
+				if err := kernel.EnqueueOutboxTx(ctx, tx, tenant, "infinite",
+					event.eventKey, in.RequestId, event.eventType, event.payload); err != nil {
+					return err
+				}
+			}
+			// 完成事件供报表/通知等下游使用；信息类事件只落库审计，不投递 Kafka。
 			completedPayload, err := json.Marshal(order)
 			if err != nil {
 				return err
 			}
-			outboxRows = append(outboxRows, outboxInsert{
-				TenantID: tenant, EventKey: "infinite.draw.completed:" + in.RequestId,
-				AggregateID: in.RequestId, EventType: "infinite.draw.completed",
-				Payload: string(completedPayload), Status: kafka.OutboxStatusPending,
-				NextAt: now, CreatedAt: now, UpdatedAt: now,
-			})
-			if err := tx.Clauses(clause.OnConflict{
-				DoUpdates: clause.Assignments(map[string]any{"id": gorm.Expr("id")}),
-			}).Create(&outboxRows).Error; err != nil {
+			if err := kernel.EnqueueOutboxInfoTx(ctx, tx, tenant, "infinite",
+				"infinite.draw.completed:"+in.RequestId, in.RequestId,
+				"infinite.draw.completed", completedPayload); err != nil {
 				return err
 			}
 			out = &order
@@ -635,6 +618,7 @@ func (s *Server) Draw(ctx context.Context, in *infinitepb.DrawRequest) (*infinit
 		return nil, err
 	}
 	kafka.NotifyOutbox(kafka.OutboxNotifyGacha)
+	kafka.NotifyOutbox(kafka.OutboxNotifyKernelEffects)
 	return &infinitepb.OrderResponse{Order: toOrder(out)}, nil
 }
 
