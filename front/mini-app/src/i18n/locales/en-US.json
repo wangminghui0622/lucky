@@ -664,7 +664,16 @@
     "inviteText": "My Jixiang ID: {id}. Come draw with me!",
     "copied": "Copied",
     "assetsTitle": "Asset details",
-    "copy": "Copy"
+    "copy": "Copy",
+    "nicknameEmpty": "Nickname cannot be empty",
+    "nicknameTooLong": "Nickname must be at most 32 characters",
+    "nicknameSaved": "Nickname saved",
+    "nicknameSaveFailed": "Failed to save nickname",
+    "nicknamePlaceholder": "Enter nickname",
+    "saving": "Saving...",
+    "avatarUploading": "Uploading...",
+    "avatarSaved": "Avatar updated",
+    "avatarUploadFailed": "Failed to upload avatar"
   },
   "invite": {
     "title": "Invite friends",

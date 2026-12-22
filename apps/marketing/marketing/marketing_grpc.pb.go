@@ -52,6 +52,8 @@ const (
 	Marketing_ListPopups_FullMethodName                  = "/marketing.Marketing/ListPopups"
 	Marketing_GetPopup_FullMethodName                    = "/marketing.Marketing/GetPopup"
 	Marketing_UpsertPopup_FullMethodName                 = "/marketing.Marketing/UpsertPopup"
+	Marketing_ListHomeEntries_FullMethodName             = "/marketing.Marketing/ListHomeEntries"
+	Marketing_UpsertHomeEntries_FullMethodName           = "/marketing.Marketing/UpsertHomeEntries"
 	Marketing_GrantCoupons_FullMethodName                = "/marketing.Marketing/GrantCoupons"
 	Marketing_GetTenantLoyaltyDefaults_FullMethodName    = "/marketing.Marketing/GetTenantLoyaltyDefaults"
 	Marketing_PutTenantLoyaltyDefaults_FullMethodName    = "/marketing.Marketing/PutTenantLoyaltyDefaults"
@@ -125,6 +127,9 @@ type MarketingClient interface {
 	ListPopups(ctx context.Context, in *ListPopupsRequest, opts ...grpc.CallOption) (*ListPopupsReply, error)
 	GetPopup(ctx context.Context, in *GetPopupRequest, opts ...grpc.CallOption) (*Popup, error)
 	UpsertPopup(ctx context.Context, in *UpsertPopupRequest, opts ...grpc.CallOption) (*Popup, error)
+	// 首页快捷入口配置
+	ListHomeEntries(ctx context.Context, in *ListHomeEntriesRequest, opts ...grpc.CallOption) (*ListHomeEntriesReply, error)
+	UpsertHomeEntries(ctx context.Context, in *UpsertHomeEntriesRequest, opts ...grpc.CallOption) (*ListHomeEntriesReply, error)
 	GrantCoupons(ctx context.Context, in *GrantCouponsRequest, opts ...grpc.CallOption) (*GrantCouponsReply, error)
 	GetTenantLoyaltyDefaults(ctx context.Context, in *GetTenantLoyaltyDefaultsRequest, opts ...grpc.CallOption) (*TenantLoyaltyDefaults, error)
 	PutTenantLoyaltyDefaults(ctx context.Context, in *PutTenantLoyaltyDefaultsRequest, opts ...grpc.CallOption) (*TenantLoyaltyDefaults, error)
@@ -449,6 +454,24 @@ func (c *marketingClient) UpsertPopup(ctx context.Context, in *UpsertPopupReques
 	return out, nil
 }
 
+func (c *marketingClient) ListHomeEntries(ctx context.Context, in *ListHomeEntriesRequest, opts ...grpc.CallOption) (*ListHomeEntriesReply, error) {
+	out := new(ListHomeEntriesReply)
+	err := c.cc.Invoke(ctx, Marketing_ListHomeEntries_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *marketingClient) UpsertHomeEntries(ctx context.Context, in *UpsertHomeEntriesRequest, opts ...grpc.CallOption) (*ListHomeEntriesReply, error) {
+	out := new(ListHomeEntriesReply)
+	err := c.cc.Invoke(ctx, Marketing_UpsertHomeEntries_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *marketingClient) GrantCoupons(ctx context.Context, in *GrantCouponsRequest, opts ...grpc.CallOption) (*GrantCouponsReply, error) {
 	out := new(GrantCouponsReply)
 	err := c.cc.Invoke(ctx, Marketing_GrantCoupons_FullMethodName, in, out, opts...)
@@ -608,6 +631,9 @@ type MarketingServer interface {
 	ListPopups(context.Context, *ListPopupsRequest) (*ListPopupsReply, error)
 	GetPopup(context.Context, *GetPopupRequest) (*Popup, error)
 	UpsertPopup(context.Context, *UpsertPopupRequest) (*Popup, error)
+	// 首页快捷入口配置
+	ListHomeEntries(context.Context, *ListHomeEntriesRequest) (*ListHomeEntriesReply, error)
+	UpsertHomeEntries(context.Context, *UpsertHomeEntriesRequest) (*ListHomeEntriesReply, error)
 	GrantCoupons(context.Context, *GrantCouponsRequest) (*GrantCouponsReply, error)
 	GetTenantLoyaltyDefaults(context.Context, *GetTenantLoyaltyDefaultsRequest) (*TenantLoyaltyDefaults, error)
 	PutTenantLoyaltyDefaults(context.Context, *PutTenantLoyaltyDefaultsRequest) (*TenantLoyaltyDefaults, error)
@@ -730,6 +756,12 @@ func (UnimplementedMarketingServer) GetPopup(context.Context, *GetPopupRequest) 
 }
 func (UnimplementedMarketingServer) UpsertPopup(context.Context, *UpsertPopupRequest) (*Popup, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpsertPopup not implemented")
+}
+func (UnimplementedMarketingServer) ListHomeEntries(context.Context, *ListHomeEntriesRequest) (*ListHomeEntriesReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListHomeEntries not implemented")
+}
+func (UnimplementedMarketingServer) UpsertHomeEntries(context.Context, *UpsertHomeEntriesRequest) (*ListHomeEntriesReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpsertHomeEntries not implemented")
 }
 func (UnimplementedMarketingServer) GrantCoupons(context.Context, *GrantCouponsRequest) (*GrantCouponsReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GrantCoupons not implemented")
@@ -1371,6 +1403,42 @@ func _Marketing_UpsertPopup_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Marketing_ListHomeEntries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListHomeEntriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MarketingServer).ListHomeEntries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Marketing_ListHomeEntries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MarketingServer).ListHomeEntries(ctx, req.(*ListHomeEntriesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Marketing_UpsertHomeEntries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpsertHomeEntriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MarketingServer).UpsertHomeEntries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Marketing_UpsertHomeEntries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MarketingServer).UpsertHomeEntries(ctx, req.(*UpsertHomeEntriesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Marketing_GrantCoupons_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GrantCouponsRequest)
 	if err := dec(in); err != nil {
@@ -1707,6 +1775,14 @@ var Marketing_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpsertPopup",
 			Handler:    _Marketing_UpsertPopup_Handler,
+		},
+		{
+			MethodName: "ListHomeEntries",
+			Handler:    _Marketing_ListHomeEntries_Handler,
+		},
+		{
+			MethodName: "UpsertHomeEntries",
+			Handler:    _Marketing_UpsertHomeEntries_Handler,
 		},
 		{
 			MethodName: "GrantCoupons",

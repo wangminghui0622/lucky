@@ -4,9 +4,11 @@ import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
 
 import BottomTabBar from '@/components/BottomTabBar.vue'
+import { apiAssetUrl } from '@/services/api'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
 import { formatMoney } from '@/utils/format'
+import { tokenStorage } from '@/utils/storage'
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -29,9 +31,27 @@ const loading = ref(false)
 const displayName = computed(() => auth.user?.nickname || auth.user?.username || '-')
 const publicId = computed(() => auth.user?.publicUserId || (auth.user?.userId ? String(auth.user.userId) : '-'))
 const balanceText = computed(() => formatMoney(auth.balance))
-const avatar = '/static/art/avatar.png'
+const defaultAvatar = '/static/art/avatar.png'
+const avatar = computed(() => {
+  const raw = String(auth.user?.avatarUrl || '').trim()
+  if (!raw) return defaultAvatar
+  if (/^https?:\/\//i.test(raw)) return raw
+  const prefix = '/gacha/api/v1'
+  if (raw.startsWith(prefix)) return apiAssetUrl(raw.slice(prefix.length))
+  return apiAssetUrl(raw.startsWith('/') ? raw : `/${raw}`)
+})
+const isLoggedIn = computed(() => !!auth.user)
+const uploadingAvatar = ref(false)
+const nicknameModalVisible = ref(false)
+const nicknameInput = ref('')
+const savingNickname = ref(false)
+const nicknameLength = computed(() => Array.from(nicknameInput.value).length)
 
 async function load() {
+  if (!tokenStorage.get()) {
+    auth.clearAuth()
+    return
+  }
   loading.value = true
   try {
     auth.setUser(await userApi.getProfile())
@@ -39,6 +59,70 @@ async function load() {
     // 401 由请求适配器统一处理
   } finally {
     loading.value = false
+  }
+}
+
+function showEditNickname() {
+  if (!isLoggedIn.value) return
+  nicknameInput.value = auth.user?.nickname || ''
+  nicknameModalVisible.value = true
+}
+
+function closeNicknameModal() {
+  if (savingNickname.value) return
+  nicknameModalVisible.value = false
+}
+
+async function submitNickname() {
+  if (savingNickname.value) return
+  const value = nicknameInput.value.trim()
+  if (!value) {
+    uni.showToast({ title: t('mine.nicknameEmpty'), icon: 'none' })
+    return
+  }
+  if (Array.from(value).length > 32) {
+    uni.showToast({ title: t('mine.nicknameTooLong'), icon: 'none' })
+    return
+  }
+  savingNickname.value = true
+  try {
+    auth.setUser(await userApi.updateNickname(value))
+    nicknameModalVisible.value = false
+    uni.showToast({ title: t('mine.nicknameSaved'), icon: 'success' })
+  } catch (err) {
+    uni.showToast({ title: (err as Error).message || t('mine.nicknameSaveFailed'), icon: 'none' })
+  } finally {
+    savingNickname.value = false
+  }
+}
+
+function chooseAvatar() {
+  if (!isLoggedIn.value || uploadingAvatar.value) return
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: (res) => {
+      const filePath = res.tempFilePaths?.[0]
+      if (filePath) void submitAvatar(filePath)
+    },
+    fail: () => {},
+  })
+}
+
+async function submitAvatar(filePath: string) {
+  if (uploadingAvatar.value) return
+  uploadingAvatar.value = true
+  uni.showLoading({ title: t('mine.avatarUploading'), mask: true })
+  try {
+    auth.setUser(await userApi.uploadAvatar(filePath))
+    uni.hideLoading()
+    uni.showToast({ title: t('mine.avatarSaved'), icon: 'success' })
+  } catch (err) {
+    uni.hideLoading()
+    uni.showToast({ title: (err as Error).message || t('mine.avatarUploadFailed'), icon: 'none' })
+  } finally {
+    uploadingAvatar.value = false
   }
 }
 
@@ -150,12 +234,22 @@ function onLogout() {
     <view class="stripe-glow" />
 
     <view class="profile-row" :style="capsuleRight ? { paddingRight: `${capsuleRight}px` } : undefined">
-      <view class="avatar-ring">
+      <view
+        class="avatar-ring"
+        :class="{ clickable: isLoggedIn, uploading: uploadingAvatar }"
+        @click="chooseAvatar"
+      >
         <image class="avatar-img" :src="avatar" mode="aspectFill" />
+        <view v-if="isLoggedIn" class="avatar-edit-badge">
+          <text class="avatar-edit-icon">✎</text>
+        </view>
       </view>
       <view class="profile-copy">
         <view class="name-row">
           <text class="name-text">{{ displayName }}</text>
+          <view v-if="isLoggedIn" class="edit-btn" @click="showEditNickname">
+            <text class="edit-icon">✎</text>
+          </view>
         </view>
         <text class="id-text">{{ t('mine.idLabel') }}：{{ publicId }}</text>
       </view>
@@ -238,6 +332,30 @@ function onLogout() {
 
     </view>
     <BottomTabBar active="mine" />
+
+    <view v-if="nicknameModalVisible" class="nickname-mask" @click="closeNicknameModal">
+      <view class="nickname-dialog" @click.stop>
+        <text class="nickname-title">{{ t('mine.editNickname') }}</text>
+        <view class="nickname-field">
+          <input
+            v-model="nicknameInput"
+            class="nickname-input"
+            type="text"
+            :maxlength="32"
+            :placeholder="t('mine.nicknamePlaceholder')"
+            confirm-type="done"
+            @confirm="submitNickname"
+          />
+          <text class="nickname-counter">{{ nicknameLength }}/32</text>
+        </view>
+        <view class="nickname-actions">
+          <view class="nickname-btn cancel" @click="closeNicknameModal">{{ t('common.cancel') }}</view>
+          <view class="nickname-btn confirm" :class="{ disabled: savingNickname }" @click="submitNickname">
+            {{ savingNickname ? t('mine.saving') : t('common.confirm') }}
+          </view>
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -296,6 +414,7 @@ page {
 }
 
 .avatar-ring {
+  position: relative;
   width: 154rpx;
   height: 154rpx;
   padding: 5rpx;
@@ -305,11 +424,41 @@ page {
   flex-shrink: 0;
 }
 
+.avatar-ring.clickable:active {
+  opacity: 0.85;
+}
+
+.avatar-ring.uploading {
+  opacity: 0.6;
+}
+
 .avatar-img {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   border: 4rpx solid #0b0f0c;
+  box-sizing: border-box;
+}
+
+.avatar-edit-badge {
+  position: absolute;
+  right: -2rpx;
+  bottom: -2rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42rpx;
+  height: 42rpx;
+  border-radius: 50%;
+  border: 4rpx solid #0b0f0c;
+  background: #b6ff3b;
+  box-sizing: border-box;
+}
+
+.avatar-edit-icon {
+  font-size: 18rpx;
+  line-height: 1;
+  color: #11170d;
 }
 
 .profile-copy {
@@ -343,6 +492,103 @@ page {
   justify-content: center;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
+}
+
+.edit-icon {
+  color: #cfd6c9;
+  font-size: 24rpx;
+  line-height: 1;
+}
+
+.nickname-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 48rpx;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.nickname-dialog {
+  width: 100%;
+  max-width: 620rpx;
+  padding: 36rpx 32rpx 30rpx;
+  border-radius: 28rpx;
+  background: #141a15;
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+  box-sizing: border-box;
+}
+
+.nickname-title {
+  display: block;
+  text-align: center;
+  color: #f6faf3;
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.nickname-field {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 28rpx;
+  padding: 0 22rpx;
+  height: 88rpx;
+  border-radius: 18rpx;
+  background: #0b0f0c;
+  border: 2rpx solid rgba(182, 255, 59, 0.25);
+  box-sizing: border-box;
+}
+
+.nickname-input {
+  flex: 1;
+  min-width: 0;
+  height: 84rpx;
+  color: #f6faf3;
+  font-size: 28rpx;
+  line-height: 84rpx;
+}
+
+.nickname-counter {
+  flex: 0 0 auto;
+  color: #7d887a;
+  font-size: 22rpx;
+}
+
+.nickname-actions {
+  display: flex;
+  gap: 18rpx;
+  margin-top: 30rpx;
+}
+
+.nickname-btn {
+  flex: 1;
+  height: 76rpx;
+  line-height: 76rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.nickname-btn.cancel {
+  background: rgba(255, 255, 255, 0.07);
+  color: #cfd6c9;
+}
+
+.nickname-btn.confirm {
+  background: linear-gradient(135deg, #b6ff3b, #8fe628);
+  color: #11170d;
+}
+
+.nickname-btn.disabled {
+  opacity: 0.55;
 }
 
 .id-text {

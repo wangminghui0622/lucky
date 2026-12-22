@@ -61,6 +61,7 @@ export interface UserProfile {
   publicUserId?: string
   username: string
   nickname: string
+  avatarUrl?: string
   balance: string
 }
 

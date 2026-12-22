@@ -457,6 +457,110 @@ func (x *VerifyTokenResp) GetPublicUserId() string {
 	return ""
 }
 
+type RefreshTokenReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshTokenReq) Reset() {
+	*x = RefreshTokenReq{}
+	mi := &file_identity_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshTokenReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshTokenReq) ProtoMessage() {}
+
+func (x *RefreshTokenReq) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshTokenReq.ProtoReflect.Descriptor instead.
+func (*RefreshTokenReq) Descriptor() ([]byte, []int) {
+	return file_identity_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *RefreshTokenReq) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type UpdateProfileReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=userId,proto3" json:"userId,omitempty"`
+	Nickname      string                 `protobuf:"bytes,2,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	AvatarUrl     string                 `protobuf:"bytes,3,opt,name=avatarUrl,proto3" json:"avatarUrl,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileReq) Reset() {
+	*x = UpdateProfileReq{}
+	mi := &file_identity_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileReq) ProtoMessage() {}
+
+func (x *UpdateProfileReq) ProtoReflect() protoreflect.Message {
+	mi := &file_identity_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileReq.ProtoReflect.Descriptor instead.
+func (*UpdateProfileReq) Descriptor() ([]byte, []int) {
+	return file_identity_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *UpdateProfileReq) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *UpdateProfileReq) GetNickname() string {
+	if x != nil {
+		return x.Nickname
+	}
+	return ""
+}
+
+func (x *UpdateProfileReq) GetAvatarUrl() string {
+	if x != nil {
+		return x.AvatarUrl
+	}
+	return ""
+}
+
 type GetProfileReq struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=userId,proto3" json:"userId,omitempty"` // 用户ID
@@ -466,7 +570,7 @@ type GetProfileReq struct {
 
 func (x *GetProfileReq) Reset() {
 	*x = GetProfileReq{}
-	mi := &file_identity_proto_msgTypes[6]
+	mi := &file_identity_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -478,7 +582,7 @@ func (x *GetProfileReq) String() string {
 func (*GetProfileReq) ProtoMessage() {}
 
 func (x *GetProfileReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[6]
+	mi := &file_identity_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -491,7 +595,7 @@ func (x *GetProfileReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProfileReq.ProtoReflect.Descriptor instead.
 func (*GetProfileReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{6}
+	return file_identity_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetProfileReq) GetUserId() int64 {
@@ -514,7 +618,7 @@ type GetProfileResp struct {
 
 func (x *GetProfileResp) Reset() {
 	*x = GetProfileResp{}
-	mi := &file_identity_proto_msgTypes[7]
+	mi := &file_identity_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -526,7 +630,7 @@ func (x *GetProfileResp) String() string {
 func (*GetProfileResp) ProtoMessage() {}
 
 func (x *GetProfileResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[7]
+	mi := &file_identity_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -539,7 +643,7 @@ func (x *GetProfileResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProfileResp.ProtoReflect.Descriptor instead.
 func (*GetProfileResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{7}
+	return file_identity_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetProfileResp) GetUserId() int64 {
@@ -587,7 +691,7 @@ type GetInviteInfoReq struct {
 
 func (x *GetInviteInfoReq) Reset() {
 	*x = GetInviteInfoReq{}
-	mi := &file_identity_proto_msgTypes[8]
+	mi := &file_identity_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -599,7 +703,7 @@ func (x *GetInviteInfoReq) String() string {
 func (*GetInviteInfoReq) ProtoMessage() {}
 
 func (x *GetInviteInfoReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[8]
+	mi := &file_identity_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -612,7 +716,7 @@ func (x *GetInviteInfoReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInviteInfoReq.ProtoReflect.Descriptor instead.
 func (*GetInviteInfoReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{8}
+	return file_identity_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetInviteInfoReq) GetUserId() int64 {
@@ -634,7 +738,7 @@ type GetInviteInfoResp struct {
 
 func (x *GetInviteInfoResp) Reset() {
 	*x = GetInviteInfoResp{}
-	mi := &file_identity_proto_msgTypes[9]
+	mi := &file_identity_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -646,7 +750,7 @@ func (x *GetInviteInfoResp) String() string {
 func (*GetInviteInfoResp) ProtoMessage() {}
 
 func (x *GetInviteInfoResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[9]
+	mi := &file_identity_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -659,7 +763,7 @@ func (x *GetInviteInfoResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInviteInfoResp.ProtoReflect.Descriptor instead.
 func (*GetInviteInfoResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{9}
+	return file_identity_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetInviteInfoResp) GetCode() string {
@@ -700,7 +804,7 @@ type BindInviteCodeReq struct {
 
 func (x *BindInviteCodeReq) Reset() {
 	*x = BindInviteCodeReq{}
-	mi := &file_identity_proto_msgTypes[10]
+	mi := &file_identity_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -712,7 +816,7 @@ func (x *BindInviteCodeReq) String() string {
 func (*BindInviteCodeReq) ProtoMessage() {}
 
 func (x *BindInviteCodeReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[10]
+	mi := &file_identity_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -725,7 +829,7 @@ func (x *BindInviteCodeReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BindInviteCodeReq.ProtoReflect.Descriptor instead.
 func (*BindInviteCodeReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{10}
+	return file_identity_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *BindInviteCodeReq) GetUserId() int64 {
@@ -752,7 +856,7 @@ type BindInviteCodeResp struct {
 
 func (x *BindInviteCodeResp) Reset() {
 	*x = BindInviteCodeResp{}
-	mi := &file_identity_proto_msgTypes[11]
+	mi := &file_identity_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -764,7 +868,7 @@ func (x *BindInviteCodeResp) String() string {
 func (*BindInviteCodeResp) ProtoMessage() {}
 
 func (x *BindInviteCodeResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[11]
+	mi := &file_identity_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -777,7 +881,7 @@ func (x *BindInviteCodeResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BindInviteCodeResp.ProtoReflect.Descriptor instead.
 func (*BindInviteCodeResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{11}
+	return file_identity_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *BindInviteCodeResp) GetBound() bool {
@@ -810,7 +914,7 @@ type InviteRecordItem struct {
 
 func (x *InviteRecordItem) Reset() {
 	*x = InviteRecordItem{}
-	mi := &file_identity_proto_msgTypes[12]
+	mi := &file_identity_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -822,7 +926,7 @@ func (x *InviteRecordItem) String() string {
 func (*InviteRecordItem) ProtoMessage() {}
 
 func (x *InviteRecordItem) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[12]
+	mi := &file_identity_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -835,7 +939,7 @@ func (x *InviteRecordItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InviteRecordItem.ProtoReflect.Descriptor instead.
 func (*InviteRecordItem) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{12}
+	return file_identity_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *InviteRecordItem) GetInviteeUserId() int64 {
@@ -903,7 +1007,7 @@ type ListInviteRecordsReq struct {
 
 func (x *ListInviteRecordsReq) Reset() {
 	*x = ListInviteRecordsReq{}
-	mi := &file_identity_proto_msgTypes[13]
+	mi := &file_identity_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -915,7 +1019,7 @@ func (x *ListInviteRecordsReq) String() string {
 func (*ListInviteRecordsReq) ProtoMessage() {}
 
 func (x *ListInviteRecordsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[13]
+	mi := &file_identity_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -928,7 +1032,7 @@ func (x *ListInviteRecordsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInviteRecordsReq.ProtoReflect.Descriptor instead.
 func (*ListInviteRecordsReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{13}
+	return file_identity_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListInviteRecordsReq) GetUserId() int64 {
@@ -947,7 +1051,7 @@ type ListInviteRecordsResp struct {
 
 func (x *ListInviteRecordsResp) Reset() {
 	*x = ListInviteRecordsResp{}
-	mi := &file_identity_proto_msgTypes[14]
+	mi := &file_identity_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -959,7 +1063,7 @@ func (x *ListInviteRecordsResp) String() string {
 func (*ListInviteRecordsResp) ProtoMessage() {}
 
 func (x *ListInviteRecordsResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[14]
+	mi := &file_identity_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -972,7 +1076,7 @@ func (x *ListInviteRecordsResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInviteRecordsResp.ProtoReflect.Descriptor instead.
 func (*ListInviteRecordsResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{14}
+	return file_identity_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListInviteRecordsResp) GetItems() []*InviteRecordItem {
@@ -992,7 +1096,7 @@ type RequestPhoneLoginCodeReq struct {
 
 func (x *RequestPhoneLoginCodeReq) Reset() {
 	*x = RequestPhoneLoginCodeReq{}
-	mi := &file_identity_proto_msgTypes[15]
+	mi := &file_identity_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1004,7 +1108,7 @@ func (x *RequestPhoneLoginCodeReq) String() string {
 func (*RequestPhoneLoginCodeReq) ProtoMessage() {}
 
 func (x *RequestPhoneLoginCodeReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[15]
+	mi := &file_identity_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1017,7 +1121,7 @@ func (x *RequestPhoneLoginCodeReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestPhoneLoginCodeReq.ProtoReflect.Descriptor instead.
 func (*RequestPhoneLoginCodeReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{15}
+	return file_identity_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RequestPhoneLoginCodeReq) GetTenantId() int64 {
@@ -1043,7 +1147,7 @@ type RequestPhoneLoginCodeResp struct {
 
 func (x *RequestPhoneLoginCodeResp) Reset() {
 	*x = RequestPhoneLoginCodeResp{}
-	mi := &file_identity_proto_msgTypes[16]
+	mi := &file_identity_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1055,7 +1159,7 @@ func (x *RequestPhoneLoginCodeResp) String() string {
 func (*RequestPhoneLoginCodeResp) ProtoMessage() {}
 
 func (x *RequestPhoneLoginCodeResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[16]
+	mi := &file_identity_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1068,7 +1172,7 @@ func (x *RequestPhoneLoginCodeResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestPhoneLoginCodeResp.ProtoReflect.Descriptor instead.
 func (*RequestPhoneLoginCodeResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{16}
+	return file_identity_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RequestPhoneLoginCodeResp) GetExpiresAtUnix() int64 {
@@ -1091,7 +1195,7 @@ type LoginWithPhoneCodeReq struct {
 
 func (x *LoginWithPhoneCodeReq) Reset() {
 	*x = LoginWithPhoneCodeReq{}
-	mi := &file_identity_proto_msgTypes[17]
+	mi := &file_identity_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1103,7 +1207,7 @@ func (x *LoginWithPhoneCodeReq) String() string {
 func (*LoginWithPhoneCodeReq) ProtoMessage() {}
 
 func (x *LoginWithPhoneCodeReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[17]
+	mi := &file_identity_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1116,7 +1220,7 @@ func (x *LoginWithPhoneCodeReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginWithPhoneCodeReq.ProtoReflect.Descriptor instead.
 func (*LoginWithPhoneCodeReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{17}
+	return file_identity_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *LoginWithPhoneCodeReq) GetTenantId() int64 {
@@ -1167,7 +1271,7 @@ type LoginWithWeChatCodeReq struct {
 
 func (x *LoginWithWeChatCodeReq) Reset() {
 	*x = LoginWithWeChatCodeReq{}
-	mi := &file_identity_proto_msgTypes[18]
+	mi := &file_identity_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1179,7 +1283,7 @@ func (x *LoginWithWeChatCodeReq) String() string {
 func (*LoginWithWeChatCodeReq) ProtoMessage() {}
 
 func (x *LoginWithWeChatCodeReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[18]
+	mi := &file_identity_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1192,7 +1296,7 @@ func (x *LoginWithWeChatCodeReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginWithWeChatCodeReq.ProtoReflect.Descriptor instead.
 func (*LoginWithWeChatCodeReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{18}
+	return file_identity_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *LoginWithWeChatCodeReq) GetTenantId() int64 {
@@ -1241,7 +1345,7 @@ type SetUserPhoneReq struct {
 
 func (x *SetUserPhoneReq) Reset() {
 	*x = SetUserPhoneReq{}
-	mi := &file_identity_proto_msgTypes[19]
+	mi := &file_identity_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1253,7 +1357,7 @@ func (x *SetUserPhoneReq) String() string {
 func (*SetUserPhoneReq) ProtoMessage() {}
 
 func (x *SetUserPhoneReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[19]
+	mi := &file_identity_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1266,7 +1370,7 @@ func (x *SetUserPhoneReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserPhoneReq.ProtoReflect.Descriptor instead.
 func (*SetUserPhoneReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{19}
+	return file_identity_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SetUserPhoneReq) GetTenantId() int64 {
@@ -1299,7 +1403,7 @@ type SetUserPhoneResp struct {
 
 func (x *SetUserPhoneResp) Reset() {
 	*x = SetUserPhoneResp{}
-	mi := &file_identity_proto_msgTypes[20]
+	mi := &file_identity_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1311,7 +1415,7 @@ func (x *SetUserPhoneResp) String() string {
 func (*SetUserPhoneResp) ProtoMessage() {}
 
 func (x *SetUserPhoneResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[20]
+	mi := &file_identity_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1324,7 +1428,7 @@ func (x *SetUserPhoneResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserPhoneResp.ProtoReflect.Descriptor instead.
 func (*SetUserPhoneResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{20}
+	return file_identity_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SetUserPhoneResp) GetUserId() int64 {
@@ -1344,7 +1448,7 @@ type FindUserPhoneExactReq struct {
 
 func (x *FindUserPhoneExactReq) Reset() {
 	*x = FindUserPhoneExactReq{}
-	mi := &file_identity_proto_msgTypes[21]
+	mi := &file_identity_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1356,7 +1460,7 @@ func (x *FindUserPhoneExactReq) String() string {
 func (*FindUserPhoneExactReq) ProtoMessage() {}
 
 func (x *FindUserPhoneExactReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[21]
+	mi := &file_identity_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1369,7 +1473,7 @@ func (x *FindUserPhoneExactReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindUserPhoneExactReq.ProtoReflect.Descriptor instead.
 func (*FindUserPhoneExactReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{21}
+	return file_identity_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *FindUserPhoneExactReq) GetTenantId() int64 {
@@ -1395,7 +1499,7 @@ type FindUserPhoneExactResp struct {
 
 func (x *FindUserPhoneExactResp) Reset() {
 	*x = FindUserPhoneExactResp{}
-	mi := &file_identity_proto_msgTypes[22]
+	mi := &file_identity_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1407,7 +1511,7 @@ func (x *FindUserPhoneExactResp) String() string {
 func (*FindUserPhoneExactResp) ProtoMessage() {}
 
 func (x *FindUserPhoneExactResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[22]
+	mi := &file_identity_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1420,7 +1524,7 @@ func (x *FindUserPhoneExactResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindUserPhoneExactResp.ProtoReflect.Descriptor instead.
 func (*FindUserPhoneExactResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{22}
+	return file_identity_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *FindUserPhoneExactResp) GetUserId() int64 {
@@ -1440,7 +1544,7 @@ type SearchUserPhonesReq struct {
 
 func (x *SearchUserPhonesReq) Reset() {
 	*x = SearchUserPhonesReq{}
-	mi := &file_identity_proto_msgTypes[23]
+	mi := &file_identity_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1452,7 +1556,7 @@ func (x *SearchUserPhonesReq) String() string {
 func (*SearchUserPhonesReq) ProtoMessage() {}
 
 func (x *SearchUserPhonesReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[23]
+	mi := &file_identity_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1465,7 +1569,7 @@ func (x *SearchUserPhonesReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchUserPhonesReq.ProtoReflect.Descriptor instead.
 func (*SearchUserPhonesReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{23}
+	return file_identity_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SearchUserPhonesReq) GetTenantId() int64 {
@@ -1492,7 +1596,7 @@ type PhoneSearchHit struct {
 
 func (x *PhoneSearchHit) Reset() {
 	*x = PhoneSearchHit{}
-	mi := &file_identity_proto_msgTypes[24]
+	mi := &file_identity_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1504,7 +1608,7 @@ func (x *PhoneSearchHit) String() string {
 func (*PhoneSearchHit) ProtoMessage() {}
 
 func (x *PhoneSearchHit) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[24]
+	mi := &file_identity_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1517,7 +1621,7 @@ func (x *PhoneSearchHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PhoneSearchHit.ProtoReflect.Descriptor instead.
 func (*PhoneSearchHit) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{24}
+	return file_identity_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *PhoneSearchHit) GetUserId() int64 {
@@ -1543,7 +1647,7 @@ type SearchUserPhonesResp struct {
 
 func (x *SearchUserPhonesResp) Reset() {
 	*x = SearchUserPhonesResp{}
-	mi := &file_identity_proto_msgTypes[25]
+	mi := &file_identity_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1555,7 +1659,7 @@ func (x *SearchUserPhonesResp) String() string {
 func (*SearchUserPhonesResp) ProtoMessage() {}
 
 func (x *SearchUserPhonesResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[25]
+	mi := &file_identity_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1568,7 +1672,7 @@ func (x *SearchUserPhonesResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchUserPhonesResp.ProtoReflect.Descriptor instead.
 func (*SearchUserPhonesResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{25}
+	return file_identity_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SearchUserPhonesResp) GetHits() []*PhoneSearchHit {
@@ -1591,7 +1695,7 @@ type LinkThirdPartyIdentityReq struct {
 
 func (x *LinkThirdPartyIdentityReq) Reset() {
 	*x = LinkThirdPartyIdentityReq{}
-	mi := &file_identity_proto_msgTypes[26]
+	mi := &file_identity_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1603,7 +1707,7 @@ func (x *LinkThirdPartyIdentityReq) String() string {
 func (*LinkThirdPartyIdentityReq) ProtoMessage() {}
 
 func (x *LinkThirdPartyIdentityReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[26]
+	mi := &file_identity_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1616,7 +1720,7 @@ func (x *LinkThirdPartyIdentityReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkThirdPartyIdentityReq.ProtoReflect.Descriptor instead.
 func (*LinkThirdPartyIdentityReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{26}
+	return file_identity_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *LinkThirdPartyIdentityReq) GetTenantId() int64 {
@@ -1662,7 +1766,7 @@ type LinkThirdPartyIdentityResp struct {
 
 func (x *LinkThirdPartyIdentityResp) Reset() {
 	*x = LinkThirdPartyIdentityResp{}
-	mi := &file_identity_proto_msgTypes[27]
+	mi := &file_identity_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1674,7 +1778,7 @@ func (x *LinkThirdPartyIdentityResp) String() string {
 func (*LinkThirdPartyIdentityResp) ProtoMessage() {}
 
 func (x *LinkThirdPartyIdentityResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[27]
+	mi := &file_identity_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1687,7 +1791,7 @@ func (x *LinkThirdPartyIdentityResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkThirdPartyIdentityResp.ProtoReflect.Descriptor instead.
 func (*LinkThirdPartyIdentityResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{27}
+	return file_identity_proto_rawDescGZIP(), []int{29}
 }
 
 type ResolveUserByThirdPartyReq struct {
@@ -1701,7 +1805,7 @@ type ResolveUserByThirdPartyReq struct {
 
 func (x *ResolveUserByThirdPartyReq) Reset() {
 	*x = ResolveUserByThirdPartyReq{}
-	mi := &file_identity_proto_msgTypes[28]
+	mi := &file_identity_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1713,7 +1817,7 @@ func (x *ResolveUserByThirdPartyReq) String() string {
 func (*ResolveUserByThirdPartyReq) ProtoMessage() {}
 
 func (x *ResolveUserByThirdPartyReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[28]
+	mi := &file_identity_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1726,7 +1830,7 @@ func (x *ResolveUserByThirdPartyReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveUserByThirdPartyReq.ProtoReflect.Descriptor instead.
 func (*ResolveUserByThirdPartyReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{28}
+	return file_identity_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ResolveUserByThirdPartyReq) GetTenantId() int64 {
@@ -1759,7 +1863,7 @@ type ResolveUserByThirdPartyResp struct {
 
 func (x *ResolveUserByThirdPartyResp) Reset() {
 	*x = ResolveUserByThirdPartyResp{}
-	mi := &file_identity_proto_msgTypes[29]
+	mi := &file_identity_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1771,7 +1875,7 @@ func (x *ResolveUserByThirdPartyResp) String() string {
 func (*ResolveUserByThirdPartyResp) ProtoMessage() {}
 
 func (x *ResolveUserByThirdPartyResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[29]
+	mi := &file_identity_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1784,7 +1888,7 @@ func (x *ResolveUserByThirdPartyResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveUserByThirdPartyResp.ProtoReflect.Descriptor instead.
 func (*ResolveUserByThirdPartyResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{29}
+	return file_identity_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ResolveUserByThirdPartyResp) GetUserId() int64 {
@@ -1805,7 +1909,7 @@ type GetThirdPartyIdentityReq struct {
 
 func (x *GetThirdPartyIdentityReq) Reset() {
 	*x = GetThirdPartyIdentityReq{}
-	mi := &file_identity_proto_msgTypes[30]
+	mi := &file_identity_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1817,7 +1921,7 @@ func (x *GetThirdPartyIdentityReq) String() string {
 func (*GetThirdPartyIdentityReq) ProtoMessage() {}
 
 func (x *GetThirdPartyIdentityReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[30]
+	mi := &file_identity_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1830,7 +1934,7 @@ func (x *GetThirdPartyIdentityReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThirdPartyIdentityReq.ProtoReflect.Descriptor instead.
 func (*GetThirdPartyIdentityReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{30}
+	return file_identity_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *GetThirdPartyIdentityReq) GetTenantId() int64 {
@@ -1864,7 +1968,7 @@ type GetThirdPartyIdentityResp struct {
 
 func (x *GetThirdPartyIdentityResp) Reset() {
 	*x = GetThirdPartyIdentityResp{}
-	mi := &file_identity_proto_msgTypes[31]
+	mi := &file_identity_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1876,7 +1980,7 @@ func (x *GetThirdPartyIdentityResp) String() string {
 func (*GetThirdPartyIdentityResp) ProtoMessage() {}
 
 func (x *GetThirdPartyIdentityResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[31]
+	mi := &file_identity_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1889,7 +1993,7 @@ func (x *GetThirdPartyIdentityResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetThirdPartyIdentityResp.ProtoReflect.Descriptor instead.
 func (*GetThirdPartyIdentityResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{31}
+	return file_identity_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetThirdPartyIdentityResp) GetOpenId() string {
@@ -1930,7 +2034,7 @@ type ConsoleUser struct {
 
 func (x *ConsoleUser) Reset() {
 	*x = ConsoleUser{}
-	mi := &file_identity_proto_msgTypes[32]
+	mi := &file_identity_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1942,7 +2046,7 @@ func (x *ConsoleUser) String() string {
 func (*ConsoleUser) ProtoMessage() {}
 
 func (x *ConsoleUser) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[32]
+	mi := &file_identity_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1955,7 +2059,7 @@ func (x *ConsoleUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsoleUser.ProtoReflect.Descriptor instead.
 func (*ConsoleUser) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{32}
+	return file_identity_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ConsoleUser) GetUserId() int64 {
@@ -2085,7 +2189,7 @@ type ListConsoleUsersReq struct {
 
 func (x *ListConsoleUsersReq) Reset() {
 	*x = ListConsoleUsersReq{}
-	mi := &file_identity_proto_msgTypes[33]
+	mi := &file_identity_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2097,7 +2201,7 @@ func (x *ListConsoleUsersReq) String() string {
 func (*ListConsoleUsersReq) ProtoMessage() {}
 
 func (x *ListConsoleUsersReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[33]
+	mi := &file_identity_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2110,7 +2214,7 @@ func (x *ListConsoleUsersReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConsoleUsersReq.ProtoReflect.Descriptor instead.
 func (*ListConsoleUsersReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{33}
+	return file_identity_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListConsoleUsersReq) GetTenantId() int64 {
@@ -2172,7 +2276,7 @@ type ListConsoleUsersResp struct {
 
 func (x *ListConsoleUsersResp) Reset() {
 	*x = ListConsoleUsersResp{}
-	mi := &file_identity_proto_msgTypes[34]
+	mi := &file_identity_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2184,7 +2288,7 @@ func (x *ListConsoleUsersResp) String() string {
 func (*ListConsoleUsersResp) ProtoMessage() {}
 
 func (x *ListConsoleUsersResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[34]
+	mi := &file_identity_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2197,7 +2301,7 @@ func (x *ListConsoleUsersResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConsoleUsersResp.ProtoReflect.Descriptor instead.
 func (*ListConsoleUsersResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{34}
+	return file_identity_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListConsoleUsersResp) GetItems() []*ConsoleUser {
@@ -2229,7 +2333,7 @@ type CreateConsoleUserReq struct {
 
 func (x *CreateConsoleUserReq) Reset() {
 	*x = CreateConsoleUserReq{}
-	mi := &file_identity_proto_msgTypes[35]
+	mi := &file_identity_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2241,7 +2345,7 @@ func (x *CreateConsoleUserReq) String() string {
 func (*CreateConsoleUserReq) ProtoMessage() {}
 
 func (x *CreateConsoleUserReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[35]
+	mi := &file_identity_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2254,7 +2358,7 @@ func (x *CreateConsoleUserReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateConsoleUserReq.ProtoReflect.Descriptor instead.
 func (*CreateConsoleUserReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{35}
+	return file_identity_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CreateConsoleUserReq) GetTenantId() int64 {
@@ -2316,7 +2420,7 @@ type GetConsoleUserReq struct {
 
 func (x *GetConsoleUserReq) Reset() {
 	*x = GetConsoleUserReq{}
-	mi := &file_identity_proto_msgTypes[36]
+	mi := &file_identity_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2328,7 +2432,7 @@ func (x *GetConsoleUserReq) String() string {
 func (*GetConsoleUserReq) ProtoMessage() {}
 
 func (x *GetConsoleUserReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[36]
+	mi := &file_identity_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2341,7 +2445,7 @@ func (x *GetConsoleUserReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConsoleUserReq.ProtoReflect.Descriptor instead.
 func (*GetConsoleUserReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{36}
+	return file_identity_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetConsoleUserReq) GetTenantId() int64 {
@@ -2377,7 +2481,7 @@ type UpdateConsoleUserReq struct {
 
 func (x *UpdateConsoleUserReq) Reset() {
 	*x = UpdateConsoleUserReq{}
-	mi := &file_identity_proto_msgTypes[37]
+	mi := &file_identity_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2389,7 +2493,7 @@ func (x *UpdateConsoleUserReq) String() string {
 func (*UpdateConsoleUserReq) ProtoMessage() {}
 
 func (x *UpdateConsoleUserReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[37]
+	mi := &file_identity_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2402,7 +2506,7 @@ func (x *UpdateConsoleUserReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateConsoleUserReq.ProtoReflect.Descriptor instead.
 func (*UpdateConsoleUserReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{37}
+	return file_identity_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *UpdateConsoleUserReq) GetTenantId() int64 {
@@ -2493,7 +2597,7 @@ type WalletSetting struct {
 
 func (x *WalletSetting) Reset() {
 	*x = WalletSetting{}
-	mi := &file_identity_proto_msgTypes[38]
+	mi := &file_identity_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2505,7 +2609,7 @@ func (x *WalletSetting) String() string {
 func (*WalletSetting) ProtoMessage() {}
 
 func (x *WalletSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[38]
+	mi := &file_identity_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2518,7 +2622,7 @@ func (x *WalletSetting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalletSetting.ProtoReflect.Descriptor instead.
 func (*WalletSetting) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{38}
+	return file_identity_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *WalletSetting) GetKind() int32 {
@@ -2556,7 +2660,7 @@ type UserFinance struct {
 
 func (x *UserFinance) Reset() {
 	*x = UserFinance{}
-	mi := &file_identity_proto_msgTypes[39]
+	mi := &file_identity_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2568,7 +2672,7 @@ func (x *UserFinance) String() string {
 func (*UserFinance) ProtoMessage() {}
 
 func (x *UserFinance) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[39]
+	mi := &file_identity_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2581,7 +2685,7 @@ func (x *UserFinance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserFinance.ProtoReflect.Descriptor instead.
 func (*UserFinance) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{39}
+	return file_identity_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *UserFinance) GetUserId() int64 {
@@ -2636,7 +2740,7 @@ type GetUserFinanceReq struct {
 
 func (x *GetUserFinanceReq) Reset() {
 	*x = GetUserFinanceReq{}
-	mi := &file_identity_proto_msgTypes[40]
+	mi := &file_identity_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2648,7 +2752,7 @@ func (x *GetUserFinanceReq) String() string {
 func (*GetUserFinanceReq) ProtoMessage() {}
 
 func (x *GetUserFinanceReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[40]
+	mi := &file_identity_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2661,7 +2765,7 @@ func (x *GetUserFinanceReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserFinanceReq.ProtoReflect.Descriptor instead.
 func (*GetUserFinanceReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{40}
+	return file_identity_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *GetUserFinanceReq) GetTenantId() int64 {
@@ -2691,7 +2795,7 @@ type UpdateUserFinanceReq struct {
 
 func (x *UpdateUserFinanceReq) Reset() {
 	*x = UpdateUserFinanceReq{}
-	mi := &file_identity_proto_msgTypes[41]
+	mi := &file_identity_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2703,7 +2807,7 @@ func (x *UpdateUserFinanceReq) String() string {
 func (*UpdateUserFinanceReq) ProtoMessage() {}
 
 func (x *UpdateUserFinanceReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[41]
+	mi := &file_identity_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2716,7 +2820,7 @@ func (x *UpdateUserFinanceReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserFinanceReq.ProtoReflect.Descriptor instead.
 func (*UpdateUserFinanceReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{41}
+	return file_identity_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *UpdateUserFinanceReq) GetTenantId() int64 {
@@ -2767,7 +2871,7 @@ type PaymentBinding struct {
 
 func (x *PaymentBinding) Reset() {
 	*x = PaymentBinding{}
-	mi := &file_identity_proto_msgTypes[42]
+	mi := &file_identity_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2779,7 +2883,7 @@ func (x *PaymentBinding) String() string {
 func (*PaymentBinding) ProtoMessage() {}
 
 func (x *PaymentBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[42]
+	mi := &file_identity_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2792,7 +2896,7 @@ func (x *PaymentBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaymentBinding.ProtoReflect.Descriptor instead.
 func (*PaymentBinding) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{42}
+	return file_identity_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *PaymentBinding) GetId() int64 {
@@ -2844,7 +2948,7 @@ type RealnameBinding struct {
 
 func (x *RealnameBinding) Reset() {
 	*x = RealnameBinding{}
-	mi := &file_identity_proto_msgTypes[43]
+	mi := &file_identity_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2856,7 +2960,7 @@ func (x *RealnameBinding) String() string {
 func (*RealnameBinding) ProtoMessage() {}
 
 func (x *RealnameBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[43]
+	mi := &file_identity_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2869,7 +2973,7 @@ func (x *RealnameBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealnameBinding.ProtoReflect.Descriptor instead.
 func (*RealnameBinding) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{43}
+	return file_identity_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *RealnameBinding) GetId() int64 {
@@ -2924,7 +3028,7 @@ type UserBindings struct {
 
 func (x *UserBindings) Reset() {
 	*x = UserBindings{}
-	mi := &file_identity_proto_msgTypes[44]
+	mi := &file_identity_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2936,7 +3040,7 @@ func (x *UserBindings) String() string {
 func (*UserBindings) ProtoMessage() {}
 
 func (x *UserBindings) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[44]
+	mi := &file_identity_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2949,7 +3053,7 @@ func (x *UserBindings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserBindings.ProtoReflect.Descriptor instead.
 func (*UserBindings) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{44}
+	return file_identity_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *UserBindings) GetPayments() []*PaymentBinding {
@@ -2976,7 +3080,7 @@ type GetUserBindingsReq struct {
 
 func (x *GetUserBindingsReq) Reset() {
 	*x = GetUserBindingsReq{}
-	mi := &file_identity_proto_msgTypes[45]
+	mi := &file_identity_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2988,7 +3092,7 @@ func (x *GetUserBindingsReq) String() string {
 func (*GetUserBindingsReq) ProtoMessage() {}
 
 func (x *GetUserBindingsReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[45]
+	mi := &file_identity_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3001,7 +3105,7 @@ func (x *GetUserBindingsReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserBindingsReq.ProtoReflect.Descriptor instead.
 func (*GetUserBindingsReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{45}
+	return file_identity_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetUserBindingsReq) GetTenantId() int64 {
@@ -3029,7 +3133,7 @@ type ResetUserBindingLimitReq struct {
 
 func (x *ResetUserBindingLimitReq) Reset() {
 	*x = ResetUserBindingLimitReq{}
-	mi := &file_identity_proto_msgTypes[46]
+	mi := &file_identity_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3041,7 +3145,7 @@ func (x *ResetUserBindingLimitReq) String() string {
 func (*ResetUserBindingLimitReq) ProtoMessage() {}
 
 func (x *ResetUserBindingLimitReq) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[46]
+	mi := &file_identity_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3054,7 +3158,7 @@ func (x *ResetUserBindingLimitReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetUserBindingLimitReq.ProtoReflect.Descriptor instead.
 func (*ResetUserBindingLimitReq) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{46}
+	return file_identity_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ResetUserBindingLimitReq) GetTenantId() int64 {
@@ -3086,7 +3190,7 @@ type ResetUserBindingLimitResp struct {
 
 func (x *ResetUserBindingLimitResp) Reset() {
 	*x = ResetUserBindingLimitResp{}
-	mi := &file_identity_proto_msgTypes[47]
+	mi := &file_identity_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3098,7 +3202,7 @@ func (x *ResetUserBindingLimitResp) String() string {
 func (*ResetUserBindingLimitResp) ProtoMessage() {}
 
 func (x *ResetUserBindingLimitResp) ProtoReflect() protoreflect.Message {
-	mi := &file_identity_proto_msgTypes[47]
+	mi := &file_identity_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3111,7 +3215,7 @@ func (x *ResetUserBindingLimitResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetUserBindingLimitResp.ProtoReflect.Descriptor instead.
 func (*ResetUserBindingLimitResp) Descriptor() ([]byte, []int) {
-	return file_identity_proto_rawDescGZIP(), []int{47}
+	return file_identity_proto_rawDescGZIP(), []int{49}
 }
 
 var File_identity_proto protoreflect.FileDescriptor
@@ -3140,6 +3244,12 @@ const file_identity_proto_rawDesc = "" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x1a\n" +
 	"\bnickname\x18\x03 \x01(\tR\bnickname\x12\"\n" +
 	"\fpublicUserId\x18\x04 \x01(\tR\fpublicUserId\"'\n" +
+	"\x0fRefreshTokenReq\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"d\n" +
+	"\x10UpdateProfileReq\x12\x16\n" +
+	"\x06userId\x18\x01 \x01(\x03R\x06userId\x12\x1a\n" +
+	"\bnickname\x18\x02 \x01(\tR\bnickname\x12\x1c\n" +
+	"\tavatarUrl\x18\x03 \x01(\tR\tavatarUrl\"'\n" +
 	"\rGetProfileReq\x12\x16\n" +
 	"\x06userId\x18\x01 \x01(\x03R\x06userId\"\xa2\x01\n" +
 	"\x0eGetProfileResp\x12\x16\n" +
@@ -3342,13 +3452,15 @@ const file_identity_proto_rawDesc = "" +
 	"\x10WeChatOAuthScene\x12\"\n" +
 	"\x1eWECHAT_OAUTH_SCENE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16WECHAT_OAUTH_SCENE_APP\x10\x01\x12#\n" +
-	"\x1fWECHAT_OAUTH_SCENE_MINI_PROGRAM\x10\x022\xf5\x0e\n" +
+	"\x1fWECHAT_OAUTH_SCENE_MINI_PROGRAM\x10\x022\xfc\x0f\n" +
 	"\bIdentity\x129\n" +
 	"\bRegister\x12\x15.identity.RegisterReq\x1a\x16.identity.RegisterResp\x120\n" +
 	"\x05Login\x12\x12.identity.LoginReq\x1a\x13.identity.LoginResp\x12B\n" +
-	"\vVerifyToken\x12\x18.identity.VerifyTokenReq\x1a\x19.identity.VerifyTokenResp\x12?\n" +
+	"\vVerifyToken\x12\x18.identity.VerifyTokenReq\x1a\x19.identity.VerifyTokenResp\x12>\n" +
+	"\fRefreshToken\x12\x19.identity.RefreshTokenReq\x1a\x13.identity.LoginResp\x12?\n" +
 	"\n" +
-	"GetProfile\x12\x17.identity.GetProfileReq\x1a\x18.identity.GetProfileResp\x12H\n" +
+	"GetProfile\x12\x17.identity.GetProfileReq\x1a\x18.identity.GetProfileResp\x12E\n" +
+	"\rUpdateProfile\x12\x1a.identity.UpdateProfileReq\x1a\x18.identity.GetProfileResp\x12H\n" +
 	"\rGetInviteInfo\x12\x1a.identity.GetInviteInfoReq\x1a\x1b.identity.GetInviteInfoResp\x12K\n" +
 	"\x0eBindInviteCode\x12\x1b.identity.BindInviteCodeReq\x1a\x1c.identity.BindInviteCodeResp\x12T\n" +
 	"\x11ListInviteRecords\x12\x1e.identity.ListInviteRecordsReq\x1a\x1f.identity.ListInviteRecordsResp\x12`\n" +
@@ -3384,7 +3496,7 @@ func file_identity_proto_rawDescGZIP() []byte {
 }
 
 var file_identity_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
+var file_identity_proto_msgTypes = make([]protoimpl.MessageInfo, 50)
 var file_identity_proto_goTypes = []any{
 	(ThirdPartyKind)(0),                 // 0: identity.ThirdPartyKind
 	(WeChatOAuthScene)(0),               // 1: identity.WeChatOAuthScene
@@ -3394,111 +3506,117 @@ var file_identity_proto_goTypes = []any{
 	(*LoginResp)(nil),                   // 5: identity.LoginResp
 	(*VerifyTokenReq)(nil),              // 6: identity.VerifyTokenReq
 	(*VerifyTokenResp)(nil),             // 7: identity.VerifyTokenResp
-	(*GetProfileReq)(nil),               // 8: identity.GetProfileReq
-	(*GetProfileResp)(nil),              // 9: identity.GetProfileResp
-	(*GetInviteInfoReq)(nil),            // 10: identity.GetInviteInfoReq
-	(*GetInviteInfoResp)(nil),           // 11: identity.GetInviteInfoResp
-	(*BindInviteCodeReq)(nil),           // 12: identity.BindInviteCodeReq
-	(*BindInviteCodeResp)(nil),          // 13: identity.BindInviteCodeResp
-	(*InviteRecordItem)(nil),            // 14: identity.InviteRecordItem
-	(*ListInviteRecordsReq)(nil),        // 15: identity.ListInviteRecordsReq
-	(*ListInviteRecordsResp)(nil),       // 16: identity.ListInviteRecordsResp
-	(*RequestPhoneLoginCodeReq)(nil),    // 17: identity.RequestPhoneLoginCodeReq
-	(*RequestPhoneLoginCodeResp)(nil),   // 18: identity.RequestPhoneLoginCodeResp
-	(*LoginWithPhoneCodeReq)(nil),       // 19: identity.LoginWithPhoneCodeReq
-	(*LoginWithWeChatCodeReq)(nil),      // 20: identity.LoginWithWeChatCodeReq
-	(*SetUserPhoneReq)(nil),             // 21: identity.SetUserPhoneReq
-	(*SetUserPhoneResp)(nil),            // 22: identity.SetUserPhoneResp
-	(*FindUserPhoneExactReq)(nil),       // 23: identity.FindUserPhoneExactReq
-	(*FindUserPhoneExactResp)(nil),      // 24: identity.FindUserPhoneExactResp
-	(*SearchUserPhonesReq)(nil),         // 25: identity.SearchUserPhonesReq
-	(*PhoneSearchHit)(nil),              // 26: identity.PhoneSearchHit
-	(*SearchUserPhonesResp)(nil),        // 27: identity.SearchUserPhonesResp
-	(*LinkThirdPartyIdentityReq)(nil),   // 28: identity.LinkThirdPartyIdentityReq
-	(*LinkThirdPartyIdentityResp)(nil),  // 29: identity.LinkThirdPartyIdentityResp
-	(*ResolveUserByThirdPartyReq)(nil),  // 30: identity.ResolveUserByThirdPartyReq
-	(*ResolveUserByThirdPartyResp)(nil), // 31: identity.ResolveUserByThirdPartyResp
-	(*GetThirdPartyIdentityReq)(nil),    // 32: identity.GetThirdPartyIdentityReq
-	(*GetThirdPartyIdentityResp)(nil),   // 33: identity.GetThirdPartyIdentityResp
-	(*ConsoleUser)(nil),                 // 34: identity.ConsoleUser
-	(*ListConsoleUsersReq)(nil),         // 35: identity.ListConsoleUsersReq
-	(*ListConsoleUsersResp)(nil),        // 36: identity.ListConsoleUsersResp
-	(*CreateConsoleUserReq)(nil),        // 37: identity.CreateConsoleUserReq
-	(*GetConsoleUserReq)(nil),           // 38: identity.GetConsoleUserReq
-	(*UpdateConsoleUserReq)(nil),        // 39: identity.UpdateConsoleUserReq
-	(*WalletSetting)(nil),               // 40: identity.WalletSetting
-	(*UserFinance)(nil),                 // 41: identity.UserFinance
-	(*GetUserFinanceReq)(nil),           // 42: identity.GetUserFinanceReq
-	(*UpdateUserFinanceReq)(nil),        // 43: identity.UpdateUserFinanceReq
-	(*PaymentBinding)(nil),              // 44: identity.PaymentBinding
-	(*RealnameBinding)(nil),             // 45: identity.RealnameBinding
-	(*UserBindings)(nil),                // 46: identity.UserBindings
-	(*GetUserBindingsReq)(nil),          // 47: identity.GetUserBindingsReq
-	(*ResetUserBindingLimitReq)(nil),    // 48: identity.ResetUserBindingLimitReq
-	(*ResetUserBindingLimitResp)(nil),   // 49: identity.ResetUserBindingLimitResp
+	(*RefreshTokenReq)(nil),             // 8: identity.RefreshTokenReq
+	(*UpdateProfileReq)(nil),            // 9: identity.UpdateProfileReq
+	(*GetProfileReq)(nil),               // 10: identity.GetProfileReq
+	(*GetProfileResp)(nil),              // 11: identity.GetProfileResp
+	(*GetInviteInfoReq)(nil),            // 12: identity.GetInviteInfoReq
+	(*GetInviteInfoResp)(nil),           // 13: identity.GetInviteInfoResp
+	(*BindInviteCodeReq)(nil),           // 14: identity.BindInviteCodeReq
+	(*BindInviteCodeResp)(nil),          // 15: identity.BindInviteCodeResp
+	(*InviteRecordItem)(nil),            // 16: identity.InviteRecordItem
+	(*ListInviteRecordsReq)(nil),        // 17: identity.ListInviteRecordsReq
+	(*ListInviteRecordsResp)(nil),       // 18: identity.ListInviteRecordsResp
+	(*RequestPhoneLoginCodeReq)(nil),    // 19: identity.RequestPhoneLoginCodeReq
+	(*RequestPhoneLoginCodeResp)(nil),   // 20: identity.RequestPhoneLoginCodeResp
+	(*LoginWithPhoneCodeReq)(nil),       // 21: identity.LoginWithPhoneCodeReq
+	(*LoginWithWeChatCodeReq)(nil),      // 22: identity.LoginWithWeChatCodeReq
+	(*SetUserPhoneReq)(nil),             // 23: identity.SetUserPhoneReq
+	(*SetUserPhoneResp)(nil),            // 24: identity.SetUserPhoneResp
+	(*FindUserPhoneExactReq)(nil),       // 25: identity.FindUserPhoneExactReq
+	(*FindUserPhoneExactResp)(nil),      // 26: identity.FindUserPhoneExactResp
+	(*SearchUserPhonesReq)(nil),         // 27: identity.SearchUserPhonesReq
+	(*PhoneSearchHit)(nil),              // 28: identity.PhoneSearchHit
+	(*SearchUserPhonesResp)(nil),        // 29: identity.SearchUserPhonesResp
+	(*LinkThirdPartyIdentityReq)(nil),   // 30: identity.LinkThirdPartyIdentityReq
+	(*LinkThirdPartyIdentityResp)(nil),  // 31: identity.LinkThirdPartyIdentityResp
+	(*ResolveUserByThirdPartyReq)(nil),  // 32: identity.ResolveUserByThirdPartyReq
+	(*ResolveUserByThirdPartyResp)(nil), // 33: identity.ResolveUserByThirdPartyResp
+	(*GetThirdPartyIdentityReq)(nil),    // 34: identity.GetThirdPartyIdentityReq
+	(*GetThirdPartyIdentityResp)(nil),   // 35: identity.GetThirdPartyIdentityResp
+	(*ConsoleUser)(nil),                 // 36: identity.ConsoleUser
+	(*ListConsoleUsersReq)(nil),         // 37: identity.ListConsoleUsersReq
+	(*ListConsoleUsersResp)(nil),        // 38: identity.ListConsoleUsersResp
+	(*CreateConsoleUserReq)(nil),        // 39: identity.CreateConsoleUserReq
+	(*GetConsoleUserReq)(nil),           // 40: identity.GetConsoleUserReq
+	(*UpdateConsoleUserReq)(nil),        // 41: identity.UpdateConsoleUserReq
+	(*WalletSetting)(nil),               // 42: identity.WalletSetting
+	(*UserFinance)(nil),                 // 43: identity.UserFinance
+	(*GetUserFinanceReq)(nil),           // 44: identity.GetUserFinanceReq
+	(*UpdateUserFinanceReq)(nil),        // 45: identity.UpdateUserFinanceReq
+	(*PaymentBinding)(nil),              // 46: identity.PaymentBinding
+	(*RealnameBinding)(nil),             // 47: identity.RealnameBinding
+	(*UserBindings)(nil),                // 48: identity.UserBindings
+	(*GetUserBindingsReq)(nil),          // 49: identity.GetUserBindingsReq
+	(*ResetUserBindingLimitReq)(nil),    // 50: identity.ResetUserBindingLimitReq
+	(*ResetUserBindingLimitResp)(nil),   // 51: identity.ResetUserBindingLimitResp
 }
 var file_identity_proto_depIdxs = []int32{
-	14, // 0: identity.ListInviteRecordsResp.items:type_name -> identity.InviteRecordItem
+	16, // 0: identity.ListInviteRecordsResp.items:type_name -> identity.InviteRecordItem
 	1,  // 1: identity.LoginWithWeChatCodeReq.scene:type_name -> identity.WeChatOAuthScene
-	26, // 2: identity.SearchUserPhonesResp.hits:type_name -> identity.PhoneSearchHit
+	28, // 2: identity.SearchUserPhonesResp.hits:type_name -> identity.PhoneSearchHit
 	0,  // 3: identity.LinkThirdPartyIdentityReq.kind:type_name -> identity.ThirdPartyKind
 	0,  // 4: identity.ResolveUserByThirdPartyReq.kind:type_name -> identity.ThirdPartyKind
 	0,  // 5: identity.GetThirdPartyIdentityReq.kind:type_name -> identity.ThirdPartyKind
-	34, // 6: identity.ListConsoleUsersResp.items:type_name -> identity.ConsoleUser
-	40, // 7: identity.UserFinance.wallets:type_name -> identity.WalletSetting
-	40, // 8: identity.UpdateUserFinanceReq.wallets:type_name -> identity.WalletSetting
-	44, // 9: identity.UserBindings.payments:type_name -> identity.PaymentBinding
-	45, // 10: identity.UserBindings.realnames:type_name -> identity.RealnameBinding
+	36, // 6: identity.ListConsoleUsersResp.items:type_name -> identity.ConsoleUser
+	42, // 7: identity.UserFinance.wallets:type_name -> identity.WalletSetting
+	42, // 8: identity.UpdateUserFinanceReq.wallets:type_name -> identity.WalletSetting
+	46, // 9: identity.UserBindings.payments:type_name -> identity.PaymentBinding
+	47, // 10: identity.UserBindings.realnames:type_name -> identity.RealnameBinding
 	2,  // 11: identity.Identity.Register:input_type -> identity.RegisterReq
 	4,  // 12: identity.Identity.Login:input_type -> identity.LoginReq
 	6,  // 13: identity.Identity.VerifyToken:input_type -> identity.VerifyTokenReq
-	8,  // 14: identity.Identity.GetProfile:input_type -> identity.GetProfileReq
-	10, // 15: identity.Identity.GetInviteInfo:input_type -> identity.GetInviteInfoReq
-	12, // 16: identity.Identity.BindInviteCode:input_type -> identity.BindInviteCodeReq
-	15, // 17: identity.Identity.ListInviteRecords:input_type -> identity.ListInviteRecordsReq
-	17, // 18: identity.Identity.RequestPhoneLoginCode:input_type -> identity.RequestPhoneLoginCodeReq
-	19, // 19: identity.Identity.LoginWithPhoneCode:input_type -> identity.LoginWithPhoneCodeReq
-	20, // 20: identity.Identity.LoginWithWeChatCode:input_type -> identity.LoginWithWeChatCodeReq
-	21, // 21: identity.Identity.SetUserPhone:input_type -> identity.SetUserPhoneReq
-	23, // 22: identity.Identity.FindUserPhoneExact:input_type -> identity.FindUserPhoneExactReq
-	25, // 23: identity.Identity.SearchUserPhones:input_type -> identity.SearchUserPhonesReq
-	28, // 24: identity.Identity.LinkThirdPartyIdentity:input_type -> identity.LinkThirdPartyIdentityReq
-	30, // 25: identity.Identity.ResolveUserByThirdParty:input_type -> identity.ResolveUserByThirdPartyReq
-	32, // 26: identity.Identity.GetThirdPartyIdentity:input_type -> identity.GetThirdPartyIdentityReq
-	35, // 27: identity.Identity.ListConsoleUsers:input_type -> identity.ListConsoleUsersReq
-	37, // 28: identity.Identity.CreateConsoleUser:input_type -> identity.CreateConsoleUserReq
-	38, // 29: identity.Identity.GetConsoleUser:input_type -> identity.GetConsoleUserReq
-	39, // 30: identity.Identity.UpdateConsoleUser:input_type -> identity.UpdateConsoleUserReq
-	42, // 31: identity.Identity.GetUserFinance:input_type -> identity.GetUserFinanceReq
-	43, // 32: identity.Identity.UpdateUserFinance:input_type -> identity.UpdateUserFinanceReq
-	47, // 33: identity.Identity.GetUserBindings:input_type -> identity.GetUserBindingsReq
-	48, // 34: identity.Identity.ResetUserBindingLimit:input_type -> identity.ResetUserBindingLimitReq
-	3,  // 35: identity.Identity.Register:output_type -> identity.RegisterResp
-	5,  // 36: identity.Identity.Login:output_type -> identity.LoginResp
-	7,  // 37: identity.Identity.VerifyToken:output_type -> identity.VerifyTokenResp
-	9,  // 38: identity.Identity.GetProfile:output_type -> identity.GetProfileResp
-	11, // 39: identity.Identity.GetInviteInfo:output_type -> identity.GetInviteInfoResp
-	13, // 40: identity.Identity.BindInviteCode:output_type -> identity.BindInviteCodeResp
-	16, // 41: identity.Identity.ListInviteRecords:output_type -> identity.ListInviteRecordsResp
-	18, // 42: identity.Identity.RequestPhoneLoginCode:output_type -> identity.RequestPhoneLoginCodeResp
-	5,  // 43: identity.Identity.LoginWithPhoneCode:output_type -> identity.LoginResp
-	5,  // 44: identity.Identity.LoginWithWeChatCode:output_type -> identity.LoginResp
-	22, // 45: identity.Identity.SetUserPhone:output_type -> identity.SetUserPhoneResp
-	24, // 46: identity.Identity.FindUserPhoneExact:output_type -> identity.FindUserPhoneExactResp
-	27, // 47: identity.Identity.SearchUserPhones:output_type -> identity.SearchUserPhonesResp
-	29, // 48: identity.Identity.LinkThirdPartyIdentity:output_type -> identity.LinkThirdPartyIdentityResp
-	31, // 49: identity.Identity.ResolveUserByThirdParty:output_type -> identity.ResolveUserByThirdPartyResp
-	33, // 50: identity.Identity.GetThirdPartyIdentity:output_type -> identity.GetThirdPartyIdentityResp
-	36, // 51: identity.Identity.ListConsoleUsers:output_type -> identity.ListConsoleUsersResp
-	34, // 52: identity.Identity.CreateConsoleUser:output_type -> identity.ConsoleUser
-	34, // 53: identity.Identity.GetConsoleUser:output_type -> identity.ConsoleUser
-	34, // 54: identity.Identity.UpdateConsoleUser:output_type -> identity.ConsoleUser
-	41, // 55: identity.Identity.GetUserFinance:output_type -> identity.UserFinance
-	41, // 56: identity.Identity.UpdateUserFinance:output_type -> identity.UserFinance
-	46, // 57: identity.Identity.GetUserBindings:output_type -> identity.UserBindings
-	49, // 58: identity.Identity.ResetUserBindingLimit:output_type -> identity.ResetUserBindingLimitResp
-	35, // [35:59] is the sub-list for method output_type
-	11, // [11:35] is the sub-list for method input_type
+	8,  // 14: identity.Identity.RefreshToken:input_type -> identity.RefreshTokenReq
+	10, // 15: identity.Identity.GetProfile:input_type -> identity.GetProfileReq
+	9,  // 16: identity.Identity.UpdateProfile:input_type -> identity.UpdateProfileReq
+	12, // 17: identity.Identity.GetInviteInfo:input_type -> identity.GetInviteInfoReq
+	14, // 18: identity.Identity.BindInviteCode:input_type -> identity.BindInviteCodeReq
+	17, // 19: identity.Identity.ListInviteRecords:input_type -> identity.ListInviteRecordsReq
+	19, // 20: identity.Identity.RequestPhoneLoginCode:input_type -> identity.RequestPhoneLoginCodeReq
+	21, // 21: identity.Identity.LoginWithPhoneCode:input_type -> identity.LoginWithPhoneCodeReq
+	22, // 22: identity.Identity.LoginWithWeChatCode:input_type -> identity.LoginWithWeChatCodeReq
+	23, // 23: identity.Identity.SetUserPhone:input_type -> identity.SetUserPhoneReq
+	25, // 24: identity.Identity.FindUserPhoneExact:input_type -> identity.FindUserPhoneExactReq
+	27, // 25: identity.Identity.SearchUserPhones:input_type -> identity.SearchUserPhonesReq
+	30, // 26: identity.Identity.LinkThirdPartyIdentity:input_type -> identity.LinkThirdPartyIdentityReq
+	32, // 27: identity.Identity.ResolveUserByThirdParty:input_type -> identity.ResolveUserByThirdPartyReq
+	34, // 28: identity.Identity.GetThirdPartyIdentity:input_type -> identity.GetThirdPartyIdentityReq
+	37, // 29: identity.Identity.ListConsoleUsers:input_type -> identity.ListConsoleUsersReq
+	39, // 30: identity.Identity.CreateConsoleUser:input_type -> identity.CreateConsoleUserReq
+	40, // 31: identity.Identity.GetConsoleUser:input_type -> identity.GetConsoleUserReq
+	41, // 32: identity.Identity.UpdateConsoleUser:input_type -> identity.UpdateConsoleUserReq
+	44, // 33: identity.Identity.GetUserFinance:input_type -> identity.GetUserFinanceReq
+	45, // 34: identity.Identity.UpdateUserFinance:input_type -> identity.UpdateUserFinanceReq
+	49, // 35: identity.Identity.GetUserBindings:input_type -> identity.GetUserBindingsReq
+	50, // 36: identity.Identity.ResetUserBindingLimit:input_type -> identity.ResetUserBindingLimitReq
+	3,  // 37: identity.Identity.Register:output_type -> identity.RegisterResp
+	5,  // 38: identity.Identity.Login:output_type -> identity.LoginResp
+	7,  // 39: identity.Identity.VerifyToken:output_type -> identity.VerifyTokenResp
+	5,  // 40: identity.Identity.RefreshToken:output_type -> identity.LoginResp
+	11, // 41: identity.Identity.GetProfile:output_type -> identity.GetProfileResp
+	11, // 42: identity.Identity.UpdateProfile:output_type -> identity.GetProfileResp
+	13, // 43: identity.Identity.GetInviteInfo:output_type -> identity.GetInviteInfoResp
+	15, // 44: identity.Identity.BindInviteCode:output_type -> identity.BindInviteCodeResp
+	18, // 45: identity.Identity.ListInviteRecords:output_type -> identity.ListInviteRecordsResp
+	20, // 46: identity.Identity.RequestPhoneLoginCode:output_type -> identity.RequestPhoneLoginCodeResp
+	5,  // 47: identity.Identity.LoginWithPhoneCode:output_type -> identity.LoginResp
+	5,  // 48: identity.Identity.LoginWithWeChatCode:output_type -> identity.LoginResp
+	24, // 49: identity.Identity.SetUserPhone:output_type -> identity.SetUserPhoneResp
+	26, // 50: identity.Identity.FindUserPhoneExact:output_type -> identity.FindUserPhoneExactResp
+	29, // 51: identity.Identity.SearchUserPhones:output_type -> identity.SearchUserPhonesResp
+	31, // 52: identity.Identity.LinkThirdPartyIdentity:output_type -> identity.LinkThirdPartyIdentityResp
+	33, // 53: identity.Identity.ResolveUserByThirdParty:output_type -> identity.ResolveUserByThirdPartyResp
+	35, // 54: identity.Identity.GetThirdPartyIdentity:output_type -> identity.GetThirdPartyIdentityResp
+	38, // 55: identity.Identity.ListConsoleUsers:output_type -> identity.ListConsoleUsersResp
+	36, // 56: identity.Identity.CreateConsoleUser:output_type -> identity.ConsoleUser
+	36, // 57: identity.Identity.GetConsoleUser:output_type -> identity.ConsoleUser
+	36, // 58: identity.Identity.UpdateConsoleUser:output_type -> identity.ConsoleUser
+	43, // 59: identity.Identity.GetUserFinance:output_type -> identity.UserFinance
+	43, // 60: identity.Identity.UpdateUserFinance:output_type -> identity.UserFinance
+	48, // 61: identity.Identity.GetUserBindings:output_type -> identity.UserBindings
+	51, // 62: identity.Identity.ResetUserBindingLimit:output_type -> identity.ResetUserBindingLimitResp
+	37, // [37:63] is the sub-list for method output_type
+	11, // [11:37] is the sub-list for method input_type
 	11, // [11:11] is the sub-list for extension type_name
 	11, // [11:11] is the sub-list for extension extendee
 	0,  // [0:11] is the sub-list for field type_name
@@ -3515,7 +3633,7 @@ func file_identity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_identity_proto_rawDesc), len(file_identity_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   48,
+			NumMessages:   50,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

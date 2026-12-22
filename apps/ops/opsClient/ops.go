@@ -98,6 +98,10 @@ type (
 	ListSmsRecordsRequest                 = ops.ListSmsRecordsRequest
 	ListStoredValueRefundsReply           = ops.ListStoredValueRefundsReply
 	ListStoredValueRefundsRequest         = ops.ListStoredValueRefundsRequest
+	ReconcileStoredValueRefundsRequest    = ops.ReconcileStoredValueRefundsRequest
+	ReconcileStoredValueRefundsReply      = ops.ReconcileStoredValueRefundsReply
+	StoredRefundMismatchItem              = ops.StoredRefundMismatchItem
+	StoredRefundReconciliationSummary     = ops.StoredRefundReconciliationSummary
 	ListTaskFlowsReply                    = ops.ListTaskFlowsReply
 	ListTaskFlowsRequest                  = ops.ListTaskFlowsRequest
 	ListTaskPlansReply                    = ops.ListTaskPlansReply
@@ -255,6 +259,7 @@ type (
 		RemoveWalletResetUser(ctx context.Context, in *RemoveWalletResetUserRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
 		// ── 储值退款订单 ──
 		ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error)
+		ReconcileStoredValueRefunds(ctx context.Context, in *ReconcileStoredValueRefundsRequest, opts ...grpc.CallOption) (*ReconcileStoredValueRefundsReply, error)
 		// ── 客户充值 / 退款 / 发货 / 短信 ──
 		ListRechargeOrders(ctx context.Context, in *ListRechargeOrdersRequest, opts ...grpc.CallOption) (*ListRechargeOrdersReply, error)
 		RefundRechargeOrders(ctx context.Context, in *RefundRechargeOrdersRequest, opts ...grpc.CallOption) (*RefundRechargeOrdersReply, error)
@@ -547,6 +552,11 @@ func (m *defaultOps) RemoveWalletResetUser(ctx context.Context, in *RemoveWallet
 func (m *defaultOps) ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.ListStoredValueRefunds(ctx, in, opts...)
+}
+
+func (m *defaultOps) ReconcileStoredValueRefunds(ctx context.Context, in *ReconcileStoredValueRefundsRequest, opts ...grpc.CallOption) (*ReconcileStoredValueRefundsReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.ReconcileStoredValueRefunds(ctx, in, opts...)
 }
 
 // ── 客户充值 / 退款 / 发货 / 短信 ──

@@ -22,7 +22,9 @@ const (
 	Identity_Register_FullMethodName                = "/identity.Identity/Register"
 	Identity_Login_FullMethodName                   = "/identity.Identity/Login"
 	Identity_VerifyToken_FullMethodName             = "/identity.Identity/VerifyToken"
+	Identity_RefreshToken_FullMethodName            = "/identity.Identity/RefreshToken"
 	Identity_GetProfile_FullMethodName              = "/identity.Identity/GetProfile"
+	Identity_UpdateProfile_FullMethodName           = "/identity.Identity/UpdateProfile"
 	Identity_GetInviteInfo_FullMethodName           = "/identity.Identity/GetInviteInfo"
 	Identity_BindInviteCode_FullMethodName          = "/identity.Identity/BindInviteCode"
 	Identity_ListInviteRecords_FullMethodName       = "/identity.Identity/ListInviteRecords"
@@ -52,7 +54,9 @@ type IdentityClient interface {
 	Register(ctx context.Context, in *RegisterReq, opts ...grpc.CallOption) (*RegisterResp, error)
 	Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error)
 	VerifyToken(ctx context.Context, in *VerifyTokenReq, opts ...grpc.CallOption) (*VerifyTokenResp, error)
+	RefreshToken(ctx context.Context, in *RefreshTokenReq, opts ...grpc.CallOption) (*LoginResp, error)
 	GetProfile(ctx context.Context, in *GetProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error)
+	UpdateProfile(ctx context.Context, in *UpdateProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error)
 	// ── 邀请关系 ──
 	GetInviteInfo(ctx context.Context, in *GetInviteInfoReq, opts ...grpc.CallOption) (*GetInviteInfoResp, error)
 	BindInviteCode(ctx context.Context, in *BindInviteCodeReq, opts ...grpc.CallOption) (*BindInviteCodeResp, error)
@@ -116,9 +120,27 @@ func (c *identityClient) VerifyToken(ctx context.Context, in *VerifyTokenReq, op
 	return out, nil
 }
 
+func (c *identityClient) RefreshToken(ctx context.Context, in *RefreshTokenReq, opts ...grpc.CallOption) (*LoginResp, error) {
+	out := new(LoginResp)
+	err := c.cc.Invoke(ctx, Identity_RefreshToken_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *identityClient) GetProfile(ctx context.Context, in *GetProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error) {
 	out := new(GetProfileResp)
 	err := c.cc.Invoke(ctx, Identity_GetProfile_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *identityClient) UpdateProfile(ctx context.Context, in *UpdateProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error) {
+	out := new(GetProfileResp)
+	err := c.cc.Invoke(ctx, Identity_UpdateProfile_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -312,7 +334,9 @@ type IdentityServer interface {
 	Register(context.Context, *RegisterReq) (*RegisterResp, error)
 	Login(context.Context, *LoginReq) (*LoginResp, error)
 	VerifyToken(context.Context, *VerifyTokenReq) (*VerifyTokenResp, error)
+	RefreshToken(context.Context, *RefreshTokenReq) (*LoginResp, error)
 	GetProfile(context.Context, *GetProfileReq) (*GetProfileResp, error)
+	UpdateProfile(context.Context, *UpdateProfileReq) (*GetProfileResp, error)
 	// ── 邀请关系 ──
 	GetInviteInfo(context.Context, *GetInviteInfoReq) (*GetInviteInfoResp, error)
 	BindInviteCode(context.Context, *BindInviteCodeReq) (*BindInviteCodeResp, error)
@@ -355,8 +379,14 @@ func (UnimplementedIdentityServer) Login(context.Context, *LoginReq) (*LoginResp
 func (UnimplementedIdentityServer) VerifyToken(context.Context, *VerifyTokenReq) (*VerifyTokenResp, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method VerifyToken not implemented")
 }
+func (UnimplementedIdentityServer) RefreshToken(context.Context, *RefreshTokenReq) (*LoginResp, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RefreshToken not implemented")
+}
 func (UnimplementedIdentityServer) GetProfile(context.Context, *GetProfileReq) (*GetProfileResp, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetProfile not implemented")
+}
+func (UnimplementedIdentityServer) UpdateProfile(context.Context, *UpdateProfileReq) (*GetProfileResp, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateProfile not implemented")
 }
 func (UnimplementedIdentityServer) GetInviteInfo(context.Context, *GetInviteInfoReq) (*GetInviteInfoResp, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetInviteInfo not implemented")
@@ -485,6 +515,24 @@ func _Identity_VerifyToken_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Identity_RefreshToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RefreshTokenReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityServer).RefreshToken(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Identity_RefreshToken_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityServer).RefreshToken(ctx, req.(*RefreshTokenReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Identity_GetProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetProfileReq)
 	if err := dec(in); err != nil {
@@ -499,6 +547,24 @@ func _Identity_GetProfile_Handler(srv interface{}, ctx context.Context, dec func
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(IdentityServer).GetProfile(ctx, req.(*GetProfileReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Identity_UpdateProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateProfileReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IdentityServer).UpdateProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Identity_UpdateProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IdentityServer).UpdateProfile(ctx, req.(*UpdateProfileReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -883,8 +949,16 @@ var Identity_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Identity_VerifyToken_Handler,
 		},
 		{
+			MethodName: "RefreshToken",
+			Handler:    _Identity_RefreshToken_Handler,
+		},
+		{
 			MethodName: "GetProfile",
 			Handler:    _Identity_GetProfile_Handler,
+		},
+		{
+			MethodName: "UpdateProfile",
+			Handler:    _Identity_UpdateProfile_Handler,
 		},
 		{
 			MethodName: "GetInviteInfo",

@@ -9,7 +9,9 @@ service Identity {
     rpc Register(RegisterReq) returns (RegisterResp);
     rpc Login(LoginReq) returns (LoginResp);
     rpc VerifyToken(VerifyTokenReq) returns (VerifyTokenResp);
+    rpc RefreshToken(RefreshTokenReq) returns (LoginResp);
     rpc GetProfile(GetProfileReq) returns (GetProfileResp);
+    rpc UpdateProfile(UpdateProfileReq) returns (GetProfileResp);
     // ── 邀请关系 ──
     rpc GetInviteInfo(GetInviteInfoReq) returns (GetInviteInfoResp);
     rpc BindInviteCode(BindInviteCodeReq) returns (BindInviteCodeResp);
@@ -69,6 +71,16 @@ message VerifyTokenResp {
     string username = 2; // 用户名
     string nickname = 3; // 昵称
     string publicUserId = 4; // 对外字符串用户ID
+}
+
+message RefreshTokenReq {
+    string token = 1;
+}
+
+message UpdateProfileReq {
+    int64 userId = 1;
+    string nickname = 2;
+    string avatarUrl = 3;
 }
 
 message GetProfileReq {

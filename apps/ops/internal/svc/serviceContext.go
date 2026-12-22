@@ -6,22 +6,26 @@ import (
 	"encoding/base64"
 	"time"
 
+	"lucky/apps/assets/assetsClient"
 	"lucky/apps/ops/internal/config"
 	"lucky/apps/ops/internal/core"
 	"lucky/apps/ops/internal/repo"
 	opsmodel "lucky/pkg/model_nocache/gacha_ops"
 	"lucky/pkg/utils/dbx"
 	"lucky/pkg/utils/redisx"
+	"lucky/pkg/utils/tenantctx"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/zrpc"
 	"gorm.io/gorm"
 )
 
 type ServiceContext struct {
-	Config config.Config
-	DB     *gorm.DB
-	Redis  *redis.Client
+	Config    config.Config
+	DB        *gorm.DB
+	Redis     *redis.Client
+	AssetsRpc assetsClient.Assets
 
 	AccountsModel opsmodel.ConsoleAccountsModel
 	SessionsModel opsmodel.ConsoleSessionsModel
@@ -65,9 +69,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	sessionMgr.WithRevocationPublisher(revocations)
 
 	svc := &ServiceContext{
-		Config: c,
-		DB:     db,
-		Redis:  rdb,
+		Config:    c,
+		DB:        db,
+		Redis:     rdb,
+		AssetsRpc: assetsClient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor()))),
 
 		AccountsModel: opsmodel.NewConsoleAccountsModel(db),
 		SessionsModel: opsmodel.NewConsoleSessionsModel(db),

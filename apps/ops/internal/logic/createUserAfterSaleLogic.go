@@ -75,8 +75,8 @@ func (l *CreateUserAfterSaleLogic) CreateUserAfterSale(in *ops.CreateUserAfterSa
 	var id uint64
 	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO admin_refund_orders
-			(tenant_id, order_no, user_id, amount_fen, status, created_at, audit_remark)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			(tenant_id, order_no, user_id, amount_fen, status, created_at, apply_reason, audit_remark)
+			VALUES (?, ?, ?, ?, ?, ?, ?, '')`,
 			in.TenantId, orderNo, in.UserId, ledger.AmountFen, RefundOrderStatusPending, now, reason).Error; err != nil {
 			if strings.Contains(strings.ToLower(err.Error()), "duplicate") {
 				return status.Error(codes.AlreadyExists, "该订单已有售后申请")
@@ -97,7 +97,7 @@ func (l *CreateUserAfterSaleLogic) CreateUserAfterSale(in *ops.CreateUserAfterSa
 	}
 	return &ops.CreateUserAfterSaleReply{Request: &ops.UserAfterSaleRequest{
 		Id: id, OrderNo: orderNo, AmountFen: ledger.AmountFen, Status: RefundOrderStatusPending,
-		ApplyReason: reason, AuditRemark: reason,
+		ApplyReason: reason, AuditRemark: "",
 		CreatedAtUnixMillis: now.UnixMilli(), UpdatedAtUnixMillis: now.UnixMilli(),
 	}}, nil
 }

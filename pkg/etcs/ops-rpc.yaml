@@ -13,6 +13,13 @@ MySQL:
   MaxIdleConns: 20
   ConnMaxLifetimeSeconds: 300
 
+AssetsRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: assets.rpc
+
 BizRedis:
   Addr: ${REDIS_HOST}:${REDIS_PORT}
   Password: ${REDIS_PASSWORD}

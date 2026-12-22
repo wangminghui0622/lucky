@@ -1,10 +1,15 @@
 package config
 
-import "lucky/pkg/config"
+import (
+	"lucky/pkg/config"
+
+	"github.com/zeromicro/go-zero/zrpc"
+)
 
 type Config struct {
 	config.RPCConfig
-	Console ConsoleConf `json:"Console"`
+	AssetsRpc zrpc.RpcClientConf `json:",optional"`
+	Console   ConsoleConf        `json:"Console"`
 }
 
 // ConsoleConf 控制台会话与初始管理员配置。

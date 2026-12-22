@@ -94,6 +94,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/banners",
+					Handler: identity.BannersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/home/entries",
+					Handler: identity.HomeEntriesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/pools",
 					Handler: gacha.PoolListHandler(serverCtx),
 				},
@@ -194,6 +204,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodPost,
+				Path:    "/auth/refresh",
+				Handler: identity.RefreshTokenHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/uploads/avatars/:name",
+				Handler: identity.AvatarFileHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
 				Path:    "/auth/phone/code",
 				Handler: identity.PhoneCodeHandler(serverCtx),
 			},
@@ -244,6 +264,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/user/profile",
 					Handler: identity.ProfileHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/user/profile",
+					Handler: identity.UpdateProfileHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/avatar",
+					Handler: identity.AvatarUploadHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,

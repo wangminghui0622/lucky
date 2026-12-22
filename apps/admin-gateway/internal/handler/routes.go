@@ -125,6 +125,35 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
+					Path:    "/campaigns/fortune-rewards",
+					Handler: content.ListFortuneRewardsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/campaigns/fortune-rewards",
+					Handler: content.UpsertFortuneRewardHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/campaigns/fortune-rewards/:id",
+					Handler: content.GetFortuneRewardHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/campaigns/fortune-rewards/:id",
+					Handler: content.UpsertFortuneRewardHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/console/v2/api"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.ConsoleAuthorize},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
 					Path:    "/campaigns/:campaignId",
 					Handler: campaign.GetCampaignHandler(serverCtx),
 				},
@@ -380,6 +409,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/popups/:id",
 					Handler: content.UpsertPopupPutHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/home-entries",
+					Handler: content.ListHomeEntriesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/home-entries",
+					Handler: content.SaveHomeEntriesHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),
@@ -408,6 +447,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/stored-refunds",
 					Handler: customer.ListStoredValueRefundsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/stored-refunds/reconciliation",
+					Handler: customer.StoredRefundReconciliationHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
@@ -664,6 +708,26 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/gacha/pools",
 					Handler: gacha.ListPoolsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/box-pools",
+					Handler: gacha.ListBoxPoolsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/boxes/:boxId/view",
+					Handler: gacha.BoxViewHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/gacha/gashapons/:configId/lucky-assignment",
+					Handler: gacha.AssignLuckyGashaponHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/gacha/pools/:poolId/versions/:version",
+					Handler: gacha.GetPoolVersionHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,
@@ -948,6 +1012,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			[]rest.Route{
 				{
 					Method:  http.MethodGet,
+					Path:    "/analytics/users/:userId/profit-curve",
+					Handler: reporting.UserProfitCurveHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/reporting/box-revenue",
 					Handler: reporting.GetBoxRevenueReportHandler(serverCtx),
 				},
@@ -1171,6 +1240,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/upload",
 					Handler: system.UploadFileHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/upload/composite",
+					Handler: system.UploadCompositeHandler(serverCtx),
 				},
 			}...,
 		),

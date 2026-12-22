@@ -52,7 +52,7 @@ func afterSaleRequestFromProto(item *ops.UserAfterSaleRequest) *types.AfterSaleR
 		AmountFen: item.AmountFen, Status: item.Status,
 		StatusText: afterSaleRequestStatusText(item.Status), Source: "user",
 		ApplyReason: item.ApplyReason, AutoApproved: false, AutoApproveAtUnixMillis: 0,
-		AuditRemark: item.AuditRemark, ErrorMessage: "",
+		AuditRemark: item.AuditRemark, ErrorMessage: item.ErrorMessage,
 		CreatedAt: item.CreatedAtUnixMillis, UpdatedAt: item.UpdatedAtUnixMillis,
 	}
 }

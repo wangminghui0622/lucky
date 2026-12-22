@@ -520,6 +520,7 @@ type UserProfile struct {
 	PublicUserId string `json:"publicUserId,omitempty"`
 	Username     string `json:"username"`
 	Nickname     string `json:"nickname"`
+	AvatarUrl    string `json:"avatarUrl,omitempty"`
 	BalanceFen   int64  `json:"balanceFen"`
 }
 

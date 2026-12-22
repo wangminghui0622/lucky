@@ -38,9 +38,19 @@ func (s *IdentityServer) VerifyToken(ctx context.Context, in *identity.VerifyTok
 	return l.VerifyToken(in)
 }
 
+func (s *IdentityServer) RefreshToken(ctx context.Context, in *identity.RefreshTokenReq) (*identity.LoginResp, error) {
+	l := logic.NewRefreshTokenLogic(ctx, s.svcCtx)
+	return l.RefreshToken(in)
+}
+
 func (s *IdentityServer) GetProfile(ctx context.Context, in *identity.GetProfileReq) (*identity.GetProfileResp, error) {
 	l := logic.NewGetProfileLogic(ctx, s.svcCtx)
 	return l.GetProfile(in)
+}
+
+func (s *IdentityServer) UpdateProfile(ctx context.Context, in *identity.UpdateProfileReq) (*identity.GetProfileResp, error) {
+	l := logic.NewUpdateProfileLogic(ctx, s.svcCtx)
+	return l.UpdateProfile(in)
 }
 
 // ── 邀请关系 ──

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 
 import BottomTabBar from '@/components/BottomTabBar.vue'
 import HorizontalScroll from '@/components/HorizontalScroll.vue'
+import * as bannerApi from '@/services/banner'
 import * as drawApi from '@/services/draw'
 import * as gashaponApi from '@/services/gashapon'
 import * as memoryMatchApi from '@/services/memoryMatch'
@@ -33,6 +34,8 @@ interface BannerSlide {
   title: string
   price: string
   art: string
+  imageUrl?: string
+  dbBanner?: boolean
   kind: CardKind | 'brand'
   boxId?: number
   poolId?: number
@@ -80,6 +83,7 @@ const gashaponPools = ref<PlayPoolSummary[]>([])
 const matchPools = ref<MemoryMatchConfigSummary[]>([])
 const activeCategory = ref<CategoryKey>('hot')
 const bannerIndex = ref(0)
+const homeBanners = ref<bannerApi.HomeBannerItem[]>([])
 
 const liveNotices = ref<string[]>([])
 const notices = computed(() => [t('home.notice1'), t('home.notice2'), t('home.notice3'), ...liveNotices.value])
@@ -91,11 +95,17 @@ const categories = computed(() => [
   { key: 'match' as const, label: t('home.categories.match') },
 ])
 
-const quickEntries = computed(() => [
-  { key: 'match', emoji: '🃏', label: t('home.categories.match'), bg: 'linear-gradient(145deg, #b6ff3b, #42c94f)' },
-  { key: 'codex', emoji: '📖', label: t('home.quick.codex'), bg: 'linear-gradient(145deg, #ffd85a, #ff9f1a)' },
-  { key: 'community', emoji: '💬', label: t('home.quick.community'), bg: 'linear-gradient(145deg, #8dff9d, #24c46a)' },
-])
+function defaultQuickEntries(): bannerApi.HomeQuickEntry[] {
+  return [
+    { id: 1, key: 'dig', name: t('home.quick.dig'), icon: '⛏', iconUrl: '', background: 'linear-gradient(145deg, #b6ff3b, #42c94f)', action: 'dig', path: '/pages/dig/index', sort: 1 },
+    { id: 2, key: 'codex', name: t('home.quick.codex'), icon: '📖', iconUrl: '', background: 'linear-gradient(145deg, #ffd85a, #ff9f1a)', action: 'codex', path: '', sort: 2 },
+    { id: 3, key: 'community', name: t('home.quick.community'), icon: '💬', iconUrl: '', background: 'linear-gradient(145deg, #8dff9d, #24c46a)', action: 'community', path: '', sort: 3 },
+    { id: 4, key: 'exchange', name: t('home.quick.exchange'), icon: '🎁', iconUrl: '', background: 'linear-gradient(145deg, #ff9bd2, #b15cff)', action: 'exchange', path: '/pages/campaigns/index', sort: 4 },
+    { id: 5, key: 'benefits', name: t('home.quick.benefits'), icon: '⚡', iconUrl: '', background: 'linear-gradient(145deg, #8fe8ff, #2b9bff)', action: 'benefits', path: '/pages/tasks/index', sort: 5 },
+  ]
+}
+
+const quickEntries = ref<bannerApi.HomeQuickEntry[]>(defaultQuickEntries())
 
 const heroArts = ['/static/art/hero-1.png', '/static/art/hero-2.png', '/static/art/hero-3.png']
 
@@ -161,6 +171,21 @@ const luckyCards = computed<HomeCard[]>(() =>
 const hotLuckyCards = computed(() => luckyCards.value.slice(0, 5))
 
 const bannerSlides = computed<BannerSlide[]>(() => {
+  if (homeBanners.value.length) {
+    return homeBanners.value.map((banner) => {
+      const targetPoolId = Number(banner.targetPoolId || 0)
+      return {
+        key: `db-banner-${banner.id}`,
+        title: banner.name,
+        price: '',
+        art: heroArts[0],
+        imageUrl: banner.imageUrl,
+        dbBanner: true,
+        kind: targetPoolId > 0 ? ('gashapon' as const) : ('brand' as const),
+        poolId: targetPoolId > 0 ? targetPoolId : undefined,
+      }
+    })
+  }
   if (boxes.value.length) {
     return boxes.value.slice(0, 3).map((box, index) => ({
       key: `banner-${box.boxId}`,
@@ -209,12 +234,21 @@ async function refreshProfile() {
 
 async function load() {
   loading.value = true
-  const [boxResult, gasResult, matchResult, winsResult] = await Promise.allSettled([
+  const [boxResult, gasResult, matchResult, winsResult, bannerResult, quickResult] = await Promise.allSettled([
     drawApi.listBoxes(),
     gashaponApi.listPlayPools('gashapon'),
     memoryMatchApi.listMemoryMatchConfigs(),
     rollingApi.listRecentWins({ marqueeOnly: true, limit: 5 }),
+    bannerApi.listBanners(),
+    bannerApi.listHomeEntries(),
   ])
+  homeBanners.value =
+    bannerResult.status === 'fulfilled'
+      ? (bannerResult.value.items ?? []).filter((item) => !!String(item.imageUrl || '').trim())
+      : []
+  if (quickResult.status === 'fulfilled' && (quickResult.value.items ?? []).length > 0) {
+    quickEntries.value = quickResult.value.items
+  }
   if (boxResult.status === 'fulfilled') {
     boxes.value = boxResult.value.list ?? []
   } else {
@@ -308,7 +342,16 @@ function onBannerChange(event: { detail: { current: number } }) {
   bannerIndex.value = event.detail.current
 }
 
-function onQuickTap(key: string) {
+function onQuickTap(entry: bannerApi.HomeQuickEntry | string) {
+  const key = typeof entry === 'string' ? entry : entry.action || entry.key
+  const path = typeof entry === 'string' ? '' : String(entry.path || '').trim()
+  if (path.startsWith('/')) {
+    uni.navigateTo({
+      url: path,
+      fail: () => uni.reLaunch({ url: path }),
+    })
+    return
+  }
   if (key === 'match') {
     uni.navigateTo({ url: '/pages/memory-match/list' })
     return
@@ -405,14 +448,16 @@ function onQuickTap(key: string) {
       >
         <swiper-item v-for="slide in bannerSlides" :key="slide.key">
           <view class="hero-card" @click="goBanner(slide)">
-            <image class="hero-image" :src="slide.art" mode="aspectFill" />
-            <view class="hero-shade" />
-            <view class="hero-copy">
-              <text class="hero-tag">{{ t('home.newBox') }}</text>
-              <text class="hero-title">{{ slide.title }}</text>
-              <text v-if="slide.price" class="hero-price">¥{{ slide.price }}</text>
-            </view>
-            <view class="hero-line" />
+            <image class="hero-image" :src="slide.imageUrl || slide.art" mode="aspectFill" />
+            <template v-if="!slide.dbBanner">
+              <view class="hero-shade" />
+              <view class="hero-copy">
+                <text class="hero-tag">{{ t('home.newBox') }}</text>
+                <text class="hero-title">{{ slide.title }}</text>
+                <text v-if="slide.price" class="hero-price">¥{{ slide.price }}</text>
+              </view>
+              <view class="hero-line" />
+            </template>
           </view>
         </swiper-item>
       </swiper>
@@ -427,9 +472,12 @@ function onQuickTap(key: string) {
     </view>
 
     <view v-if="showHomeHero" class="quick-row">
-      <view v-for="entry in quickEntries" :key="entry.key" class="quick-item" @click="onQuickTap(entry.key)">
-        <view class="quick-icon" :style="{ background: entry.bg }">{{ entry.emoji }}</view>
-        <text class="quick-label">{{ entry.label }}</text>
+      <view v-for="entry in quickEntries" :key="entry.key" class="quick-item" @click="onQuickTap(entry)">
+        <view class="quick-icon" :style="{ background: entry.background || 'linear-gradient(145deg, #b6ff3b, #42c94f)' }">
+          <image v-if="entry.iconUrl" class="quick-icon-image" :src="entry.iconUrl" mode="aspectFill" />
+          <text v-else class="quick-icon-emoji">{{ entry.icon }}</text>
+        </view>
+        <text class="quick-label">{{ entry.name }}</text>
       </view>
     </view>
 
@@ -874,7 +922,17 @@ page {
   justify-content: center;
   border-radius: 28rpx;
   font-size: 48rpx;
+  overflow: hidden;
   box-shadow: inset 0 -10rpx 18rpx rgba(0, 0, 0, 0.12), 0 8rpx 22rpx rgba(0, 0, 0, 0.35);
+}
+
+.quick-icon-image {
+  width: 100%;
+  height: 100%;
+}
+
+.quick-icon-emoji {
+  line-height: 1;
 }
 
 .quick-label {

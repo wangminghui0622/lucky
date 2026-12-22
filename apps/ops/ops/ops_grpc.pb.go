@@ -65,6 +65,7 @@ const (
 	Ops_AddWalletResetUsers_FullMethodName            = "/ops.Ops/AddWalletResetUsers"
 	Ops_RemoveWalletResetUser_FullMethodName          = "/ops.Ops/RemoveWalletResetUser"
 	Ops_ListStoredValueRefunds_FullMethodName         = "/ops.Ops/ListStoredValueRefunds"
+	Ops_ReconcileStoredValueRefunds_FullMethodName    = "/ops.Ops/ReconcileStoredValueRefunds"
 	Ops_ListRechargeOrders_FullMethodName             = "/ops.Ops/ListRechargeOrders"
 	Ops_RefundRechargeOrders_FullMethodName           = "/ops.Ops/RefundRechargeOrders"
 	Ops_ListRefundOrders_FullMethodName               = "/ops.Ops/ListRefundOrders"
@@ -163,6 +164,7 @@ type OpsClient interface {
 	RemoveWalletResetUser(ctx context.Context, in *RemoveWalletResetUserRequest, opts ...grpc.CallOption) (*WalletResetTask, error)
 	// ── 储值退款订单 ──
 	ListStoredValueRefunds(ctx context.Context, in *ListStoredValueRefundsRequest, opts ...grpc.CallOption) (*ListStoredValueRefundsReply, error)
+	ReconcileStoredValueRefunds(ctx context.Context, in *ReconcileStoredValueRefundsRequest, opts ...grpc.CallOption) (*ReconcileStoredValueRefundsReply, error)
 	// ── 客户充值 / 退款 / 发货 / 短信 ──
 	ListRechargeOrders(ctx context.Context, in *ListRechargeOrdersRequest, opts ...grpc.CallOption) (*ListRechargeOrdersReply, error)
 	RefundRechargeOrders(ctx context.Context, in *RefundRechargeOrdersRequest, opts ...grpc.CallOption) (*RefundRechargeOrdersReply, error)
@@ -622,6 +624,15 @@ func (c *opsClient) ListStoredValueRefunds(ctx context.Context, in *ListStoredVa
 	return out, nil
 }
 
+func (c *opsClient) ReconcileStoredValueRefunds(ctx context.Context, in *ReconcileStoredValueRefundsRequest, opts ...grpc.CallOption) (*ReconcileStoredValueRefundsReply, error) {
+	out := new(ReconcileStoredValueRefundsReply)
+	err := c.cc.Invoke(ctx, Ops_ReconcileStoredValueRefunds_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) ListRechargeOrders(ctx context.Context, in *ListRechargeOrdersRequest, opts ...grpc.CallOption) (*ListRechargeOrdersReply, error) {
 	out := new(ListRechargeOrdersReply)
 	err := c.cc.Invoke(ctx, Ops_ListRechargeOrders_FullMethodName, in, out, opts...)
@@ -958,6 +969,7 @@ type OpsServer interface {
 	RemoveWalletResetUser(context.Context, *RemoveWalletResetUserRequest) (*WalletResetTask, error)
 	// ── 储值退款订单 ──
 	ListStoredValueRefunds(context.Context, *ListStoredValueRefundsRequest) (*ListStoredValueRefundsReply, error)
+	ReconcileStoredValueRefunds(context.Context, *ReconcileStoredValueRefundsRequest) (*ReconcileStoredValueRefundsReply, error)
 	// ── 客户充值 / 退款 / 发货 / 短信 ──
 	ListRechargeOrders(context.Context, *ListRechargeOrdersRequest) (*ListRechargeOrdersReply, error)
 	RefundRechargeOrders(context.Context, *RefundRechargeOrdersRequest) (*RefundRechargeOrdersReply, error)
@@ -1137,6 +1149,9 @@ func (UnimplementedOpsServer) RemoveWalletResetUser(context.Context, *RemoveWall
 }
 func (UnimplementedOpsServer) ListStoredValueRefunds(context.Context, *ListStoredValueRefundsRequest) (*ListStoredValueRefundsReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListStoredValueRefunds not implemented")
+}
+func (UnimplementedOpsServer) ReconcileStoredValueRefunds(context.Context, *ReconcileStoredValueRefundsRequest) (*ReconcileStoredValueRefundsReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReconcileStoredValueRefunds not implemented")
 }
 func (UnimplementedOpsServer) ListRechargeOrders(context.Context, *ListRechargeOrdersRequest) (*ListRechargeOrdersReply, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListRechargeOrders not implemented")
@@ -2069,6 +2084,24 @@ func _Ops_ListStoredValueRefunds_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_ReconcileStoredValueRefunds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReconcileStoredValueRefundsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).ReconcileStoredValueRefunds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_ReconcileStoredValueRefunds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).ReconcileStoredValueRefunds(ctx, req.(*ReconcileStoredValueRefundsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_ListRechargeOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListRechargeOrdersRequest)
 	if err := dec(in); err != nil {
@@ -2799,6 +2832,10 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListStoredValueRefunds",
 			Handler:    _Ops_ListStoredValueRefunds_Handler,
+		},
+		{
+			MethodName: "ReconcileStoredValueRefunds",
+			Handler:    _Ops_ReconcileStoredValueRefunds_Handler,
 		},
 		{
 			MethodName: "ListRechargeOrders",

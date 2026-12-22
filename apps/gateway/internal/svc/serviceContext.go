@@ -12,6 +12,7 @@ import (
 	opsclient "lucky/apps/ops/opsClient"
 	taskclient "lucky/apps/task/taskClient"
 	"lucky/apps/trade/tradeClient"
+	"lucky/pkg/utils/cosx"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -23,15 +24,16 @@ type ServiceContext struct {
 	JwtAuth         rest.Middleware
 	OptionalJwtAuth rest.Middleware
 
-	IdentityRpc  identityClient.Identity
-	TradeRpc     tradeClient.Trade
-	GachaRpc     gachaClient.GachaWithInfinite
-	MatchRpc     matchpb.MatchClient
-	AssetsRpc    assetsClient.Assets
-	BaseRpc      baseclient.Base
-	MarketingRpc marketingclient.Marketing
-	TaskRpc      taskclient.Task
-	OpsRpc       opsclient.Ops
+	IdentityRpc   identityClient.Identity
+	TradeRpc      tradeClient.Trade
+	GachaRpc      gachaClient.GachaWithInfinite
+	MatchRpc      matchpb.MatchClient
+	AssetsRpc     assetsClient.Assets
+	BaseRpc       baseclient.Base
+	MarketingRpc  marketingclient.Marketing
+	TaskRpc       taskclient.Task
+	OpsRpc        opsclient.Ops
+	ObjectStorage cosx.Storage
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -40,6 +42,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
 	gachaRpc := zrpc.MustNewClient(c.GachaRpc, interceptor)
+	storage, err := cosx.New(cosx.ConfigFromEnv())
+	if err != nil {
+		panic(err)
+	}
 	return &ServiceContext{
 		Config:          c,
 		JwtAuth:         middleware.NewJwtAuthMiddleware(c.JwtSecret).Handle,
@@ -53,5 +59,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		MarketingRpc:    marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
 		TaskRpc:         taskclient.NewTask(zrpc.MustNewClient(c.TaskRpc, interceptor)),
 		OpsRpc:          opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc, interceptor)),
+		ObjectStorage:   storage,
 	}
 }

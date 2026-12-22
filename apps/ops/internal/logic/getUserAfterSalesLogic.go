@@ -28,6 +28,7 @@ type userAfterSaleRefundRow struct {
 	OrderNo      string     `gorm:"column:order_no"`
 	AmountFen    int64      `gorm:"column:amount_fen"`
 	Status       int32      `gorm:"column:status"`
+	ApplyReason  string     `gorm:"column:apply_reason"`
 	AuditRemark  string     `gorm:"column:audit_remark"`
 	ErrorMessage string     `gorm:"column:error_message"`
 	CreatedAt    time.Time  `gorm:"column:created_at"`
@@ -107,7 +108,7 @@ func (l *GetUserAfterSalesLogic) GetUserAfterSales(in *ops.GetUserAfterSalesRequ
 	}
 	var refundRows []userAfterSaleRefundRow
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, order_no, amount_fen, status,
-		audit_remark, error_message, created_at, completed_at
+		apply_reason, audit_remark, error_message, created_at, completed_at
 		FROM admin_refund_orders WHERE tenant_id = ? AND user_id = ? ORDER BY id DESC LIMIT 50`,
 		in.TenantId, in.UserId).Scan(&refundRows).Error; err != nil {
 		return nil, status.Error(codes.Internal, "读取售后记录失败")
@@ -115,9 +116,9 @@ func (l *GetUserAfterSalesLogic) GetUserAfterSales(in *ops.GetUserAfterSalesRequ
 	requestByOrder := make(map[string]*ops.UserAfterSaleRequest, len(refundRows))
 	for i := range refundRows {
 		row := &refundRows[i]
-		remark := ""
-		if row.AuditRemark != "" {
-			remark = row.AuditRemark
+		applyReason := row.ApplyReason
+		if applyReason == "" {
+			applyReason = row.AuditRemark
 		}
 		completed := int64(0)
 		if row.CompletedAt != nil {
@@ -129,7 +130,7 @@ func (l *GetUserAfterSalesLogic) GetUserAfterSales(in *ops.GetUserAfterSalesRequ
 		}
 		req := &ops.UserAfterSaleRequest{
 			Id: row.ID, OrderNo: row.OrderNo, AmountFen: row.AmountFen, Status: row.Status,
-			ApplyReason: remark, AuditRemark: remark,
+			ApplyReason: applyReason, AuditRemark: row.AuditRemark, ErrorMessage: row.ErrorMessage,
 			CreatedAtUnixMillis: row.CreatedAt.UnixMilli(), UpdatedAtUnixMillis: updated,
 		}
 		out.Requests = append(out.Requests, req)

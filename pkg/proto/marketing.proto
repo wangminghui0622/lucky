@@ -64,6 +64,9 @@ service Marketing {
     rpc ListPopups(ListPopupsRequest) returns (ListPopupsReply);
     rpc GetPopup(GetPopupRequest) returns (Popup);
     rpc UpsertPopup(UpsertPopupRequest) returns (Popup);
+    // 首页快捷入口配置
+    rpc ListHomeEntries(ListHomeEntriesRequest) returns (ListHomeEntriesReply);
+    rpc UpsertHomeEntries(UpsertHomeEntriesRequest) returns (ListHomeEntriesReply);
     rpc GrantCoupons(GrantCouponsRequest) returns (GrantCouponsReply);
     rpc GetTenantLoyaltyDefaults(GetTenantLoyaltyDefaultsRequest) returns (TenantLoyaltyDefaults);
     rpc PutTenantLoyaltyDefaults(PutTenantLoyaltyDefaultsRequest) returns (TenantLoyaltyDefaults);
@@ -705,6 +708,36 @@ message UpsertFortuneRewardRequest {
     string requestId = 1;
     uint64 tenantId = 2;
     FortuneReward reward = 3;
+}
+
+message HomeEntry {
+    uint64 id = 1;
+    string key = 2;
+    string name = 3;
+    string icon = 4;
+    string iconUrl = 5;
+    string background = 6;
+    string action = 7;
+    string path = 8;
+    int32 sort = 9;
+    bool visible = 10;
+    uint64 createdAtUnixMillis = 11;
+    uint64 updatedAtUnixMillis = 12;
+}
+
+message ListHomeEntriesRequest {
+    uint64 tenantId = 1;
+    bool visibleOnly = 2;
+}
+
+message ListHomeEntriesReply {
+    repeated HomeEntry items = 1;
+    uint64 total = 2;
+}
+
+message UpsertHomeEntriesRequest {
+    uint64 tenantId = 1;
+    repeated HomeEntry items = 2;
 }
 
 message Activity {

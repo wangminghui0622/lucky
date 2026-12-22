@@ -32,6 +32,8 @@ const (
 	Assets_GetDailyProviderReconciliation_FullMethodName      = "/assets.Assets/GetDailyProviderReconciliation"
 	Assets_RecordProviderSettlementLines_FullMethodName       = "/assets.Assets/RecordProviderSettlementLines"
 	Assets_FinalizeDailyProviderReconciliation_FullMethodName = "/assets.Assets/FinalizeDailyProviderReconciliation"
+	Assets_GetPaymentRoutePolicy_FullMethodName               = "/assets.Assets/GetPaymentRoutePolicy"
+	Assets_PutPaymentRoutePolicy_FullMethodName               = "/assets.Assets/PutPaymentRoutePolicy"
 )
 
 // AssetsClient is the client API for Assets service.
@@ -51,6 +53,8 @@ type AssetsClient interface {
 	GetDailyProviderReconciliation(ctx context.Context, in *GetDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*DailyProviderReconciliationResponse, error)
 	RecordProviderSettlementLines(ctx context.Context, in *RecordProviderSettlementLinesRequest, opts ...grpc.CallOption) (*RecordProviderSettlementLinesResponse, error)
 	FinalizeDailyProviderReconciliation(ctx context.Context, in *FinalizeDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*FinalizeDailyProviderReconciliationResponse, error)
+	GetPaymentRoutePolicy(ctx context.Context, in *GetPaymentRoutePolicyRequest, opts ...grpc.CallOption) (*GetPaymentRoutePolicyResponse, error)
+	PutPaymentRoutePolicy(ctx context.Context, in *PutPaymentRoutePolicyRequest, opts ...grpc.CallOption) (*GetPaymentRoutePolicyResponse, error)
 }
 
 type assetsClient struct {
@@ -178,6 +182,24 @@ func (c *assetsClient) FinalizeDailyProviderReconciliation(ctx context.Context, 
 	return out, nil
 }
 
+func (c *assetsClient) GetPaymentRoutePolicy(ctx context.Context, in *GetPaymentRoutePolicyRequest, opts ...grpc.CallOption) (*GetPaymentRoutePolicyResponse, error) {
+	out := new(GetPaymentRoutePolicyResponse)
+	err := c.cc.Invoke(ctx, Assets_GetPaymentRoutePolicy_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assetsClient) PutPaymentRoutePolicy(ctx context.Context, in *PutPaymentRoutePolicyRequest, opts ...grpc.CallOption) (*GetPaymentRoutePolicyResponse, error) {
+	out := new(GetPaymentRoutePolicyResponse)
+	err := c.cc.Invoke(ctx, Assets_PutPaymentRoutePolicy_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AssetsServer is the server API for Assets service.
 // All implementations must embed UnimplementedAssetsServer
 // for forward compatibility
@@ -195,6 +217,8 @@ type AssetsServer interface {
 	GetDailyProviderReconciliation(context.Context, *GetDailyProviderReconciliationRequest) (*DailyProviderReconciliationResponse, error)
 	RecordProviderSettlementLines(context.Context, *RecordProviderSettlementLinesRequest) (*RecordProviderSettlementLinesResponse, error)
 	FinalizeDailyProviderReconciliation(context.Context, *FinalizeDailyProviderReconciliationRequest) (*FinalizeDailyProviderReconciliationResponse, error)
+	GetPaymentRoutePolicy(context.Context, *GetPaymentRoutePolicyRequest) (*GetPaymentRoutePolicyResponse, error)
+	PutPaymentRoutePolicy(context.Context, *PutPaymentRoutePolicyRequest) (*GetPaymentRoutePolicyResponse, error)
 	mustEmbedUnimplementedAssetsServer()
 }
 
@@ -240,6 +264,12 @@ func (UnimplementedAssetsServer) RecordProviderSettlementLines(context.Context, 
 }
 func (UnimplementedAssetsServer) FinalizeDailyProviderReconciliation(context.Context, *FinalizeDailyProviderReconciliationRequest) (*FinalizeDailyProviderReconciliationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method FinalizeDailyProviderReconciliation not implemented")
+}
+func (UnimplementedAssetsServer) GetPaymentRoutePolicy(context.Context, *GetPaymentRoutePolicyRequest) (*GetPaymentRoutePolicyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPaymentRoutePolicy not implemented")
+}
+func (UnimplementedAssetsServer) PutPaymentRoutePolicy(context.Context, *PutPaymentRoutePolicyRequest) (*GetPaymentRoutePolicyResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PutPaymentRoutePolicy not implemented")
 }
 func (UnimplementedAssetsServer) mustEmbedUnimplementedAssetsServer() {}
 
@@ -488,6 +518,42 @@ func _Assets_FinalizeDailyProviderReconciliation_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Assets_GetPaymentRoutePolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPaymentRoutePolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssetsServer).GetPaymentRoutePolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assets_GetPaymentRoutePolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssetsServer).GetPaymentRoutePolicy(ctx, req.(*GetPaymentRoutePolicyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assets_PutPaymentRoutePolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PutPaymentRoutePolicyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssetsServer).PutPaymentRoutePolicy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assets_PutPaymentRoutePolicy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssetsServer).PutPaymentRoutePolicy(ctx, req.(*PutPaymentRoutePolicyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Assets_ServiceDesc is the grpc.ServiceDesc for Assets service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -546,6 +612,14 @@ var Assets_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "FinalizeDailyProviderReconciliation",
 			Handler:    _Assets_FinalizeDailyProviderReconciliation_Handler,
+		},
+		{
+			MethodName: "GetPaymentRoutePolicy",
+			Handler:    _Assets_GetPaymentRoutePolicy_Handler,
+		},
+		{
+			MethodName: "PutPaymentRoutePolicy",
+			Handler:    _Assets_PutPaymentRoutePolicy_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

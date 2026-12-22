@@ -5567,6 +5567,294 @@ func (x *UpsertFortuneRewardRequest) GetReward() *FortuneReward {
 	return nil
 }
 
+type HomeEntry struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Key                 string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	Name                string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Icon                string                 `protobuf:"bytes,4,opt,name=icon,proto3" json:"icon,omitempty"`
+	IconUrl             string                 `protobuf:"bytes,5,opt,name=iconUrl,proto3" json:"iconUrl,omitempty"`
+	Background          string                 `protobuf:"bytes,6,opt,name=background,proto3" json:"background,omitempty"`
+	Action              string                 `protobuf:"bytes,7,opt,name=action,proto3" json:"action,omitempty"`
+	Path                string                 `protobuf:"bytes,8,opt,name=path,proto3" json:"path,omitempty"`
+	Sort                int32                  `protobuf:"varint,9,opt,name=sort,proto3" json:"sort,omitempty"`
+	Visible             bool                   `protobuf:"varint,10,opt,name=visible,proto3" json:"visible,omitempty"`
+	CreatedAtUnixMillis uint64                 `protobuf:"varint,11,opt,name=createdAtUnixMillis,proto3" json:"createdAtUnixMillis,omitempty"`
+	UpdatedAtUnixMillis uint64                 `protobuf:"varint,12,opt,name=updatedAtUnixMillis,proto3" json:"updatedAtUnixMillis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *HomeEntry) Reset() {
+	*x = HomeEntry{}
+	mi := &file_marketing_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HomeEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HomeEntry) ProtoMessage() {}
+
+func (x *HomeEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_marketing_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HomeEntry.ProtoReflect.Descriptor instead.
+func (*HomeEntry) Descriptor() ([]byte, []int) {
+	return file_marketing_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *HomeEntry) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *HomeEntry) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *HomeEntry) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *HomeEntry) GetIcon() string {
+	if x != nil {
+		return x.Icon
+	}
+	return ""
+}
+
+func (x *HomeEntry) GetIconUrl() string {
+	if x != nil {
+		return x.IconUrl
+	}
+	return ""
+}
+
+func (x *HomeEntry) GetBackground() string {
+	if x != nil {
+		return x.Background
+	}
+	return ""
+}
+
+func (x *HomeEntry) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *HomeEntry) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *HomeEntry) GetSort() int32 {
+	if x != nil {
+		return x.Sort
+	}
+	return 0
+}
+
+func (x *HomeEntry) GetVisible() bool {
+	if x != nil {
+		return x.Visible
+	}
+	return false
+}
+
+func (x *HomeEntry) GetCreatedAtUnixMillis() uint64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *HomeEntry) GetUpdatedAtUnixMillis() uint64 {
+	if x != nil {
+		return x.UpdatedAtUnixMillis
+	}
+	return 0
+}
+
+type ListHomeEntriesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      uint64                 `protobuf:"varint,1,opt,name=tenantId,proto3" json:"tenantId,omitempty"`
+	VisibleOnly   bool                   `protobuf:"varint,2,opt,name=visibleOnly,proto3" json:"visibleOnly,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListHomeEntriesRequest) Reset() {
+	*x = ListHomeEntriesRequest{}
+	mi := &file_marketing_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListHomeEntriesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListHomeEntriesRequest) ProtoMessage() {}
+
+func (x *ListHomeEntriesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_marketing_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListHomeEntriesRequest.ProtoReflect.Descriptor instead.
+func (*ListHomeEntriesRequest) Descriptor() ([]byte, []int) {
+	return file_marketing_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *ListHomeEntriesRequest) GetTenantId() uint64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *ListHomeEntriesRequest) GetVisibleOnly() bool {
+	if x != nil {
+		return x.VisibleOnly
+	}
+	return false
+}
+
+type ListHomeEntriesReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*HomeEntry           `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         uint64                 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListHomeEntriesReply) Reset() {
+	*x = ListHomeEntriesReply{}
+	mi := &file_marketing_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListHomeEntriesReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListHomeEntriesReply) ProtoMessage() {}
+
+func (x *ListHomeEntriesReply) ProtoReflect() protoreflect.Message {
+	mi := &file_marketing_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListHomeEntriesReply.ProtoReflect.Descriptor instead.
+func (*ListHomeEntriesReply) Descriptor() ([]byte, []int) {
+	return file_marketing_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *ListHomeEntriesReply) GetItems() []*HomeEntry {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListHomeEntriesReply) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type UpsertHomeEntriesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      uint64                 `protobuf:"varint,1,opt,name=tenantId,proto3" json:"tenantId,omitempty"`
+	Items         []*HomeEntry           `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpsertHomeEntriesRequest) Reset() {
+	*x = UpsertHomeEntriesRequest{}
+	mi := &file_marketing_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertHomeEntriesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertHomeEntriesRequest) ProtoMessage() {}
+
+func (x *UpsertHomeEntriesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_marketing_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertHomeEntriesRequest.ProtoReflect.Descriptor instead.
+func (*UpsertHomeEntriesRequest) Descriptor() ([]byte, []int) {
+	return file_marketing_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *UpsertHomeEntriesRequest) GetTenantId() uint64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *UpsertHomeEntriesRequest) GetItems() []*HomeEntry {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
 type Activity struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	Id                  uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -5590,7 +5878,7 @@ type Activity struct {
 
 func (x *Activity) Reset() {
 	*x = Activity{}
-	mi := &file_marketing_proto_msgTypes[69]
+	mi := &file_marketing_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5602,7 +5890,7 @@ func (x *Activity) String() string {
 func (*Activity) ProtoMessage() {}
 
 func (x *Activity) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[69]
+	mi := &file_marketing_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5615,7 +5903,7 @@ func (x *Activity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Activity.ProtoReflect.Descriptor instead.
 func (*Activity) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{69}
+	return file_marketing_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *Activity) GetId() uint64 {
@@ -5735,7 +6023,7 @@ type ListActivitiesRequest struct {
 
 func (x *ListActivitiesRequest) Reset() {
 	*x = ListActivitiesRequest{}
-	mi := &file_marketing_proto_msgTypes[70]
+	mi := &file_marketing_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5747,7 +6035,7 @@ func (x *ListActivitiesRequest) String() string {
 func (*ListActivitiesRequest) ProtoMessage() {}
 
 func (x *ListActivitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[70]
+	mi := &file_marketing_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5760,7 +6048,7 @@ func (x *ListActivitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListActivitiesRequest.ProtoReflect.Descriptor instead.
 func (*ListActivitiesRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{70}
+	return file_marketing_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ListActivitiesRequest) GetTenantId() uint64 {
@@ -5801,7 +6089,7 @@ type ListActivitiesReply struct {
 
 func (x *ListActivitiesReply) Reset() {
 	*x = ListActivitiesReply{}
-	mi := &file_marketing_proto_msgTypes[71]
+	mi := &file_marketing_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5813,7 +6101,7 @@ func (x *ListActivitiesReply) String() string {
 func (*ListActivitiesReply) ProtoMessage() {}
 
 func (x *ListActivitiesReply) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[71]
+	mi := &file_marketing_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5826,7 +6114,7 @@ func (x *ListActivitiesReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListActivitiesReply.ProtoReflect.Descriptor instead.
 func (*ListActivitiesReply) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{71}
+	return file_marketing_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ListActivitiesReply) GetItems() []*Activity {
@@ -5853,7 +6141,7 @@ type GetActivityRequest struct {
 
 func (x *GetActivityRequest) Reset() {
 	*x = GetActivityRequest{}
-	mi := &file_marketing_proto_msgTypes[72]
+	mi := &file_marketing_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5865,7 +6153,7 @@ func (x *GetActivityRequest) String() string {
 func (*GetActivityRequest) ProtoMessage() {}
 
 func (x *GetActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[72]
+	mi := &file_marketing_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5878,7 +6166,7 @@ func (x *GetActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityRequest.ProtoReflect.Descriptor instead.
 func (*GetActivityRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{72}
+	return file_marketing_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *GetActivityRequest) GetTenantId() uint64 {
@@ -5906,7 +6194,7 @@ type UpsertActivityRequest struct {
 
 func (x *UpsertActivityRequest) Reset() {
 	*x = UpsertActivityRequest{}
-	mi := &file_marketing_proto_msgTypes[73]
+	mi := &file_marketing_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5918,7 +6206,7 @@ func (x *UpsertActivityRequest) String() string {
 func (*UpsertActivityRequest) ProtoMessage() {}
 
 func (x *UpsertActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[73]
+	mi := &file_marketing_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5931,7 +6219,7 @@ func (x *UpsertActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertActivityRequest.ProtoReflect.Descriptor instead.
 func (*UpsertActivityRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{73}
+	return file_marketing_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *UpsertActivityRequest) GetRequestId() string {
@@ -5973,7 +6261,7 @@ type Announcement struct {
 
 func (x *Announcement) Reset() {
 	*x = Announcement{}
-	mi := &file_marketing_proto_msgTypes[74]
+	mi := &file_marketing_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5985,7 +6273,7 @@ func (x *Announcement) String() string {
 func (*Announcement) ProtoMessage() {}
 
 func (x *Announcement) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[74]
+	mi := &file_marketing_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5998,7 +6286,7 @@ func (x *Announcement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Announcement.ProtoReflect.Descriptor instead.
 func (*Announcement) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{74}
+	return file_marketing_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *Announcement) GetId() uint64 {
@@ -6082,7 +6370,7 @@ type ListAnnouncementsRequest struct {
 
 func (x *ListAnnouncementsRequest) Reset() {
 	*x = ListAnnouncementsRequest{}
-	mi := &file_marketing_proto_msgTypes[75]
+	mi := &file_marketing_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6094,7 +6382,7 @@ func (x *ListAnnouncementsRequest) String() string {
 func (*ListAnnouncementsRequest) ProtoMessage() {}
 
 func (x *ListAnnouncementsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[75]
+	mi := &file_marketing_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6107,7 +6395,7 @@ func (x *ListAnnouncementsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAnnouncementsRequest.ProtoReflect.Descriptor instead.
 func (*ListAnnouncementsRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{75}
+	return file_marketing_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ListAnnouncementsRequest) GetTenantId() uint64 {
@@ -6141,7 +6429,7 @@ type ListAnnouncementsReply struct {
 
 func (x *ListAnnouncementsReply) Reset() {
 	*x = ListAnnouncementsReply{}
-	mi := &file_marketing_proto_msgTypes[76]
+	mi := &file_marketing_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6153,7 +6441,7 @@ func (x *ListAnnouncementsReply) String() string {
 func (*ListAnnouncementsReply) ProtoMessage() {}
 
 func (x *ListAnnouncementsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[76]
+	mi := &file_marketing_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6166,7 +6454,7 @@ func (x *ListAnnouncementsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAnnouncementsReply.ProtoReflect.Descriptor instead.
 func (*ListAnnouncementsReply) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{76}
+	return file_marketing_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *ListAnnouncementsReply) GetItems() []*Announcement {
@@ -6193,7 +6481,7 @@ type GetAnnouncementRequest struct {
 
 func (x *GetAnnouncementRequest) Reset() {
 	*x = GetAnnouncementRequest{}
-	mi := &file_marketing_proto_msgTypes[77]
+	mi := &file_marketing_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6205,7 +6493,7 @@ func (x *GetAnnouncementRequest) String() string {
 func (*GetAnnouncementRequest) ProtoMessage() {}
 
 func (x *GetAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[77]
+	mi := &file_marketing_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6218,7 +6506,7 @@ func (x *GetAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*GetAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{77}
+	return file_marketing_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *GetAnnouncementRequest) GetTenantId() uint64 {
@@ -6246,7 +6534,7 @@ type UpsertAnnouncementRequest struct {
 
 func (x *UpsertAnnouncementRequest) Reset() {
 	*x = UpsertAnnouncementRequest{}
-	mi := &file_marketing_proto_msgTypes[78]
+	mi := &file_marketing_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6258,7 +6546,7 @@ func (x *UpsertAnnouncementRequest) String() string {
 func (*UpsertAnnouncementRequest) ProtoMessage() {}
 
 func (x *UpsertAnnouncementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[78]
+	mi := &file_marketing_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6271,7 +6559,7 @@ func (x *UpsertAnnouncementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertAnnouncementRequest.ProtoReflect.Descriptor instead.
 func (*UpsertAnnouncementRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{78}
+	return file_marketing_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *UpsertAnnouncementRequest) GetRequestId() string {
@@ -6316,7 +6604,7 @@ type Banner struct {
 
 func (x *Banner) Reset() {
 	*x = Banner{}
-	mi := &file_marketing_proto_msgTypes[79]
+	mi := &file_marketing_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6328,7 +6616,7 @@ func (x *Banner) String() string {
 func (*Banner) ProtoMessage() {}
 
 func (x *Banner) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[79]
+	mi := &file_marketing_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6341,7 +6629,7 @@ func (x *Banner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Banner.ProtoReflect.Descriptor instead.
 func (*Banner) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{79}
+	return file_marketing_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *Banner) GetId() uint64 {
@@ -6446,7 +6734,7 @@ type ListBannersRequest struct {
 
 func (x *ListBannersRequest) Reset() {
 	*x = ListBannersRequest{}
-	mi := &file_marketing_proto_msgTypes[80]
+	mi := &file_marketing_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6458,7 +6746,7 @@ func (x *ListBannersRequest) String() string {
 func (*ListBannersRequest) ProtoMessage() {}
 
 func (x *ListBannersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[80]
+	mi := &file_marketing_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6471,7 +6759,7 @@ func (x *ListBannersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBannersRequest.ProtoReflect.Descriptor instead.
 func (*ListBannersRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{80}
+	return file_marketing_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *ListBannersRequest) GetTenantId() uint64 {
@@ -6505,7 +6793,7 @@ type ListBannersReply struct {
 
 func (x *ListBannersReply) Reset() {
 	*x = ListBannersReply{}
-	mi := &file_marketing_proto_msgTypes[81]
+	mi := &file_marketing_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6517,7 +6805,7 @@ func (x *ListBannersReply) String() string {
 func (*ListBannersReply) ProtoMessage() {}
 
 func (x *ListBannersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[81]
+	mi := &file_marketing_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6530,7 +6818,7 @@ func (x *ListBannersReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBannersReply.ProtoReflect.Descriptor instead.
 func (*ListBannersReply) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{81}
+	return file_marketing_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ListBannersReply) GetItems() []*Banner {
@@ -6557,7 +6845,7 @@ type GetBannerRequest struct {
 
 func (x *GetBannerRequest) Reset() {
 	*x = GetBannerRequest{}
-	mi := &file_marketing_proto_msgTypes[82]
+	mi := &file_marketing_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6569,7 +6857,7 @@ func (x *GetBannerRequest) String() string {
 func (*GetBannerRequest) ProtoMessage() {}
 
 func (x *GetBannerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[82]
+	mi := &file_marketing_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6582,7 +6870,7 @@ func (x *GetBannerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBannerRequest.ProtoReflect.Descriptor instead.
 func (*GetBannerRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{82}
+	return file_marketing_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *GetBannerRequest) GetTenantId() uint64 {
@@ -6610,7 +6898,7 @@ type UpsertBannerRequest struct {
 
 func (x *UpsertBannerRequest) Reset() {
 	*x = UpsertBannerRequest{}
-	mi := &file_marketing_proto_msgTypes[83]
+	mi := &file_marketing_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6622,7 +6910,7 @@ func (x *UpsertBannerRequest) String() string {
 func (*UpsertBannerRequest) ProtoMessage() {}
 
 func (x *UpsertBannerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[83]
+	mi := &file_marketing_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6635,7 +6923,7 @@ func (x *UpsertBannerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertBannerRequest.ProtoReflect.Descriptor instead.
 func (*UpsertBannerRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{83}
+	return file_marketing_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *UpsertBannerRequest) GetRequestId() string {
@@ -6680,7 +6968,7 @@ type Popup struct {
 
 func (x *Popup) Reset() {
 	*x = Popup{}
-	mi := &file_marketing_proto_msgTypes[84]
+	mi := &file_marketing_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6692,7 +6980,7 @@ func (x *Popup) String() string {
 func (*Popup) ProtoMessage() {}
 
 func (x *Popup) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[84]
+	mi := &file_marketing_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6705,7 +6993,7 @@ func (x *Popup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Popup.ProtoReflect.Descriptor instead.
 func (*Popup) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{84}
+	return file_marketing_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *Popup) GetId() uint64 {
@@ -6810,7 +7098,7 @@ type ListPopupsRequest struct {
 
 func (x *ListPopupsRequest) Reset() {
 	*x = ListPopupsRequest{}
-	mi := &file_marketing_proto_msgTypes[85]
+	mi := &file_marketing_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6822,7 +7110,7 @@ func (x *ListPopupsRequest) String() string {
 func (*ListPopupsRequest) ProtoMessage() {}
 
 func (x *ListPopupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[85]
+	mi := &file_marketing_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6835,7 +7123,7 @@ func (x *ListPopupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPopupsRequest.ProtoReflect.Descriptor instead.
 func (*ListPopupsRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{85}
+	return file_marketing_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *ListPopupsRequest) GetTenantId() uint64 {
@@ -6869,7 +7157,7 @@ type ListPopupsReply struct {
 
 func (x *ListPopupsReply) Reset() {
 	*x = ListPopupsReply{}
-	mi := &file_marketing_proto_msgTypes[86]
+	mi := &file_marketing_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6881,7 +7169,7 @@ func (x *ListPopupsReply) String() string {
 func (*ListPopupsReply) ProtoMessage() {}
 
 func (x *ListPopupsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[86]
+	mi := &file_marketing_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6894,7 +7182,7 @@ func (x *ListPopupsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPopupsReply.ProtoReflect.Descriptor instead.
 func (*ListPopupsReply) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{86}
+	return file_marketing_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *ListPopupsReply) GetItems() []*Popup {
@@ -6921,7 +7209,7 @@ type GetPopupRequest struct {
 
 func (x *GetPopupRequest) Reset() {
 	*x = GetPopupRequest{}
-	mi := &file_marketing_proto_msgTypes[87]
+	mi := &file_marketing_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6933,7 +7221,7 @@ func (x *GetPopupRequest) String() string {
 func (*GetPopupRequest) ProtoMessage() {}
 
 func (x *GetPopupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[87]
+	mi := &file_marketing_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6946,7 +7234,7 @@ func (x *GetPopupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPopupRequest.ProtoReflect.Descriptor instead.
 func (*GetPopupRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{87}
+	return file_marketing_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *GetPopupRequest) GetTenantId() uint64 {
@@ -6974,7 +7262,7 @@ type UpsertPopupRequest struct {
 
 func (x *UpsertPopupRequest) Reset() {
 	*x = UpsertPopupRequest{}
-	mi := &file_marketing_proto_msgTypes[88]
+	mi := &file_marketing_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6986,7 +7274,7 @@ func (x *UpsertPopupRequest) String() string {
 func (*UpsertPopupRequest) ProtoMessage() {}
 
 func (x *UpsertPopupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[88]
+	mi := &file_marketing_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6999,7 +7287,7 @@ func (x *UpsertPopupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertPopupRequest.ProtoReflect.Descriptor instead.
 func (*UpsertPopupRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{88}
+	return file_marketing_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *UpsertPopupRequest) GetRequestId() string {
@@ -7041,7 +7329,7 @@ type UserCoupon struct {
 
 func (x *UserCoupon) Reset() {
 	*x = UserCoupon{}
-	mi := &file_marketing_proto_msgTypes[89]
+	mi := &file_marketing_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7053,7 +7341,7 @@ func (x *UserCoupon) String() string {
 func (*UserCoupon) ProtoMessage() {}
 
 func (x *UserCoupon) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[89]
+	mi := &file_marketing_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7066,7 +7354,7 @@ func (x *UserCoupon) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserCoupon.ProtoReflect.Descriptor instead.
 func (*UserCoupon) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{89}
+	return file_marketing_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *UserCoupon) GetId() uint64 {
@@ -7157,7 +7445,7 @@ type GrantCouponsRequest struct {
 
 func (x *GrantCouponsRequest) Reset() {
 	*x = GrantCouponsRequest{}
-	mi := &file_marketing_proto_msgTypes[90]
+	mi := &file_marketing_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7169,7 +7457,7 @@ func (x *GrantCouponsRequest) String() string {
 func (*GrantCouponsRequest) ProtoMessage() {}
 
 func (x *GrantCouponsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[90]
+	mi := &file_marketing_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7182,7 +7470,7 @@ func (x *GrantCouponsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantCouponsRequest.ProtoReflect.Descriptor instead.
 func (*GrantCouponsRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{90}
+	return file_marketing_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *GrantCouponsRequest) GetRequestId() string {
@@ -7264,7 +7552,7 @@ type GrantCouponsReply struct {
 
 func (x *GrantCouponsReply) Reset() {
 	*x = GrantCouponsReply{}
-	mi := &file_marketing_proto_msgTypes[91]
+	mi := &file_marketing_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7276,7 +7564,7 @@ func (x *GrantCouponsReply) String() string {
 func (*GrantCouponsReply) ProtoMessage() {}
 
 func (x *GrantCouponsReply) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[91]
+	mi := &file_marketing_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7289,7 +7577,7 @@ func (x *GrantCouponsReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantCouponsReply.ProtoReflect.Descriptor instead.
 func (*GrantCouponsReply) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{91}
+	return file_marketing_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *GrantCouponsReply) GetCoupons() []*UserCoupon {
@@ -7310,7 +7598,7 @@ type TenantLoyaltyDefaults struct {
 
 func (x *TenantLoyaltyDefaults) Reset() {
 	*x = TenantLoyaltyDefaults{}
-	mi := &file_marketing_proto_msgTypes[92]
+	mi := &file_marketing_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7322,7 +7610,7 @@ func (x *TenantLoyaltyDefaults) String() string {
 func (*TenantLoyaltyDefaults) ProtoMessage() {}
 
 func (x *TenantLoyaltyDefaults) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[92]
+	mi := &file_marketing_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7335,7 +7623,7 @@ func (x *TenantLoyaltyDefaults) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantLoyaltyDefaults.ProtoReflect.Descriptor instead.
 func (*TenantLoyaltyDefaults) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{92}
+	return file_marketing_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *TenantLoyaltyDefaults) GetTenantId() uint64 {
@@ -7368,7 +7656,7 @@ type GetTenantLoyaltyDefaultsRequest struct {
 
 func (x *GetTenantLoyaltyDefaultsRequest) Reset() {
 	*x = GetTenantLoyaltyDefaultsRequest{}
-	mi := &file_marketing_proto_msgTypes[93]
+	mi := &file_marketing_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7380,7 +7668,7 @@ func (x *GetTenantLoyaltyDefaultsRequest) String() string {
 func (*GetTenantLoyaltyDefaultsRequest) ProtoMessage() {}
 
 func (x *GetTenantLoyaltyDefaultsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[93]
+	mi := &file_marketing_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7393,7 +7681,7 @@ func (x *GetTenantLoyaltyDefaultsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantLoyaltyDefaultsRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantLoyaltyDefaultsRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{93}
+	return file_marketing_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *GetTenantLoyaltyDefaultsRequest) GetTenantId() uint64 {
@@ -7412,7 +7700,7 @@ type PutTenantLoyaltyDefaultsRequest struct {
 
 func (x *PutTenantLoyaltyDefaultsRequest) Reset() {
 	*x = PutTenantLoyaltyDefaultsRequest{}
-	mi := &file_marketing_proto_msgTypes[94]
+	mi := &file_marketing_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7424,7 +7712,7 @@ func (x *PutTenantLoyaltyDefaultsRequest) String() string {
 func (*PutTenantLoyaltyDefaultsRequest) ProtoMessage() {}
 
 func (x *PutTenantLoyaltyDefaultsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_marketing_proto_msgTypes[94]
+	mi := &file_marketing_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7437,7 +7725,7 @@ func (x *PutTenantLoyaltyDefaultsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutTenantLoyaltyDefaultsRequest.ProtoReflect.Descriptor instead.
 func (*PutTenantLoyaltyDefaultsRequest) Descriptor() ([]byte, []int) {
-	return file_marketing_proto_rawDescGZIP(), []int{94}
+	return file_marketing_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *PutTenantLoyaltyDefaultsRequest) GetDefaults() *TenantLoyaltyDefaults {
@@ -7905,7 +8193,32 @@ const file_marketing_proto_rawDesc = "" +
 	"\x1aUpsertFortuneRewardRequest\x12\x1c\n" +
 	"\trequestId\x18\x01 \x01(\tR\trequestId\x12\x1a\n" +
 	"\btenantId\x18\x02 \x01(\x04R\btenantId\x120\n" +
-	"\x06reward\x18\x03 \x01(\v2\x18.marketing.FortuneRewardR\x06reward\"\xa8\x05\n" +
+	"\x06reward\x18\x03 \x01(\v2\x18.marketing.FortuneRewardR\x06reward\"\xcd\x02\n" +
+	"\tHomeEntry\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x10\n" +
+	"\x03key\x18\x02 \x01(\tR\x03key\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
+	"\x04icon\x18\x04 \x01(\tR\x04icon\x12\x18\n" +
+	"\aiconUrl\x18\x05 \x01(\tR\aiconUrl\x12\x1e\n" +
+	"\n" +
+	"background\x18\x06 \x01(\tR\n" +
+	"background\x12\x16\n" +
+	"\x06action\x18\a \x01(\tR\x06action\x12\x12\n" +
+	"\x04path\x18\b \x01(\tR\x04path\x12\x12\n" +
+	"\x04sort\x18\t \x01(\x05R\x04sort\x12\x18\n" +
+	"\avisible\x18\n" +
+	" \x01(\bR\avisible\x120\n" +
+	"\x13createdAtUnixMillis\x18\v \x01(\x04R\x13createdAtUnixMillis\x120\n" +
+	"\x13updatedAtUnixMillis\x18\f \x01(\x04R\x13updatedAtUnixMillis\"V\n" +
+	"\x16ListHomeEntriesRequest\x12\x1a\n" +
+	"\btenantId\x18\x01 \x01(\x04R\btenantId\x12 \n" +
+	"\vvisibleOnly\x18\x02 \x01(\bR\vvisibleOnly\"X\n" +
+	"\x14ListHomeEntriesReply\x12*\n" +
+	"\x05items\x18\x01 \x03(\v2\x14.marketing.HomeEntryR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\"b\n" +
+	"\x18UpsertHomeEntriesRequest\x12\x1a\n" +
+	"\btenantId\x18\x01 \x01(\x04R\btenantId\x12*\n" +
+	"\x05items\x18\x02 \x03(\v2\x14.marketing.HomeEntryR\x05items\"\xa8\x05\n" +
 	"\bActivity\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12 \n" +
 	"\vactivityKey\x18\x02 \x01(\tR\vactivityKey\x12\x12\n" +
@@ -8159,7 +8472,7 @@ const file_marketing_proto_rawDesc = "" +
 	"\x1fCOUPON_GRANT_SOURCE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bCOUPON_GRANT_SOURCE_CONSOLE\x10\x01\x12 \n" +
 	"\x1cCOUPON_GRANT_SOURCE_CAMPAIGN\x10\x02\x12'\n" +
-	"#COUPON_GRANT_SOURCE_CHECKOUT_REWARD\x10\x032\xe6\x1c\n" +
+	"#COUPON_GRANT_SOURCE_CHECKOUT_REWARD\x10\x032\x98\x1e\n" +
 	"\tMarketing\x12J\n" +
 	"\rQuoteCheckout\x12\x1b.marketing.QuoteCheckoutReq\x1a\x1c.marketing.QuoteCheckoutResp\x12>\n" +
 	"\tLockQuote\x12\x17.marketing.LockQuoteReq\x1a\x18.marketing.LockQuoteResp\x12G\n" +
@@ -8194,7 +8507,9 @@ const file_marketing_proto_rawDesc = "" +
 	"\n" +
 	"ListPopups\x12\x1c.marketing.ListPopupsRequest\x1a\x1a.marketing.ListPopupsReply\x128\n" +
 	"\bGetPopup\x12\x1a.marketing.GetPopupRequest\x1a\x10.marketing.Popup\x12>\n" +
-	"\vUpsertPopup\x12\x1d.marketing.UpsertPopupRequest\x1a\x10.marketing.Popup\x12L\n" +
+	"\vUpsertPopup\x12\x1d.marketing.UpsertPopupRequest\x1a\x10.marketing.Popup\x12U\n" +
+	"\x0fListHomeEntries\x12!.marketing.ListHomeEntriesRequest\x1a\x1f.marketing.ListHomeEntriesReply\x12Y\n" +
+	"\x11UpsertHomeEntries\x12#.marketing.UpsertHomeEntriesRequest\x1a\x1f.marketing.ListHomeEntriesReply\x12L\n" +
 	"\fGrantCoupons\x12\x1e.marketing.GrantCouponsRequest\x1a\x1c.marketing.GrantCouponsReply\x12h\n" +
 	"\x18GetTenantLoyaltyDefaults\x12*.marketing.GetTenantLoyaltyDefaultsRequest\x1a .marketing.TenantLoyaltyDefaults\x12h\n" +
 	"\x18PutTenantLoyaltyDefaults\x12*.marketing.PutTenantLoyaltyDefaultsRequest\x1a .marketing.TenantLoyaltyDefaults\x12J\n" +
@@ -8220,7 +8535,7 @@ func file_marketing_proto_rawDescGZIP() []byte {
 }
 
 var file_marketing_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_marketing_proto_msgTypes = make([]protoimpl.MessageInfo, 97)
+var file_marketing_proto_msgTypes = make([]protoimpl.MessageInfo, 101)
 var file_marketing_proto_goTypes = []any{
 	(CampaignKind)(0),                         // 0: marketing.CampaignKind
 	(PrizeKind)(0),                            // 1: marketing.PrizeKind
@@ -8301,34 +8616,38 @@ var file_marketing_proto_goTypes = []any{
 	(*ListFortuneRewardsReply)(nil),           // 76: marketing.ListFortuneRewardsReply
 	(*GetFortuneRewardRequest)(nil),           // 77: marketing.GetFortuneRewardRequest
 	(*UpsertFortuneRewardRequest)(nil),        // 78: marketing.UpsertFortuneRewardRequest
-	(*Activity)(nil),                          // 79: marketing.Activity
-	(*ListActivitiesRequest)(nil),             // 80: marketing.ListActivitiesRequest
-	(*ListActivitiesReply)(nil),               // 81: marketing.ListActivitiesReply
-	(*GetActivityRequest)(nil),                // 82: marketing.GetActivityRequest
-	(*UpsertActivityRequest)(nil),             // 83: marketing.UpsertActivityRequest
-	(*Announcement)(nil),                      // 84: marketing.Announcement
-	(*ListAnnouncementsRequest)(nil),          // 85: marketing.ListAnnouncementsRequest
-	(*ListAnnouncementsReply)(nil),            // 86: marketing.ListAnnouncementsReply
-	(*GetAnnouncementRequest)(nil),            // 87: marketing.GetAnnouncementRequest
-	(*UpsertAnnouncementRequest)(nil),         // 88: marketing.UpsertAnnouncementRequest
-	(*Banner)(nil),                            // 89: marketing.Banner
-	(*ListBannersRequest)(nil),                // 90: marketing.ListBannersRequest
-	(*ListBannersReply)(nil),                  // 91: marketing.ListBannersReply
-	(*GetBannerRequest)(nil),                  // 92: marketing.GetBannerRequest
-	(*UpsertBannerRequest)(nil),               // 93: marketing.UpsertBannerRequest
-	(*Popup)(nil),                             // 94: marketing.Popup
-	(*ListPopupsRequest)(nil),                 // 95: marketing.ListPopupsRequest
-	(*ListPopupsReply)(nil),                   // 96: marketing.ListPopupsReply
-	(*GetPopupRequest)(nil),                   // 97: marketing.GetPopupRequest
-	(*UpsertPopupRequest)(nil),                // 98: marketing.UpsertPopupRequest
-	(*UserCoupon)(nil),                        // 99: marketing.UserCoupon
-	(*GrantCouponsRequest)(nil),               // 100: marketing.GrantCouponsRequest
-	(*GrantCouponsReply)(nil),                 // 101: marketing.GrantCouponsReply
-	(*TenantLoyaltyDefaults)(nil),             // 102: marketing.TenantLoyaltyDefaults
-	(*GetTenantLoyaltyDefaultsRequest)(nil),   // 103: marketing.GetTenantLoyaltyDefaultsRequest
-	(*PutTenantLoyaltyDefaultsRequest)(nil),   // 104: marketing.PutTenantLoyaltyDefaultsRequest
-	nil,                                       // 105: marketing.Activity.ImageMapEntry
-	nil,                                       // 106: marketing.Activity.ParamsEntry
+	(*HomeEntry)(nil),                         // 79: marketing.HomeEntry
+	(*ListHomeEntriesRequest)(nil),            // 80: marketing.ListHomeEntriesRequest
+	(*ListHomeEntriesReply)(nil),              // 81: marketing.ListHomeEntriesReply
+	(*UpsertHomeEntriesRequest)(nil),          // 82: marketing.UpsertHomeEntriesRequest
+	(*Activity)(nil),                          // 83: marketing.Activity
+	(*ListActivitiesRequest)(nil),             // 84: marketing.ListActivitiesRequest
+	(*ListActivitiesReply)(nil),               // 85: marketing.ListActivitiesReply
+	(*GetActivityRequest)(nil),                // 86: marketing.GetActivityRequest
+	(*UpsertActivityRequest)(nil),             // 87: marketing.UpsertActivityRequest
+	(*Announcement)(nil),                      // 88: marketing.Announcement
+	(*ListAnnouncementsRequest)(nil),          // 89: marketing.ListAnnouncementsRequest
+	(*ListAnnouncementsReply)(nil),            // 90: marketing.ListAnnouncementsReply
+	(*GetAnnouncementRequest)(nil),            // 91: marketing.GetAnnouncementRequest
+	(*UpsertAnnouncementRequest)(nil),         // 92: marketing.UpsertAnnouncementRequest
+	(*Banner)(nil),                            // 93: marketing.Banner
+	(*ListBannersRequest)(nil),                // 94: marketing.ListBannersRequest
+	(*ListBannersReply)(nil),                  // 95: marketing.ListBannersReply
+	(*GetBannerRequest)(nil),                  // 96: marketing.GetBannerRequest
+	(*UpsertBannerRequest)(nil),               // 97: marketing.UpsertBannerRequest
+	(*Popup)(nil),                             // 98: marketing.Popup
+	(*ListPopupsRequest)(nil),                 // 99: marketing.ListPopupsRequest
+	(*ListPopupsReply)(nil),                   // 100: marketing.ListPopupsReply
+	(*GetPopupRequest)(nil),                   // 101: marketing.GetPopupRequest
+	(*UpsertPopupRequest)(nil),                // 102: marketing.UpsertPopupRequest
+	(*UserCoupon)(nil),                        // 103: marketing.UserCoupon
+	(*GrantCouponsRequest)(nil),               // 104: marketing.GrantCouponsRequest
+	(*GrantCouponsReply)(nil),                 // 105: marketing.GrantCouponsReply
+	(*TenantLoyaltyDefaults)(nil),             // 106: marketing.TenantLoyaltyDefaults
+	(*GetTenantLoyaltyDefaultsRequest)(nil),   // 107: marketing.GetTenantLoyaltyDefaultsRequest
+	(*PutTenantLoyaltyDefaultsRequest)(nil),   // 108: marketing.PutTenantLoyaltyDefaultsRequest
+	nil,                                       // 109: marketing.Activity.ImageMapEntry
+	nil,                                       // 110: marketing.Activity.ParamsEntry
 }
 var file_marketing_proto_depIdxs = []int32{
 	25,  // 0: marketing.ListUserCouponsResp.items:type_name -> marketing.CouponItem
@@ -8367,114 +8686,120 @@ var file_marketing_proto_depIdxs = []int32{
 	73,  // 33: marketing.FortuneReward.rewards:type_name -> marketing.FortuneRewardItem
 	74,  // 34: marketing.ListFortuneRewardsReply.items:type_name -> marketing.FortuneReward
 	74,  // 35: marketing.UpsertFortuneRewardRequest.reward:type_name -> marketing.FortuneReward
-	105, // 36: marketing.Activity.imageMap:type_name -> marketing.Activity.ImageMapEntry
-	106, // 37: marketing.Activity.params:type_name -> marketing.Activity.ParamsEntry
-	79,  // 38: marketing.ListActivitiesReply.items:type_name -> marketing.Activity
-	79,  // 39: marketing.UpsertActivityRequest.activity:type_name -> marketing.Activity
-	84,  // 40: marketing.ListAnnouncementsReply.items:type_name -> marketing.Announcement
-	84,  // 41: marketing.UpsertAnnouncementRequest.announcement:type_name -> marketing.Announcement
-	89,  // 42: marketing.ListBannersReply.items:type_name -> marketing.Banner
-	89,  // 43: marketing.UpsertBannerRequest.banner:type_name -> marketing.Banner
-	94,  // 44: marketing.ListPopupsReply.items:type_name -> marketing.Popup
-	94,  // 45: marketing.UpsertPopupRequest.popup:type_name -> marketing.Popup
-	8,   // 46: marketing.UserCoupon.status:type_name -> marketing.UserCouponStatus
-	9,   // 47: marketing.UserCoupon.source:type_name -> marketing.CouponGrantSource
-	9,   // 48: marketing.GrantCouponsRequest.source:type_name -> marketing.CouponGrantSource
-	99,  // 49: marketing.GrantCouponsReply.coupons:type_name -> marketing.UserCoupon
-	102, // 50: marketing.PutTenantLoyaltyDefaultsRequest.defaults:type_name -> marketing.TenantLoyaltyDefaults
-	10,  // 51: marketing.Marketing.QuoteCheckout:input_type -> marketing.QuoteCheckoutReq
-	12,  // 52: marketing.Marketing.LockQuote:input_type -> marketing.LockQuoteReq
-	19,  // 53: marketing.Marketing.ReleaseQuote:input_type -> marketing.ReleaseQuoteReq
-	21,  // 54: marketing.Marketing.CommitQuote:input_type -> marketing.CommitQuoteReq
-	14,  // 55: marketing.Marketing.GetQuote:input_type -> marketing.GetQuoteReq
-	16,  // 56: marketing.Marketing.GetCouponTemplateByNo:input_type -> marketing.GetCouponTemplateByNoReq
-	17,  // 57: marketing.Marketing.GrantPlayCoupon:input_type -> marketing.GrantPlayCouponReq
-	23,  // 58: marketing.Marketing.ClaimCoupon:input_type -> marketing.ClaimCouponReq
-	26,  // 59: marketing.Marketing.ListUserCoupons:input_type -> marketing.ListUserCouponsReq
-	29,  // 60: marketing.Marketing.ListCouponTemplates:input_type -> marketing.ListCouponTemplatesReq
-	58,  // 61: marketing.Marketing.PublishCouponTemplate:input_type -> marketing.PublishCouponTemplateRequest
-	59,  // 62: marketing.Marketing.GetCouponTemplate:input_type -> marketing.GetCouponTemplateRequest
-	60,  // 63: marketing.Marketing.ListCouponTemplateVersions:input_type -> marketing.ListCouponTemplateVersionsRequest
-	63,  // 64: marketing.Marketing.ListCouponPoolEntries:input_type -> marketing.ListCouponPoolEntriesRequest
-	65,  // 65: marketing.Marketing.GetCouponPoolEntry:input_type -> marketing.GetCouponPoolEntryRequest
-	66,  // 66: marketing.Marketing.UpsertCouponPoolEntry:input_type -> marketing.UpsertCouponPoolEntryRequest
-	67,  // 67: marketing.Marketing.AdjustCouponPoolEntry:input_type -> marketing.AdjustCouponPoolEntryRequest
-	69,  // 68: marketing.Marketing.ListCouponLedger:input_type -> marketing.ListCouponLedgerRequest
-	75,  // 69: marketing.Marketing.ListFortuneRewards:input_type -> marketing.ListFortuneRewardsRequest
-	77,  // 70: marketing.Marketing.GetFortuneReward:input_type -> marketing.GetFortuneRewardRequest
-	78,  // 71: marketing.Marketing.UpsertFortuneReward:input_type -> marketing.UpsertFortuneRewardRequest
-	80,  // 72: marketing.Marketing.ListActivities:input_type -> marketing.ListActivitiesRequest
-	82,  // 73: marketing.Marketing.GetActivity:input_type -> marketing.GetActivityRequest
-	83,  // 74: marketing.Marketing.UpsertActivity:input_type -> marketing.UpsertActivityRequest
-	85,  // 75: marketing.Marketing.ListAnnouncements:input_type -> marketing.ListAnnouncementsRequest
-	87,  // 76: marketing.Marketing.GetAnnouncement:input_type -> marketing.GetAnnouncementRequest
-	88,  // 77: marketing.Marketing.UpsertAnnouncement:input_type -> marketing.UpsertAnnouncementRequest
-	90,  // 78: marketing.Marketing.ListBanners:input_type -> marketing.ListBannersRequest
-	92,  // 79: marketing.Marketing.GetBanner:input_type -> marketing.GetBannerRequest
-	93,  // 80: marketing.Marketing.UpsertBanner:input_type -> marketing.UpsertBannerRequest
-	95,  // 81: marketing.Marketing.ListPopups:input_type -> marketing.ListPopupsRequest
-	97,  // 82: marketing.Marketing.GetPopup:input_type -> marketing.GetPopupRequest
-	98,  // 83: marketing.Marketing.UpsertPopup:input_type -> marketing.UpsertPopupRequest
-	100, // 84: marketing.Marketing.GrantCoupons:input_type -> marketing.GrantCouponsRequest
-	103, // 85: marketing.Marketing.GetTenantLoyaltyDefaults:input_type -> marketing.GetTenantLoyaltyDefaultsRequest
-	104, // 86: marketing.Marketing.PutTenantLoyaltyDefaults:input_type -> marketing.PutTenantLoyaltyDefaultsRequest
-	33,  // 87: marketing.Marketing.ListCampaigns:input_type -> marketing.ListCampaignsReq
-	36,  // 88: marketing.Marketing.CampaignPreview:input_type -> marketing.CampaignPreviewReq
-	38,  // 89: marketing.Marketing.CampaignParticipate:input_type -> marketing.CampaignParticipateReq
-	41,  // 90: marketing.Marketing.ListCampaignBoxEntitlements:input_type -> marketing.ListCampaignBoxEntitlementsReq
-	43,  // 91: marketing.Marketing.GetCampaignBoxEntitlement:input_type -> marketing.GetCampaignBoxEntitlementReq
-	54,  // 92: marketing.Marketing.CreateCampaignDraft:input_type -> marketing.CreateCampaignDraftRequest
-	55,  // 93: marketing.Marketing.PublishCampaign:input_type -> marketing.PublishCampaignRequest
-	56,  // 94: marketing.Marketing.GetCampaign:input_type -> marketing.GetCampaignRequest
-	11,  // 95: marketing.Marketing.QuoteCheckout:output_type -> marketing.QuoteCheckoutResp
-	13,  // 96: marketing.Marketing.LockQuote:output_type -> marketing.LockQuoteResp
-	20,  // 97: marketing.Marketing.ReleaseQuote:output_type -> marketing.ReleaseQuoteResp
-	22,  // 98: marketing.Marketing.CommitQuote:output_type -> marketing.CommitQuoteResp
-	15,  // 99: marketing.Marketing.GetQuote:output_type -> marketing.GetQuoteResp
-	28,  // 100: marketing.Marketing.GetCouponTemplateByNo:output_type -> marketing.CouponTemplateItem
-	18,  // 101: marketing.Marketing.GrantPlayCoupon:output_type -> marketing.GrantPlayCouponResp
-	24,  // 102: marketing.Marketing.ClaimCoupon:output_type -> marketing.ClaimCouponResp
-	27,  // 103: marketing.Marketing.ListUserCoupons:output_type -> marketing.ListUserCouponsResp
-	30,  // 104: marketing.Marketing.ListCouponTemplates:output_type -> marketing.ListCouponTemplatesResp
-	57,  // 105: marketing.Marketing.PublishCouponTemplate:output_type -> marketing.CouponTemplate
-	57,  // 106: marketing.Marketing.GetCouponTemplate:output_type -> marketing.CouponTemplate
-	61,  // 107: marketing.Marketing.ListCouponTemplateVersions:output_type -> marketing.ListCouponTemplateVersionsReply
-	64,  // 108: marketing.Marketing.ListCouponPoolEntries:output_type -> marketing.ListCouponPoolEntriesReply
-	62,  // 109: marketing.Marketing.GetCouponPoolEntry:output_type -> marketing.CouponPoolEntry
-	62,  // 110: marketing.Marketing.UpsertCouponPoolEntry:output_type -> marketing.CouponPoolEntry
-	62,  // 111: marketing.Marketing.AdjustCouponPoolEntry:output_type -> marketing.CouponPoolEntry
-	70,  // 112: marketing.Marketing.ListCouponLedger:output_type -> marketing.ListCouponLedgerReply
-	76,  // 113: marketing.Marketing.ListFortuneRewards:output_type -> marketing.ListFortuneRewardsReply
-	74,  // 114: marketing.Marketing.GetFortuneReward:output_type -> marketing.FortuneReward
-	74,  // 115: marketing.Marketing.UpsertFortuneReward:output_type -> marketing.FortuneReward
-	81,  // 116: marketing.Marketing.ListActivities:output_type -> marketing.ListActivitiesReply
-	79,  // 117: marketing.Marketing.GetActivity:output_type -> marketing.Activity
-	79,  // 118: marketing.Marketing.UpsertActivity:output_type -> marketing.Activity
-	86,  // 119: marketing.Marketing.ListAnnouncements:output_type -> marketing.ListAnnouncementsReply
-	84,  // 120: marketing.Marketing.GetAnnouncement:output_type -> marketing.Announcement
-	84,  // 121: marketing.Marketing.UpsertAnnouncement:output_type -> marketing.Announcement
-	91,  // 122: marketing.Marketing.ListBanners:output_type -> marketing.ListBannersReply
-	89,  // 123: marketing.Marketing.GetBanner:output_type -> marketing.Banner
-	89,  // 124: marketing.Marketing.UpsertBanner:output_type -> marketing.Banner
-	96,  // 125: marketing.Marketing.ListPopups:output_type -> marketing.ListPopupsReply
-	94,  // 126: marketing.Marketing.GetPopup:output_type -> marketing.Popup
-	94,  // 127: marketing.Marketing.UpsertPopup:output_type -> marketing.Popup
-	101, // 128: marketing.Marketing.GrantCoupons:output_type -> marketing.GrantCouponsReply
-	102, // 129: marketing.Marketing.GetTenantLoyaltyDefaults:output_type -> marketing.TenantLoyaltyDefaults
-	102, // 130: marketing.Marketing.PutTenantLoyaltyDefaults:output_type -> marketing.TenantLoyaltyDefaults
-	35,  // 131: marketing.Marketing.ListCampaigns:output_type -> marketing.ListCampaignsResp
-	37,  // 132: marketing.Marketing.CampaignPreview:output_type -> marketing.CampaignPreviewResp
-	39,  // 133: marketing.Marketing.CampaignParticipate:output_type -> marketing.CampaignParticipateResp
-	42,  // 134: marketing.Marketing.ListCampaignBoxEntitlements:output_type -> marketing.ListCampaignBoxEntitlementsResp
-	44,  // 135: marketing.Marketing.GetCampaignBoxEntitlement:output_type -> marketing.GetCampaignBoxEntitlementResp
-	53,  // 136: marketing.Marketing.CreateCampaignDraft:output_type -> marketing.Campaign
-	53,  // 137: marketing.Marketing.PublishCampaign:output_type -> marketing.Campaign
-	53,  // 138: marketing.Marketing.GetCampaign:output_type -> marketing.Campaign
-	95,  // [95:139] is the sub-list for method output_type
-	51,  // [51:95] is the sub-list for method input_type
-	51,  // [51:51] is the sub-list for extension type_name
-	51,  // [51:51] is the sub-list for extension extendee
-	0,   // [0:51] is the sub-list for field type_name
+	79,  // 36: marketing.ListHomeEntriesReply.items:type_name -> marketing.HomeEntry
+	79,  // 37: marketing.UpsertHomeEntriesRequest.items:type_name -> marketing.HomeEntry
+	109, // 38: marketing.Activity.imageMap:type_name -> marketing.Activity.ImageMapEntry
+	110, // 39: marketing.Activity.params:type_name -> marketing.Activity.ParamsEntry
+	83,  // 40: marketing.ListActivitiesReply.items:type_name -> marketing.Activity
+	83,  // 41: marketing.UpsertActivityRequest.activity:type_name -> marketing.Activity
+	88,  // 42: marketing.ListAnnouncementsReply.items:type_name -> marketing.Announcement
+	88,  // 43: marketing.UpsertAnnouncementRequest.announcement:type_name -> marketing.Announcement
+	93,  // 44: marketing.ListBannersReply.items:type_name -> marketing.Banner
+	93,  // 45: marketing.UpsertBannerRequest.banner:type_name -> marketing.Banner
+	98,  // 46: marketing.ListPopupsReply.items:type_name -> marketing.Popup
+	98,  // 47: marketing.UpsertPopupRequest.popup:type_name -> marketing.Popup
+	8,   // 48: marketing.UserCoupon.status:type_name -> marketing.UserCouponStatus
+	9,   // 49: marketing.UserCoupon.source:type_name -> marketing.CouponGrantSource
+	9,   // 50: marketing.GrantCouponsRequest.source:type_name -> marketing.CouponGrantSource
+	103, // 51: marketing.GrantCouponsReply.coupons:type_name -> marketing.UserCoupon
+	106, // 52: marketing.PutTenantLoyaltyDefaultsRequest.defaults:type_name -> marketing.TenantLoyaltyDefaults
+	10,  // 53: marketing.Marketing.QuoteCheckout:input_type -> marketing.QuoteCheckoutReq
+	12,  // 54: marketing.Marketing.LockQuote:input_type -> marketing.LockQuoteReq
+	19,  // 55: marketing.Marketing.ReleaseQuote:input_type -> marketing.ReleaseQuoteReq
+	21,  // 56: marketing.Marketing.CommitQuote:input_type -> marketing.CommitQuoteReq
+	14,  // 57: marketing.Marketing.GetQuote:input_type -> marketing.GetQuoteReq
+	16,  // 58: marketing.Marketing.GetCouponTemplateByNo:input_type -> marketing.GetCouponTemplateByNoReq
+	17,  // 59: marketing.Marketing.GrantPlayCoupon:input_type -> marketing.GrantPlayCouponReq
+	23,  // 60: marketing.Marketing.ClaimCoupon:input_type -> marketing.ClaimCouponReq
+	26,  // 61: marketing.Marketing.ListUserCoupons:input_type -> marketing.ListUserCouponsReq
+	29,  // 62: marketing.Marketing.ListCouponTemplates:input_type -> marketing.ListCouponTemplatesReq
+	58,  // 63: marketing.Marketing.PublishCouponTemplate:input_type -> marketing.PublishCouponTemplateRequest
+	59,  // 64: marketing.Marketing.GetCouponTemplate:input_type -> marketing.GetCouponTemplateRequest
+	60,  // 65: marketing.Marketing.ListCouponTemplateVersions:input_type -> marketing.ListCouponTemplateVersionsRequest
+	63,  // 66: marketing.Marketing.ListCouponPoolEntries:input_type -> marketing.ListCouponPoolEntriesRequest
+	65,  // 67: marketing.Marketing.GetCouponPoolEntry:input_type -> marketing.GetCouponPoolEntryRequest
+	66,  // 68: marketing.Marketing.UpsertCouponPoolEntry:input_type -> marketing.UpsertCouponPoolEntryRequest
+	67,  // 69: marketing.Marketing.AdjustCouponPoolEntry:input_type -> marketing.AdjustCouponPoolEntryRequest
+	69,  // 70: marketing.Marketing.ListCouponLedger:input_type -> marketing.ListCouponLedgerRequest
+	75,  // 71: marketing.Marketing.ListFortuneRewards:input_type -> marketing.ListFortuneRewardsRequest
+	77,  // 72: marketing.Marketing.GetFortuneReward:input_type -> marketing.GetFortuneRewardRequest
+	78,  // 73: marketing.Marketing.UpsertFortuneReward:input_type -> marketing.UpsertFortuneRewardRequest
+	84,  // 74: marketing.Marketing.ListActivities:input_type -> marketing.ListActivitiesRequest
+	86,  // 75: marketing.Marketing.GetActivity:input_type -> marketing.GetActivityRequest
+	87,  // 76: marketing.Marketing.UpsertActivity:input_type -> marketing.UpsertActivityRequest
+	89,  // 77: marketing.Marketing.ListAnnouncements:input_type -> marketing.ListAnnouncementsRequest
+	91,  // 78: marketing.Marketing.GetAnnouncement:input_type -> marketing.GetAnnouncementRequest
+	92,  // 79: marketing.Marketing.UpsertAnnouncement:input_type -> marketing.UpsertAnnouncementRequest
+	94,  // 80: marketing.Marketing.ListBanners:input_type -> marketing.ListBannersRequest
+	96,  // 81: marketing.Marketing.GetBanner:input_type -> marketing.GetBannerRequest
+	97,  // 82: marketing.Marketing.UpsertBanner:input_type -> marketing.UpsertBannerRequest
+	99,  // 83: marketing.Marketing.ListPopups:input_type -> marketing.ListPopupsRequest
+	101, // 84: marketing.Marketing.GetPopup:input_type -> marketing.GetPopupRequest
+	102, // 85: marketing.Marketing.UpsertPopup:input_type -> marketing.UpsertPopupRequest
+	80,  // 86: marketing.Marketing.ListHomeEntries:input_type -> marketing.ListHomeEntriesRequest
+	82,  // 87: marketing.Marketing.UpsertHomeEntries:input_type -> marketing.UpsertHomeEntriesRequest
+	104, // 88: marketing.Marketing.GrantCoupons:input_type -> marketing.GrantCouponsRequest
+	107, // 89: marketing.Marketing.GetTenantLoyaltyDefaults:input_type -> marketing.GetTenantLoyaltyDefaultsRequest
+	108, // 90: marketing.Marketing.PutTenantLoyaltyDefaults:input_type -> marketing.PutTenantLoyaltyDefaultsRequest
+	33,  // 91: marketing.Marketing.ListCampaigns:input_type -> marketing.ListCampaignsReq
+	36,  // 92: marketing.Marketing.CampaignPreview:input_type -> marketing.CampaignPreviewReq
+	38,  // 93: marketing.Marketing.CampaignParticipate:input_type -> marketing.CampaignParticipateReq
+	41,  // 94: marketing.Marketing.ListCampaignBoxEntitlements:input_type -> marketing.ListCampaignBoxEntitlementsReq
+	43,  // 95: marketing.Marketing.GetCampaignBoxEntitlement:input_type -> marketing.GetCampaignBoxEntitlementReq
+	54,  // 96: marketing.Marketing.CreateCampaignDraft:input_type -> marketing.CreateCampaignDraftRequest
+	55,  // 97: marketing.Marketing.PublishCampaign:input_type -> marketing.PublishCampaignRequest
+	56,  // 98: marketing.Marketing.GetCampaign:input_type -> marketing.GetCampaignRequest
+	11,  // 99: marketing.Marketing.QuoteCheckout:output_type -> marketing.QuoteCheckoutResp
+	13,  // 100: marketing.Marketing.LockQuote:output_type -> marketing.LockQuoteResp
+	20,  // 101: marketing.Marketing.ReleaseQuote:output_type -> marketing.ReleaseQuoteResp
+	22,  // 102: marketing.Marketing.CommitQuote:output_type -> marketing.CommitQuoteResp
+	15,  // 103: marketing.Marketing.GetQuote:output_type -> marketing.GetQuoteResp
+	28,  // 104: marketing.Marketing.GetCouponTemplateByNo:output_type -> marketing.CouponTemplateItem
+	18,  // 105: marketing.Marketing.GrantPlayCoupon:output_type -> marketing.GrantPlayCouponResp
+	24,  // 106: marketing.Marketing.ClaimCoupon:output_type -> marketing.ClaimCouponResp
+	27,  // 107: marketing.Marketing.ListUserCoupons:output_type -> marketing.ListUserCouponsResp
+	30,  // 108: marketing.Marketing.ListCouponTemplates:output_type -> marketing.ListCouponTemplatesResp
+	57,  // 109: marketing.Marketing.PublishCouponTemplate:output_type -> marketing.CouponTemplate
+	57,  // 110: marketing.Marketing.GetCouponTemplate:output_type -> marketing.CouponTemplate
+	61,  // 111: marketing.Marketing.ListCouponTemplateVersions:output_type -> marketing.ListCouponTemplateVersionsReply
+	64,  // 112: marketing.Marketing.ListCouponPoolEntries:output_type -> marketing.ListCouponPoolEntriesReply
+	62,  // 113: marketing.Marketing.GetCouponPoolEntry:output_type -> marketing.CouponPoolEntry
+	62,  // 114: marketing.Marketing.UpsertCouponPoolEntry:output_type -> marketing.CouponPoolEntry
+	62,  // 115: marketing.Marketing.AdjustCouponPoolEntry:output_type -> marketing.CouponPoolEntry
+	70,  // 116: marketing.Marketing.ListCouponLedger:output_type -> marketing.ListCouponLedgerReply
+	76,  // 117: marketing.Marketing.ListFortuneRewards:output_type -> marketing.ListFortuneRewardsReply
+	74,  // 118: marketing.Marketing.GetFortuneReward:output_type -> marketing.FortuneReward
+	74,  // 119: marketing.Marketing.UpsertFortuneReward:output_type -> marketing.FortuneReward
+	85,  // 120: marketing.Marketing.ListActivities:output_type -> marketing.ListActivitiesReply
+	83,  // 121: marketing.Marketing.GetActivity:output_type -> marketing.Activity
+	83,  // 122: marketing.Marketing.UpsertActivity:output_type -> marketing.Activity
+	90,  // 123: marketing.Marketing.ListAnnouncements:output_type -> marketing.ListAnnouncementsReply
+	88,  // 124: marketing.Marketing.GetAnnouncement:output_type -> marketing.Announcement
+	88,  // 125: marketing.Marketing.UpsertAnnouncement:output_type -> marketing.Announcement
+	95,  // 126: marketing.Marketing.ListBanners:output_type -> marketing.ListBannersReply
+	93,  // 127: marketing.Marketing.GetBanner:output_type -> marketing.Banner
+	93,  // 128: marketing.Marketing.UpsertBanner:output_type -> marketing.Banner
+	100, // 129: marketing.Marketing.ListPopups:output_type -> marketing.ListPopupsReply
+	98,  // 130: marketing.Marketing.GetPopup:output_type -> marketing.Popup
+	98,  // 131: marketing.Marketing.UpsertPopup:output_type -> marketing.Popup
+	81,  // 132: marketing.Marketing.ListHomeEntries:output_type -> marketing.ListHomeEntriesReply
+	81,  // 133: marketing.Marketing.UpsertHomeEntries:output_type -> marketing.ListHomeEntriesReply
+	105, // 134: marketing.Marketing.GrantCoupons:output_type -> marketing.GrantCouponsReply
+	106, // 135: marketing.Marketing.GetTenantLoyaltyDefaults:output_type -> marketing.TenantLoyaltyDefaults
+	106, // 136: marketing.Marketing.PutTenantLoyaltyDefaults:output_type -> marketing.TenantLoyaltyDefaults
+	35,  // 137: marketing.Marketing.ListCampaigns:output_type -> marketing.ListCampaignsResp
+	37,  // 138: marketing.Marketing.CampaignPreview:output_type -> marketing.CampaignPreviewResp
+	39,  // 139: marketing.Marketing.CampaignParticipate:output_type -> marketing.CampaignParticipateResp
+	42,  // 140: marketing.Marketing.ListCampaignBoxEntitlements:output_type -> marketing.ListCampaignBoxEntitlementsResp
+	44,  // 141: marketing.Marketing.GetCampaignBoxEntitlement:output_type -> marketing.GetCampaignBoxEntitlementResp
+	53,  // 142: marketing.Marketing.CreateCampaignDraft:output_type -> marketing.Campaign
+	53,  // 143: marketing.Marketing.PublishCampaign:output_type -> marketing.Campaign
+	53,  // 144: marketing.Marketing.GetCampaign:output_type -> marketing.Campaign
+	99,  // [99:145] is the sub-list for method output_type
+	53,  // [53:99] is the sub-list for method input_type
+	53,  // [53:53] is the sub-list for extension type_name
+	53,  // [53:53] is the sub-list for extension extendee
+	0,   // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_marketing_proto_init() }
@@ -8488,7 +8813,7 @@ func file_marketing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_marketing_proto_rawDesc), len(file_marketing_proto_rawDesc)),
 			NumEnums:      10,
-			NumMessages:   97,
+			NumMessages:   101,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

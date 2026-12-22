@@ -87,3 +87,13 @@ func (s *AssetsServer) FinalizeDailyProviderReconciliation(ctx context.Context, 
 	l := logic.NewFinalizeDailyProviderReconciliationLogic(ctx, s.svcCtx)
 	return l.FinalizeDailyProviderReconciliation(in)
 }
+
+func (s *AssetsServer) GetPaymentRoutePolicy(ctx context.Context, in *assets.GetPaymentRoutePolicyRequest) (*assets.GetPaymentRoutePolicyResponse, error) {
+	l := logic.NewPaymentRouteLogic(ctx, s.svcCtx)
+	return l.Get(in)
+}
+
+func (s *AssetsServer) PutPaymentRoutePolicy(ctx context.Context, in *assets.PutPaymentRoutePolicyRequest) (*assets.GetPaymentRoutePolicyResponse, error) {
+	l := logic.NewPaymentRouteLogic(ctx, s.svcCtx)
+	return l.Put(in)
+}

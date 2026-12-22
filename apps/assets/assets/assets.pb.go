@@ -2925,6 +2925,378 @@ func (x *FinalizeDailyProviderReconciliationResponse) GetOpenMissingCount() uint
 	return 0
 }
 
+type PaymentRoutePolicy struct {
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	PolicyId                int64                  `protobuf:"varint,1,opt,name=policy_id,json=policyId,proto3" json:"policy_id,omitempty"`
+	TenantId                int64                  `protobuf:"varint,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Channel                 int32                  `protobuf:"varint,3,opt,name=channel,proto3" json:"channel,omitempty"`
+	Scene                   int32                  `protobuf:"varint,4,opt,name=scene,proto3" json:"scene,omitempty"`
+	Mode                    int32                  `protobuf:"varint,5,opt,name=mode,proto3" json:"mode,omitempty"`
+	PinnedProvider          int32                  `protobuf:"varint,6,opt,name=pinned_provider,json=pinnedProvider,proto3" json:"pinned_provider,omitempty"`
+	PinnedMerchantAccountId string                 `protobuf:"bytes,7,opt,name=pinned_merchant_account_id,json=pinnedMerchantAccountId,proto3" json:"pinned_merchant_account_id,omitempty"`
+	Version                 int64                  `protobuf:"varint,8,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *PaymentRoutePolicy) Reset() {
+	*x = PaymentRoutePolicy{}
+	mi := &file_assets_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaymentRoutePolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaymentRoutePolicy) ProtoMessage() {}
+
+func (x *PaymentRoutePolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaymentRoutePolicy.ProtoReflect.Descriptor instead.
+func (*PaymentRoutePolicy) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *PaymentRoutePolicy) GetPolicyId() int64 {
+	if x != nil {
+		return x.PolicyId
+	}
+	return 0
+}
+
+func (x *PaymentRoutePolicy) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *PaymentRoutePolicy) GetChannel() int32 {
+	if x != nil {
+		return x.Channel
+	}
+	return 0
+}
+
+func (x *PaymentRoutePolicy) GetScene() int32 {
+	if x != nil {
+		return x.Scene
+	}
+	return 0
+}
+
+func (x *PaymentRoutePolicy) GetMode() int32 {
+	if x != nil {
+		return x.Mode
+	}
+	return 0
+}
+
+func (x *PaymentRoutePolicy) GetPinnedProvider() int32 {
+	if x != nil {
+		return x.PinnedProvider
+	}
+	return 0
+}
+
+func (x *PaymentRoutePolicy) GetPinnedMerchantAccountId() string {
+	if x != nil {
+		return x.PinnedMerchantAccountId
+	}
+	return ""
+}
+
+func (x *PaymentRoutePolicy) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type PaymentRouteCandidate struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	CandidateId       int64                  `protobuf:"varint,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
+	PolicyId          int64                  `protobuf:"varint,2,opt,name=policy_id,json=policyId,proto3" json:"policy_id,omitempty"`
+	Provider          int32                  `protobuf:"varint,3,opt,name=provider,proto3" json:"provider,omitempty"`
+	MerchantAccountId string                 `protobuf:"bytes,4,opt,name=merchant_account_id,json=merchantAccountId,proto3" json:"merchant_account_id,omitempty"`
+	Priority          int32                  `protobuf:"varint,5,opt,name=priority,proto3" json:"priority,omitempty"`
+	Weight            int32                  `protobuf:"varint,6,opt,name=weight,proto3" json:"weight,omitempty"`
+	Enabled           bool                   `protobuf:"varint,7,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *PaymentRouteCandidate) Reset() {
+	*x = PaymentRouteCandidate{}
+	mi := &file_assets_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PaymentRouteCandidate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PaymentRouteCandidate) ProtoMessage() {}
+
+func (x *PaymentRouteCandidate) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PaymentRouteCandidate.ProtoReflect.Descriptor instead.
+func (*PaymentRouteCandidate) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *PaymentRouteCandidate) GetCandidateId() int64 {
+	if x != nil {
+		return x.CandidateId
+	}
+	return 0
+}
+
+func (x *PaymentRouteCandidate) GetPolicyId() int64 {
+	if x != nil {
+		return x.PolicyId
+	}
+	return 0
+}
+
+func (x *PaymentRouteCandidate) GetProvider() int32 {
+	if x != nil {
+		return x.Provider
+	}
+	return 0
+}
+
+func (x *PaymentRouteCandidate) GetMerchantAccountId() string {
+	if x != nil {
+		return x.MerchantAccountId
+	}
+	return ""
+}
+
+func (x *PaymentRouteCandidate) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
+}
+
+func (x *PaymentRouteCandidate) GetWeight() int32 {
+	if x != nil {
+		return x.Weight
+	}
+	return 0
+}
+
+func (x *PaymentRouteCandidate) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+type GetPaymentRoutePolicyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Channel       int32                  `protobuf:"varint,2,opt,name=channel,proto3" json:"channel,omitempty"`
+	Scene         int32                  `protobuf:"varint,3,opt,name=scene,proto3" json:"scene,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPaymentRoutePolicyRequest) Reset() {
+	*x = GetPaymentRoutePolicyRequest{}
+	mi := &file_assets_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPaymentRoutePolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPaymentRoutePolicyRequest) ProtoMessage() {}
+
+func (x *GetPaymentRoutePolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPaymentRoutePolicyRequest.ProtoReflect.Descriptor instead.
+func (*GetPaymentRoutePolicyRequest) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *GetPaymentRoutePolicyRequest) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *GetPaymentRoutePolicyRequest) GetChannel() int32 {
+	if x != nil {
+		return x.Channel
+	}
+	return 0
+}
+
+func (x *GetPaymentRoutePolicyRequest) GetScene() int32 {
+	if x != nil {
+		return x.Scene
+	}
+	return 0
+}
+
+type GetPaymentRoutePolicyResponse struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Policy        *PaymentRoutePolicy      `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
+	Candidates    []*PaymentRouteCandidate `protobuf:"bytes,2,rep,name=candidates,proto3" json:"candidates,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPaymentRoutePolicyResponse) Reset() {
+	*x = GetPaymentRoutePolicyResponse{}
+	mi := &file_assets_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPaymentRoutePolicyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPaymentRoutePolicyResponse) ProtoMessage() {}
+
+func (x *GetPaymentRoutePolicyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPaymentRoutePolicyResponse.ProtoReflect.Descriptor instead.
+func (*GetPaymentRoutePolicyResponse) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *GetPaymentRoutePolicyResponse) GetPolicy() *PaymentRoutePolicy {
+	if x != nil {
+		return x.Policy
+	}
+	return nil
+}
+
+func (x *GetPaymentRoutePolicyResponse) GetCandidates() []*PaymentRouteCandidate {
+	if x != nil {
+		return x.Candidates
+	}
+	return nil
+}
+
+type PutPaymentRoutePolicyRequest struct {
+	state           protoimpl.MessageState   `protogen:"open.v1"`
+	Policy          *PaymentRoutePolicy      `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
+	Candidates      []*PaymentRouteCandidate `protobuf:"bytes,2,rep,name=candidates,proto3" json:"candidates,omitempty"`
+	ExpectedVersion int64                    `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	OperatorUserId  int64                    `protobuf:"varint,4,opt,name=operator_user_id,json=operatorUserId,proto3" json:"operator_user_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *PutPaymentRoutePolicyRequest) Reset() {
+	*x = PutPaymentRoutePolicyRequest{}
+	mi := &file_assets_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PutPaymentRoutePolicyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PutPaymentRoutePolicyRequest) ProtoMessage() {}
+
+func (x *PutPaymentRoutePolicyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PutPaymentRoutePolicyRequest.ProtoReflect.Descriptor instead.
+func (*PutPaymentRoutePolicyRequest) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *PutPaymentRoutePolicyRequest) GetPolicy() *PaymentRoutePolicy {
+	if x != nil {
+		return x.Policy
+	}
+	return nil
+}
+
+func (x *PutPaymentRoutePolicyRequest) GetCandidates() []*PaymentRouteCandidate {
+	if x != nil {
+		return x.Candidates
+	}
+	return nil
+}
+
+func (x *PutPaymentRoutePolicyRequest) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *PutPaymentRoutePolicyRequest) GetOperatorUserId() int64 {
+	if x != nil {
+		return x.OperatorUserId
+	}
+	return 0
+}
+
 var File_assets_proto protoreflect.FileDescriptor
 
 const file_assets_proto_rawDesc = "" +
@@ -3189,7 +3561,40 @@ const file_assets_proto_rawDesc = "" +
 	"\x13paid_to_unix_millis\x18\x06 \x01(\x03R\x10paidToUnixMillis\x12;\n" +
 	"\x1ascanned_paid_attempt_count\x18\a \x01(\rR\x17scannedPaidAttemptCount\x12&\n" +
 	"\x0fnew_issue_count\x18\b \x01(\rR\rnewIssueCount\x12,\n" +
-	"\x12open_missing_count\x18\t \x01(\rR\x10openMissingCount*\xaa\x01\n" +
+	"\x12open_missing_count\x18\t \x01(\rR\x10openMissingCount\"\x92\x02\n" +
+	"\x12PaymentRoutePolicy\x12\x1b\n" +
+	"\tpolicy_id\x18\x01 \x01(\x03R\bpolicyId\x12\x1b\n" +
+	"\ttenant_id\x18\x02 \x01(\x03R\btenantId\x12\x18\n" +
+	"\achannel\x18\x03 \x01(\x05R\achannel\x12\x14\n" +
+	"\x05scene\x18\x04 \x01(\x05R\x05scene\x12\x12\n" +
+	"\x04mode\x18\x05 \x01(\x05R\x04mode\x12'\n" +
+	"\x0fpinned_provider\x18\x06 \x01(\x05R\x0epinnedProvider\x12;\n" +
+	"\x1apinned_merchant_account_id\x18\a \x01(\tR\x17pinnedMerchantAccountId\x12\x18\n" +
+	"\aversion\x18\b \x01(\x03R\aversion\"\xf1\x01\n" +
+	"\x15PaymentRouteCandidate\x12!\n" +
+	"\fcandidate_id\x18\x01 \x01(\x03R\vcandidateId\x12\x1b\n" +
+	"\tpolicy_id\x18\x02 \x01(\x03R\bpolicyId\x12\x1a\n" +
+	"\bprovider\x18\x03 \x01(\x05R\bprovider\x12.\n" +
+	"\x13merchant_account_id\x18\x04 \x01(\tR\x11merchantAccountId\x12\x1a\n" +
+	"\bpriority\x18\x05 \x01(\x05R\bpriority\x12\x16\n" +
+	"\x06weight\x18\x06 \x01(\x05R\x06weight\x12\x18\n" +
+	"\aenabled\x18\a \x01(\bR\aenabled\"k\n" +
+	"\x1cGetPaymentRoutePolicyRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x18\n" +
+	"\achannel\x18\x02 \x01(\x05R\achannel\x12\x14\n" +
+	"\x05scene\x18\x03 \x01(\x05R\x05scene\"\x92\x01\n" +
+	"\x1dGetPaymentRoutePolicyResponse\x122\n" +
+	"\x06policy\x18\x01 \x01(\v2\x1a.assets.PaymentRoutePolicyR\x06policy\x12=\n" +
+	"\n" +
+	"candidates\x18\x02 \x03(\v2\x1d.assets.PaymentRouteCandidateR\n" +
+	"candidates\"\xe6\x01\n" +
+	"\x1cPutPaymentRoutePolicyRequest\x122\n" +
+	"\x06policy\x18\x01 \x01(\v2\x1a.assets.PaymentRoutePolicyR\x06policy\x12=\n" +
+	"\n" +
+	"candidates\x18\x02 \x03(\v2\x1d.assets.PaymentRouteCandidateR\n" +
+	"candidates\x12)\n" +
+	"\x10expected_version\x18\x03 \x01(\x03R\x0fexpectedVersion\x12(\n" +
+	"\x10operator_user_id\x18\x04 \x01(\x03R\x0eoperatorUserId*\xaa\x01\n" +
 	"\n" +
 	"WalletKind\x12\x1b\n" +
 	"\x17WALLET_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -3225,7 +3630,8 @@ const file_assets_proto_rawDesc = "" +
 	"\x15REFUND_STATUS_CREATED\x10\x01\x12\x1c\n" +
 	"\x18REFUND_STATUS_PROCESSING\x10\x02\x12\x1b\n" +
 	"\x17REFUND_STATUS_SUCCEEDED\x10\x03\x12\x18\n" +
-	"\x14REFUND_STATUS_FAILED\x10\x042\xb5\b\n" +
+	"\x14REFUND_STATUS_FAILED\x10\x042\x81\n" +
+	"\n" +
 	"\x06Assets\x12=\n" +
 	"\tGetWallet\x12\x18.assets.GetWalletRequest\x1a\x16.assets.WalletResponse\x121\n" +
 	"\x04Hold\x12\x13.assets.HoldRequest\x1a\x14.assets.HoldResponse\x12F\n" +
@@ -3240,7 +3646,9 @@ const file_assets_proto_rawDesc = "" +
 	"\vListLedgers\x12\x1a.assets.ListLedgersRequest\x1a\x1b.assets.ListLedgersResponse\x12|\n" +
 	"\x1eGetDailyProviderReconciliation\x12-.assets.GetDailyProviderReconciliationRequest\x1a+.assets.DailyProviderReconciliationResponse\x12|\n" +
 	"\x1dRecordProviderSettlementLines\x12,.assets.RecordProviderSettlementLinesRequest\x1a-.assets.RecordProviderSettlementLinesResponse\x12\x8e\x01\n" +
-	"#FinalizeDailyProviderReconciliation\x122.assets.FinalizeDailyProviderReconciliationRequest\x1a3.assets.FinalizeDailyProviderReconciliationResponseB\n" +
+	"#FinalizeDailyProviderReconciliation\x122.assets.FinalizeDailyProviderReconciliationRequest\x1a3.assets.FinalizeDailyProviderReconciliationResponse\x12d\n" +
+	"\x15GetPaymentRoutePolicy\x12$.assets.GetPaymentRoutePolicyRequest\x1a%.assets.GetPaymentRoutePolicyResponse\x12d\n" +
+	"\x15PutPaymentRoutePolicy\x12$.assets.PutPaymentRoutePolicyRequest\x1a%.assets.GetPaymentRoutePolicyResponseB\n" +
 	"Z\b./assetsb\x06proto3"
 
 var (
@@ -3256,7 +3664,7 @@ func file_assets_proto_rawDescGZIP() []byte {
 }
 
 var file_assets_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_assets_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_assets_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_assets_proto_goTypes = []any{
 	(WalletKind)(0),                                     // 0: assets.WalletKind
 	(HoldStatus)(0),                                     // 1: assets.HoldStatus
@@ -3297,7 +3705,12 @@ var file_assets_proto_goTypes = []any{
 	(*RecordProviderSettlementLinesResponse)(nil),       // 36: assets.RecordProviderSettlementLinesResponse
 	(*FinalizeDailyProviderReconciliationRequest)(nil),  // 37: assets.FinalizeDailyProviderReconciliationRequest
 	(*FinalizeDailyProviderReconciliationResponse)(nil), // 38: assets.FinalizeDailyProviderReconciliationResponse
-	nil, // 39: assets.PaymentCallbackRequest.HeadersEntry
+	(*PaymentRoutePolicy)(nil),                          // 39: assets.PaymentRoutePolicy
+	(*PaymentRouteCandidate)(nil),                       // 40: assets.PaymentRouteCandidate
+	(*GetPaymentRoutePolicyRequest)(nil),                // 41: assets.GetPaymentRoutePolicyRequest
+	(*GetPaymentRoutePolicyResponse)(nil),               // 42: assets.GetPaymentRoutePolicyResponse
+	(*PutPaymentRoutePolicyRequest)(nil),                // 43: assets.PutPaymentRoutePolicyRequest
+	nil,                                                 // 44: assets.PaymentCallbackRequest.HeadersEntry
 }
 var file_assets_proto_depIdxs = []int32{
 	0,  // 0: assets.Wallet.wallet_kind:type_name -> assets.WalletKind
@@ -3310,7 +3723,7 @@ var file_assets_proto_depIdxs = []int32{
 	2,  // 7: assets.PaymentOrder.method:type_name -> assets.PaymentMethod
 	3,  // 8: assets.PaymentOrder.status:type_name -> assets.PaymentStatus
 	17, // 9: assets.PaymentResponse.payment:type_name -> assets.PaymentOrder
-	39, // 10: assets.PaymentCallbackRequest.headers:type_name -> assets.PaymentCallbackRequest.HeadersEntry
+	44, // 10: assets.PaymentCallbackRequest.headers:type_name -> assets.PaymentCallbackRequest.HeadersEntry
 	3,  // 11: assets.PaymentCallbackResponse.status:type_name -> assets.PaymentStatus
 	4,  // 12: assets.RefundOrder.status:type_name -> assets.RefundStatus
 	23, // 13: assets.RefundResponse.refund:type_name -> assets.RefundOrder
@@ -3321,37 +3734,45 @@ var file_assets_proto_depIdxs = []int32{
 	30, // 18: assets.DailyProviderReconciliationResponse.issues:type_name -> assets.ProviderReconciliationIssue
 	33, // 19: assets.RecordProviderSettlementLinesRequest.lines:type_name -> assets.ProviderSettlementLineInput
 	35, // 20: assets.RecordProviderSettlementLinesResponse.results:type_name -> assets.RecordSettlementLineResult
-	6,  // 21: assets.Assets.GetWallet:input_type -> assets.GetWalletRequest
-	8,  // 22: assets.Assets.Hold:input_type -> assets.HoldRequest
-	10, // 23: assets.Assets.ReleaseHold:input_type -> assets.ReleaseHoldRequest
-	12, // 24: assets.Assets.CaptureHold:input_type -> assets.CaptureHoldRequest
-	14, // 25: assets.Assets.Credit:input_type -> assets.CreditRequest
-	16, // 26: assets.Assets.CreatePayment:input_type -> assets.CreatePaymentRequest
-	19, // 27: assets.Assets.GetPayment:input_type -> assets.GetPaymentRequest
-	20, // 28: assets.Assets.HandlePaymentCallback:input_type -> assets.PaymentCallbackRequest
-	22, // 29: assets.Assets.Refund:input_type -> assets.RefundRequest
-	26, // 30: assets.Assets.ListLedgers:input_type -> assets.ListLedgersRequest
-	31, // 31: assets.Assets.GetDailyProviderReconciliation:input_type -> assets.GetDailyProviderReconciliationRequest
-	34, // 32: assets.Assets.RecordProviderSettlementLines:input_type -> assets.RecordProviderSettlementLinesRequest
-	37, // 33: assets.Assets.FinalizeDailyProviderReconciliation:input_type -> assets.FinalizeDailyProviderReconciliationRequest
-	7,  // 34: assets.Assets.GetWallet:output_type -> assets.WalletResponse
-	9,  // 35: assets.Assets.Hold:output_type -> assets.HoldResponse
-	11, // 36: assets.Assets.ReleaseHold:output_type -> assets.ReleaseHoldResponse
-	13, // 37: assets.Assets.CaptureHold:output_type -> assets.CaptureHoldResponse
-	15, // 38: assets.Assets.Credit:output_type -> assets.CreditResponse
-	18, // 39: assets.Assets.CreatePayment:output_type -> assets.PaymentResponse
-	18, // 40: assets.Assets.GetPayment:output_type -> assets.PaymentResponse
-	21, // 41: assets.Assets.HandlePaymentCallback:output_type -> assets.PaymentCallbackResponse
-	24, // 42: assets.Assets.Refund:output_type -> assets.RefundResponse
-	27, // 43: assets.Assets.ListLedgers:output_type -> assets.ListLedgersResponse
-	32, // 44: assets.Assets.GetDailyProviderReconciliation:output_type -> assets.DailyProviderReconciliationResponse
-	36, // 45: assets.Assets.RecordProviderSettlementLines:output_type -> assets.RecordProviderSettlementLinesResponse
-	38, // 46: assets.Assets.FinalizeDailyProviderReconciliation:output_type -> assets.FinalizeDailyProviderReconciliationResponse
-	34, // [34:47] is the sub-list for method output_type
-	21, // [21:34] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	39, // 21: assets.GetPaymentRoutePolicyResponse.policy:type_name -> assets.PaymentRoutePolicy
+	40, // 22: assets.GetPaymentRoutePolicyResponse.candidates:type_name -> assets.PaymentRouteCandidate
+	39, // 23: assets.PutPaymentRoutePolicyRequest.policy:type_name -> assets.PaymentRoutePolicy
+	40, // 24: assets.PutPaymentRoutePolicyRequest.candidates:type_name -> assets.PaymentRouteCandidate
+	6,  // 25: assets.Assets.GetWallet:input_type -> assets.GetWalletRequest
+	8,  // 26: assets.Assets.Hold:input_type -> assets.HoldRequest
+	10, // 27: assets.Assets.ReleaseHold:input_type -> assets.ReleaseHoldRequest
+	12, // 28: assets.Assets.CaptureHold:input_type -> assets.CaptureHoldRequest
+	14, // 29: assets.Assets.Credit:input_type -> assets.CreditRequest
+	16, // 30: assets.Assets.CreatePayment:input_type -> assets.CreatePaymentRequest
+	19, // 31: assets.Assets.GetPayment:input_type -> assets.GetPaymentRequest
+	20, // 32: assets.Assets.HandlePaymentCallback:input_type -> assets.PaymentCallbackRequest
+	22, // 33: assets.Assets.Refund:input_type -> assets.RefundRequest
+	26, // 34: assets.Assets.ListLedgers:input_type -> assets.ListLedgersRequest
+	31, // 35: assets.Assets.GetDailyProviderReconciliation:input_type -> assets.GetDailyProviderReconciliationRequest
+	34, // 36: assets.Assets.RecordProviderSettlementLines:input_type -> assets.RecordProviderSettlementLinesRequest
+	37, // 37: assets.Assets.FinalizeDailyProviderReconciliation:input_type -> assets.FinalizeDailyProviderReconciliationRequest
+	41, // 38: assets.Assets.GetPaymentRoutePolicy:input_type -> assets.GetPaymentRoutePolicyRequest
+	43, // 39: assets.Assets.PutPaymentRoutePolicy:input_type -> assets.PutPaymentRoutePolicyRequest
+	7,  // 40: assets.Assets.GetWallet:output_type -> assets.WalletResponse
+	9,  // 41: assets.Assets.Hold:output_type -> assets.HoldResponse
+	11, // 42: assets.Assets.ReleaseHold:output_type -> assets.ReleaseHoldResponse
+	13, // 43: assets.Assets.CaptureHold:output_type -> assets.CaptureHoldResponse
+	15, // 44: assets.Assets.Credit:output_type -> assets.CreditResponse
+	18, // 45: assets.Assets.CreatePayment:output_type -> assets.PaymentResponse
+	18, // 46: assets.Assets.GetPayment:output_type -> assets.PaymentResponse
+	21, // 47: assets.Assets.HandlePaymentCallback:output_type -> assets.PaymentCallbackResponse
+	24, // 48: assets.Assets.Refund:output_type -> assets.RefundResponse
+	27, // 49: assets.Assets.ListLedgers:output_type -> assets.ListLedgersResponse
+	32, // 50: assets.Assets.GetDailyProviderReconciliation:output_type -> assets.DailyProviderReconciliationResponse
+	36, // 51: assets.Assets.RecordProviderSettlementLines:output_type -> assets.RecordProviderSettlementLinesResponse
+	38, // 52: assets.Assets.FinalizeDailyProviderReconciliation:output_type -> assets.FinalizeDailyProviderReconciliationResponse
+	42, // 53: assets.Assets.GetPaymentRoutePolicy:output_type -> assets.GetPaymentRoutePolicyResponse
+	42, // 54: assets.Assets.PutPaymentRoutePolicy:output_type -> assets.GetPaymentRoutePolicyResponse
+	40, // [40:55] is the sub-list for method output_type
+	25, // [25:40] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_assets_proto_init() }
@@ -3365,7 +3786,7 @@ func file_assets_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_assets_proto_rawDesc), len(file_assets_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   35,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

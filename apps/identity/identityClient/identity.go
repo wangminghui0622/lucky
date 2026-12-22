@@ -43,8 +43,10 @@ type (
 	PaymentBinding              = identity.PaymentBinding
 	PhoneSearchHit              = identity.PhoneSearchHit
 	RealnameBinding             = identity.RealnameBinding
+	RefreshTokenReq             = identity.RefreshTokenReq
 	RegisterReq                 = identity.RegisterReq
 	RegisterResp                = identity.RegisterResp
+	UpdateProfileReq            = identity.UpdateProfileReq
 	RequestPhoneLoginCodeReq    = identity.RequestPhoneLoginCodeReq
 	RequestPhoneLoginCodeResp   = identity.RequestPhoneLoginCodeResp
 	ResetUserBindingLimitReq    = identity.ResetUserBindingLimitReq
@@ -67,7 +69,9 @@ type (
 		Register(ctx context.Context, in *RegisterReq, opts ...grpc.CallOption) (*RegisterResp, error)
 		Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error)
 		VerifyToken(ctx context.Context, in *VerifyTokenReq, opts ...grpc.CallOption) (*VerifyTokenResp, error)
+		RefreshToken(ctx context.Context, in *RefreshTokenReq, opts ...grpc.CallOption) (*LoginResp, error)
 		GetProfile(ctx context.Context, in *GetProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error)
+		UpdateProfile(ctx context.Context, in *UpdateProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error)
 		// ── 邀请关系 ──
 		GetInviteInfo(ctx context.Context, in *GetInviteInfoReq, opts ...grpc.CallOption) (*GetInviteInfoResp, error)
 		BindInviteCode(ctx context.Context, in *BindInviteCodeReq, opts ...grpc.CallOption) (*BindInviteCodeResp, error)
@@ -122,9 +126,19 @@ func (m *defaultIdentity) VerifyToken(ctx context.Context, in *VerifyTokenReq, o
 	return client.VerifyToken(ctx, in, opts...)
 }
 
+func (m *defaultIdentity) RefreshToken(ctx context.Context, in *RefreshTokenReq, opts ...grpc.CallOption) (*LoginResp, error) {
+	client := identity.NewIdentityClient(m.cli.Conn())
+	return client.RefreshToken(ctx, in, opts...)
+}
+
 func (m *defaultIdentity) GetProfile(ctx context.Context, in *GetProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error) {
 	client := identity.NewIdentityClient(m.cli.Conn())
 	return client.GetProfile(ctx, in, opts...)
+}
+
+func (m *defaultIdentity) UpdateProfile(ctx context.Context, in *UpdateProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error) {
+	client := identity.NewIdentityClient(m.cli.Conn())
+	return client.UpdateProfile(ctx, in, opts...)
 }
 
 // ── 邀请关系 ──

@@ -664,7 +664,16 @@
     "inviteText": "我的吉祥赏ID：{id}，快来一起抽赏吧！",
     "copied": "已复制",
     "assetsTitle": "资产明细",
-    "copy": "复制"
+    "copy": "复制",
+    "nicknameEmpty": "昵称不能为空",
+    "nicknameTooLong": "昵称不能超过32个字符",
+    "nicknameSaved": "昵称已保存",
+    "nicknameSaveFailed": "昵称保存失败",
+    "nicknamePlaceholder": "请输入昵称",
+    "saving": "保存中...",
+    "avatarUploading": "上传中...",
+    "avatarSaved": "头像已更新",
+    "avatarUploadFailed": "头像上传失败"
   },
   "invite": {
     "title": "邀请好友",

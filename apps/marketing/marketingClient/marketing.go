@@ -54,6 +54,10 @@ type (
 	GetQuoteReq                       = marketing.GetQuoteReq
 	GetQuoteResp                      = marketing.GetQuoteResp
 	GetTenantLoyaltyDefaultsRequest   = marketing.GetTenantLoyaltyDefaultsRequest
+	HomeEntry                         = marketing.HomeEntry
+	ListHomeEntriesReply              = marketing.ListHomeEntriesReply
+	ListHomeEntriesRequest            = marketing.ListHomeEntriesRequest
+	UpsertHomeEntriesRequest          = marketing.UpsertHomeEntriesRequest
 	GrantCouponsReply                 = marketing.GrantCouponsReply
 	GrantCouponsRequest               = marketing.GrantCouponsRequest
 	GrantPlayCouponReq                = marketing.GrantPlayCouponReq
@@ -165,6 +169,8 @@ type (
 		ListPopups(ctx context.Context, in *ListPopupsRequest, opts ...grpc.CallOption) (*ListPopupsReply, error)
 		GetPopup(ctx context.Context, in *GetPopupRequest, opts ...grpc.CallOption) (*Popup, error)
 		UpsertPopup(ctx context.Context, in *UpsertPopupRequest, opts ...grpc.CallOption) (*Popup, error)
+		ListHomeEntries(ctx context.Context, in *ListHomeEntriesRequest, opts ...grpc.CallOption) (*ListHomeEntriesReply, error)
+		UpsertHomeEntries(ctx context.Context, in *UpsertHomeEntriesRequest, opts ...grpc.CallOption) (*ListHomeEntriesReply, error)
 		GrantCoupons(ctx context.Context, in *GrantCouponsRequest, opts ...grpc.CallOption) (*GrantCouponsReply, error)
 		GetTenantLoyaltyDefaults(ctx context.Context, in *GetTenantLoyaltyDefaultsRequest, opts ...grpc.CallOption) (*TenantLoyaltyDefaults, error)
 		PutTenantLoyaltyDefaults(ctx context.Context, in *PutTenantLoyaltyDefaultsRequest, opts ...grpc.CallOption) (*TenantLoyaltyDefaults, error)
@@ -378,6 +384,16 @@ func (m *defaultMarketing) GetPopup(ctx context.Context, in *GetPopupRequest, op
 func (m *defaultMarketing) UpsertPopup(ctx context.Context, in *UpsertPopupRequest, opts ...grpc.CallOption) (*Popup, error) {
 	client := marketing.NewMarketingClient(m.cli.Conn())
 	return client.UpsertPopup(ctx, in, opts...)
+}
+
+func (m *defaultMarketing) ListHomeEntries(ctx context.Context, in *ListHomeEntriesRequest, opts ...grpc.CallOption) (*ListHomeEntriesReply, error) {
+	client := marketing.NewMarketingClient(m.cli.Conn())
+	return client.ListHomeEntries(ctx, in, opts...)
+}
+
+func (m *defaultMarketing) UpsertHomeEntries(ctx context.Context, in *UpsertHomeEntriesRequest, opts ...grpc.CallOption) (*ListHomeEntriesReply, error) {
+	client := marketing.NewMarketingClient(m.cli.Conn())
+	return client.UpsertHomeEntries(ctx, in, opts...)
 }
 
 func (m *defaultMarketing) GrantCoupons(ctx context.Context, in *GrantCouponsRequest, opts ...grpc.CallOption) (*GrantCouponsReply, error) {

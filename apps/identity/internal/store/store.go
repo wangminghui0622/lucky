@@ -98,6 +98,25 @@ func (s *Store) GetByID(ctx context.Context, userID int64) (*User, error) {
 	return s.get(ctx, "id", userID)
 }
 
+func (s *Store) UpdateProfile(ctx context.Context, userID int64, nickname, avatarURL string) (*User, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	res := s.db.WithContext(ctx).Table("user_users").
+		Where("tenant_id = ? AND id = ?", tenant, userID).
+		Updates(map[string]any{"nickname": nickname, "avatar_url": avatarURL})
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		if _, err := s.GetByID(ctx, userID); err != nil {
+			return nil, err
+		}
+	}
+	return s.GetByID(ctx, userID)
+}
+
 func (s *Store) get(ctx context.Context, column string, value any) (*User, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {

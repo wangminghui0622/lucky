@@ -1,4 +1,5 @@
-import { get, post } from './api'
+import { apiAssetUrl, get, post, put } from './api'
+import { tokenStorage } from '@/utils/storage'
 import type {
   AuthResponse,
   LoginRequest,
@@ -21,6 +22,7 @@ interface ApiProfile {
   publicUserId?: string
   username: string
   nickname: string
+  avatarUrl?: string
   balanceFen: number
 }
 
@@ -30,6 +32,22 @@ interface ApiBalance {
 
 function yuan(fen: number): string {
   return (fen / 100).toFixed(2)
+}
+
+function mapProfile(profile: ApiProfile): UserProfile {
+  return {
+    userId: profile.userId,
+    publicUserId: profile.publicUserId,
+    username: profile.username,
+    nickname: profile.nickname,
+    avatarUrl: profile.avatarUrl || '',
+    balance: yuan(profile.balanceFen),
+  }
+}
+
+/** Refresh an access token using the current token. */
+export function refreshToken(token: string): Promise<AuthResponse> {
+  return post<AuthResponse>('/auth/refresh', { token })
 }
 
 /** 用户注册（公开） */
@@ -59,13 +77,63 @@ export function wechatLogin(data: WeChatLoginRequest): Promise<AuthResponse> {
 
 /** 当前用户信息（含余额） */
 export function getProfile(): Promise<UserProfile> {
-  return get<ApiProfile>('/user/profile').then((profile) => ({
-    userId: profile.userId,
-    publicUserId: profile.publicUserId,
-    username: profile.username,
-    nickname: profile.nickname,
-    balance: yuan(profile.balanceFen),
-  }))
+  return get<ApiProfile>('/user/profile').then(mapProfile)
+}
+
+/** Update the current user's nickname. */
+export function updateNickname(nickname: string): Promise<UserProfile> {
+  return put<ApiProfile>('/user/profile', { nickname }).then(mapProfile)
+}
+
+function parseUploadProfile(statusCode: number, raw: unknown): UserProfile {
+  let body: unknown = raw
+  if (typeof raw === 'string') {
+    try {
+      body = JSON.parse(raw)
+    } catch {
+      body = raw
+    }
+  }
+  if (statusCode === 401) {
+    throw new Error('unauthorized')
+  }
+  if (body && typeof body === 'object' && 'code' in body && typeof (body as { code?: unknown }).code === 'number') {
+    const envelope = body as { code: number; msg?: string; message?: string; data?: ApiProfile }
+    if (envelope.code === 0 && envelope.data) {
+      return mapProfile(envelope.data)
+    }
+    if (envelope.code === 401) {
+      throw new Error('unauthorized')
+    }
+    throw new Error(envelope.msg || envelope.message || 'avatar upload failed')
+  }
+  if (statusCode < 200 || statusCode >= 300) {
+    const data = body as { message?: string; error?: string } | string | undefined
+    const message = typeof data === 'string' ? data : data?.message || data?.error || ''
+    throw new Error(message || 'avatar upload failed')
+  }
+  return mapProfile(body as ApiProfile)
+}
+
+/** Upload a new avatar image and return the updated profile. */
+export function uploadAvatar(filePath: string): Promise<UserProfile> {
+  return new Promise<UserProfile>((resolve, reject) => {
+    const token = tokenStorage.get()
+    uni.uploadFile({
+      url: apiAssetUrl('/user/avatar'),
+      filePath,
+      name: 'file',
+      header: token ? { Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        try {
+          resolve(parseUploadProfile(res.statusCode, res.data))
+        } catch (err) {
+          reject(err)
+        }
+      },
+      fail: () => reject(new Error('network error')),
+    })
+  })
 }
 
 /** 查询余额 */

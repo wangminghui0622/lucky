@@ -1290,9 +1290,25 @@ type PassRewardResp struct {
 	RewardCount      uint32 `json:"rewardCount"`
 }
 
+type PaymentRouteCandidateResp struct {
+	CandidateId       int64  `json:"candidateId"`
+	PolicyId          int64  `json:"policyId"`
+	Provider          int32  `json:"provider"`
+	MerchantAccountId string `json:"merchantAccountId"`
+	Priority          int32  `json:"priority"`
+	Weight            int32  `json:"weight"`
+	Enabled           bool   `json:"enabled"`
+}
+
 type PaymentRouteResp struct {
-	PolicyId int64 `json:"policyId"`
-	Version  int64 `json:"version"`
+	PolicyId                int64                       `json:"policyId"`
+	Version                 int64                       `json:"version"`
+	Channel                 int32                       `json:"channel"`
+	Scene                   int32                       `json:"scene"`
+	Mode                    int32                       `json:"mode"`
+	PinnedProvider          int32                       `json:"pinnedProvider"`
+	PinnedMerchantAccountId string                      `json:"pinnedMerchantAccountId"`
+	Candidates              []PaymentRouteCandidateResp `json:"candidates"`
 }
 
 type PermissionCatalogAction struct {
@@ -1473,10 +1489,23 @@ type PutLoyaltyDefaultsReq struct {
 	MaxGrossBps           uint32 `json:"maxGrossBps,optional"`
 }
 
+type PutPaymentRouteCandidateReq struct {
+	Provider          int32  `json:"provider"`
+	MerchantAccountId string `json:"merchantAccountId"`
+	Priority          int32  `json:"priority,optional"`
+	Weight            int32  `json:"weight,optional"`
+	Enabled           bool   `json:"enabled,optional"`
+}
+
 type PutPaymentRouteReq struct {
-	Channel         int64 `json:"channel,optional"`
-	Scene           int64 `json:"scene,optional"`
-	ExpectedVersion int64 `json:"expectedVersion,optional"`
+	Channel                 int64                         `json:"channel,optional" form:"channel,optional"`
+	Scene                   int64                         `json:"scene,optional" form:"scene,optional"`
+	ExpectedVersion         int64                         `json:"expectedVersion,optional"`
+	PolicyId                int64                         `json:"policyId,optional"`
+	Mode                    int32                         `json:"mode,optional"`
+	PinnedProvider          int32                         `json:"pinnedProvider,optional"`
+	PinnedMerchantAccountId string                        `json:"pinnedMerchantAccountId,optional"`
+	Candidates              []PutPaymentRouteCandidateReq `json:"candidates,optional"`
 }
 
 type PutPrincipalRolesReq struct {

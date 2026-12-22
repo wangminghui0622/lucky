@@ -24,6 +24,11 @@ type (
 	FinalizeDailyProviderReconciliationResponse = assets.FinalizeDailyProviderReconciliationResponse
 	GetDailyProviderReconciliationRequest       = assets.GetDailyProviderReconciliationRequest
 	GetPaymentRequest                           = assets.GetPaymentRequest
+	GetPaymentRoutePolicyRequest                = assets.GetPaymentRoutePolicyRequest
+	GetPaymentRoutePolicyResponse               = assets.GetPaymentRoutePolicyResponse
+	PaymentRoutePolicy                          = assets.PaymentRoutePolicy
+	PaymentRouteCandidate                       = assets.PaymentRouteCandidate
+	PutPaymentRoutePolicyRequest                = assets.PutPaymentRoutePolicyRequest
 	GetWalletRequest                            = assets.GetWalletRequest
 	HoldRequest                                 = assets.HoldRequest
 	HoldResponse                                = assets.HoldResponse
@@ -63,6 +68,8 @@ type (
 		GetDailyProviderReconciliation(ctx context.Context, in *GetDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*DailyProviderReconciliationResponse, error)
 		RecordProviderSettlementLines(ctx context.Context, in *RecordProviderSettlementLinesRequest, opts ...grpc.CallOption) (*RecordProviderSettlementLinesResponse, error)
 		FinalizeDailyProviderReconciliation(ctx context.Context, in *FinalizeDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*FinalizeDailyProviderReconciliationResponse, error)
+		GetPaymentRoutePolicy(ctx context.Context, in *GetPaymentRoutePolicyRequest, opts ...grpc.CallOption) (*GetPaymentRoutePolicyResponse, error)
+		PutPaymentRoutePolicy(ctx context.Context, in *PutPaymentRoutePolicyRequest, opts ...grpc.CallOption) (*GetPaymentRoutePolicyResponse, error)
 	}
 
 	defaultAssets struct {
@@ -139,4 +146,14 @@ func (m *defaultAssets) RecordProviderSettlementLines(ctx context.Context, in *R
 func (m *defaultAssets) FinalizeDailyProviderReconciliation(ctx context.Context, in *FinalizeDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*FinalizeDailyProviderReconciliationResponse, error) {
 	client := assets.NewAssetsClient(m.cli.Conn())
 	return client.FinalizeDailyProviderReconciliation(ctx, in, opts...)
+}
+
+func (m *defaultAssets) GetPaymentRoutePolicy(ctx context.Context, in *GetPaymentRoutePolicyRequest, opts ...grpc.CallOption) (*GetPaymentRoutePolicyResponse, error) {
+	client := assets.NewAssetsClient(m.cli.Conn())
+	return client.GetPaymentRoutePolicy(ctx, in, opts...)
+}
+
+func (m *defaultAssets) PutPaymentRoutePolicy(ctx context.Context, in *PutPaymentRoutePolicyRequest, opts ...grpc.CallOption) (*GetPaymentRoutePolicyResponse, error) {
+	client := assets.NewAssetsClient(m.cli.Conn())
+	return client.PutPaymentRoutePolicy(ctx, in, opts...)
 }

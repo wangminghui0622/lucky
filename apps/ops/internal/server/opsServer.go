@@ -269,6 +269,11 @@ func (s *OpsServer) ListStoredValueRefunds(ctx context.Context, in *ops.ListStor
 	return l.ListStoredValueRefunds(in)
 }
 
+func (s *OpsServer) ReconcileStoredValueRefunds(ctx context.Context, in *ops.ReconcileStoredValueRefundsRequest) (*ops.ReconcileStoredValueRefundsReply, error) {
+	l := logic.NewReconcileStoredValueRefundsLogic(ctx, s.svcCtx)
+	return l.ReconcileStoredValueRefunds(in)
+}
+
 // ── 客户充值 / 退款 / 发货 / 短信 ──
 func (s *OpsServer) ListRechargeOrders(ctx context.Context, in *ops.ListRechargeOrdersRequest) (*ops.ListRechargeOrdersReply, error) {
 	l := logic.NewListRechargeOrdersLogic(ctx, s.svcCtx)

@@ -330,6 +330,45 @@ message FinalizeDailyProviderReconciliationResponse {
   uint32 open_missing_count          = 9;
 }
 
+message PaymentRoutePolicy {
+  int64  policy_id                 = 1;
+  int64  tenant_id                 = 2;
+  int32  channel                   = 3;
+  int32  scene                     = 4;
+  int32  mode                      = 5;
+  int32  pinned_provider           = 6;
+  string pinned_merchant_account_id = 7;
+  int64  version                   = 8;
+}
+
+message PaymentRouteCandidate {
+  int64  candidate_id         = 1;
+  int64  policy_id            = 2;
+  int32  provider             = 3;
+  string merchant_account_id  = 4;
+  int32  priority             = 5;
+  int32  weight               = 6;
+  bool   enabled              = 7;
+}
+
+message GetPaymentRoutePolicyRequest {
+  int64 tenant_id = 1;
+  int32 channel   = 2;
+  int32 scene     = 3;
+}
+
+message GetPaymentRoutePolicyResponse {
+  PaymentRoutePolicy               policy     = 1;
+  repeated PaymentRouteCandidate   candidates = 2;
+}
+
+message PutPaymentRoutePolicyRequest {
+  PaymentRoutePolicy             policy           = 1;
+  repeated PaymentRouteCandidate candidates       = 2;
+  int64                           expected_version = 3;
+  int64                           operator_user_id = 4;
+}
+
 service Assets {
   rpc GetWallet(GetWalletRequest) returns (WalletResponse);
   rpc Hold(HoldRequest) returns (HoldResponse);
@@ -347,4 +386,7 @@ service Assets {
   rpc GetDailyProviderReconciliation(GetDailyProviderReconciliationRequest) returns (DailyProviderReconciliationResponse);
   rpc RecordProviderSettlementLines(RecordProviderSettlementLinesRequest) returns (RecordProviderSettlementLinesResponse);
   rpc FinalizeDailyProviderReconciliation(FinalizeDailyProviderReconciliationRequest) returns (FinalizeDailyProviderReconciliationResponse);
+
+  rpc GetPaymentRoutePolicy(GetPaymentRoutePolicyRequest) returns (GetPaymentRoutePolicyResponse);
+  rpc PutPaymentRoutePolicy(PutPaymentRoutePolicyRequest) returns (GetPaymentRoutePolicyResponse);
 }

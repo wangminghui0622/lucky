@@ -209,6 +209,16 @@ func (s *MarketingServer) UpsertPopup(ctx context.Context, in *marketing.UpsertP
 	return l.UpsertPopup(in)
 }
 
+func (s *MarketingServer) ListHomeEntries(ctx context.Context, in *marketing.ListHomeEntriesRequest) (*marketing.ListHomeEntriesReply, error) {
+	l := logic.NewListHomeEntriesLogic(ctx, s.svcCtx)
+	return l.ListHomeEntries(in)
+}
+
+func (s *MarketingServer) UpsertHomeEntries(ctx context.Context, in *marketing.UpsertHomeEntriesRequest) (*marketing.ListHomeEntriesReply, error) {
+	l := logic.NewUpsertHomeEntriesLogic(ctx, s.svcCtx)
+	return l.UpsertHomeEntries(in)
+}
+
 func (s *MarketingServer) GrantCoupons(ctx context.Context, in *marketing.GrantCouponsRequest) (*marketing.GrantCouponsReply, error) {
 	l := logic.NewGrantCouponsLogic(ctx, s.svcCtx)
 	return l.GrantCoupons(in)
