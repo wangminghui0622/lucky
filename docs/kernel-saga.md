@@ -164,6 +164,11 @@ trade 当前已接入的 SAGA 类型（统一定义在 `apps/trade/internal/logi
      与旧接口保持兼容；管理员 `Resync*Session` 修复投影时通过 `SyncStateTx`
      同步内核聚合，支持历史会话补建聚合；
    - 会话迁移校验复用原 `statekit.Machine`，非法迁移由内核拒绝并回滚整个业务事务；
+   - `apps/assets/internal/store/machines.go` 新增钱包冻结单
+     （`assets.wallet_hold`：HELD→CAPTURED/RELEASED/EXPIRED）与支付单
+     （`assets.payment_order`：CREATED/PAYING/PAID/REFUNDING/REFUNDED 等）状态机；
+     `Hold` / `ReleaseHold` / `CaptureHold`、`CreatePayment` / `MarkPaymentPaid` / `Refund`
+     在同一事务内写内核聚合和事件流，历史记录首次迁移时自动补建聚合；
    - `kernel.GormStore.EnsureTx` / `ExecuteTx` 改为“普通读 + `ON CONFLICT DO NOTHING`
      + 冲突时当前读”，避免高并发创建不同聚合时因唯一键间隙锁产生死锁；
 4. **第四阶段（副作用统一，已完成首版接入）**：

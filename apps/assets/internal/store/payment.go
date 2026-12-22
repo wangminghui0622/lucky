@@ -72,6 +72,11 @@ func (s *Store) CreatePayment(ctx context.Context, requestID string, userID, amo
 		}).Error; err != nil {
 			return err
 		}
+		if err := s.kernel.EnsureTx(ctx, tx,
+			s.assetRef(tenant, PaymentOrderAggregateType, requestID), PaymentOrderCreated,
+			paymentBlob(requestID, userID, amountFen, method, PaymentOrderCreated)); err != nil {
+			return err
+		}
 		return saveOutbox(ctx, tx, tenant, "payment:"+requestID+":created", requestID, "payment.created", map[string]any{
 			"request_id": requestID, "user_id": userID, "amount_fen": amountFen, "method": method,
 			"provider": provider, "subject": subject, "expire_at": expireAt.Unix(),
@@ -167,6 +172,11 @@ func (s *Store) MarkPaymentPaid(ctx context.Context, provider, paymentID, reques
 			Updates(map[string]any{"status": PaymentOrderPaid, "paid_at": gorm.Expr("NOW()"), "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
 			return err
 		}
+		if err := s.applyAssetTransition(ctx, tx,
+			s.assetRef(tenant, PaymentOrderAggregateType, requestID), p.Status, PaymentOrderPaid,
+			paymentBlob(requestID, p.UserID, p.AmountFen, p.Method, PaymentOrderPaid), "payment paid", "assets"); err != nil {
+			return err
+		}
 		if err := tx.WithContext(ctx).Table("payment_callbacks").
 			Where("tenant_id = ? AND payment_id = ? AND request_id = ?", tenant, paymentID, requestID).
 			Update("status", PaymentCallbackProcessed).Error; err != nil {
@@ -242,6 +252,11 @@ func (s *Store) Refund(ctx context.Context, requestID, paymentID string, amountF
 		if err := tx.WithContext(ctx).Table("payment_orders").
 			Where("tenant_id = ? AND request_id = ?", tenant, paymentID).
 			Updates(map[string]any{"status": PaymentOrderRefunded, "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
+			return err
+		}
+		if err := s.applyAssetTransition(ctx, tx,
+			s.assetRef(tenant, PaymentOrderAggregateType, p.RequestID), PaymentOrderPaid, PaymentOrderRefunded,
+			paymentBlob(p.RequestID, p.UserID, p.AmountFen, p.Method, PaymentOrderRefunded), "payment refunded", "assets"); err != nil {
 			return err
 		}
 		return saveOutbox(ctx, tx, tenant, "payment.refunded:"+requestID, requestID, "payment.refunded", map[string]any{

@@ -24,11 +24,15 @@ var (
 )
 
 type Store struct {
-	db *gorm.DB
+	db     *gorm.DB
+	kernel *kernel.GormStore
 }
 
 func New(db *gorm.DB) *Store {
-	return &Store{db: db}
+	registry := kernel.NewRegistry()
+	registry.MustRegister(newAssetDecider(WalletHoldAggregateType, WalletHoldMachine, HoldStatusHeld))
+	registry.MustRegister(newAssetDecider(PaymentOrderAggregateType, PaymentOrderMachine, PaymentOrderCreated))
+	return &Store{db: db, kernel: kernel.NewGormStore(db, registry)}
 }
 
 func tenantID(ctx context.Context) (int64, error) {
@@ -146,6 +150,11 @@ func (s *Store) Hold(ctx context.Context, requestID string, userID int64, wallet
 			result = &HoldResult{RequestID: requestID, Status: existing.Status, AvailableFen: acc.Available, HeldFen: acc.Held}
 			return nil
 		}
+		if err := s.kernel.EnsureTx(ctx, tx,
+			s.assetRef(tenant, WalletHoldAggregateType, requestID), HoldStatusHeld,
+			holdBlob(requestID, userID, walletKind, amount, HoldStatusHeld)); err != nil {
+			return err
+		}
 
 		var acc struct {
 			Available int64 `gorm:"column:available"`
@@ -220,6 +229,11 @@ func (s *Store) ReleaseHold(ctx context.Context, requestID, reason string) error
 			}).Error; err != nil {
 			return err
 		}
+		if err := s.applyAssetTransition(ctx, tx,
+			s.assetRef(tenant, WalletHoldAggregateType, requestID), h.Status, HoldStatusReleased,
+			holdBlob(requestID, h.UserID, h.WalletKind, h.AmountFen, HoldStatusReleased), reason, "assets"); err != nil {
+			return err
+		}
 		if err := tx.WithContext(ctx).Table("wallet_holds").
 			Where("tenant_id = ? AND id = ?", tenant, h.ID).
 			Updates(map[string]any{"status": HoldStatusReleased, "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
@@ -283,6 +297,11 @@ func (s *Store) CaptureHold(ctx context.Context, requestID, paymentID string) er
 		}
 		if held.RowsAffected == 0 {
 			return ErrConflict
+		}
+		if err := s.applyAssetTransition(ctx, tx,
+			s.assetRef(tenant, WalletHoldAggregateType, requestID), HoldStatusHeld, HoldStatusCaptured,
+			holdBlob(requestID, h.UserID, h.WalletKind, h.AmountFen, HoldStatusCaptured), "capture", "assets"); err != nil {
+			return err
 		}
 		available := walletAvailable(ctx, tx, tenant, h.UserID, h.WalletKind)
 		if err := insertLedgerCapture(ctx, tx, tenant, "c:"+requestID, requestID, h.UserID, h.WalletKind, available, paymentID); err != nil {
