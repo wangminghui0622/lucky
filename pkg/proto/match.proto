@@ -418,6 +418,84 @@ message SaveMemoryMatchAppearanceResponse { MemoryMatchAppearanceItem item = 1; 
 message DeleteMemoryMatchAppearanceRequest { int64 id = 1; }
 message DeleteMemoryMatchAppearanceResponse { bool deleted = 1; }
 
+// 小游戏外观预设（面/背）
+message MemoryMatchFaceGalleryItem {
+  int64  id        = 1;
+  string image_url = 2;
+}
+message ListMemoryMatchFaceGalleryRequest {}
+message ListMemoryMatchFaceGalleryResponse {
+  repeated MemoryMatchFaceGalleryItem items = 1;
+  int64 total = 2;
+}
+message MemoryMatchFaceGroupFace {
+  int32  pattern_id = 1;
+  string name       = 2;
+  string image_url  = 3;
+}
+message MemoryMatchFaceGroup {
+  int64  id             = 1;
+  string name           = 2;
+  string cover_image_url = 3;
+  repeated MemoryMatchFaceGroupFace faces = 4;
+  int64  system_face_id = 5;
+  bool   is_system      = 6;
+  bool   is_system_inuse = 7;
+  bool   is_self_inuse  = 8;
+}
+message ListMemoryMatchFaceGroupsRequest {
+  int64 id      = 1;
+  int64 user_id = 2;
+}
+message ListMemoryMatchFaceGroupsResponse {
+  repeated MemoryMatchFaceGroup items = 1;
+  int64 total = 2;
+}
+message CreateMemoryMatchFacePresetRequest {
+  int64  user_id = 1;
+  string name    = 2;
+  repeated string image_urls = 3;
+}
+message CreateMemoryMatchFacePresetResponse {
+  MemoryMatchFaceGroup group = 1;
+}
+message UseMemoryMatchFacePresetRequest {
+  int64 user_id   = 1;
+  int64 preset_id = 2;
+}
+message UseMemoryMatchFacePresetResponse {
+  bool updated = 1;
+}
+message DeleteMemoryMatchFacePresetRequest {
+  int64 user_id   = 1;
+  int64 preset_id = 2;
+}
+message DeleteMemoryMatchFacePresetResponse {
+  bool deleted = 1;
+}
+message MemoryMatchBackPresetItem {
+  int64  id             = 1;
+  string name           = 2;
+  string image_url      = 3;
+  string back_image_url = 4;
+  bool   is_default     = 5;
+  bool   is_inuse       = 6;
+}
+message ListMemoryMatchBackPresetsRequest {
+  int64 user_id = 1;
+}
+message ListMemoryMatchBackPresetsResponse {
+  repeated MemoryMatchBackPresetItem items = 1;
+  int64 total = 2;
+}
+message UseMemoryMatchBackPresetRequest {
+  int64 user_id = 1;
+  int64 back_id = 2;
+}
+message UseMemoryMatchBackPresetResponse {
+  bool updated = 1;
+}
+
 message Record {
   int64         id                = 1;
   string        request_id        = 2;
@@ -478,4 +556,12 @@ service Match {
   rpc ListMemoryMatchAppearances(ListMemoryMatchAppearancesRequest) returns (ListMemoryMatchAppearancesResponse);
   rpc SaveMemoryMatchAppearance(SaveMemoryMatchAppearanceRequest) returns (SaveMemoryMatchAppearanceResponse);
   rpc DeleteMemoryMatchAppearance(DeleteMemoryMatchAppearanceRequest) returns (DeleteMemoryMatchAppearanceResponse);
+
+  rpc ListMemoryMatchFaceGallery(ListMemoryMatchFaceGalleryRequest) returns (ListMemoryMatchFaceGalleryResponse);
+  rpc ListMemoryMatchFaceGroups(ListMemoryMatchFaceGroupsRequest) returns (ListMemoryMatchFaceGroupsResponse);
+  rpc CreateMemoryMatchFacePreset(CreateMemoryMatchFacePresetRequest) returns (CreateMemoryMatchFacePresetResponse);
+  rpc UseMemoryMatchFacePreset(UseMemoryMatchFacePresetRequest) returns (UseMemoryMatchFacePresetResponse);
+  rpc DeleteMemoryMatchFacePreset(DeleteMemoryMatchFacePresetRequest) returns (DeleteMemoryMatchFacePresetResponse);
+  rpc ListMemoryMatchBackPresets(ListMemoryMatchBackPresetsRequest) returns (ListMemoryMatchBackPresetsResponse);
+  rpc UseMemoryMatchBackPreset(UseMemoryMatchBackPresetRequest) returns (UseMemoryMatchBackPresetResponse);
 }

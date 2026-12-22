@@ -147,6 +147,24 @@
 			}
 		},
 		{
+			"path": "pages/memory-match/face-presets",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "外观预设",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#07150d"
+			}
+		},
+		{
+			"path": "pages/memory-match/face-preset-create",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "创建面预设",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#07150d"
+			}
+		},
+		{
 			"path": "pages/coupons/index",
 			"style": {
 				"navigationBarTitleText": "优惠券"
@@ -250,6 +268,17 @@
 				"navigationBarTextStyle": "white",
 				"backgroundColor": "#0c0e0c",
 				"backgroundTextStyle": "light"
+			}
+		},
+		{
+			"path": "pages/after-sales/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "售后 / 退款申请",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050706",
+				"backgroundTextStyle": "light",
+				"enablePullDownRefresh": true
 			}
 		},
 		{

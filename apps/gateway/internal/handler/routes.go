@@ -250,6 +250,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/user/recharge",
 					Handler: identity.RechargeHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/user/after-sales",
+					Handler: identity.AfterSaleOverviewHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/user/after-sales",
+					Handler: identity.CreateAfterSaleHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/gacha/api/v1"),
@@ -279,6 +289,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/memory-match/configs/:configId/king/history",
 					Handler: match.KingHistoryHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/face-gallery",
+					Handler: match.FaceGalleryHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/gacha/api/v1"),
@@ -297,6 +312,36 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPut,
 					Path:    "/memory-match/appearance",
 					Handler: match.SetAppearanceHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/face-groups",
+					Handler: match.FaceGroupsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/face-presets",
+					Handler: match.CreateFacePresetHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/face-presets/:id/use",
+					Handler: match.UseFacePresetHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/face-presets/:id/delete",
+					Handler: match.DeleteFacePresetHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/back-presets",
+					Handler: match.BackPresetsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/memory-match/back-presets/:id/use",
+					Handler: match.UseBackPresetHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodGet,

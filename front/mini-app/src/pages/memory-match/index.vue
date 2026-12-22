@@ -929,11 +929,11 @@ function onRecordsScrollToLower() {
 }
 
 function openFacePicker() {
-  faceModalOpen.value = true
+  uni.navigateTo({ url: `/pages/memory-match/face-presets?configId=${configId.value}` })
 }
 
 function openBackPicker() {
-  backModalOpen.value = true
+  uni.navigateTo({ url: `/pages/memory-match/face-presets?mode=back&configId=${configId.value}` })
 }
 
 async function openPrizes() {

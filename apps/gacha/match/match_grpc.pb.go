@@ -50,6 +50,13 @@ const (
 	Match_ListMemoryMatchAppearances_FullMethodName    = "/match.Match/ListMemoryMatchAppearances"
 	Match_SaveMemoryMatchAppearance_FullMethodName     = "/match.Match/SaveMemoryMatchAppearance"
 	Match_DeleteMemoryMatchAppearance_FullMethodName   = "/match.Match/DeleteMemoryMatchAppearance"
+	Match_ListMemoryMatchFaceGallery_FullMethodName    = "/match.Match/ListMemoryMatchFaceGallery"
+	Match_ListMemoryMatchFaceGroups_FullMethodName     = "/match.Match/ListMemoryMatchFaceGroups"
+	Match_CreateMemoryMatchFacePreset_FullMethodName   = "/match.Match/CreateMemoryMatchFacePreset"
+	Match_UseMemoryMatchFacePreset_FullMethodName      = "/match.Match/UseMemoryMatchFacePreset"
+	Match_DeleteMemoryMatchFacePreset_FullMethodName   = "/match.Match/DeleteMemoryMatchFacePreset"
+	Match_ListMemoryMatchBackPresets_FullMethodName    = "/match.Match/ListMemoryMatchBackPresets"
+	Match_UseMemoryMatchBackPreset_FullMethodName      = "/match.Match/UseMemoryMatchBackPreset"
 )
 
 // MatchClient is the client API for Match service.
@@ -88,6 +95,13 @@ type MatchClient interface {
 	ListMemoryMatchAppearances(ctx context.Context, in *ListMemoryMatchAppearancesRequest, opts ...grpc.CallOption) (*ListMemoryMatchAppearancesResponse, error)
 	SaveMemoryMatchAppearance(ctx context.Context, in *SaveMemoryMatchAppearanceRequest, opts ...grpc.CallOption) (*SaveMemoryMatchAppearanceResponse, error)
 	DeleteMemoryMatchAppearance(ctx context.Context, in *DeleteMemoryMatchAppearanceRequest, opts ...grpc.CallOption) (*DeleteMemoryMatchAppearanceResponse, error)
+	ListMemoryMatchFaceGallery(ctx context.Context, in *ListMemoryMatchFaceGalleryRequest, opts ...grpc.CallOption) (*ListMemoryMatchFaceGalleryResponse, error)
+	ListMemoryMatchFaceGroups(ctx context.Context, in *ListMemoryMatchFaceGroupsRequest, opts ...grpc.CallOption) (*ListMemoryMatchFaceGroupsResponse, error)
+	CreateMemoryMatchFacePreset(ctx context.Context, in *CreateMemoryMatchFacePresetRequest, opts ...grpc.CallOption) (*CreateMemoryMatchFacePresetResponse, error)
+	UseMemoryMatchFacePreset(ctx context.Context, in *UseMemoryMatchFacePresetRequest, opts ...grpc.CallOption) (*UseMemoryMatchFacePresetResponse, error)
+	DeleteMemoryMatchFacePreset(ctx context.Context, in *DeleteMemoryMatchFacePresetRequest, opts ...grpc.CallOption) (*DeleteMemoryMatchFacePresetResponse, error)
+	ListMemoryMatchBackPresets(ctx context.Context, in *ListMemoryMatchBackPresetsRequest, opts ...grpc.CallOption) (*ListMemoryMatchBackPresetsResponse, error)
+	UseMemoryMatchBackPreset(ctx context.Context, in *UseMemoryMatchBackPresetRequest, opts ...grpc.CallOption) (*UseMemoryMatchBackPresetResponse, error)
 }
 
 type matchClient struct {
@@ -377,6 +391,69 @@ func (c *matchClient) DeleteMemoryMatchAppearance(ctx context.Context, in *Delet
 	return out, nil
 }
 
+func (c *matchClient) ListMemoryMatchFaceGallery(ctx context.Context, in *ListMemoryMatchFaceGalleryRequest, opts ...grpc.CallOption) (*ListMemoryMatchFaceGalleryResponse, error) {
+	out := new(ListMemoryMatchFaceGalleryResponse)
+	err := c.cc.Invoke(ctx, Match_ListMemoryMatchFaceGallery_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) ListMemoryMatchFaceGroups(ctx context.Context, in *ListMemoryMatchFaceGroupsRequest, opts ...grpc.CallOption) (*ListMemoryMatchFaceGroupsResponse, error) {
+	out := new(ListMemoryMatchFaceGroupsResponse)
+	err := c.cc.Invoke(ctx, Match_ListMemoryMatchFaceGroups_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) CreateMemoryMatchFacePreset(ctx context.Context, in *CreateMemoryMatchFacePresetRequest, opts ...grpc.CallOption) (*CreateMemoryMatchFacePresetResponse, error) {
+	out := new(CreateMemoryMatchFacePresetResponse)
+	err := c.cc.Invoke(ctx, Match_CreateMemoryMatchFacePreset_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) UseMemoryMatchFacePreset(ctx context.Context, in *UseMemoryMatchFacePresetRequest, opts ...grpc.CallOption) (*UseMemoryMatchFacePresetResponse, error) {
+	out := new(UseMemoryMatchFacePresetResponse)
+	err := c.cc.Invoke(ctx, Match_UseMemoryMatchFacePreset_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) DeleteMemoryMatchFacePreset(ctx context.Context, in *DeleteMemoryMatchFacePresetRequest, opts ...grpc.CallOption) (*DeleteMemoryMatchFacePresetResponse, error) {
+	out := new(DeleteMemoryMatchFacePresetResponse)
+	err := c.cc.Invoke(ctx, Match_DeleteMemoryMatchFacePreset_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) ListMemoryMatchBackPresets(ctx context.Context, in *ListMemoryMatchBackPresetsRequest, opts ...grpc.CallOption) (*ListMemoryMatchBackPresetsResponse, error) {
+	out := new(ListMemoryMatchBackPresetsResponse)
+	err := c.cc.Invoke(ctx, Match_ListMemoryMatchBackPresets_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *matchClient) UseMemoryMatchBackPreset(ctx context.Context, in *UseMemoryMatchBackPresetRequest, opts ...grpc.CallOption) (*UseMemoryMatchBackPresetResponse, error) {
+	out := new(UseMemoryMatchBackPresetResponse)
+	err := c.cc.Invoke(ctx, Match_UseMemoryMatchBackPreset_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MatchServer is the server API for Match service.
 // All implementations must embed UnimplementedMatchServer
 // for forward compatibility
@@ -413,6 +490,13 @@ type MatchServer interface {
 	ListMemoryMatchAppearances(context.Context, *ListMemoryMatchAppearancesRequest) (*ListMemoryMatchAppearancesResponse, error)
 	SaveMemoryMatchAppearance(context.Context, *SaveMemoryMatchAppearanceRequest) (*SaveMemoryMatchAppearanceResponse, error)
 	DeleteMemoryMatchAppearance(context.Context, *DeleteMemoryMatchAppearanceRequest) (*DeleteMemoryMatchAppearanceResponse, error)
+	ListMemoryMatchFaceGallery(context.Context, *ListMemoryMatchFaceGalleryRequest) (*ListMemoryMatchFaceGalleryResponse, error)
+	ListMemoryMatchFaceGroups(context.Context, *ListMemoryMatchFaceGroupsRequest) (*ListMemoryMatchFaceGroupsResponse, error)
+	CreateMemoryMatchFacePreset(context.Context, *CreateMemoryMatchFacePresetRequest) (*CreateMemoryMatchFacePresetResponse, error)
+	UseMemoryMatchFacePreset(context.Context, *UseMemoryMatchFacePresetRequest) (*UseMemoryMatchFacePresetResponse, error)
+	DeleteMemoryMatchFacePreset(context.Context, *DeleteMemoryMatchFacePresetRequest) (*DeleteMemoryMatchFacePresetResponse, error)
+	ListMemoryMatchBackPresets(context.Context, *ListMemoryMatchBackPresetsRequest) (*ListMemoryMatchBackPresetsResponse, error)
+	UseMemoryMatchBackPreset(context.Context, *UseMemoryMatchBackPresetRequest) (*UseMemoryMatchBackPresetResponse, error)
 	mustEmbedUnimplementedMatchServer()
 }
 
@@ -512,6 +596,27 @@ func (UnimplementedMatchServer) SaveMemoryMatchAppearance(context.Context, *Save
 }
 func (UnimplementedMatchServer) DeleteMemoryMatchAppearance(context.Context, *DeleteMemoryMatchAppearanceRequest) (*DeleteMemoryMatchAppearanceResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteMemoryMatchAppearance not implemented")
+}
+func (UnimplementedMatchServer) ListMemoryMatchFaceGallery(context.Context, *ListMemoryMatchFaceGalleryRequest) (*ListMemoryMatchFaceGalleryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMemoryMatchFaceGallery not implemented")
+}
+func (UnimplementedMatchServer) ListMemoryMatchFaceGroups(context.Context, *ListMemoryMatchFaceGroupsRequest) (*ListMemoryMatchFaceGroupsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMemoryMatchFaceGroups not implemented")
+}
+func (UnimplementedMatchServer) CreateMemoryMatchFacePreset(context.Context, *CreateMemoryMatchFacePresetRequest) (*CreateMemoryMatchFacePresetResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateMemoryMatchFacePreset not implemented")
+}
+func (UnimplementedMatchServer) UseMemoryMatchFacePreset(context.Context, *UseMemoryMatchFacePresetRequest) (*UseMemoryMatchFacePresetResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UseMemoryMatchFacePreset not implemented")
+}
+func (UnimplementedMatchServer) DeleteMemoryMatchFacePreset(context.Context, *DeleteMemoryMatchFacePresetRequest) (*DeleteMemoryMatchFacePresetResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteMemoryMatchFacePreset not implemented")
+}
+func (UnimplementedMatchServer) ListMemoryMatchBackPresets(context.Context, *ListMemoryMatchBackPresetsRequest) (*ListMemoryMatchBackPresetsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListMemoryMatchBackPresets not implemented")
+}
+func (UnimplementedMatchServer) UseMemoryMatchBackPreset(context.Context, *UseMemoryMatchBackPresetRequest) (*UseMemoryMatchBackPresetResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UseMemoryMatchBackPreset not implemented")
 }
 func (UnimplementedMatchServer) mustEmbedUnimplementedMatchServer() {}
 
@@ -1084,6 +1189,132 @@ func _Match_DeleteMemoryMatchAppearance_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Match_ListMemoryMatchFaceGallery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMemoryMatchFaceGalleryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).ListMemoryMatchFaceGallery(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_ListMemoryMatchFaceGallery_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).ListMemoryMatchFaceGallery(ctx, req.(*ListMemoryMatchFaceGalleryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_ListMemoryMatchFaceGroups_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMemoryMatchFaceGroupsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).ListMemoryMatchFaceGroups(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_ListMemoryMatchFaceGroups_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).ListMemoryMatchFaceGroups(ctx, req.(*ListMemoryMatchFaceGroupsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_CreateMemoryMatchFacePreset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateMemoryMatchFacePresetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).CreateMemoryMatchFacePreset(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_CreateMemoryMatchFacePreset_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).CreateMemoryMatchFacePreset(ctx, req.(*CreateMemoryMatchFacePresetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_UseMemoryMatchFacePreset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UseMemoryMatchFacePresetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).UseMemoryMatchFacePreset(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_UseMemoryMatchFacePreset_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).UseMemoryMatchFacePreset(ctx, req.(*UseMemoryMatchFacePresetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_DeleteMemoryMatchFacePreset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteMemoryMatchFacePresetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).DeleteMemoryMatchFacePreset(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_DeleteMemoryMatchFacePreset_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).DeleteMemoryMatchFacePreset(ctx, req.(*DeleteMemoryMatchFacePresetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_ListMemoryMatchBackPresets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMemoryMatchBackPresetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).ListMemoryMatchBackPresets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_ListMemoryMatchBackPresets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).ListMemoryMatchBackPresets(ctx, req.(*ListMemoryMatchBackPresetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Match_UseMemoryMatchBackPreset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UseMemoryMatchBackPresetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MatchServer).UseMemoryMatchBackPreset(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Match_UseMemoryMatchBackPreset_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MatchServer).UseMemoryMatchBackPreset(ctx, req.(*UseMemoryMatchBackPresetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Match_ServiceDesc is the grpc.ServiceDesc for Match service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1214,6 +1445,34 @@ var Match_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteMemoryMatchAppearance",
 			Handler:    _Match_DeleteMemoryMatchAppearance_Handler,
+		},
+		{
+			MethodName: "ListMemoryMatchFaceGallery",
+			Handler:    _Match_ListMemoryMatchFaceGallery_Handler,
+		},
+		{
+			MethodName: "ListMemoryMatchFaceGroups",
+			Handler:    _Match_ListMemoryMatchFaceGroups_Handler,
+		},
+		{
+			MethodName: "CreateMemoryMatchFacePreset",
+			Handler:    _Match_CreateMemoryMatchFacePreset_Handler,
+		},
+		{
+			MethodName: "UseMemoryMatchFacePreset",
+			Handler:    _Match_UseMemoryMatchFacePreset_Handler,
+		},
+		{
+			MethodName: "DeleteMemoryMatchFacePreset",
+			Handler:    _Match_DeleteMemoryMatchFacePreset_Handler,
+		},
+		{
+			MethodName: "ListMemoryMatchBackPresets",
+			Handler:    _Match_ListMemoryMatchBackPresets_Handler,
+		},
+		{
+			MethodName: "UseMemoryMatchBackPreset",
+			Handler:    _Match_UseMemoryMatchBackPreset_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -227,11 +227,37 @@ func (l *MatchLogic) buildMatchConfig(pool *matchpb.Pool) types.MatchConfig {
 	}); err == nil && len(backs.GetItems()) > 0 {
 		for _, item := range backs.GetItems() {
 			config.BackPresets = append(config.BackPresets, types.MatchBackPreset{
-				PresetId: int64(len(config.BackPresets) + 1), Name: item.Name,
+				PresetId: item.Id, Name: item.Name,
 				BackImageUrl: item.ImageUrl, FaceBackgroundImageUrl: item.BackImageUrl,
 			})
 		}
-		config.DefaultBackPresetId = 1
+		config.DefaultBackPresetId = config.BackPresets[0].PresetId
+	}
+	if userID, ok := userctx.FromContext(l.ctx); ok && userID > 0 {
+		if groups, err := l.svcCtx.MatchRpc.ListMemoryMatchFaceGroups(l.ctx, &matchpb.ListMemoryMatchFaceGroupsRequest{
+			UserId: userID,
+		}); err == nil {
+			for _, group := range groups.GetItems() {
+				if group == nil || group.IsSystem || group.Id == 0 {
+					continue
+				}
+				preset := types.MatchFacePreset{
+					PresetId: group.Id, Name: group.Name,
+					Faces: make([]types.MatchFace, 0, len(group.Faces)),
+				}
+				for _, face := range group.Faces {
+					if face == nil {
+						continue
+					}
+					preset.Faces = append(preset.Faces, types.MatchFace{
+						PatternId: face.PatternId, Name: face.Name, ImageUrl: face.ImageUrl,
+					})
+				}
+				if len(preset.Faces) > 0 {
+					config.FacePresets = append(config.FacePresets, preset)
+				}
+			}
+		}
 	}
 
 	for _, prize := range pool.Prizes {
@@ -260,15 +286,33 @@ func (l *MatchLogic) configForPool(poolID int64) (*matchpb.Pool, types.MatchConf
 }
 
 func (l *MatchLogic) appearance(userID, poolID int64) types.MatchAppearance {
-	resp, err := l.svcCtx.MatchRpc.GetAppearance(l.ctx, &matchpb.GetAppearanceRequest{UserId: userID, PoolId: poolID})
-	if err != nil || resp.GetAppearance() == nil {
-		return types.MatchAppearance{OwnedFacePresetIds: []int64{}}
+	out := types.MatchAppearance{FacePresetId: 1, OwnedFacePresetIds: []int64{}}
+	if resp, err := l.svcCtx.MatchRpc.GetAppearance(l.ctx, &matchpb.GetAppearanceRequest{UserId: userID, PoolId: poolID}); err == nil &&
+		resp.GetAppearance() != nil {
+		out.FacePresetId = resp.Appearance.FacePresetId
+		out.BackPresetId = resp.Appearance.BackPresetId
 	}
-	return types.MatchAppearance{
-		FacePresetId:       resp.Appearance.FacePresetId,
-		BackPresetId:       resp.Appearance.BackPresetId,
-		OwnedFacePresetIds: []int64{},
+	if out.FacePresetId <= 0 {
+		out.FacePresetId = 1
 	}
+	if out.BackPresetId <= 0 {
+		if backs, err := l.svcCtx.MatchRpc.ListMemoryMatchBackPresets(l.ctx, &matchpb.ListMemoryMatchBackPresetsRequest{UserId: userID}); err == nil {
+			for _, item := range backs.GetItems() {
+				if item != nil && item.Id > 0 && (item.IsInuse || item.IsDefault) {
+					out.BackPresetId = item.Id
+					break
+				}
+			}
+		}
+	}
+	if groups, err := l.svcCtx.MatchRpc.ListMemoryMatchFaceGroups(l.ctx, &matchpb.ListMemoryMatchFaceGroupsRequest{UserId: userID}); err == nil {
+		for _, group := range groups.GetItems() {
+			if group != nil && !group.IsSystem && group.Id > 0 {
+				out.OwnedFacePresetIds = append(out.OwnedFacePresetIds, group.Id)
+			}
+		}
+	}
+	return out
 }
 
 func (l *MatchLogic) sessionResponse(session *matchpb.Session) types.MatchSessionResp {

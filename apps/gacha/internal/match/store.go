@@ -794,6 +794,12 @@ func (s *Server) GetAppearance(ctx context.Context, in *matchpb.GetAppearanceReq
 		return nil, res.Error
 	}
 	if res.RowsAffected == 0 {
+		if selection, selErr := s.loadPresetSelection(ctx, tenant, in.UserId); selErr == nil &&
+			(selection.FacePresetID > 0 || selection.BackPresetID > 0) {
+			return &matchpb.AppearanceResponse{Appearance: &matchpb.Appearance{
+				FacePresetId: selection.FacePresetID, BackPresetId: selection.BackPresetID,
+			}}, nil
+		}
 		return &matchpb.AppearanceResponse{}, nil
 	}
 	return &matchpb.AppearanceResponse{Appearance: &matchpb.Appearance{

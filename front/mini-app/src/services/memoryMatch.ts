@@ -6,6 +6,10 @@ import type {
   MemoryMatchCompleteResponse,
   MemoryMatchConfigListResponse,
   MemoryMatchConfigResponse,
+  MemoryMatchFaceGalleryResponse,
+  MemoryMatchFaceGroup,
+  MemoryMatchFaceGroupsResponse,
+  MemoryMatchBackPresetsResponse,
   MemoryMatchKingHistoryResponse,
   MemoryMatchKingStatus,
   MemoryMatchPurchaseResponse,
@@ -25,6 +29,37 @@ export function listMemoryMatchConfigs(): Promise<MemoryMatchConfigListResponse>
 
 export function getMemoryMatchConfig(configId: number): Promise<MemoryMatchConfigResponse> {
   return get(`/memory-match/configs/${configId}`)
+}
+
+export function listMemoryMatchFaceGallery(): Promise<MemoryMatchFaceGalleryResponse> {
+  return get('/memory-match/face-gallery')
+}
+
+export function listMemoryMatchFaceGroups(id?: number): Promise<MemoryMatchFaceGroupsResponse> {
+  return get('/memory-match/face-groups', id ? { id } : undefined)
+}
+
+export function createMemoryMatchFacePreset(body: {
+  name: string
+  imageUrls: string[]
+}): Promise<MemoryMatchFaceGroup> {
+  return post('/memory-match/face-presets', body)
+}
+
+export function useMemoryMatchFacePreset(presetId: number): Promise<{ updated: boolean }> {
+  return post(`/memory-match/face-presets/${encodeURIComponent(String(presetId))}/use`, {})
+}
+
+export function deleteMemoryMatchFacePreset(presetId: number): Promise<{ deleted: boolean }> {
+  return post(`/memory-match/face-presets/${encodeURIComponent(String(presetId))}/delete`, {})
+}
+
+export function listMemoryMatchBackPresets(): Promise<MemoryMatchBackPresetsResponse> {
+  return get('/memory-match/back-presets')
+}
+
+export function useMemoryMatchBackPreset(backId: number): Promise<{ updated: boolean }> {
+  return post(`/memory-match/back-presets/${encodeURIComponent(String(backId))}/use`, {})
 }
 
 // 报价：与购买共用同一个 Idempotency-Key，购买时后端复用该报价

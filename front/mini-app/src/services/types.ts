@@ -732,7 +732,12 @@ export interface MemoryMatchFaceItem {
 export interface MemoryMatchFacePreset {
   presetId: number
   name: string
+  coverImageUrl?: string
   faces: MemoryMatchFaceItem[]
+  systemFaceId?: number
+  isSystem?: boolean
+  isSystemInuse?: boolean
+  isSelfInuse?: boolean
 }
 
 // 背面预设
@@ -833,6 +838,52 @@ export interface MemoryMatchConfigResponse {
   config: MemoryMatchConfigDetail
   king: MemoryMatchKingStatus
   appearance: MemoryMatchAppearanceView
+}
+
+export interface MemoryMatchFaceGalleryItem {
+  id: number | string
+  imageUrl: string
+}
+
+export interface MemoryMatchFaceGalleryResponse {
+  items: MemoryMatchFaceGalleryItem[]
+  total: number
+}
+
+export interface MemoryMatchFaceGroupFace {
+  patternId: number
+  name: string
+  imageUrl: string
+}
+
+export interface MemoryMatchFaceGroup {
+  id: number
+  name: string
+  coverImageUrl: string
+  faces: MemoryMatchFaceGroupFace[]
+  systemFaceId?: number
+  isSystem?: boolean
+  isSystemInuse?: boolean
+  isSelfInuse?: boolean
+}
+
+export interface MemoryMatchFaceGroupsResponse {
+  items: MemoryMatchFaceGroup[]
+  total: number
+}
+
+export interface MemoryMatchBackPresetItem {
+  id: number
+  name: string
+  imageUrl: string
+  backImageUrl: string
+  isDefault: boolean
+  isInuse: boolean
+}
+
+export interface MemoryMatchBackPresetsResponse {
+  items: MemoryMatchBackPresetItem[]
+  total: number
 }
 
 // 对对碰主题摘要（玩家端主题列表）

@@ -335,3 +335,70 @@ type MatchRecordListResp struct {
 	List  []MatchRecordItem `json:"list"`
 	Total int64             `json:"total"`
 }
+
+type MatchFaceGalleryItem struct {
+	Id       int64  `json:"id"`
+	ImageUrl string `json:"imageUrl"`
+}
+
+type MatchFaceGalleryResp struct {
+	Items []MatchFaceGalleryItem `json:"items"`
+	Total int64                  `json:"total"`
+}
+
+type MatchFaceGroupFace struct {
+	PatternId int32  `json:"patternId"`
+	Name      string `json:"name"`
+	ImageUrl  string `json:"imageUrl"`
+}
+
+type MatchFaceGroup struct {
+	Id            int64                `json:"id"`
+	Name          string               `json:"name"`
+	CoverImageUrl string               `json:"coverImageUrl"`
+	Faces         []MatchFaceGroupFace `json:"faces"`
+	SystemFaceId  int64                `json:"systemFaceId,omitempty"`
+	IsSystem      bool                 `json:"isSystem"`
+	IsSystemInuse bool                 `json:"isSystemInuse"`
+	IsSelfInuse   bool                 `json:"isSelfInuse"`
+}
+
+type MatchFaceGroupsResp struct {
+	Items []MatchFaceGroup `json:"items"`
+	Total int64            `json:"total"`
+}
+
+type MatchFaceGroupQueryReq struct {
+	Id int64 `form:"id,optional"`
+}
+
+type MatchCreateFacePresetReq struct {
+	Name      string   `json:"name"`
+	ImageUrls []string `json:"imageUrls"`
+}
+
+type MatchPresetIdReq struct {
+	Id int64 `path:"id" validate:"gte=1"`
+}
+
+type MatchUpdatedResp struct {
+	Updated bool `json:"updated"`
+}
+
+type MatchDeletedResp struct {
+	Deleted bool `json:"deleted"`
+}
+
+type MatchBackPresetItem struct {
+	Id           int64  `json:"id"`
+	Name         string `json:"name"`
+	ImageUrl     string `json:"imageUrl"`
+	BackImageUrl string `json:"backImageUrl"`
+	IsDefault    bool   `json:"isDefault"`
+	IsInuse      bool   `json:"isInuse"`
+}
+
+type MatchBackPresetsResp struct {
+	Items []MatchBackPresetItem `json:"items"`
+	Total int64                 `json:"total"`
+}
