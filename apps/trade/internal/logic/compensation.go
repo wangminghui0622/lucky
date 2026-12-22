@@ -402,6 +402,20 @@ func decodeSettlePayload(inst *saga.Instance) (*orderSettlePayload, error) {
 // RunWalletSettlementSaga 用于钱包购物开奖后的扣款、核销报价和订单履约。
 // 任一步失败会保留实例，由 recovery worker 继续推进。
 func RunWalletSettlementSaga(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order) (*saga.Instance, error) {
+	return runSettlementSaga(ctx, svcCtx, order, true, "wallet order settled")
+}
+
+// RunPaidOrderSettlementSaga 用于外部支付已确认、开奖完成后核销报价并履约。
+// 外部支付没有资产冻结单，因此跳过 CaptureHold 步骤。
+func RunPaidOrderSettlementSaga(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order, reason string) (*saga.Instance, error) {
+	if reason == "" {
+		reason = "external order settled"
+	}
+	return runSettlementSaga(ctx, svcCtx, order, false, reason)
+}
+
+func runSettlementSaga(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order,
+	captureHolds bool, reason string) (*saga.Instance, error) {
 	if svcCtx == nil || order == nil || order.RequestID == "" {
 		return nil, errors.New("invalid order settlement saga request")
 	}
@@ -422,10 +436,17 @@ func RunWalletSettlementSaga(ctx context.Context, svcCtx *svc.ServiceContext, or
 	if order.QuoteToken == "" {
 		cashFen = order.AmountFen
 	}
+	if !captureHolds {
+		cashFen = 0
+	}
+	loyaltyDebit := order.LoyaltyPointsDebit
+	if !captureHolds {
+		loyaltyDebit = 0
+	}
 	payload, err := json.Marshal(orderSettlePayload{
 		RequestID: order.RequestID, AmountFen: order.AmountFen, PaymentID: order.PaymentID,
-		QuoteToken: order.QuoteToken, Reason: "wallet order settled",
-		CashFen: cashFen, LoyaltyPointsDebit: order.LoyaltyPointsDebit,
+		QuoteToken: order.QuoteToken, Reason: reason,
+		CashFen: cashFen, LoyaltyPointsDebit: loyaltyDebit,
 	})
 	if err != nil {
 		return nil, err

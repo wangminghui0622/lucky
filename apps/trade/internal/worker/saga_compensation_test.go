@@ -140,6 +140,52 @@ func TestWalletSettlementUsesSaga(t *testing.T) {
 	}
 }
 
+func TestPaidOrderSettlementUsesSagaWithoutHolds(t *testing.T) {
+	db, svcCtx, assets, marketing, _ := openTradeSagaTest(t)
+	ctx := tenantctx.WithTenant(context.Background(), 1)
+	requestID := fmt.Sprintf("trade-saga-paid-settle-%d", time.Now().UnixNano())
+	cleanupTradeSagaOrder(t, db, requestID, logic.SagaTypeOrderSettle)
+	if _, err := svcCtx.Store.Create(ctx, requestID, "key-paid-settle", "hash-paid-settle", 1001, 1000001,
+		store.ModeGashapon, 1, 100, 2, 0, false, "{}", "{}", strings.Repeat("p", 64), time.Now().Add(time.Hour)); err != nil {
+		t.Fatalf("create order: %v", err)
+	}
+	if err := svcCtx.Store.SaveQuote(ctx, requestID, store.QuoteContext{
+		QuoteToken: "quote-paid-settle", GrossFen: 100, PayableFen: 100, CashFen: 100,
+	}); err != nil {
+		t.Fatalf("save quote: %v", err)
+	}
+	if _, err := svcCtx.Store.MarkPaying(ctx, requestID, 100, "pay-paid-settle"); err != nil {
+		t.Fatalf("mark paying: %v", err)
+	}
+	if err := svcCtx.Store.Update(ctx, requestID, 100, store.PaymentStatusPaid, store.OrderStatusDrawn, "pay-paid-settle"); err != nil {
+		t.Fatalf("mark drawn: %v", err)
+	}
+	order, err := svcCtx.Store.Get(ctx, requestID)
+	if err != nil {
+		t.Fatalf("load drawn order: %v", err)
+	}
+	inst, err := logic.RunPaidOrderSettlementSaga(ctx, svcCtx, order, "external payment granted")
+	if err != nil {
+		t.Fatalf("paid settlement saga: %v", err)
+	}
+	if inst == nil || inst.State != saga.StateCompleted || inst.StepIndex != 4 {
+		t.Fatalf("unexpected paid settlement saga: %+v", inst)
+	}
+	got, err := svcCtx.Store.Get(ctx, requestID)
+	if err != nil {
+		t.Fatalf("reload granted order: %v", err)
+	}
+	if got.OrderStatus != store.OrderStatusGranted || got.PaymentStatus != store.PaymentStatusPaid {
+		t.Fatalf("unexpected granted order: status=%d payment=%d", got.OrderStatus, got.PaymentStatus)
+	}
+	if len(assets.captured) != 0 {
+		t.Fatalf("external paid settlement must not capture wallet holds: %v", assets.captured)
+	}
+	if len(marketing.committed) != 1 || marketing.committed[0] != "quote-paid-settle" {
+		t.Fatalf("unexpected quote commits: %v", marketing.committed)
+	}
+}
+
 func TestPaidFailureCompensationUsesSaga(t *testing.T) {
 	db, svcCtx, assets, marketing, gacha := openTradeSagaTest(t)
 	ctx := tenantctx.WithTenant(context.Background(), 1)

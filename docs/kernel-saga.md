@@ -125,7 +125,7 @@ trade 当前已接入的 SAGA 类型（统一定义在 `apps/trade/internal/logi
 | `trade.wallet.expire` | 钱包/零现金订单过期 | 释放冻结/报价/库存 → 订单 EXPIRED |
 | `trade.order.cancel` | 用户取消订单 | 释放冻结/报价/库存 → 订单 CLOSED |
 | `trade.order.abort` | 钱包购买失败中止 | 释放冻结/报价/库存 → 订单 FAILED |
-| `trade.order.settle` | 钱包/无限赏开奖后结算 | 捕获现金/积分冻结 → 核销报价 → 订单 GRANTED |
+| `trade.order.settle` | 钱包/无限赏/外部支付开奖后结算 | 钱包路径先捕获现金/积分冻结（外部支付跳过）→ 核销报价 → 订单 GRANTED |
 | `trade.paid.refund` | 已支付但预占/开奖确定失败 | 释放库存 → 渠道退款 → 释放报价 → 订单 REFUNDED/FAILED |
 
 同步路径会立即推进实例；若下游暂时失败，实例保留为待重试状态并返回可重试错误，

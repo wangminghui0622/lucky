@@ -11,6 +11,7 @@ import (
 	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/internal/svc"
 	"lucky/apps/trade/trade"
+	"lucky/pkg/utils/saga"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/google/uuid"
@@ -146,20 +147,26 @@ func (f *paymentFlow) grantPaid(ctx context.Context, order *store.Order) (*store
 			return nil, mapError(f.ctx, err)
 		}
 	}
-	if err := commitMarketingQuote(ctx, f.svcCtx, order.QuoteToken); err != nil {
-		// 奖品已产生，保留 DRAWN，等待恢复任务或查单重试提交报价。
+	if err := f.settlePaidOrder(ctx, order, "external payment granted"); err != nil {
 		return nil, err
 	}
-	if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusGranted, order.PaymentID); err != nil {
-		return nil, mapError(f.ctx, err)
-	}
-	_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, order.OrderStatus, store.OrderStatusGranted, "external payment granted")
 
 	updated, err := f.svcCtx.Store.Get(f.ctx, order.RequestID)
 	if err != nil {
 		return nil, mapError(f.ctx, err)
 	}
 	return updated, nil
+}
+
+func (f *paymentFlow) settlePaidOrder(ctx context.Context, order *store.Order, reason string) error {
+	inst, err := RunPaidOrderSettlementSaga(ctx, f.svcCtx, order, reason)
+	if err != nil {
+		return err
+	}
+	if inst == nil || inst.State != saga.StateCompleted {
+		return status.Error(codes.Unavailable, "order settlement is pending, retry")
+	}
+	return nil
 }
 
 // reserveGashaponPaid 在外部支付确认后、Draw 之前预占吉祥赏库存。
@@ -208,7 +215,6 @@ func (f *paymentFlow) refundGashaponPaid(ctx context.Context, order *store.Order
 }
 
 func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) (*store.Order, error) {
-	from := order.OrderStatus
 	if store.IsOrderBeforeDrawn(order.OrderStatus) {
 		if _, err := f.svcCtx.Gacha.Infinite().Draw(ctx, &infinitepb.DrawRequest{
 			RequestId: order.RequestID, PoolId: order.PoolID, UserId: order.UserID, Count: order.Count,
@@ -224,13 +230,9 @@ func (f *paymentFlow) syncInfinitePaid(ctx context.Context, order *store.Order) 
 			return nil, mapError(f.ctx, err)
 		}
 	}
-	if err := commitMarketingQuote(ctx, f.svcCtx, order.QuoteToken); err != nil {
+	if err := f.settlePaidOrder(ctx, order, "infinite external payment granted"); err != nil {
 		return nil, err
 	}
-	if err := f.svcCtx.Store.Update(f.ctx, order.RequestID, order.AmountFen, store.PaymentStatusPaid, store.OrderStatusGranted, order.PaymentID); err != nil {
-		return nil, mapError(f.ctx, err)
-	}
-	_ = f.svcCtx.Store.AddLog(f.ctx, order.RequestID, from, store.OrderStatusGranted, "infinite external payment granted")
 	updated, err := f.svcCtx.Store.Get(f.ctx, order.RequestID)
 	if err != nil {
 		return nil, mapError(f.ctx, err)
