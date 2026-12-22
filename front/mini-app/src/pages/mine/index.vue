@@ -93,6 +93,13 @@ function goAddress() {
   })
 }
 
+function goAfterSales() {
+  uni.navigateTo({
+    url: '/pages/after-sales/index',
+    fail: () => uni.reLaunch({ url: '/pages/after-sales/index' }),
+  })
+}
+
 function showAssets() {
   uni.showModal({
     title: t('mine.assetsTitle'),
@@ -191,6 +198,11 @@ function onLogout() {
       <view class="menu-row" @click="goAddress">
         <uni-icons type="location-filled" size="21" color="#f0f5ed" />
         <text class="menu-label">地址管理</text>
+        <uni-icons type="right" size="15" color="#626b5f" />
+      </view>
+      <view class="menu-row" @click="goAfterSales">
+        <uni-icons type="wallet" size="21" color="#f0f5ed" />
+        <text class="menu-label">售后 / 退款申请</text>
         <uni-icons type="right" size="15" color="#626b5f" />
       </view>
       <!-- #ifdef MP-WEIXIN -->

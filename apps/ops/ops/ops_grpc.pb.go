@@ -69,6 +69,8 @@ const (
 	Ops_RefundRechargeOrders_FullMethodName           = "/ops.Ops/RefundRechargeOrders"
 	Ops_ListRefundOrders_FullMethodName               = "/ops.Ops/ListRefundOrders"
 	Ops_OperateRefundOrder_FullMethodName             = "/ops.Ops/OperateRefundOrder"
+	Ops_GetUserAfterSales_FullMethodName              = "/ops.Ops/GetUserAfterSales"
+	Ops_CreateUserAfterSale_FullMethodName            = "/ops.Ops/CreateUserAfterSale"
 	Ops_GetRefundAutoConfig_FullMethodName            = "/ops.Ops/GetRefundAutoConfig"
 	Ops_UpdateRefundAutoConfig_FullMethodName         = "/ops.Ops/UpdateRefundAutoConfig"
 	Ops_ListShipmentOrders_FullMethodName             = "/ops.Ops/ListShipmentOrders"
@@ -166,6 +168,8 @@ type OpsClient interface {
 	RefundRechargeOrders(ctx context.Context, in *RefundRechargeOrdersRequest, opts ...grpc.CallOption) (*RefundRechargeOrdersReply, error)
 	ListRefundOrders(ctx context.Context, in *ListRefundOrdersRequest, opts ...grpc.CallOption) (*ListRefundOrdersReply, error)
 	OperateRefundOrder(ctx context.Context, in *OperateRefundOrderRequest, opts ...grpc.CallOption) (*RefundOrder, error)
+	GetUserAfterSales(ctx context.Context, in *GetUserAfterSalesRequest, opts ...grpc.CallOption) (*GetUserAfterSalesReply, error)
+	CreateUserAfterSale(ctx context.Context, in *CreateUserAfterSaleRequest, opts ...grpc.CallOption) (*CreateUserAfterSaleReply, error)
 	GetRefundAutoConfig(ctx context.Context, in *GetRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error)
 	UpdateRefundAutoConfig(ctx context.Context, in *UpdateRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error)
 	ListShipmentOrders(ctx context.Context, in *ListShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error)
@@ -654,6 +658,24 @@ func (c *opsClient) OperateRefundOrder(ctx context.Context, in *OperateRefundOrd
 	return out, nil
 }
 
+func (c *opsClient) GetUserAfterSales(ctx context.Context, in *GetUserAfterSalesRequest, opts ...grpc.CallOption) (*GetUserAfterSalesReply, error) {
+	out := new(GetUserAfterSalesReply)
+	err := c.cc.Invoke(ctx, Ops_GetUserAfterSales_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *opsClient) CreateUserAfterSale(ctx context.Context, in *CreateUserAfterSaleRequest, opts ...grpc.CallOption) (*CreateUserAfterSaleReply, error) {
+	out := new(CreateUserAfterSaleReply)
+	err := c.cc.Invoke(ctx, Ops_CreateUserAfterSale_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *opsClient) GetRefundAutoConfig(ctx context.Context, in *GetRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error) {
 	out := new(RefundAutoConfig)
 	err := c.cc.Invoke(ctx, Ops_GetRefundAutoConfig_FullMethodName, in, out, opts...)
@@ -941,6 +963,8 @@ type OpsServer interface {
 	RefundRechargeOrders(context.Context, *RefundRechargeOrdersRequest) (*RefundRechargeOrdersReply, error)
 	ListRefundOrders(context.Context, *ListRefundOrdersRequest) (*ListRefundOrdersReply, error)
 	OperateRefundOrder(context.Context, *OperateRefundOrderRequest) (*RefundOrder, error)
+	GetUserAfterSales(context.Context, *GetUserAfterSalesRequest) (*GetUserAfterSalesReply, error)
+	CreateUserAfterSale(context.Context, *CreateUserAfterSaleRequest) (*CreateUserAfterSaleReply, error)
 	GetRefundAutoConfig(context.Context, *GetRefundAutoConfigRequest) (*RefundAutoConfig, error)
 	UpdateRefundAutoConfig(context.Context, *UpdateRefundAutoConfigRequest) (*RefundAutoConfig, error)
 	ListShipmentOrders(context.Context, *ListShipmentOrdersRequest) (*ListShipmentOrdersReply, error)
@@ -1125,6 +1149,12 @@ func (UnimplementedOpsServer) ListRefundOrders(context.Context, *ListRefundOrder
 }
 func (UnimplementedOpsServer) OperateRefundOrder(context.Context, *OperateRefundOrderRequest) (*RefundOrder, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method OperateRefundOrder not implemented")
+}
+func (UnimplementedOpsServer) GetUserAfterSales(context.Context, *GetUserAfterSalesRequest) (*GetUserAfterSalesReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserAfterSales not implemented")
+}
+func (UnimplementedOpsServer) CreateUserAfterSale(context.Context, *CreateUserAfterSaleRequest) (*CreateUserAfterSaleReply, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateUserAfterSale not implemented")
 }
 func (UnimplementedOpsServer) GetRefundAutoConfig(context.Context, *GetRefundAutoConfigRequest) (*RefundAutoConfig, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetRefundAutoConfig not implemented")
@@ -2111,6 +2141,42 @@ func _Ops_OperateRefundOrder_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Ops_GetUserAfterSales_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserAfterSalesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).GetUserAfterSales(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_GetUserAfterSales_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).GetUserAfterSales(ctx, req.(*GetUserAfterSalesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Ops_CreateUserAfterSale_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateUserAfterSaleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OpsServer).CreateUserAfterSale(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Ops_CreateUserAfterSale_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OpsServer).CreateUserAfterSale(ctx, req.(*CreateUserAfterSaleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Ops_GetRefundAutoConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetRefundAutoConfigRequest)
 	if err := dec(in); err != nil {
@@ -2749,6 +2815,14 @@ var Ops_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OperateRefundOrder",
 			Handler:    _Ops_OperateRefundOrder_Handler,
+		},
+		{
+			MethodName: "GetUserAfterSales",
+			Handler:    _Ops_GetUserAfterSales_Handler,
+		},
+		{
+			MethodName: "CreateUserAfterSale",
+			Handler:    _Ops_CreateUserAfterSale_Handler,
 		},
 		{
 			MethodName: "GetRefundAutoConfig",

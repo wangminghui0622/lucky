@@ -602,6 +602,56 @@ type TradeConfigResp struct {
 	BidMaxBps int64 `json:"bidMaxBps"`
 }
 
+type AfterSaleLimits struct {
+	RefundLimitFen      int64 `json:"refundLimitFen"`
+	RefundLimitCount    int64 `json:"refundLimitCount"`
+	EffectiveLimitFen   int64 `json:"effectiveLimitFen"`
+	EffectiveLimitCount int64 `json:"effectiveLimitCount"`
+	UsedAmountFen       int64 `json:"usedAmountFen"`
+	UsedCount           int64 `json:"usedCount"`
+	RemainingAmountFen  int64 `json:"remainingAmountFen"`
+	RemainingCount      int64 `json:"remainingCount"`
+}
+
+type AfterSaleRequest struct {
+	RequestId               string `json:"requestId"`
+	OrderNo                 string `json:"orderNo"`
+	AmountFen               int64  `json:"amountFen"`
+	Status                  int32  `json:"status"`
+	StatusText              string `json:"statusText"`
+	Source                  string `json:"source"`
+	ApplyReason             string `json:"applyReason"`
+	AutoApproved            bool   `json:"autoApproved"`
+	AutoApproveAtUnixMillis int64  `json:"autoApproveAtUnixMillis"`
+	AuditRemark             string `json:"auditRemark"`
+	ErrorMessage            string `json:"errorMessage"`
+	CreatedAt               int64  `json:"createdAt"`
+	UpdatedAt               int64  `json:"updatedAt"`
+}
+
+type AfterSaleOrder struct {
+	OrderNo             string            `json:"orderNo"`
+	AmountFen           int64             `json:"amountFen"`
+	Currency            string            `json:"currency"`
+	Status              int32             `json:"status"`
+	StatusText          string            `json:"statusText"`
+	PaidAtUnixMillis    int64             `json:"paidAtUnixMillis"`
+	CreatedAtUnixMillis int64             `json:"createdAtUnixMillis"`
+	CanApply            bool              `json:"canApply"`
+	Request             *AfterSaleRequest `json:"request,omitempty"`
+}
+
+type AfterSaleOverviewResp struct {
+	Limits   AfterSaleLimits    `json:"limits"`
+	Orders   []AfterSaleOrder   `json:"orders"`
+	Requests []AfterSaleRequest `json:"requests"`
+}
+
+type CreateAfterSaleReq struct {
+	OrderNo string `json:"orderNo"`
+	Reason  string `json:"reason"`
+}
+
 type TradeItem struct {
 	AssetId    string `json:"assetId"`
 	SkuId      string `json:"skuId"`

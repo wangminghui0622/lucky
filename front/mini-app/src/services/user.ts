@@ -95,3 +95,56 @@ export function bindInviteCode(code: string): Promise<BindInviteResult> {
 export function listInviteRecords(): Promise<InviteRecordsResponse> {
   return get<InviteRecordsResponse>('/user/invite/records')
 }
+
+export interface AfterSaleLimits {
+  refundLimitFen: number
+  refundLimitCount: number
+  effectiveLimitFen: number
+  effectiveLimitCount: number
+  usedAmountFen: number
+  usedCount: number
+  remainingAmountFen: number
+  remainingCount: number
+}
+
+export interface AfterSaleRequest {
+  requestId: string
+  orderNo: string
+  amountFen: number
+  status: number
+  statusText: string
+  source: string
+  applyReason: string
+  autoApproved: boolean
+  autoApproveAtUnixMillis: number
+  auditRemark: string
+  errorMessage: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface AfterSaleOrder {
+  orderNo: string
+  amountFen: number
+  currency: string
+  status: number
+  statusText: string
+  paidAtUnixMillis: number
+  createdAtUnixMillis: number
+  canApply: boolean
+  request?: AfterSaleRequest
+}
+
+export interface AfterSaleOverview {
+  limits: AfterSaleLimits
+  orders: AfterSaleOrder[]
+  requests: AfterSaleRequest[]
+}
+
+export function getAfterSaleOverview(): Promise<AfterSaleOverview> {
+  return get<AfterSaleOverview>('/user/after-sales')
+}
+
+export function createAfterSaleRequest(orderNo: string, reason: string): Promise<AfterSaleRequest> {
+  return post<AfterSaleRequest>('/user/after-sales', { orderNo, reason })
+}

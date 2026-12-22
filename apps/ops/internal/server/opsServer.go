@@ -290,6 +290,16 @@ func (s *OpsServer) OperateRefundOrder(ctx context.Context, in *ops.OperateRefun
 	return l.OperateRefundOrder(in)
 }
 
+func (s *OpsServer) GetUserAfterSales(ctx context.Context, in *ops.GetUserAfterSalesRequest) (*ops.GetUserAfterSalesReply, error) {
+	l := logic.NewGetUserAfterSalesLogic(ctx, s.svcCtx)
+	return l.GetUserAfterSales(in)
+}
+
+func (s *OpsServer) CreateUserAfterSale(ctx context.Context, in *ops.CreateUserAfterSaleRequest) (*ops.CreateUserAfterSaleReply, error) {
+	l := logic.NewCreateUserAfterSaleLogic(ctx, s.svcCtx)
+	return l.CreateUserAfterSale(in)
+}
+
 func (s *OpsServer) GetRefundAutoConfig(ctx context.Context, in *ops.GetRefundAutoConfigRequest) (*ops.RefundAutoConfig, error) {
 	l := logic.NewGetRefundAutoConfigLogic(ctx, s.svcCtx)
 	return l.GetRefundAutoConfig(in)

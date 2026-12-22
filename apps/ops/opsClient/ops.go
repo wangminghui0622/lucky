@@ -45,6 +45,8 @@ type (
 	CouponRewardReference                 = ops.CouponRewardReference
 	CreateRoleRequest                     = ops.CreateRoleRequest
 	CreateTaskPlanDraftRequest            = ops.CreateTaskPlanDraftRequest
+	CreateUserAfterSaleReply              = ops.CreateUserAfterSaleReply
+	CreateUserAfterSaleRequest            = ops.CreateUserAfterSaleRequest
 	CreateUserShipmentOrderItem           = ops.CreateUserShipmentOrderItem
 	CreateUserShipmentOrderRequest        = ops.CreateUserShipmentOrderRequest
 	Dashboard                             = ops.Dashboard
@@ -59,6 +61,8 @@ type (
 	GetShipmentOrderRequest               = ops.GetShipmentOrderRequest
 	GetTaskPlanPublicationApprovalRequest = ops.GetTaskPlanPublicationApprovalRequest
 	GetTaskPlanRequest                    = ops.GetTaskPlanRequest
+	GetUserAfterSalesReply                = ops.GetUserAfterSalesReply
+	GetUserAfterSalesRequest              = ops.GetUserAfterSalesRequest
 	GetUserShipmentOrderRequest           = ops.GetUserShipmentOrderRequest
 	GetWalletResetTaskRequest             = ops.GetWalletResetTaskRequest
 	InventoryRewardReference              = ops.InventoryRewardReference
@@ -176,6 +180,9 @@ type (
 	UpdateRoleRequest                     = ops.UpdateRoleRequest
 	UpdateShipmentOrderRequest            = ops.UpdateShipmentOrderRequest
 	UpdateWalletResetConfigRequest        = ops.UpdateWalletResetConfigRequest
+	UserAfterSaleLimits                   = ops.UserAfterSaleLimits
+	UserAfterSaleOrder                    = ops.UserAfterSaleOrder
+	UserAfterSaleRequest                  = ops.UserAfterSaleRequest
 	UserBagItem                           = ops.UserBagItem
 	UserProfitCurvePoint                  = ops.UserProfitCurvePoint
 	WalletResetTask                       = ops.WalletResetTask
@@ -253,6 +260,8 @@ type (
 		RefundRechargeOrders(ctx context.Context, in *RefundRechargeOrdersRequest, opts ...grpc.CallOption) (*RefundRechargeOrdersReply, error)
 		ListRefundOrders(ctx context.Context, in *ListRefundOrdersRequest, opts ...grpc.CallOption) (*ListRefundOrdersReply, error)
 		OperateRefundOrder(ctx context.Context, in *OperateRefundOrderRequest, opts ...grpc.CallOption) (*RefundOrder, error)
+		GetUserAfterSales(ctx context.Context, in *GetUserAfterSalesRequest, opts ...grpc.CallOption) (*GetUserAfterSalesReply, error)
+		CreateUserAfterSale(ctx context.Context, in *CreateUserAfterSaleRequest, opts ...grpc.CallOption) (*CreateUserAfterSaleReply, error)
 		GetRefundAutoConfig(ctx context.Context, in *GetRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error)
 		UpdateRefundAutoConfig(ctx context.Context, in *UpdateRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error)
 		ListShipmentOrders(ctx context.Context, in *ListShipmentOrdersRequest, opts ...grpc.CallOption) (*ListShipmentOrdersReply, error)
@@ -559,6 +568,16 @@ func (m *defaultOps) ListRefundOrders(ctx context.Context, in *ListRefundOrdersR
 func (m *defaultOps) OperateRefundOrder(ctx context.Context, in *OperateRefundOrderRequest, opts ...grpc.CallOption) (*RefundOrder, error) {
 	client := ops.NewOpsClient(m.cli.Conn())
 	return client.OperateRefundOrder(ctx, in, opts...)
+}
+
+func (m *defaultOps) GetUserAfterSales(ctx context.Context, in *GetUserAfterSalesRequest, opts ...grpc.CallOption) (*GetUserAfterSalesReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.GetUserAfterSales(ctx, in, opts...)
+}
+
+func (m *defaultOps) CreateUserAfterSale(ctx context.Context, in *CreateUserAfterSaleRequest, opts ...grpc.CallOption) (*CreateUserAfterSaleReply, error) {
+	client := ops.NewOpsClient(m.cli.Conn())
+	return client.CreateUserAfterSale(ctx, in, opts...)
 }
 
 func (m *defaultOps) GetRefundAutoConfig(ctx context.Context, in *GetRefundAutoConfigRequest, opts ...grpc.CallOption) (*RefundAutoConfig, error) {

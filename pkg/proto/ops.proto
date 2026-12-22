@@ -86,6 +86,8 @@ service Ops {
     rpc RefundRechargeOrders(RefundRechargeOrdersRequest) returns (RefundRechargeOrdersReply);
     rpc ListRefundOrders(ListRefundOrdersRequest) returns (ListRefundOrdersReply);
     rpc OperateRefundOrder(OperateRefundOrderRequest) returns (RefundOrder);
+    rpc GetUserAfterSales(GetUserAfterSalesRequest) returns (GetUserAfterSalesReply);
+    rpc CreateUserAfterSale(CreateUserAfterSaleRequest) returns (CreateUserAfterSaleReply);
     rpc GetRefundAutoConfig(GetRefundAutoConfigRequest) returns (RefundAutoConfig);
     rpc UpdateRefundAutoConfig(UpdateRefundAutoConfigRequest) returns (RefundAutoConfig);
     rpc ListShipmentOrders(ListShipmentOrdersRequest) returns (ListShipmentOrdersReply);
@@ -1467,3 +1469,50 @@ message ListUserBagItemsRequest {
 message ListUserBagItemsReply { repeated UserBagItem items = 1; uint64 total = 2; }
 message RecycleUserBagItemsRequest { uint64 tenant_id = 1; repeated uint64 ids = 2; }
 message RecycleUserBagItemsReply { uint32 recycled = 1; }
+
+// ---- 用户售后 / 充值退款申请 ----
+message UserAfterSaleLimits {
+    int64 refund_limit_fen = 1;
+    int64 refund_limit_count = 2;
+    int64 effective_limit_fen = 3;
+    int64 effective_limit_count = 4;
+    int64 used_amount_fen = 5;
+    int64 used_count = 6;
+    int64 remaining_amount_fen = 7;
+    int64 remaining_count = 8;
+}
+message UserAfterSaleRequest {
+    uint64 id = 1;
+    string order_no = 2;
+    int64 amount_fen = 3;
+    int32 status = 4;
+    string apply_reason = 5;
+    string audit_remark = 6;
+    int64 created_at_unix_millis = 7;
+    int64 updated_at_unix_millis = 8;
+}
+message UserAfterSaleOrder {
+    string order_no = 1;
+    int64 amount_fen = 2;
+    int32 status = 3;
+    int64 paid_at_unix_millis = 4;
+    int64 created_at_unix_millis = 5;
+}
+message GetUserAfterSalesRequest {
+    uint64 tenant_id = 1;
+    uint64 user_id = 2;
+}
+message GetUserAfterSalesReply {
+    UserAfterSaleLimits limits = 1;
+    repeated UserAfterSaleOrder orders = 2;
+    repeated UserAfterSaleRequest requests = 3;
+}
+message CreateUserAfterSaleRequest {
+    uint64 tenant_id = 1;
+    uint64 user_id = 2;
+    string order_no = 3;
+    string reason = 4;
+}
+message CreateUserAfterSaleReply {
+    UserAfterSaleRequest request = 1;
+}

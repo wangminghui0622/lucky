@@ -14285,6 +14285,507 @@ func (x *RecycleUserBagItemsReply) GetRecycled() uint32 {
 	return 0
 }
 
+// ---- 用户售后 / 充值退款申请 ----
+type UserAfterSaleLimits struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	RefundLimitFen      int64                  `protobuf:"varint,1,opt,name=refund_limit_fen,json=refundLimitFen,proto3" json:"refund_limit_fen,omitempty"`
+	RefundLimitCount    int64                  `protobuf:"varint,2,opt,name=refund_limit_count,json=refundLimitCount,proto3" json:"refund_limit_count,omitempty"`
+	EffectiveLimitFen   int64                  `protobuf:"varint,3,opt,name=effective_limit_fen,json=effectiveLimitFen,proto3" json:"effective_limit_fen,omitempty"`
+	EffectiveLimitCount int64                  `protobuf:"varint,4,opt,name=effective_limit_count,json=effectiveLimitCount,proto3" json:"effective_limit_count,omitempty"`
+	UsedAmountFen       int64                  `protobuf:"varint,5,opt,name=used_amount_fen,json=usedAmountFen,proto3" json:"used_amount_fen,omitempty"`
+	UsedCount           int64                  `protobuf:"varint,6,opt,name=used_count,json=usedCount,proto3" json:"used_count,omitempty"`
+	RemainingAmountFen  int64                  `protobuf:"varint,7,opt,name=remaining_amount_fen,json=remainingAmountFen,proto3" json:"remaining_amount_fen,omitempty"`
+	RemainingCount      int64                  `protobuf:"varint,8,opt,name=remaining_count,json=remainingCount,proto3" json:"remaining_count,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *UserAfterSaleLimits) Reset() {
+	*x = UserAfterSaleLimits{}
+	mi := &file_ops_proto_msgTypes[170]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserAfterSaleLimits) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserAfterSaleLimits) ProtoMessage() {}
+
+func (x *UserAfterSaleLimits) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[170]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserAfterSaleLimits.ProtoReflect.Descriptor instead.
+func (*UserAfterSaleLimits) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{170}
+}
+
+func (x *UserAfterSaleLimits) GetRefundLimitFen() int64 {
+	if x != nil {
+		return x.RefundLimitFen
+	}
+	return 0
+}
+
+func (x *UserAfterSaleLimits) GetRefundLimitCount() int64 {
+	if x != nil {
+		return x.RefundLimitCount
+	}
+	return 0
+}
+
+func (x *UserAfterSaleLimits) GetEffectiveLimitFen() int64 {
+	if x != nil {
+		return x.EffectiveLimitFen
+	}
+	return 0
+}
+
+func (x *UserAfterSaleLimits) GetEffectiveLimitCount() int64 {
+	if x != nil {
+		return x.EffectiveLimitCount
+	}
+	return 0
+}
+
+func (x *UserAfterSaleLimits) GetUsedAmountFen() int64 {
+	if x != nil {
+		return x.UsedAmountFen
+	}
+	return 0
+}
+
+func (x *UserAfterSaleLimits) GetUsedCount() int64 {
+	if x != nil {
+		return x.UsedCount
+	}
+	return 0
+}
+
+func (x *UserAfterSaleLimits) GetRemainingAmountFen() int64 {
+	if x != nil {
+		return x.RemainingAmountFen
+	}
+	return 0
+}
+
+func (x *UserAfterSaleLimits) GetRemainingCount() int64 {
+	if x != nil {
+		return x.RemainingCount
+	}
+	return 0
+}
+
+type UserAfterSaleRequest struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	OrderNo             string                 `protobuf:"bytes,2,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
+	AmountFen           int64                  `protobuf:"varint,3,opt,name=amount_fen,json=amountFen,proto3" json:"amount_fen,omitempty"`
+	Status              int32                  `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`
+	ApplyReason         string                 `protobuf:"bytes,5,opt,name=apply_reason,json=applyReason,proto3" json:"apply_reason,omitempty"`
+	AuditRemark         string                 `protobuf:"bytes,6,opt,name=audit_remark,json=auditRemark,proto3" json:"audit_remark,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,7,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	UpdatedAtUnixMillis int64                  `protobuf:"varint,8,opt,name=updated_at_unix_millis,json=updatedAtUnixMillis,proto3" json:"updated_at_unix_millis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *UserAfterSaleRequest) Reset() {
+	*x = UserAfterSaleRequest{}
+	mi := &file_ops_proto_msgTypes[171]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserAfterSaleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserAfterSaleRequest) ProtoMessage() {}
+
+func (x *UserAfterSaleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[171]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserAfterSaleRequest.ProtoReflect.Descriptor instead.
+func (*UserAfterSaleRequest) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{171}
+}
+
+func (x *UserAfterSaleRequest) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *UserAfterSaleRequest) GetOrderNo() string {
+	if x != nil {
+		return x.OrderNo
+	}
+	return ""
+}
+
+func (x *UserAfterSaleRequest) GetAmountFen() int64 {
+	if x != nil {
+		return x.AmountFen
+	}
+	return 0
+}
+
+func (x *UserAfterSaleRequest) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *UserAfterSaleRequest) GetApplyReason() string {
+	if x != nil {
+		return x.ApplyReason
+	}
+	return ""
+}
+
+func (x *UserAfterSaleRequest) GetAuditRemark() string {
+	if x != nil {
+		return x.AuditRemark
+	}
+	return ""
+}
+
+func (x *UserAfterSaleRequest) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *UserAfterSaleRequest) GetUpdatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.UpdatedAtUnixMillis
+	}
+	return 0
+}
+
+type UserAfterSaleOrder struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	OrderNo             string                 `protobuf:"bytes,1,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
+	AmountFen           int64                  `protobuf:"varint,2,opt,name=amount_fen,json=amountFen,proto3" json:"amount_fen,omitempty"`
+	Status              int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`
+	PaidAtUnixMillis    int64                  `protobuf:"varint,4,opt,name=paid_at_unix_millis,json=paidAtUnixMillis,proto3" json:"paid_at_unix_millis,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,5,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *UserAfterSaleOrder) Reset() {
+	*x = UserAfterSaleOrder{}
+	mi := &file_ops_proto_msgTypes[172]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserAfterSaleOrder) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserAfterSaleOrder) ProtoMessage() {}
+
+func (x *UserAfterSaleOrder) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[172]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserAfterSaleOrder.ProtoReflect.Descriptor instead.
+func (*UserAfterSaleOrder) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{172}
+}
+
+func (x *UserAfterSaleOrder) GetOrderNo() string {
+	if x != nil {
+		return x.OrderNo
+	}
+	return ""
+}
+
+func (x *UserAfterSaleOrder) GetAmountFen() int64 {
+	if x != nil {
+		return x.AmountFen
+	}
+	return 0
+}
+
+func (x *UserAfterSaleOrder) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *UserAfterSaleOrder) GetPaidAtUnixMillis() int64 {
+	if x != nil {
+		return x.PaidAtUnixMillis
+	}
+	return 0
+}
+
+func (x *UserAfterSaleOrder) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+type GetUserAfterSalesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      uint64                 `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	UserId        uint64                 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserAfterSalesRequest) Reset() {
+	*x = GetUserAfterSalesRequest{}
+	mi := &file_ops_proto_msgTypes[173]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserAfterSalesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserAfterSalesRequest) ProtoMessage() {}
+
+func (x *GetUserAfterSalesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[173]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserAfterSalesRequest.ProtoReflect.Descriptor instead.
+func (*GetUserAfterSalesRequest) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{173}
+}
+
+func (x *GetUserAfterSalesRequest) GetTenantId() uint64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *GetUserAfterSalesRequest) GetUserId() uint64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type GetUserAfterSalesReply struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Limits        *UserAfterSaleLimits    `protobuf:"bytes,1,opt,name=limits,proto3" json:"limits,omitempty"`
+	Orders        []*UserAfterSaleOrder   `protobuf:"bytes,2,rep,name=orders,proto3" json:"orders,omitempty"`
+	Requests      []*UserAfterSaleRequest `protobuf:"bytes,3,rep,name=requests,proto3" json:"requests,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserAfterSalesReply) Reset() {
+	*x = GetUserAfterSalesReply{}
+	mi := &file_ops_proto_msgTypes[174]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserAfterSalesReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserAfterSalesReply) ProtoMessage() {}
+
+func (x *GetUserAfterSalesReply) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[174]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserAfterSalesReply.ProtoReflect.Descriptor instead.
+func (*GetUserAfterSalesReply) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{174}
+}
+
+func (x *GetUserAfterSalesReply) GetLimits() *UserAfterSaleLimits {
+	if x != nil {
+		return x.Limits
+	}
+	return nil
+}
+
+func (x *GetUserAfterSalesReply) GetOrders() []*UserAfterSaleOrder {
+	if x != nil {
+		return x.Orders
+	}
+	return nil
+}
+
+func (x *GetUserAfterSalesReply) GetRequests() []*UserAfterSaleRequest {
+	if x != nil {
+		return x.Requests
+	}
+	return nil
+}
+
+type CreateUserAfterSaleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      uint64                 `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	UserId        uint64                 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	OrderNo       string                 `protobuf:"bytes,3,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
+	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserAfterSaleRequest) Reset() {
+	*x = CreateUserAfterSaleRequest{}
+	mi := &file_ops_proto_msgTypes[175]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserAfterSaleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserAfterSaleRequest) ProtoMessage() {}
+
+func (x *CreateUserAfterSaleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[175]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserAfterSaleRequest.ProtoReflect.Descriptor instead.
+func (*CreateUserAfterSaleRequest) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{175}
+}
+
+func (x *CreateUserAfterSaleRequest) GetTenantId() uint64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *CreateUserAfterSaleRequest) GetUserId() uint64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *CreateUserAfterSaleRequest) GetOrderNo() string {
+	if x != nil {
+		return x.OrderNo
+	}
+	return ""
+}
+
+func (x *CreateUserAfterSaleRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type CreateUserAfterSaleReply struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       *UserAfterSaleRequest  `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserAfterSaleReply) Reset() {
+	*x = CreateUserAfterSaleReply{}
+	mi := &file_ops_proto_msgTypes[176]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserAfterSaleReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserAfterSaleReply) ProtoMessage() {}
+
+func (x *CreateUserAfterSaleReply) ProtoReflect() protoreflect.Message {
+	mi := &file_ops_proto_msgTypes[176]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserAfterSaleReply.ProtoReflect.Descriptor instead.
+func (*CreateUserAfterSaleReply) Descriptor() ([]byte, []int) {
+	return file_ops_proto_rawDescGZIP(), []int{176}
+}
+
+func (x *CreateUserAfterSaleReply) GetRequest() *UserAfterSaleRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
 var File_ops_proto protoreflect.FileDescriptor
 
 const file_ops_proto_rawDesc = "" +
@@ -15517,7 +16018,48 @@ const file_ops_proto_rawDesc = "" +
 	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x10\n" +
 	"\x03ids\x18\x02 \x03(\x04R\x03ids\"6\n" +
 	"\x18RecycleUserBagItemsReply\x12\x1a\n" +
-	"\brecycled\x18\x01 \x01(\rR\brecycled*\xb4\x01\n" +
+	"\brecycled\x18\x01 \x01(\rR\brecycled\"\xf3\x02\n" +
+	"\x13UserAfterSaleLimits\x12(\n" +
+	"\x10refund_limit_fen\x18\x01 \x01(\x03R\x0erefundLimitFen\x12,\n" +
+	"\x12refund_limit_count\x18\x02 \x01(\x03R\x10refundLimitCount\x12.\n" +
+	"\x13effective_limit_fen\x18\x03 \x01(\x03R\x11effectiveLimitFen\x122\n" +
+	"\x15effective_limit_count\x18\x04 \x01(\x03R\x13effectiveLimitCount\x12&\n" +
+	"\x0fused_amount_fen\x18\x05 \x01(\x03R\rusedAmountFen\x12\x1d\n" +
+	"\n" +
+	"used_count\x18\x06 \x01(\x03R\tusedCount\x120\n" +
+	"\x14remaining_amount_fen\x18\a \x01(\x03R\x12remainingAmountFen\x12'\n" +
+	"\x0fremaining_count\x18\b \x01(\x03R\x0eremainingCount\"\xa8\x02\n" +
+	"\x14UserAfterSaleRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x19\n" +
+	"\border_no\x18\x02 \x01(\tR\aorderNo\x12\x1d\n" +
+	"\n" +
+	"amount_fen\x18\x03 \x01(\x03R\tamountFen\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\x05R\x06status\x12!\n" +
+	"\fapply_reason\x18\x05 \x01(\tR\vapplyReason\x12!\n" +
+	"\faudit_remark\x18\x06 \x01(\tR\vauditRemark\x123\n" +
+	"\x16created_at_unix_millis\x18\a \x01(\x03R\x13createdAtUnixMillis\x123\n" +
+	"\x16updated_at_unix_millis\x18\b \x01(\x03R\x13updatedAtUnixMillis\"\xca\x01\n" +
+	"\x12UserAfterSaleOrder\x12\x19\n" +
+	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x1d\n" +
+	"\n" +
+	"amount_fen\x18\x02 \x01(\x03R\tamountFen\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\x05R\x06status\x12-\n" +
+	"\x13paid_at_unix_millis\x18\x04 \x01(\x03R\x10paidAtUnixMillis\x123\n" +
+	"\x16created_at_unix_millis\x18\x05 \x01(\x03R\x13createdAtUnixMillis\"P\n" +
+	"\x18GetUserAfterSalesRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x04R\x06userId\"\xb2\x01\n" +
+	"\x16GetUserAfterSalesReply\x120\n" +
+	"\x06limits\x18\x01 \x01(\v2\x18.ops.UserAfterSaleLimitsR\x06limits\x12/\n" +
+	"\x06orders\x18\x02 \x03(\v2\x17.ops.UserAfterSaleOrderR\x06orders\x125\n" +
+	"\brequests\x18\x03 \x03(\v2\x19.ops.UserAfterSaleRequestR\brequests\"\x85\x01\n" +
+	"\x1aCreateUserAfterSaleRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x04R\x06userId\x12\x19\n" +
+	"\border_no\x18\x03 \x01(\tR\aorderNo\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\"O\n" +
+	"\x18CreateUserAfterSaleReply\x123\n" +
+	"\arequest\x18\x01 \x01(\v2\x19.ops.UserAfterSaleRequestR\arequest*\xb4\x01\n" +
 	"\tDataScope\x12\x1a\n" +
 	"\x16DATA_SCOPE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fDATA_SCOPE_SELF\x10\x01\x12\x13\n" +
@@ -15597,7 +16139,7 @@ const file_ops_proto_rawDesc = "" +
 	"\x1aEXPORT_TASK_STATUS_RUNNING\x10\x02\x12\x1e\n" +
 	"\x1aEXPORT_TASK_STATUS_SUCCESS\x10\x03\x12\x1d\n" +
 	"\x19EXPORT_TASK_STATUS_FAILED\x10\x04\x12\x1e\n" +
-	"\x1aEXPORT_TASK_STATUS_EXPIRED\x10\x052\xb4+\n" +
+	"\x1aEXPORT_TASK_STATUS_EXPIRED\x10\x052\xdc,\n" +
 	"\x03Ops\x12@\n" +
 	"\fConsoleLogin\x12\x18.ops.ConsoleLoginRequest\x1a\x16.ops.ConsoleLoginReply\x12G\n" +
 	"\x0eConsoleRefresh\x12\x1a.ops.ConsoleRefreshRequest\x1a\x19.ops.ConsoleSessionTokens\x12C\n" +
@@ -15651,7 +16193,9 @@ const file_ops_proto_rawDesc = "" +
 	"\x12ListRechargeOrders\x12\x1e.ops.ListRechargeOrdersRequest\x1a\x1c.ops.ListRechargeOrdersReply\x12X\n" +
 	"\x14RefundRechargeOrders\x12 .ops.RefundRechargeOrdersRequest\x1a\x1e.ops.RefundRechargeOrdersReply\x12L\n" +
 	"\x10ListRefundOrders\x12\x1c.ops.ListRefundOrdersRequest\x1a\x1a.ops.ListRefundOrdersReply\x12F\n" +
-	"\x12OperateRefundOrder\x12\x1e.ops.OperateRefundOrderRequest\x1a\x10.ops.RefundOrder\x12M\n" +
+	"\x12OperateRefundOrder\x12\x1e.ops.OperateRefundOrderRequest\x1a\x10.ops.RefundOrder\x12O\n" +
+	"\x11GetUserAfterSales\x12\x1d.ops.GetUserAfterSalesRequest\x1a\x1b.ops.GetUserAfterSalesReply\x12U\n" +
+	"\x13CreateUserAfterSale\x12\x1f.ops.CreateUserAfterSaleRequest\x1a\x1d.ops.CreateUserAfterSaleReply\x12M\n" +
 	"\x13GetRefundAutoConfig\x12\x1f.ops.GetRefundAutoConfigRequest\x1a\x15.ops.RefundAutoConfig\x12S\n" +
 	"\x16UpdateRefundAutoConfig\x12\".ops.UpdateRefundAutoConfigRequest\x1a\x15.ops.RefundAutoConfig\x12R\n" +
 	"\x12ListShipmentOrders\x12\x1e.ops.ListShipmentOrdersRequest\x1a\x1c.ops.ListShipmentOrdersReply\x12D\n" +
@@ -15690,7 +16234,7 @@ func file_ops_proto_rawDescGZIP() []byte {
 }
 
 var file_ops_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
-var file_ops_proto_msgTypes = make([]protoimpl.MessageInfo, 174)
+var file_ops_proto_msgTypes = make([]protoimpl.MessageInfo, 181)
 var file_ops_proto_goTypes = []any{
 	(DataScope)(0),                                // 0: ops.DataScope
 	(ApprovalMode)(0),                             // 1: ops.ApprovalMode
@@ -15876,11 +16420,18 @@ var file_ops_proto_goTypes = []any{
 	(*ListUserBagItemsReply)(nil),                 // 181: ops.ListUserBagItemsReply
 	(*RecycleUserBagItemsRequest)(nil),            // 182: ops.RecycleUserBagItemsRequest
 	(*RecycleUserBagItemsReply)(nil),              // 183: ops.RecycleUserBagItemsReply
-	nil,                                           // 184: ops.AuthorizeRequest.SubjectEntry
-	nil,                                           // 185: ops.AuthorizeRequest.ResourceAttributesEntry
-	nil,                                           // 186: ops.AuthorizeRequest.ContextEntry
-	nil,                                           // 187: ops.QueryDashboardRequest.DimensionValuesEntry
-	(*timestamppb.Timestamp)(nil),                 // 188: google.protobuf.Timestamp
+	(*UserAfterSaleLimits)(nil),                   // 184: ops.UserAfterSaleLimits
+	(*UserAfterSaleRequest)(nil),                  // 185: ops.UserAfterSaleRequest
+	(*UserAfterSaleOrder)(nil),                    // 186: ops.UserAfterSaleOrder
+	(*GetUserAfterSalesRequest)(nil),              // 187: ops.GetUserAfterSalesRequest
+	(*GetUserAfterSalesReply)(nil),                // 188: ops.GetUserAfterSalesReply
+	(*CreateUserAfterSaleRequest)(nil),            // 189: ops.CreateUserAfterSaleRequest
+	(*CreateUserAfterSaleReply)(nil),              // 190: ops.CreateUserAfterSaleReply
+	nil,                                           // 191: ops.AuthorizeRequest.SubjectEntry
+	nil,                                           // 192: ops.AuthorizeRequest.ResourceAttributesEntry
+	nil,                                           // 193: ops.AuthorizeRequest.ContextEntry
+	nil,                                           // 194: ops.QueryDashboardRequest.DimensionValuesEntry
+	(*timestamppb.Timestamp)(nil),                 // 195: google.protobuf.Timestamp
 }
 var file_ops_proto_depIdxs = []int32{
 	16,  // 0: ops.ConsoleLoginReply.session:type_name -> ops.ConsoleSessionTokens
@@ -15888,9 +16439,9 @@ var file_ops_proto_depIdxs = []int32{
 	25,  // 2: ops.ConsoleTabs.tabs:type_name -> ops.ConsoleTab
 	25,  // 3: ops.PutConsoleTabsRequest.tabs:type_name -> ops.ConsoleTab
 	29,  // 4: ops.AttributeValue.string_list:type_name -> ops.StringList
-	184, // 5: ops.AuthorizeRequest.subject:type_name -> ops.AuthorizeRequest.SubjectEntry
-	185, // 6: ops.AuthorizeRequest.resource_attributes:type_name -> ops.AuthorizeRequest.ResourceAttributesEntry
-	186, // 7: ops.AuthorizeRequest.context:type_name -> ops.AuthorizeRequest.ContextEntry
+	191, // 5: ops.AuthorizeRequest.subject:type_name -> ops.AuthorizeRequest.SubjectEntry
+	192, // 6: ops.AuthorizeRequest.resource_attributes:type_name -> ops.AuthorizeRequest.ResourceAttributesEntry
+	193, // 7: ops.AuthorizeRequest.context:type_name -> ops.AuthorizeRequest.ContextEntry
 	0,   // 8: ops.AuthorizationDecision.data_scope:type_name -> ops.DataScope
 	1,   // 9: ops.AuthorizationDecision.approval_mode:type_name -> ops.ApprovalMode
 	0,   // 10: ops.PermissionGrant.data_scope:type_name -> ops.DataScope
@@ -15936,21 +16487,21 @@ var file_ops_proto_depIdxs = []int32{
 	78,  // 50: ops.Dashboard.widgets:type_name -> ops.DashboardWidget
 	77,  // 51: ops.ListMetricDefinitionsReply.metrics:type_name -> ops.MetricDefinition
 	78,  // 52: ops.SaveDashboardRequest.widgets:type_name -> ops.DashboardWidget
-	188, // 53: ops.QueryDashboardRequest.from:type_name -> google.protobuf.Timestamp
-	188, // 54: ops.QueryDashboardRequest.to:type_name -> google.protobuf.Timestamp
-	187, // 55: ops.QueryDashboardRequest.dimension_values:type_name -> ops.QueryDashboardRequest.DimensionValuesEntry
-	188, // 56: ops.WidgetDataPoint.bucket_start:type_name -> google.protobuf.Timestamp
+	195, // 53: ops.QueryDashboardRequest.from:type_name -> google.protobuf.Timestamp
+	195, // 54: ops.QueryDashboardRequest.to:type_name -> google.protobuf.Timestamp
+	194, // 55: ops.QueryDashboardRequest.dimension_values:type_name -> ops.QueryDashboardRequest.DimensionValuesEntry
+	195, // 56: ops.WidgetDataPoint.bucket_start:type_name -> google.protobuf.Timestamp
 	12,  // 57: ops.WidgetQueryResult.grain:type_name -> ops.TimeGrain
 	86,  // 58: ops.WidgetQueryResult.points:type_name -> ops.WidgetDataPoint
 	79,  // 59: ops.QueryDashboardReply.dashboard:type_name -> ops.Dashboard
 	87,  // 60: ops.QueryDashboardReply.results:type_name -> ops.WidgetQueryResult
-	188, // 61: ops.QueryDashboardReply.generated_at:type_name -> google.protobuf.Timestamp
+	195, // 61: ops.QueryDashboardReply.generated_at:type_name -> google.protobuf.Timestamp
 	8,   // 62: ops.ApplyMetricEventRequest.standard_metric:type_name -> ops.StandardMetric
-	188, // 63: ops.ApplyMetricEventRequest.bucket_start:type_name -> google.protobuf.Timestamp
-	188, // 64: ops.UserProfitCurvePoint.bucket_start:type_name -> google.protobuf.Timestamp
+	195, // 63: ops.ApplyMetricEventRequest.bucket_start:type_name -> google.protobuf.Timestamp
+	195, // 64: ops.UserProfitCurvePoint.bucket_start:type_name -> google.protobuf.Timestamp
 	12,  // 65: ops.QueryUserProfitCurveRequest.grain:type_name -> ops.TimeGrain
-	188, // 66: ops.QueryUserProfitCurveRequest.from:type_name -> google.protobuf.Timestamp
-	188, // 67: ops.QueryUserProfitCurveRequest.to:type_name -> google.protobuf.Timestamp
+	195, // 66: ops.QueryUserProfitCurveRequest.from:type_name -> google.protobuf.Timestamp
+	195, // 67: ops.QueryUserProfitCurveRequest.to:type_name -> google.protobuf.Timestamp
 	91,  // 68: ops.QueryUserProfitCurveReply.points:type_name -> ops.UserProfitCurvePoint
 	95,  // 69: ops.BusinessDailyReportReply.summary:type_name -> ops.BusinessDailySummary
 	95,  // 70: ops.BusinessDailyReportReply.month:type_name -> ops.BusinessDailySummary
@@ -15984,162 +16535,170 @@ var file_ops_proto_depIdxs = []int32{
 	173, // 98: ops.ListCouponFlowsReply.items:type_name -> ops.CouponFlowItem
 	176, // 99: ops.ListTaskFlowsReply.items:type_name -> ops.TaskFlowItem
 	179, // 100: ops.ListUserBagItemsReply.items:type_name -> ops.UserBagItem
-	30,  // 101: ops.AuthorizeRequest.SubjectEntry.value:type_name -> ops.AttributeValue
-	30,  // 102: ops.AuthorizeRequest.ResourceAttributesEntry.value:type_name -> ops.AttributeValue
-	30,  // 103: ops.AuthorizeRequest.ContextEntry.value:type_name -> ops.AttributeValue
-	14,  // 104: ops.Ops.ConsoleLogin:input_type -> ops.ConsoleLoginRequest
-	18,  // 105: ops.Ops.ConsoleRefresh:input_type -> ops.ConsoleRefreshRequest
-	19,  // 106: ops.Ops.ConsoleLogout:input_type -> ops.ConsoleLogoutRequest
-	21,  // 107: ops.Ops.OpenConsoleAccount:input_type -> ops.OpenConsoleAccountRequest
-	23,  // 108: ops.Ops.ResetConsoleTotp:input_type -> ops.ResetConsoleTotpRequest
-	27,  // 109: ops.Ops.GetConsoleTabs:input_type -> ops.GetConsoleTabsRequest
-	28,  // 110: ops.Ops.PutConsoleTabs:input_type -> ops.PutConsoleTabsRequest
-	31,  // 111: ops.Ops.Authorize:input_type -> ops.AuthorizeRequest
-	33,  // 112: ops.Ops.ListEffectiveGrants:input_type -> ops.ListEffectiveGrantsRequest
-	37,  // 113: ops.Ops.ListPermissionCatalog:input_type -> ops.ListPermissionCatalogRequest
-	43,  // 114: ops.Ops.ListRoles:input_type -> ops.ListRolesRequest
-	45,  // 115: ops.Ops.GetRole:input_type -> ops.GetRoleRequest
-	46,  // 116: ops.Ops.CreateRole:input_type -> ops.CreateRoleRequest
-	47,  // 117: ops.Ops.UpdateRole:input_type -> ops.UpdateRoleRequest
-	48,  // 118: ops.Ops.PutRolePermissions:input_type -> ops.PutRolePermissionsRequest
-	50,  // 119: ops.Ops.ListRoleMembers:input_type -> ops.ListRoleMembersRequest
-	53,  // 120: ops.Ops.GetPrincipalRoles:input_type -> ops.GetPrincipalRolesRequest
-	54,  // 121: ops.Ops.PutPrincipalRoles:input_type -> ops.PutPrincipalRolesRequest
-	55,  // 122: ops.Ops.WriteAudit:input_type -> ops.WriteAuditRequest
-	61,  // 123: ops.Ops.ListTasks:input_type -> ops.ListTasksRequest
-	68,  // 124: ops.Ops.CreateTaskPlanDraft:input_type -> ops.CreateTaskPlanDraftRequest
-	69,  // 125: ops.Ops.GetTaskPlan:input_type -> ops.GetTaskPlanRequest
-	70,  // 126: ops.Ops.ListTaskPlans:input_type -> ops.ListTaskPlansRequest
-	73,  // 127: ops.Ops.RequestTaskPlanPublication:input_type -> ops.RequestTaskPlanPublicationRequest
-	74,  // 128: ops.Ops.ApproveTaskPlanPublication:input_type -> ops.ApproveTaskPlanPublicationRequest
-	75,  // 129: ops.Ops.GetTaskPlanPublicationApproval:input_type -> ops.GetTaskPlanPublicationApprovalRequest
-	72,  // 130: ops.Ops.PublishTaskPlan:input_type -> ops.PublishTaskPlanRequest
-	80,  // 131: ops.Ops.ListMetricDefinitions:input_type -> ops.ListMetricDefinitionsRequest
-	82,  // 132: ops.Ops.SaveDashboard:input_type -> ops.SaveDashboardRequest
-	83,  // 133: ops.Ops.PublishDashboard:input_type -> ops.PublishDashboardRequest
-	84,  // 134: ops.Ops.GetDashboard:input_type -> ops.GetDashboardRequest
-	85,  // 135: ops.Ops.QueryDashboard:input_type -> ops.QueryDashboardRequest
-	92,  // 136: ops.Ops.QueryUserProfitCurve:input_type -> ops.QueryUserProfitCurveRequest
-	94,  // 137: ops.Ops.GetBusinessDailyReport:input_type -> ops.BusinessDailyReportRequest
-	98,  // 138: ops.Ops.GetRetentionReport:input_type -> ops.RetentionReportRequest
-	102, // 139: ops.Ops.GetRevenueReport:input_type -> ops.RevenueReportRequest
-	105, // 140: ops.Ops.GetBoxRevenueReport:input_type -> ops.BoxRevenueReportRequest
-	109, // 141: ops.Ops.GetRealtimeReport:input_type -> ops.RealtimeReportRequest
-	114, // 142: ops.Ops.GetMarketReport:input_type -> ops.MarketReportRequest
-	117, // 143: ops.Ops.GetOrderReport:input_type -> ops.OrderReportRequest
-	125, // 144: ops.Ops.GetInviteReport:input_type -> ops.InviteReportRequest
-	130, // 145: ops.Ops.GetWalletResetTask:input_type -> ops.GetWalletResetTaskRequest
-	131, // 146: ops.Ops.UpdateWalletResetConfig:input_type -> ops.UpdateWalletResetConfigRequest
-	132, // 147: ops.Ops.AddWalletResetUsers:input_type -> ops.AddWalletResetUsersRequest
-	133, // 148: ops.Ops.RemoveWalletResetUser:input_type -> ops.RemoveWalletResetUserRequest
-	135, // 149: ops.Ops.ListStoredValueRefunds:input_type -> ops.ListStoredValueRefundsRequest
-	138, // 150: ops.Ops.ListRechargeOrders:input_type -> ops.ListRechargeOrdersRequest
-	140, // 151: ops.Ops.RefundRechargeOrders:input_type -> ops.RefundRechargeOrdersRequest
-	143, // 152: ops.Ops.ListRefundOrders:input_type -> ops.ListRefundOrdersRequest
-	145, // 153: ops.Ops.OperateRefundOrder:input_type -> ops.OperateRefundOrderRequest
-	147, // 154: ops.Ops.GetRefundAutoConfig:input_type -> ops.GetRefundAutoConfigRequest
-	148, // 155: ops.Ops.UpdateRefundAutoConfig:input_type -> ops.UpdateRefundAutoConfigRequest
-	151, // 156: ops.Ops.ListShipmentOrders:input_type -> ops.ListShipmentOrdersRequest
-	153, // 157: ops.Ops.GetShipmentOrder:input_type -> ops.GetShipmentOrderRequest
-	156, // 158: ops.Ops.UpdateShipmentOrder:input_type -> ops.UpdateShipmentOrderRequest
-	154, // 159: ops.Ops.PrepareShipmentOrder:input_type -> ops.PrepareShipmentOrderRequest
-	155, // 160: ops.Ops.ShipShipmentOrder:input_type -> ops.ShipShipmentOrderRequest
-	157, // 161: ops.Ops.CloseShipmentOrder:input_type -> ops.CloseShipmentOrderRequest
-	158, // 162: ops.Ops.ListUserShipmentOrders:input_type -> ops.ListUserShipmentOrdersRequest
-	159, // 163: ops.Ops.GetUserShipmentOrder:input_type -> ops.GetUserShipmentOrderRequest
-	161, // 164: ops.Ops.CreateUserShipmentOrder:input_type -> ops.CreateUserShipmentOrderRequest
-	162, // 165: ops.Ops.CancelUserShipmentOrder:input_type -> ops.CancelUserShipmentOrderRequest
-	163, // 166: ops.Ops.ReceiveUserShipmentOrder:input_type -> ops.ReceiveUserShipmentOrderRequest
-	165, // 167: ops.Ops.ListSmsRecords:input_type -> ops.ListSmsRecordsRequest
-	168, // 168: ops.Ops.ListItemFlows:input_type -> ops.ListItemFlowsRequest
-	171, // 169: ops.Ops.ListBalanceFlows:input_type -> ops.ListBalanceFlowsRequest
-	174, // 170: ops.Ops.ListCouponFlows:input_type -> ops.ListCouponFlowsRequest
-	177, // 171: ops.Ops.ListTaskFlows:input_type -> ops.ListTaskFlowsRequest
-	180, // 172: ops.Ops.ListUserBagItems:input_type -> ops.ListUserBagItemsRequest
-	182, // 173: ops.Ops.RecycleUserBagItems:input_type -> ops.RecycleUserBagItemsRequest
-	121, // 174: ops.Ops.ListExportTasks:input_type -> ops.ListExportTasksRequest
-	123, // 175: ops.Ops.RetryExportTask:input_type -> ops.RetryExportTaskRequest
-	124, // 176: ops.Ops.GetExportTask:input_type -> ops.GetExportTaskRequest
-	89,  // 177: ops.Ops.ApplyMetricEvent:input_type -> ops.ApplyMetricEventRequest
-	17,  // 178: ops.Ops.ConsoleLogin:output_type -> ops.ConsoleLoginReply
-	16,  // 179: ops.Ops.ConsoleRefresh:output_type -> ops.ConsoleSessionTokens
-	20,  // 180: ops.Ops.ConsoleLogout:output_type -> ops.ConsoleLogoutReply
-	22,  // 181: ops.Ops.OpenConsoleAccount:output_type -> ops.OpenConsoleAccountReply
-	24,  // 182: ops.Ops.ResetConsoleTotp:output_type -> ops.ResetConsoleTotpReply
-	26,  // 183: ops.Ops.GetConsoleTabs:output_type -> ops.ConsoleTabs
-	26,  // 184: ops.Ops.PutConsoleTabs:output_type -> ops.ConsoleTabs
-	32,  // 185: ops.Ops.Authorize:output_type -> ops.AuthorizationDecision
-	36,  // 186: ops.Ops.ListEffectiveGrants:output_type -> ops.ListEffectiveGrantsReply
-	40,  // 187: ops.Ops.ListPermissionCatalog:output_type -> ops.ListPermissionCatalogReply
-	44,  // 188: ops.Ops.ListRoles:output_type -> ops.ListRolesReply
-	42,  // 189: ops.Ops.GetRole:output_type -> ops.Role
-	42,  // 190: ops.Ops.CreateRole:output_type -> ops.Role
-	42,  // 191: ops.Ops.UpdateRole:output_type -> ops.Role
-	42,  // 192: ops.Ops.PutRolePermissions:output_type -> ops.Role
-	51,  // 193: ops.Ops.ListRoleMembers:output_type -> ops.ListRoleMembersReply
-	52,  // 194: ops.Ops.GetPrincipalRoles:output_type -> ops.PrincipalRoles
-	52,  // 195: ops.Ops.PutPrincipalRoles:output_type -> ops.PrincipalRoles
-	56,  // 196: ops.Ops.WriteAudit:output_type -> ops.WriteAuditReply
-	63,  // 197: ops.Ops.ListTasks:output_type -> ops.ListTasksReply
-	64,  // 198: ops.Ops.CreateTaskPlanDraft:output_type -> ops.TaskPlan
-	64,  // 199: ops.Ops.GetTaskPlan:output_type -> ops.TaskPlan
-	71,  // 200: ops.Ops.ListTaskPlans:output_type -> ops.ListTaskPlansReply
-	76,  // 201: ops.Ops.RequestTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
-	76,  // 202: ops.Ops.ApproveTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
-	76,  // 203: ops.Ops.GetTaskPlanPublicationApproval:output_type -> ops.TaskPlanPublicationApproval
-	64,  // 204: ops.Ops.PublishTaskPlan:output_type -> ops.TaskPlan
-	81,  // 205: ops.Ops.ListMetricDefinitions:output_type -> ops.ListMetricDefinitionsReply
-	79,  // 206: ops.Ops.SaveDashboard:output_type -> ops.Dashboard
-	79,  // 207: ops.Ops.PublishDashboard:output_type -> ops.Dashboard
-	79,  // 208: ops.Ops.GetDashboard:output_type -> ops.Dashboard
-	88,  // 209: ops.Ops.QueryDashboard:output_type -> ops.QueryDashboardReply
-	93,  // 210: ops.Ops.QueryUserProfitCurve:output_type -> ops.QueryUserProfitCurveReply
-	97,  // 211: ops.Ops.GetBusinessDailyReport:output_type -> ops.BusinessDailyReportReply
-	101, // 212: ops.Ops.GetRetentionReport:output_type -> ops.RetentionReportReply
-	104, // 213: ops.Ops.GetRevenueReport:output_type -> ops.RevenueReportReply
-	108, // 214: ops.Ops.GetBoxRevenueReport:output_type -> ops.BoxRevenueReportReply
-	113, // 215: ops.Ops.GetRealtimeReport:output_type -> ops.RealtimeReportReply
-	116, // 216: ops.Ops.GetMarketReport:output_type -> ops.MarketReportReply
-	119, // 217: ops.Ops.GetOrderReport:output_type -> ops.OrderReportReply
-	127, // 218: ops.Ops.GetInviteReport:output_type -> ops.InviteReportReply
-	129, // 219: ops.Ops.GetWalletResetTask:output_type -> ops.WalletResetTask
-	129, // 220: ops.Ops.UpdateWalletResetConfig:output_type -> ops.WalletResetTask
-	129, // 221: ops.Ops.AddWalletResetUsers:output_type -> ops.WalletResetTask
-	129, // 222: ops.Ops.RemoveWalletResetUser:output_type -> ops.WalletResetTask
-	136, // 223: ops.Ops.ListStoredValueRefunds:output_type -> ops.ListStoredValueRefundsReply
-	139, // 224: ops.Ops.ListRechargeOrders:output_type -> ops.ListRechargeOrdersReply
-	141, // 225: ops.Ops.RefundRechargeOrders:output_type -> ops.RefundRechargeOrdersReply
-	144, // 226: ops.Ops.ListRefundOrders:output_type -> ops.ListRefundOrdersReply
-	142, // 227: ops.Ops.OperateRefundOrder:output_type -> ops.RefundOrder
-	146, // 228: ops.Ops.GetRefundAutoConfig:output_type -> ops.RefundAutoConfig
-	146, // 229: ops.Ops.UpdateRefundAutoConfig:output_type -> ops.RefundAutoConfig
-	152, // 230: ops.Ops.ListShipmentOrders:output_type -> ops.ListShipmentOrdersReply
-	150, // 231: ops.Ops.GetShipmentOrder:output_type -> ops.ShipmentOrder
-	150, // 232: ops.Ops.UpdateShipmentOrder:output_type -> ops.ShipmentOrder
-	150, // 233: ops.Ops.PrepareShipmentOrder:output_type -> ops.ShipmentOrder
-	150, // 234: ops.Ops.ShipShipmentOrder:output_type -> ops.ShipmentOrder
-	150, // 235: ops.Ops.CloseShipmentOrder:output_type -> ops.ShipmentOrder
-	152, // 236: ops.Ops.ListUserShipmentOrders:output_type -> ops.ListShipmentOrdersReply
-	150, // 237: ops.Ops.GetUserShipmentOrder:output_type -> ops.ShipmentOrder
-	150, // 238: ops.Ops.CreateUserShipmentOrder:output_type -> ops.ShipmentOrder
-	150, // 239: ops.Ops.CancelUserShipmentOrder:output_type -> ops.ShipmentOrder
-	150, // 240: ops.Ops.ReceiveUserShipmentOrder:output_type -> ops.ShipmentOrder
-	166, // 241: ops.Ops.ListSmsRecords:output_type -> ops.ListSmsRecordsReply
-	169, // 242: ops.Ops.ListItemFlows:output_type -> ops.ListItemFlowsReply
-	172, // 243: ops.Ops.ListBalanceFlows:output_type -> ops.ListBalanceFlowsReply
-	175, // 244: ops.Ops.ListCouponFlows:output_type -> ops.ListCouponFlowsReply
-	178, // 245: ops.Ops.ListTaskFlows:output_type -> ops.ListTaskFlowsReply
-	181, // 246: ops.Ops.ListUserBagItems:output_type -> ops.ListUserBagItemsReply
-	183, // 247: ops.Ops.RecycleUserBagItems:output_type -> ops.RecycleUserBagItemsReply
-	122, // 248: ops.Ops.ListExportTasks:output_type -> ops.ListExportTasksReply
-	120, // 249: ops.Ops.RetryExportTask:output_type -> ops.ExportTask
-	120, // 250: ops.Ops.GetExportTask:output_type -> ops.ExportTask
-	90,  // 251: ops.Ops.ApplyMetricEvent:output_type -> ops.ApplyMetricEventReply
-	178, // [178:252] is the sub-list for method output_type
-	104, // [104:178] is the sub-list for method input_type
-	104, // [104:104] is the sub-list for extension type_name
-	104, // [104:104] is the sub-list for extension extendee
-	0,   // [0:104] is the sub-list for field type_name
+	184, // 101: ops.GetUserAfterSalesReply.limits:type_name -> ops.UserAfterSaleLimits
+	186, // 102: ops.GetUserAfterSalesReply.orders:type_name -> ops.UserAfterSaleOrder
+	185, // 103: ops.GetUserAfterSalesReply.requests:type_name -> ops.UserAfterSaleRequest
+	185, // 104: ops.CreateUserAfterSaleReply.request:type_name -> ops.UserAfterSaleRequest
+	30,  // 105: ops.AuthorizeRequest.SubjectEntry.value:type_name -> ops.AttributeValue
+	30,  // 106: ops.AuthorizeRequest.ResourceAttributesEntry.value:type_name -> ops.AttributeValue
+	30,  // 107: ops.AuthorizeRequest.ContextEntry.value:type_name -> ops.AttributeValue
+	14,  // 108: ops.Ops.ConsoleLogin:input_type -> ops.ConsoleLoginRequest
+	18,  // 109: ops.Ops.ConsoleRefresh:input_type -> ops.ConsoleRefreshRequest
+	19,  // 110: ops.Ops.ConsoleLogout:input_type -> ops.ConsoleLogoutRequest
+	21,  // 111: ops.Ops.OpenConsoleAccount:input_type -> ops.OpenConsoleAccountRequest
+	23,  // 112: ops.Ops.ResetConsoleTotp:input_type -> ops.ResetConsoleTotpRequest
+	27,  // 113: ops.Ops.GetConsoleTabs:input_type -> ops.GetConsoleTabsRequest
+	28,  // 114: ops.Ops.PutConsoleTabs:input_type -> ops.PutConsoleTabsRequest
+	31,  // 115: ops.Ops.Authorize:input_type -> ops.AuthorizeRequest
+	33,  // 116: ops.Ops.ListEffectiveGrants:input_type -> ops.ListEffectiveGrantsRequest
+	37,  // 117: ops.Ops.ListPermissionCatalog:input_type -> ops.ListPermissionCatalogRequest
+	43,  // 118: ops.Ops.ListRoles:input_type -> ops.ListRolesRequest
+	45,  // 119: ops.Ops.GetRole:input_type -> ops.GetRoleRequest
+	46,  // 120: ops.Ops.CreateRole:input_type -> ops.CreateRoleRequest
+	47,  // 121: ops.Ops.UpdateRole:input_type -> ops.UpdateRoleRequest
+	48,  // 122: ops.Ops.PutRolePermissions:input_type -> ops.PutRolePermissionsRequest
+	50,  // 123: ops.Ops.ListRoleMembers:input_type -> ops.ListRoleMembersRequest
+	53,  // 124: ops.Ops.GetPrincipalRoles:input_type -> ops.GetPrincipalRolesRequest
+	54,  // 125: ops.Ops.PutPrincipalRoles:input_type -> ops.PutPrincipalRolesRequest
+	55,  // 126: ops.Ops.WriteAudit:input_type -> ops.WriteAuditRequest
+	61,  // 127: ops.Ops.ListTasks:input_type -> ops.ListTasksRequest
+	68,  // 128: ops.Ops.CreateTaskPlanDraft:input_type -> ops.CreateTaskPlanDraftRequest
+	69,  // 129: ops.Ops.GetTaskPlan:input_type -> ops.GetTaskPlanRequest
+	70,  // 130: ops.Ops.ListTaskPlans:input_type -> ops.ListTaskPlansRequest
+	73,  // 131: ops.Ops.RequestTaskPlanPublication:input_type -> ops.RequestTaskPlanPublicationRequest
+	74,  // 132: ops.Ops.ApproveTaskPlanPublication:input_type -> ops.ApproveTaskPlanPublicationRequest
+	75,  // 133: ops.Ops.GetTaskPlanPublicationApproval:input_type -> ops.GetTaskPlanPublicationApprovalRequest
+	72,  // 134: ops.Ops.PublishTaskPlan:input_type -> ops.PublishTaskPlanRequest
+	80,  // 135: ops.Ops.ListMetricDefinitions:input_type -> ops.ListMetricDefinitionsRequest
+	82,  // 136: ops.Ops.SaveDashboard:input_type -> ops.SaveDashboardRequest
+	83,  // 137: ops.Ops.PublishDashboard:input_type -> ops.PublishDashboardRequest
+	84,  // 138: ops.Ops.GetDashboard:input_type -> ops.GetDashboardRequest
+	85,  // 139: ops.Ops.QueryDashboard:input_type -> ops.QueryDashboardRequest
+	92,  // 140: ops.Ops.QueryUserProfitCurve:input_type -> ops.QueryUserProfitCurveRequest
+	94,  // 141: ops.Ops.GetBusinessDailyReport:input_type -> ops.BusinessDailyReportRequest
+	98,  // 142: ops.Ops.GetRetentionReport:input_type -> ops.RetentionReportRequest
+	102, // 143: ops.Ops.GetRevenueReport:input_type -> ops.RevenueReportRequest
+	105, // 144: ops.Ops.GetBoxRevenueReport:input_type -> ops.BoxRevenueReportRequest
+	109, // 145: ops.Ops.GetRealtimeReport:input_type -> ops.RealtimeReportRequest
+	114, // 146: ops.Ops.GetMarketReport:input_type -> ops.MarketReportRequest
+	117, // 147: ops.Ops.GetOrderReport:input_type -> ops.OrderReportRequest
+	125, // 148: ops.Ops.GetInviteReport:input_type -> ops.InviteReportRequest
+	130, // 149: ops.Ops.GetWalletResetTask:input_type -> ops.GetWalletResetTaskRequest
+	131, // 150: ops.Ops.UpdateWalletResetConfig:input_type -> ops.UpdateWalletResetConfigRequest
+	132, // 151: ops.Ops.AddWalletResetUsers:input_type -> ops.AddWalletResetUsersRequest
+	133, // 152: ops.Ops.RemoveWalletResetUser:input_type -> ops.RemoveWalletResetUserRequest
+	135, // 153: ops.Ops.ListStoredValueRefunds:input_type -> ops.ListStoredValueRefundsRequest
+	138, // 154: ops.Ops.ListRechargeOrders:input_type -> ops.ListRechargeOrdersRequest
+	140, // 155: ops.Ops.RefundRechargeOrders:input_type -> ops.RefundRechargeOrdersRequest
+	143, // 156: ops.Ops.ListRefundOrders:input_type -> ops.ListRefundOrdersRequest
+	145, // 157: ops.Ops.OperateRefundOrder:input_type -> ops.OperateRefundOrderRequest
+	187, // 158: ops.Ops.GetUserAfterSales:input_type -> ops.GetUserAfterSalesRequest
+	189, // 159: ops.Ops.CreateUserAfterSale:input_type -> ops.CreateUserAfterSaleRequest
+	147, // 160: ops.Ops.GetRefundAutoConfig:input_type -> ops.GetRefundAutoConfigRequest
+	148, // 161: ops.Ops.UpdateRefundAutoConfig:input_type -> ops.UpdateRefundAutoConfigRequest
+	151, // 162: ops.Ops.ListShipmentOrders:input_type -> ops.ListShipmentOrdersRequest
+	153, // 163: ops.Ops.GetShipmentOrder:input_type -> ops.GetShipmentOrderRequest
+	156, // 164: ops.Ops.UpdateShipmentOrder:input_type -> ops.UpdateShipmentOrderRequest
+	154, // 165: ops.Ops.PrepareShipmentOrder:input_type -> ops.PrepareShipmentOrderRequest
+	155, // 166: ops.Ops.ShipShipmentOrder:input_type -> ops.ShipShipmentOrderRequest
+	157, // 167: ops.Ops.CloseShipmentOrder:input_type -> ops.CloseShipmentOrderRequest
+	158, // 168: ops.Ops.ListUserShipmentOrders:input_type -> ops.ListUserShipmentOrdersRequest
+	159, // 169: ops.Ops.GetUserShipmentOrder:input_type -> ops.GetUserShipmentOrderRequest
+	161, // 170: ops.Ops.CreateUserShipmentOrder:input_type -> ops.CreateUserShipmentOrderRequest
+	162, // 171: ops.Ops.CancelUserShipmentOrder:input_type -> ops.CancelUserShipmentOrderRequest
+	163, // 172: ops.Ops.ReceiveUserShipmentOrder:input_type -> ops.ReceiveUserShipmentOrderRequest
+	165, // 173: ops.Ops.ListSmsRecords:input_type -> ops.ListSmsRecordsRequest
+	168, // 174: ops.Ops.ListItemFlows:input_type -> ops.ListItemFlowsRequest
+	171, // 175: ops.Ops.ListBalanceFlows:input_type -> ops.ListBalanceFlowsRequest
+	174, // 176: ops.Ops.ListCouponFlows:input_type -> ops.ListCouponFlowsRequest
+	177, // 177: ops.Ops.ListTaskFlows:input_type -> ops.ListTaskFlowsRequest
+	180, // 178: ops.Ops.ListUserBagItems:input_type -> ops.ListUserBagItemsRequest
+	182, // 179: ops.Ops.RecycleUserBagItems:input_type -> ops.RecycleUserBagItemsRequest
+	121, // 180: ops.Ops.ListExportTasks:input_type -> ops.ListExportTasksRequest
+	123, // 181: ops.Ops.RetryExportTask:input_type -> ops.RetryExportTaskRequest
+	124, // 182: ops.Ops.GetExportTask:input_type -> ops.GetExportTaskRequest
+	89,  // 183: ops.Ops.ApplyMetricEvent:input_type -> ops.ApplyMetricEventRequest
+	17,  // 184: ops.Ops.ConsoleLogin:output_type -> ops.ConsoleLoginReply
+	16,  // 185: ops.Ops.ConsoleRefresh:output_type -> ops.ConsoleSessionTokens
+	20,  // 186: ops.Ops.ConsoleLogout:output_type -> ops.ConsoleLogoutReply
+	22,  // 187: ops.Ops.OpenConsoleAccount:output_type -> ops.OpenConsoleAccountReply
+	24,  // 188: ops.Ops.ResetConsoleTotp:output_type -> ops.ResetConsoleTotpReply
+	26,  // 189: ops.Ops.GetConsoleTabs:output_type -> ops.ConsoleTabs
+	26,  // 190: ops.Ops.PutConsoleTabs:output_type -> ops.ConsoleTabs
+	32,  // 191: ops.Ops.Authorize:output_type -> ops.AuthorizationDecision
+	36,  // 192: ops.Ops.ListEffectiveGrants:output_type -> ops.ListEffectiveGrantsReply
+	40,  // 193: ops.Ops.ListPermissionCatalog:output_type -> ops.ListPermissionCatalogReply
+	44,  // 194: ops.Ops.ListRoles:output_type -> ops.ListRolesReply
+	42,  // 195: ops.Ops.GetRole:output_type -> ops.Role
+	42,  // 196: ops.Ops.CreateRole:output_type -> ops.Role
+	42,  // 197: ops.Ops.UpdateRole:output_type -> ops.Role
+	42,  // 198: ops.Ops.PutRolePermissions:output_type -> ops.Role
+	51,  // 199: ops.Ops.ListRoleMembers:output_type -> ops.ListRoleMembersReply
+	52,  // 200: ops.Ops.GetPrincipalRoles:output_type -> ops.PrincipalRoles
+	52,  // 201: ops.Ops.PutPrincipalRoles:output_type -> ops.PrincipalRoles
+	56,  // 202: ops.Ops.WriteAudit:output_type -> ops.WriteAuditReply
+	63,  // 203: ops.Ops.ListTasks:output_type -> ops.ListTasksReply
+	64,  // 204: ops.Ops.CreateTaskPlanDraft:output_type -> ops.TaskPlan
+	64,  // 205: ops.Ops.GetTaskPlan:output_type -> ops.TaskPlan
+	71,  // 206: ops.Ops.ListTaskPlans:output_type -> ops.ListTaskPlansReply
+	76,  // 207: ops.Ops.RequestTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
+	76,  // 208: ops.Ops.ApproveTaskPlanPublication:output_type -> ops.TaskPlanPublicationApproval
+	76,  // 209: ops.Ops.GetTaskPlanPublicationApproval:output_type -> ops.TaskPlanPublicationApproval
+	64,  // 210: ops.Ops.PublishTaskPlan:output_type -> ops.TaskPlan
+	81,  // 211: ops.Ops.ListMetricDefinitions:output_type -> ops.ListMetricDefinitionsReply
+	79,  // 212: ops.Ops.SaveDashboard:output_type -> ops.Dashboard
+	79,  // 213: ops.Ops.PublishDashboard:output_type -> ops.Dashboard
+	79,  // 214: ops.Ops.GetDashboard:output_type -> ops.Dashboard
+	88,  // 215: ops.Ops.QueryDashboard:output_type -> ops.QueryDashboardReply
+	93,  // 216: ops.Ops.QueryUserProfitCurve:output_type -> ops.QueryUserProfitCurveReply
+	97,  // 217: ops.Ops.GetBusinessDailyReport:output_type -> ops.BusinessDailyReportReply
+	101, // 218: ops.Ops.GetRetentionReport:output_type -> ops.RetentionReportReply
+	104, // 219: ops.Ops.GetRevenueReport:output_type -> ops.RevenueReportReply
+	108, // 220: ops.Ops.GetBoxRevenueReport:output_type -> ops.BoxRevenueReportReply
+	113, // 221: ops.Ops.GetRealtimeReport:output_type -> ops.RealtimeReportReply
+	116, // 222: ops.Ops.GetMarketReport:output_type -> ops.MarketReportReply
+	119, // 223: ops.Ops.GetOrderReport:output_type -> ops.OrderReportReply
+	127, // 224: ops.Ops.GetInviteReport:output_type -> ops.InviteReportReply
+	129, // 225: ops.Ops.GetWalletResetTask:output_type -> ops.WalletResetTask
+	129, // 226: ops.Ops.UpdateWalletResetConfig:output_type -> ops.WalletResetTask
+	129, // 227: ops.Ops.AddWalletResetUsers:output_type -> ops.WalletResetTask
+	129, // 228: ops.Ops.RemoveWalletResetUser:output_type -> ops.WalletResetTask
+	136, // 229: ops.Ops.ListStoredValueRefunds:output_type -> ops.ListStoredValueRefundsReply
+	139, // 230: ops.Ops.ListRechargeOrders:output_type -> ops.ListRechargeOrdersReply
+	141, // 231: ops.Ops.RefundRechargeOrders:output_type -> ops.RefundRechargeOrdersReply
+	144, // 232: ops.Ops.ListRefundOrders:output_type -> ops.ListRefundOrdersReply
+	142, // 233: ops.Ops.OperateRefundOrder:output_type -> ops.RefundOrder
+	188, // 234: ops.Ops.GetUserAfterSales:output_type -> ops.GetUserAfterSalesReply
+	190, // 235: ops.Ops.CreateUserAfterSale:output_type -> ops.CreateUserAfterSaleReply
+	146, // 236: ops.Ops.GetRefundAutoConfig:output_type -> ops.RefundAutoConfig
+	146, // 237: ops.Ops.UpdateRefundAutoConfig:output_type -> ops.RefundAutoConfig
+	152, // 238: ops.Ops.ListShipmentOrders:output_type -> ops.ListShipmentOrdersReply
+	150, // 239: ops.Ops.GetShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 240: ops.Ops.UpdateShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 241: ops.Ops.PrepareShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 242: ops.Ops.ShipShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 243: ops.Ops.CloseShipmentOrder:output_type -> ops.ShipmentOrder
+	152, // 244: ops.Ops.ListUserShipmentOrders:output_type -> ops.ListShipmentOrdersReply
+	150, // 245: ops.Ops.GetUserShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 246: ops.Ops.CreateUserShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 247: ops.Ops.CancelUserShipmentOrder:output_type -> ops.ShipmentOrder
+	150, // 248: ops.Ops.ReceiveUserShipmentOrder:output_type -> ops.ShipmentOrder
+	166, // 249: ops.Ops.ListSmsRecords:output_type -> ops.ListSmsRecordsReply
+	169, // 250: ops.Ops.ListItemFlows:output_type -> ops.ListItemFlowsReply
+	172, // 251: ops.Ops.ListBalanceFlows:output_type -> ops.ListBalanceFlowsReply
+	175, // 252: ops.Ops.ListCouponFlows:output_type -> ops.ListCouponFlowsReply
+	178, // 253: ops.Ops.ListTaskFlows:output_type -> ops.ListTaskFlowsReply
+	181, // 254: ops.Ops.ListUserBagItems:output_type -> ops.ListUserBagItemsReply
+	183, // 255: ops.Ops.RecycleUserBagItems:output_type -> ops.RecycleUserBagItemsReply
+	122, // 256: ops.Ops.ListExportTasks:output_type -> ops.ListExportTasksReply
+	120, // 257: ops.Ops.RetryExportTask:output_type -> ops.ExportTask
+	120, // 258: ops.Ops.GetExportTask:output_type -> ops.ExportTask
+	90,  // 259: ops.Ops.ApplyMetricEvent:output_type -> ops.ApplyMetricEventReply
+	184, // [184:260] is the sub-list for method output_type
+	108, // [108:184] is the sub-list for method input_type
+	108, // [108:108] is the sub-list for extension type_name
+	108, // [108:108] is the sub-list for extension extendee
+	0,   // [0:108] is the sub-list for field type_name
 }
 
 func init() { file_ops_proto_init() }
@@ -16163,7 +16722,7 @@ func file_ops_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ops_proto_rawDesc), len(file_ops_proto_rawDesc)),
 			NumEnums:      14,
-			NumMessages:   174,
+			NumMessages:   181,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
