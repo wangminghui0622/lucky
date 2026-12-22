@@ -325,10 +325,11 @@ type PaymentCallbackResp struct {
 }
 
 type PaymentInfo struct {
-	Method   string `json:"method"`
-	Provider string `json:"provider"`
-	PayUrl   string `json:"payUrl"`
-	ExpireAt int64  `json:"expireAt"`
+	Method    string `json:"method"`
+	Provider  string `json:"provider"`
+	PayUrl    string `json:"payUrl"`
+	PayParams string `json:"payParams,omitempty"`
+	ExpireAt  int64  `json:"expireAt"`
 }
 
 type PhoneCodeReq struct {

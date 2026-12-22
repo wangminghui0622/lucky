@@ -116,10 +116,11 @@ func toBuyResp(order *trade.Order, payment *trade.PaymentInfo) *types.BuyResp {
 	}
 	if payment != nil {
 		resp.Payment = &types.PaymentInfo{
-			Method:   paymentMethodName(payment.Method),
-			Provider: payment.Provider,
-			PayUrl:   payment.PayUrl,
-			ExpireAt: payment.ExpireAt,
+			Method:    paymentMethodName(payment.Method),
+			Provider:  payment.Provider,
+			PayUrl:    payment.PayUrl,
+			PayParams: payment.PayParams,
+			ExpireAt:  payment.ExpireAt,
 		}
 	}
 	return resp

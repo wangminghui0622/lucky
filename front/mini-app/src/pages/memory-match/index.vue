@@ -74,7 +74,7 @@ const paymentMethods = [
   { value: 'ALIPAY', labelKey: 'memoryMatch.payAlipay' },
   { value: 'WECHAT', labelKey: 'memoryMatch.payWechat' },
 ]
-const sheetPayMethods = paymentMethods.filter((m) => m.value !== 'WECHAT')
+const sheetPayMethods = paymentMethods
 const paymentPending = ref(false)
 const pendingPayUrl = ref('')
 const pendingPayParams = ref('')
@@ -719,7 +719,6 @@ async function openPaySheet() {
       return
     }
   }
-  if (paymentMethod.value === 'WECHAT') paymentMethod.value = 'WALLET'
   payAgreed.value = hasAcceptedDrawAgreement(auth.user?.userId)
   paySkipAnimation.value = false
   paySheetOpen.value = true
@@ -1557,8 +1556,8 @@ onUnload(() => {
               :class="{ selected: paymentMethod === m.value }"
               @click="paymentMethod = m.value"
             >
-              <view class="mm-sheet-icon" :class="m.value.toLowerCase()">{{ m.value === 'WALLET' ? '¥' : '支' }}</view>
-              <text class="mm-sheet-method-label">{{ m.value === 'WALLET' ? '余额' : '支付宝' }}</text>
+              <view class="mm-sheet-icon" :class="m.value.toLowerCase()">{{ m.value === 'WALLET' ? '¥' : m.value === 'ALIPAY' ? '支' : '微' }}</view>
+              <text class="mm-sheet-method-label">{{ t(m.labelKey) }}</text>
               <text v-if="m.value === 'WALLET'" class="mm-sheet-balance">
                 （¥{{ Number(auth.balance || 0).toFixed(2) }}）
               </text>
@@ -2783,6 +2782,11 @@ $muted: #8fb39d;
 
 .mm-sheet-icon.alipay {
   background: #1677ff;
+  color: #fff;
+}
+
+.mm-sheet-icon.wechat {
+  background: #07c160;
   color: #fff;
 }
 

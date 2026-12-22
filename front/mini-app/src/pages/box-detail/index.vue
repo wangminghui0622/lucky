@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/authStore'
 import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/storage'
 import { formatMoney, formatUnix } from '@/utils/format'
 import { randomSeedHex, randomUUID } from '@/utils/id'
+import { launchExternalPayment } from '@/utils/payment'
 
 import type { BoxDetailResponse, DrawRecordItem } from '@/services/types'
 
@@ -29,7 +30,8 @@ const drawCountOptions = computed(() => (fireMode.value ? [20, 30, 100, 200] : [
 
 const paySheetOpen = ref(false)
 const payCount = ref(1)
-const paymentMethod = ref<'WALLET' | 'ALIPAY'>('WALLET')
+type PaymentMethodKey = 'WALLET' | 'ALIPAY' | 'WECHAT'
+const paymentMethod = ref<PaymentMethodKey>('WALLET')
 const paymentMethodTouched = ref(false)
 const payAgreed = ref(false)
 const paySkipAnimation = ref(false)
@@ -55,12 +57,18 @@ const canUseWallet = computed(() => walletBalance.value >= payAmount.value)
 const payMethods = [
   { value: 'WALLET' as const, label: '余额', icon: '¥', iconClass: 'wallet' },
   { value: 'ALIPAY' as const, label: '支付宝', icon: '支', iconClass: 'alipay' },
+  { value: 'WECHAT' as const, label: '微信支付', icon: '微', iconClass: 'wechat' },
 ]
+
+let defaultExternalMethod: PaymentMethodKey = 'ALIPAY'
+// #ifdef MP-WEIXIN
+defaultExternalMethod = 'WECHAT'
+// #endif
 
 watch(
   canUseWallet,
   (ok) => {
-    if (!paymentMethodTouched.value) paymentMethod.value = ok ? 'WALLET' : 'ALIPAY'
+    if (!paymentMethodTouched.value) paymentMethod.value = ok ? 'WALLET' : defaultExternalMethod
   },
   { immediate: true },
 )
@@ -287,7 +295,7 @@ function openPaySheet(count: number) {
   payAgreed.value = hasAcceptedDrawAgreement(auth.user?.userId)
   paySkipAnimation.value = false
   paymentMethodTouched.value = false
-  paymentMethod.value = canUseWallet.value ? 'WALLET' : 'ALIPAY'
+  paymentMethod.value = canUseWallet.value ? 'WALLET' : defaultExternalMethod
   paySheetOpen.value = true
 }
 
@@ -297,19 +305,6 @@ function closePaySheet() {
 
 function showLoyaltyTip() {
   uni.showToast({ title: '吉祥值不足，暂时无法抵扣', icon: 'none' })
-}
-
-function openPayUrl(url: string) {
-  if (!url) return
-  // #ifdef H5
-  window.open(url, '_blank')
-  // #endif
-  // #ifndef H5
-  uni.setClipboardData({
-    data: url,
-    success: () => uni.showToast({ title: '支付链接已复制', icon: 'none' }),
-  })
-  // #endif
 }
 
 async function refreshProfile() {
@@ -433,8 +428,8 @@ async function buy() {
       failPurchase()
       return
     }
-    if (res.payment?.payUrl) {
-      openPayUrl(res.payment.payUrl)
+    if (res.payment) {
+      launchExternalPayment(res.payment, { copiedText: '支付链接已复制' })
     }
     startPoll(res.requestId)
   } catch (err) {
@@ -1456,6 +1451,11 @@ onShareAppMessage(() => ({
 
 .box-sheet-icon.alipay {
   background: #1677ff;
+  color: #fff;
+}
+
+.box-sheet-icon.wechat {
+  background: #07c160;
   color: #fff;
 }
 

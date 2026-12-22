@@ -105,6 +105,7 @@ interface ApiBuyResp {
     method?: string
     provider?: string
     payUrl?: string
+    payParams?: string
     expireAt?: number
   }
 }

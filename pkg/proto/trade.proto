@@ -86,6 +86,7 @@ message PaymentInfo {
   string        provider  = 2;
   string        pay_url   = 3;
   int64         expire_at = 4;
+  string        pay_params = 5;
 }
 
 message EligibilityStringList {

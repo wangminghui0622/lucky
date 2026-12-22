@@ -50,10 +50,11 @@ func toPaymentInfo(p *assets.PaymentOrder) *trade.PaymentInfo {
 		return nil
 	}
 	return &trade.PaymentInfo{
-		Method:   trade.PaymentMethod(p.Method),
-		Provider: p.Provider,
-		PayUrl:   p.PayUrl,
-		ExpireAt: p.ExpireAt,
+		Method:    trade.PaymentMethod(p.Method),
+		Provider:  p.Provider,
+		PayUrl:    p.PayUrl,
+		ExpireAt:  p.ExpireAt,
+		PayParams: p.PayParams,
 	}
 }
 

@@ -169,6 +169,7 @@ export interface BuyBoxResponse {
     method?: string
     provider?: string
     payUrl?: string
+    payParams?: string
     expireAt?: number
   }
 }
@@ -578,6 +579,7 @@ export interface GashaponBuyResponse {
     method?: string
     provider?: string
     payUrl?: string
+    payParams?: string
     expireAt?: number
   }
 }

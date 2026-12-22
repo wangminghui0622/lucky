@@ -560,6 +560,7 @@ type PaymentInfo struct {
 	Provider      string                 `protobuf:"bytes,2,opt,name=provider,proto3" json:"provider,omitempty"`
 	PayUrl        string                 `protobuf:"bytes,3,opt,name=pay_url,json=payUrl,proto3" json:"pay_url,omitempty"`
 	ExpireAt      int64                  `protobuf:"varint,4,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
+	PayParams     string                 `protobuf:"bytes,5,opt,name=pay_params,json=payParams,proto3" json:"pay_params,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -620,6 +621,13 @@ func (x *PaymentInfo) GetExpireAt() int64 {
 		return x.ExpireAt
 	}
 	return 0
+}
+
+func (x *PaymentInfo) GetPayParams() string {
+	if x != nil {
+		return x.PayParams
+	}
+	return ""
 }
 
 type EligibilityStringList struct {
@@ -4425,12 +4433,14 @@ const file_trade_proto_rawDesc = "" +
 	"loyaltyFen\x12\x1f\n" +
 	"\vpayable_fen\x18\x17 \x01(\x03R\n" +
 	"payableFen\x12\x19\n" +
-	"\bcash_fen\x18\x18 \x01(\x03R\acashFen\"\x8d\x01\n" +
+	"\bcash_fen\x18\x18 \x01(\x03R\acashFen\"\xac\x01\n" +
 	"\vPaymentInfo\x12,\n" +
 	"\x06method\x18\x01 \x01(\x0e2\x14.trade.PaymentMethodR\x06method\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x17\n" +
 	"\apay_url\x18\x03 \x01(\tR\x06payUrl\x12\x1b\n" +
-	"\texpire_at\x18\x04 \x01(\x03R\bexpireAt\"/\n" +
+	"\texpire_at\x18\x04 \x01(\x03R\bexpireAt\x12\x1d\n" +
+	"\n" +
+	"pay_params\x18\x05 \x01(\tR\tpayParams\"/\n" +
 	"\x15EligibilityStringList\x12\x16\n" +
 	"\x06values\x18\x01 \x03(\tR\x06values\"\xc0\x01\n" +
 	"\x0fEligibilityFact\x12\x1d\n" +

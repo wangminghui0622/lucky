@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/authStore'
 import { acceptDrawAgreement, hasAcceptedDrawAgreement } from '@/utils/storage'
 import { formatMoney } from '@/utils/format'
 import { randomSeedHex, randomUUID } from '@/utils/id'
+import { launchExternalPayment } from '@/utils/payment'
 
 import type { BoxDetailResponse, DrawRecordItem } from '@/services/types'
 
@@ -50,7 +51,8 @@ const payableText = computed(() => {
 const canPay = computed(
   () => !!detail.value && !detail.value.soldOut && Number(auth.balance || 0) >= Number(payable.value || 0),
 )
-const paymentMethod = ref<'WALLET' | 'ALIPAY'>('WALLET')
+type PaymentMethodKey = 'WALLET' | 'ALIPAY' | 'WECHAT'
+const paymentMethod = ref<PaymentMethodKey>('WALLET')
 const paymentMethodTouched = ref(false)
 const payAgreed = ref(false)
 const paySkipAnimation = ref(false)
@@ -59,16 +61,22 @@ const walletBalance = computed(() => Number(auth.balance || 0))
 const payMethods = [
   { value: 'WALLET' as const, label: '余额', icon: '¥', iconClass: 'wallet' },
   { value: 'ALIPAY' as const, label: '支付宝', icon: '支', iconClass: 'alipay' },
+  { value: 'WECHAT' as const, label: '微信支付', icon: '微', iconClass: 'wechat' },
 ]
 
-function selectPaymentMethod(value: 'WALLET' | 'ALIPAY') {
+let defaultExternalMethod: PaymentMethodKey = 'ALIPAY'
+// #ifdef MP-WEIXIN
+defaultExternalMethod = 'WECHAT'
+// #endif
+
+function selectPaymentMethod(value: PaymentMethodKey) {
   paymentMethodTouched.value = true
   paymentMethod.value = value
 }
 
 watch(canPay, (ok) => {
   if (paymentMethodTouched.value) return
-  paymentMethod.value = ok ? 'WALLET' : 'ALIPAY'
+  paymentMethod.value = ok ? 'WALLET' : defaultExternalMethod
 }, { immediate: true })
 
 async function loadDetail() {
@@ -253,27 +261,14 @@ async function buy() {
       void refreshProfile()
       return
     }
-    if (res.payment?.payUrl) {
-      openPayUrl(res.payment.payUrl)
+    if (res.payment) {
+      launchExternalPayment(res.payment, { copiedText: '支付链接已复制' })
     }
     startPoll(res.requestId)
   } catch (err) {
     phase.value = 'idle'
     uni.showModal({ title: t('buy.failTitle'), content: (err as Error).message, showCancel: false })
   }
-}
-
-function openPayUrl(url: string) {
-  if (!url) return
-  // #ifdef H5
-  window.open(url, '_blank')
-  // #endif
-  // #ifndef H5
-  uni.setClipboardData({
-    data: url,
-    success: () => uni.showToast({ title: '支付链接已复制', icon: 'none' }),
-  })
-  // #endif
 }
 
 function showCouponTip() {
@@ -872,6 +867,11 @@ onUnload(stopPoll)
 
 .pay-method-icon.alipay {
   background: #1677ff;
+  color: #fff;
+}
+
+.pay-method-icon.wechat {
+  background: #07c160;
   color: #fff;
 }
 
