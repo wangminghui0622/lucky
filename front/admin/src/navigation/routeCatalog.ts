@@ -376,6 +376,15 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     component: () => import('@/views/customers/CustomerListView.vue'),
   },
   {
+    name: 'customer-warehouse-orders',
+    path: 'customers/warehouse-orders',
+    title: 'nav.customerWarehouseOrders',
+    permission: { resource: 'identity.user', action: 'read' },
+    showInMenu: true,
+    backFallback: '/customers',
+    component: () => import('@/views/customers/WarehouseOrderListView.vue'),
+  },
+  {
     name: 'customer-shipments',
     path: 'customers/shipments',
     title: 'nav.customerShipments',
@@ -773,6 +782,7 @@ const CATALOG_CHILDREN = ['catalog-ip', 'catalog-brand', 'catalog-series', 'cata
 const GACHA_CHILDREN = ['gacha-grade', 'gacha', 'gacha-match', 'gacha-sessions', 'gacha-codex'] as const
 const CUSTOMER_CHILDREN = [
   'customers',
+  'customer-warehouse-orders',
   'customer-shipments',
   'customer-sms',
   'customer-refunds',

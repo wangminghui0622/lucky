@@ -29,6 +29,7 @@ const (
 	Gacha_ListWarehouse_FullMethodName                   = "/gacha.Gacha/ListWarehouse"
 	Gacha_GetWarehouseItem_FullMethodName                = "/gacha.Gacha/GetWarehouseItem"
 	Gacha_MarkWarehouseItemsShipped_FullMethodName       = "/gacha.Gacha/MarkWarehouseItemsShipped"
+	Gacha_ListAdminWarehouseOrders_FullMethodName        = "/gacha.Gacha/ListAdminWarehouseOrders"
 	Gacha_OpenBox_FullMethodName                         = "/gacha.Gacha/OpenBox"
 	Gacha_ListBoxOpenRecords_FullMethodName              = "/gacha.Gacha/ListBoxOpenRecords"
 	Gacha_ListBoxTemplates_FullMethodName                = "/gacha.Gacha/ListBoxTemplates"
@@ -72,6 +73,7 @@ type GachaClient interface {
 	ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error)
 	GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
 	MarkWarehouseItemsShipped(ctx context.Context, in *MarkWarehouseItemsShippedRequest, opts ...grpc.CallOption) (*MarkWarehouseItemsShippedResponse, error)
+	ListAdminWarehouseOrders(ctx context.Context, in *ListAdminWarehouseOrdersRequest, opts ...grpc.CallOption) (*ListAdminWarehouseOrdersResponse, error)
 	OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
 	ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
 	// 宝箱模板管理
@@ -196,6 +198,15 @@ func (c *gachaClient) GetWarehouseItem(ctx context.Context, in *GetWarehouseItem
 func (c *gachaClient) MarkWarehouseItemsShipped(ctx context.Context, in *MarkWarehouseItemsShippedRequest, opts ...grpc.CallOption) (*MarkWarehouseItemsShippedResponse, error) {
 	out := new(MarkWarehouseItemsShippedResponse)
 	err := c.cc.Invoke(ctx, Gacha_MarkWarehouseItemsShipped_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gachaClient) ListAdminWarehouseOrders(ctx context.Context, in *ListAdminWarehouseOrdersRequest, opts ...grpc.CallOption) (*ListAdminWarehouseOrdersResponse, error) {
+	out := new(ListAdminWarehouseOrdersResponse)
+	err := c.cc.Invoke(ctx, Gacha_ListAdminWarehouseOrders_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -443,6 +454,7 @@ type GachaServer interface {
 	ListWarehouse(context.Context, *ListWarehouseRequest) (*ListWarehouseResponse, error)
 	GetWarehouseItem(context.Context, *GetWarehouseItemRequest) (*WarehouseItemResponse, error)
 	MarkWarehouseItemsShipped(context.Context, *MarkWarehouseItemsShippedRequest) (*MarkWarehouseItemsShippedResponse, error)
+	ListAdminWarehouseOrders(context.Context, *ListAdminWarehouseOrdersRequest) (*ListAdminWarehouseOrdersResponse, error)
 	OpenBox(context.Context, *OpenBoxRequest) (*OpenBoxResponse, error)
 	ListBoxOpenRecords(context.Context, *ListBoxOpenRecordsRequest) (*ListBoxOpenRecordsResponse, error)
 	// 宝箱模板管理
@@ -509,6 +521,9 @@ func (UnimplementedGachaServer) GetWarehouseItem(context.Context, *GetWarehouseI
 }
 func (UnimplementedGachaServer) MarkWarehouseItemsShipped(context.Context, *MarkWarehouseItemsShippedRequest) (*MarkWarehouseItemsShippedResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method MarkWarehouseItemsShipped not implemented")
+}
+func (UnimplementedGachaServer) ListAdminWarehouseOrders(context.Context, *ListAdminWarehouseOrdersRequest) (*ListAdminWarehouseOrdersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAdminWarehouseOrders not implemented")
 }
 func (UnimplementedGachaServer) OpenBox(context.Context, *OpenBoxRequest) (*OpenBoxResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method OpenBox not implemented")
@@ -774,6 +789,24 @@ func _Gacha_MarkWarehouseItemsShipped_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(GachaServer).MarkWarehouseItemsShipped(ctx, req.(*MarkWarehouseItemsShippedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Gacha_ListAdminWarehouseOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAdminWarehouseOrdersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GachaServer).ListAdminWarehouseOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Gacha_ListAdminWarehouseOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GachaServer).ListAdminWarehouseOrders(ctx, req.(*ListAdminWarehouseOrdersRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1274,6 +1307,10 @@ var Gacha_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MarkWarehouseItemsShipped",
 			Handler:    _Gacha_MarkWarehouseItemsShipped_Handler,
+		},
+		{
+			MethodName: "ListAdminWarehouseOrders",
+			Handler:    _Gacha_ListAdminWarehouseOrders_Handler,
 		},
 		{
 			MethodName: "OpenBox",

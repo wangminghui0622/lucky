@@ -73,6 +73,7 @@
     "gameSession": "状态中心",
     "customers": "客户管理",
     "customerUsers": "用户列表",
+    "customerWarehouseOrders": "仓储订单列表",
     "customerShipments": "发货订单列表",
     "customerSms": "短信记录列表",
     "customerRefunds": "退款订单列表",

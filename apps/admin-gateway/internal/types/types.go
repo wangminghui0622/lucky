@@ -1051,6 +1051,38 @@ type ListRolesResp struct {
 	Roles []Role `json:"roles"`
 }
 
+type ListWarehouseOrdersReq struct {
+	Keyword  string `form:"keyword,optional"`
+	Status   int32  `form:"status,optional"`
+	Page     int64  `form:"page,optional"`
+	PageSize int64  `form:"pageSize,optional"`
+}
+
+type ListWarehouseOrdersResp struct {
+	Items []WarehouseOrderResp `json:"items"`
+	Total string               `json:"total"`
+}
+
+type WarehouseOrderResp struct {
+	Id                   string `json:"id"`
+	AssetId              string `json:"assetId"`
+	OrderNo              string `json:"orderNo"`
+	UserId               string `json:"userId"`
+	UserNickname         string `json:"userNickname"`
+	ItemName             string `json:"itemName"`
+	CoverUrl             string `json:"coverUrl"`
+	SourceType           string `json:"sourceType"`
+	SourceLabel          string `json:"sourceLabel"`
+	PaymentMethod        string `json:"paymentMethod"`
+	PayableFen           int64  `json:"payableFen"`
+	Status               int32  `json:"status"`
+	StatusLabel          string `json:"statusLabel"`
+	AcquiredAtUnixMillis string `json:"acquiredAtUnixMillis"`
+	UpdatedAtUnixMillis  string `json:"updatedAtUnixMillis"`
+	OrderItemCount       int32  `json:"orderItemCount"`
+	GroupColorIndex      int32  `json:"groupColorIndex"`
+}
+
 type ListShipmentOrdersReq struct {
 	Keyword     string `form:"keyword,optional"`
 	Status      int32  `form:"status,optional"`

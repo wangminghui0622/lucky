@@ -73,6 +73,7 @@
     "gameSession": "State center",
     "customers": "Customers",
     "customerUsers": "Users",
+    "customerWarehouseOrders": "Warehouse orders",
     "customerShipments": "Shipment orders",
     "customerSms": "SMS records",
     "customerRefunds": "Refund orders",

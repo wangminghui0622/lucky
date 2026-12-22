@@ -505,6 +505,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/warehouse-orders",
+					Handler: customer.ListWarehouseOrdersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/shipment-orders",
 					Handler: customer.ListShipmentOrdersHandler(serverCtx),
 				},

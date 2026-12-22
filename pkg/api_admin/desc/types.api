@@ -820,6 +820,35 @@ type (
 	ListRolesResp {
 		Roles []Role `json:"roles"`
 	}
+	ListWarehouseOrdersReq {
+		Keyword string `form:"keyword,optional"`
+		Status int32 `form:"status,optional"`
+		Page int64 `form:"page,optional"`
+		PageSize int64 `form:"pageSize,optional"`
+	}
+	ListWarehouseOrdersResp {
+		Items []WarehouseOrderResp `json:"items"`
+		Total string `json:"total"`
+	}
+	WarehouseOrderResp {
+		Id string `json:"id"`
+		AssetId string `json:"assetId"`
+		OrderNo string `json:"orderNo"`
+		UserId string `json:"userId"`
+		UserNickname string `json:"userNickname"`
+		ItemName string `json:"itemName"`
+		CoverUrl string `json:"coverUrl"`
+		SourceType string `json:"sourceType"`
+		SourceLabel string `json:"sourceLabel"`
+		PaymentMethod string `json:"paymentMethod"`
+		PayableFen int64 `json:"payableFen"`
+		Status int32 `json:"status"`
+		StatusLabel string `json:"statusLabel"`
+		AcquiredAtUnixMillis string `json:"acquiredAtUnixMillis"`
+		UpdatedAtUnixMillis string `json:"updatedAtUnixMillis"`
+		OrderItemCount int32 `json:"orderItemCount"`
+		GroupColorIndex int32 `json:"groupColorIndex"`
+	}
 	ListShipmentOrdersReq {
 		Keyword string `form:"keyword,optional"`
 		Status int32 `form:"status,optional"`

@@ -318,6 +318,35 @@ message MarkWarehouseItemsShippedResponse {
   uint32 updated = 1;
 }
 
+message AdminWarehouseOrder {
+  int64  id                        = 1;
+  int64  user_id                   = 2;
+  string order_no                  = 3;
+  string item_name                 = 4;
+  string cover_url                 = 5;
+  string source_type               = 6;
+  string source_label              = 7;
+  int32  status                    = 8;
+  string status_label              = 9;
+  int64  acquired_at_unix_millis   = 10;
+  int32  quantity                  = 11;
+  uint32 order_item_count          = 12;
+  uint32 group_color_index         = 13;
+}
+
+message ListAdminWarehouseOrdersRequest {
+  int64  tenant_id = 1;
+  string keyword   = 2;
+  int32  status    = 3;
+  uint32 page      = 4;
+  uint32 page_size = 5;
+}
+
+message ListAdminWarehouseOrdersResponse {
+  repeated AdminWarehouseOrder items = 1;
+  uint64 total = 2;
+}
+
 message OpenBoxRequest {
   int64  user_id    = 1;
   int64  item_id    = 2;
@@ -635,6 +664,7 @@ service Gacha {
   rpc ListWarehouse(ListWarehouseRequest) returns (ListWarehouseResponse);
   rpc GetWarehouseItem(GetWarehouseItemRequest) returns (WarehouseItemResponse);
   rpc MarkWarehouseItemsShipped(MarkWarehouseItemsShippedRequest) returns (MarkWarehouseItemsShippedResponse);
+  rpc ListAdminWarehouseOrders(ListAdminWarehouseOrdersRequest) returns (ListAdminWarehouseOrdersResponse);
   rpc OpenBox(OpenBoxRequest) returns (OpenBoxResponse);
   rpc ListBoxOpenRecords(ListBoxOpenRecordsRequest) returns (ListBoxOpenRecordsResponse);
 

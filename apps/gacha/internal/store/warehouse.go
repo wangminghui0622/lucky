@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"strconv"
 	"strings"
 	"time"
 
@@ -98,6 +99,48 @@ func (s *Store) MarkWarehouseItemsShipped(ctx context.Context, userID int64, ite
 			tenant, userID, itemIDs, WarehouseStatusInWarehouse, WarehouseItemGoods).
 		Updates(map[string]any{"status": WarehouseStatusShipped, "updated_at": time.Now()})
 	return res.RowsAffected, res.Error
+}
+
+// ListAdminWarehouseOrders 后台按用户/来源/商品名筛选所有用户的吉仓商品。
+func (s *Store) ListAdminWarehouseOrders(ctx context.Context, keyword string, status int32, offset, limit int) ([]WarehouseItem, int64, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 15
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	build := func() *gorm.DB {
+		q := s.db.WithContext(ctx).Table("user_warehouse_items").Where("tenant_id = ?", tenant)
+		keyword = strings.TrimSpace(keyword)
+		if keyword != "" {
+			if userID, parseErr := strconv.ParseInt(keyword, 10, 64); parseErr == nil {
+				q = q.Where("user_id = ?", userID)
+			} else {
+				like := "%" + keyword + "%"
+				q = q.Where("(name LIKE ? OR source_request_id LIKE ? OR source_key LIKE ?)", like, like, like)
+			}
+		}
+		if status > 0 {
+			q = q.Where("status = ?", status)
+		}
+		return q
+	}
+	var total int64
+	if err := build().Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var items []WarehouseItem
+	if err := build().
+		Select(`id, user_id, item_type, source_type, source_request_id, source_key, pool_id, prize_index,
+			box_template_id, sku_id, name, image_url, quantity, status, expires_at, opened_at, created_at`).
+		Order("id DESC").Offset(offset).Limit(limit).Scan(&items).Error; err != nil {
+		return nil, 0, err
+	}
+	return items, total, nil
 }
 
 func (s *Store) AddWarehouseItem(ctx context.Context, in AddWarehouseItemInput) (*WarehouseItem, error) {

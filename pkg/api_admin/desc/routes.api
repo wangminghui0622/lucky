@@ -306,6 +306,9 @@ service gateway-api {
 	@handler OperateRefundOrder
 	post /refund-orders/:id/operate (Empty) returns (Empty)
 
+	@handler ListWarehouseOrders
+	get /warehouse-orders (Empty) returns (Empty)
+
 	@handler ListShipmentOrders
 	get /shipment-orders (Empty) returns (Empty)
 
