@@ -24,12 +24,18 @@ export interface ShipmentOrder {
   id?: string
   orderNo?: string
   userId?: string
+  reservationId?: string
   status?: ShipmentOrderStatus
   createdAtUnixMillis?: string
   paidAtUnixMillis?: string
   submittedDays?: number
   shippedAtUnixMillis?: string
   completedAtUnixMillis?: string
+  closedAtUnixMillis?: string
+  closedBy?: string
+  closeReason?: string
+  assetsReleased?: boolean
+  afterSaleStatus?: string
   remark?: string
   receiverName?: string
   receiverPhone?: string
@@ -90,8 +96,8 @@ export function shipmentClient() {
     Ship(id: string | number, payload: { logisticsCompany: string; trackingNo: string }): Promise<ShipmentOrder> {
       return http.post(`/console/v2/api/shipment-orders/${encodeURIComponent(String(id))}/ship`, payload)
     },
-    Close(id: string | number, status = 6): Promise<ShipmentOrder> {
-      return http.post(`/console/v2/api/shipment-orders/${encodeURIComponent(String(id))}/close`, { status })
+    Close(id: string | number, status = 6, reason = ''): Promise<ShipmentOrder> {
+      return http.post(`/console/v2/api/shipment-orders/${encodeURIComponent(String(id))}/close`, { status, reason })
     },
   }
 }

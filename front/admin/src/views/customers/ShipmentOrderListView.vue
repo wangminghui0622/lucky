@@ -47,6 +47,14 @@
           <a-tag :color="statusColor(record.status)">{{ statusText(record.status) }}</a-tag>
         </template>
       </a-table-column>
+      <a-table-column title="售后状态" width="160" align="center">
+        <template #default="{ record }">
+          <a-tag v-if="afterSaleCode(record) !== 'NONE'" :color="afterSaleColor(record)">
+            {{ afterSaleText(record) }}
+          </a-tag>
+          <span v-else>-</span>
+        </template>
+      </a-table-column>
       <a-table-column title="创建时间" width="180" align="center">
         <template #default="{ record }">{{ formatTime(record.createdAtUnixMillis) }}</template>
       </a-table-column>
@@ -110,6 +118,12 @@
           </div>
           <div class="detail-row">
             <span>收货地址：{{ record.receiverAddress || '-' }}</span>
+          </div>
+          <div v-if="afterSaleCode(record) !== 'NONE'" class="detail-row">
+            <span>关闭时间：{{ formatTime(record.closedAtUnixMillis) }}</span>
+            <span>关闭来源：{{ closedByText(record.closedBy) }}</span>
+            <span>关闭原因：{{ record.closeReason || '-' }}</span>
+            <span>资产归还：{{ record.assetsReleased ? '已归还集品' : '未归还集品' }}</span>
           </div>
           <a-table
             :data-source="record.items ?? []"
@@ -257,7 +271,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 
@@ -266,14 +281,31 @@ import { shipmentClient, type ShipmentOrder, type ShipmentOrderItem, type Update
 import { useSessionStore } from '@/stores/session'
 
 const session = useSessionStore()
+const route = useRoute()
 
 const canRead = computed(() => allows(session.permissionNodes, 'identity.user', 'read'))
 const canWrite = computed(() => allows(session.permissionNodes, 'identity.user', 'write'))
 
-const viewMode = ref<'all' | 'pending' | 'shipped'>('all')
+type ShipmentViewMode = 'all' | 'pending' | 'shipped' | 'completed'
+function viewModeFromRoute(): ShipmentViewMode {
+  switch (String(route.name ?? '')) {
+    case 'customer-shipment-pending': return 'pending'
+    case 'customer-shipment-shipped': return 'shipped'
+    case 'customer-shipment-completed': return 'completed'
+    default: return 'all'
+  }
+}
+const viewMode = ref<ShipmentViewMode>(viewModeFromRoute())
 const filters = reactive({
   keyword: '',
   status: undefined as number | undefined,
+})
+
+watch(() => route.name, () => {
+  viewMode.value = viewModeFromRoute()
+  filters.status = undefined
+  page.value = 1
+  void load()
 })
 
 const statusOptions = [
@@ -341,7 +373,8 @@ async function load() {
   try {
     const reply = await shipmentClient().List({
       keyword: filters.keyword.trim(),
-      status: viewMode.value === 'all' ? (filters.status ?? 0) : 0,
+      status: viewMode.value === 'all' ? (filters.status ?? 0)
+        : viewMode.value === 'completed' ? 5 : 0,
       pendingOnly: viewMode.value === 'pending',
       shippedOnly: viewMode.value === 'shipped',
       page: page.value,
@@ -432,6 +465,36 @@ function canShip(record: ShipmentOrder): boolean {
 function canClose(record: ShipmentOrder): boolean {
   const code = statusCode(record.status)
   return code >= 1 && code <= 4 || code === 8
+}
+
+function afterSaleCode(record: ShipmentOrder): string {
+  return record.afterSaleStatus || 'NONE'
+}
+
+function afterSaleText(record: ShipmentOrder): string {
+  switch (afterSaleCode(record)) {
+    case 'USER_CANCELED_RETURNED': return '用户取消（已归还集品）'
+    case 'USER_CANCELED': return '用户取消'
+    case 'CLOSED_RETURNED': return '后台关闭（已归还集品）'
+    case 'CLOSED': return '后台关闭'
+    default: return '-'
+  }
+}
+
+function afterSaleColor(record: ShipmentOrder): string {
+  switch (afterSaleCode(record)) {
+    case 'USER_CANCELED_RETURNED':
+    case 'CLOSED_RETURNED': return 'green'
+    case 'USER_CANCELED': return 'default'
+    case 'CLOSED': return 'red'
+    default: return 'default'
+  }
+}
+
+function closedByText(value?: string): string {
+  if (value === 'user') return '用户'
+  if (value === 'admin') return '后台'
+  return value || '-'
 }
 
 function errorText(error: unknown): string {
@@ -544,7 +607,7 @@ function closeOrder(record: ShipmentOrder) {
     onOk: async () => {
       closingId.value = String(record.id)
       try {
-        await shipmentClient().Close(String(record.id), 6)
+        await shipmentClient().Close(String(record.id), 6, '后台关闭')
         message.success('订单已关闭')
         void load()
       } finally {

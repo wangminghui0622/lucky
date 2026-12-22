@@ -46,7 +46,8 @@ func (l *CancelUserShipmentOrderLogic) CancelUserShipmentOrder(in *ops.CancelUse
 		return nil, status.Error(codes.FailedPrecondition, "shipment order cannot be canceled")
 	}
 	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE admin_shipment_orders
-		SET status=?, updated_at=NOW() WHERE tenant_id=? AND user_id=? AND order_no=? AND status=?`,
+		SET status=?, closed_at=NOW(), closed_by='user', close_reason='用户取消', assets_released=0, updated_at=NOW()
+		WHERE tenant_id=? AND user_id=? AND order_no=? AND status=?`,
 		ShipmentOrderStatusUserClosed, in.TenantId, in.UserId, order.OrderNo, ShipmentOrderStatusPendingShipment)
 	if res.Error != nil {
 		return nil, res.Error

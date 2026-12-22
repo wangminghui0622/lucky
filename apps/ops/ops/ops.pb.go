@@ -11154,6 +11154,11 @@ type ShipmentOrder struct {
 	TrackingNo            string                 `protobuf:"bytes,15,opt,name=tracking_no,json=trackingNo,proto3" json:"tracking_no,omitempty"`
 	Items                 []*ShipmentOrderItem   `protobuf:"bytes,16,rep,name=items,proto3" json:"items,omitempty"`
 	ItemCount             uint32                 `protobuf:"varint,17,opt,name=item_count,json=itemCount,proto3" json:"item_count,omitempty"`
+	ReservationId         uint64                 `protobuf:"varint,18,opt,name=reservation_id,json=reservationId,proto3" json:"reservation_id,omitempty"`
+	ClosedAtUnixMillis    int64                  `protobuf:"varint,19,opt,name=closed_at_unix_millis,json=closedAtUnixMillis,proto3" json:"closed_at_unix_millis,omitempty"`
+	ClosedBy              string                 `protobuf:"bytes,20,opt,name=closed_by,json=closedBy,proto3" json:"closed_by,omitempty"`
+	CloseReason           string                 `protobuf:"bytes,21,opt,name=close_reason,json=closeReason,proto3" json:"close_reason,omitempty"`
+	AssetsReleased        bool                   `protobuf:"varint,22,opt,name=assets_released,json=assetsReleased,proto3" json:"assets_released,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -11305,6 +11310,41 @@ func (x *ShipmentOrder) GetItemCount() uint32 {
 		return x.ItemCount
 	}
 	return 0
+}
+
+func (x *ShipmentOrder) GetReservationId() uint64 {
+	if x != nil {
+		return x.ReservationId
+	}
+	return 0
+}
+
+func (x *ShipmentOrder) GetClosedAtUnixMillis() int64 {
+	if x != nil {
+		return x.ClosedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *ShipmentOrder) GetClosedBy() string {
+	if x != nil {
+		return x.ClosedBy
+	}
+	return ""
+}
+
+func (x *ShipmentOrder) GetCloseReason() string {
+	if x != nil {
+		return x.CloseReason
+	}
+	return ""
+}
+
+func (x *ShipmentOrder) GetAssetsReleased() bool {
+	if x != nil {
+		return x.AssetsReleased
+	}
+	return false
 }
 
 type ListShipmentOrdersRequest struct {
@@ -11760,6 +11800,7 @@ type CloseShipmentOrderRequest struct {
 	TenantId      uint64                 `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	Id            uint64                 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
 	Status        int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`
+	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -11813,6 +11854,13 @@ func (x *CloseShipmentOrderRequest) GetStatus() int32 {
 		return x.Status
 	}
 	return 0
+}
+
+func (x *CloseShipmentOrderRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
 }
 
 type ListUserShipmentOrdersRequest struct {
@@ -15713,7 +15761,7 @@ const file_ops_proto_rawDesc = "" +
 	"\titem_name\x18\x04 \x01(\tR\bitemName\x12\x1b\n" +
 	"\timage_url\x18\x05 \x01(\tR\bimageUrl\x12\x1a\n" +
 	"\bquantity\x18\x06 \x01(\rR\bquantity\x123\n" +
-	"\x16created_at_unix_millis\x18\a \x01(\x03R\x13createdAtUnixMillis\"\x8e\x05\n" +
+	"\x16created_at_unix_millis\x18\a \x01(\x03R\x13createdAtUnixMillis\"\xd1\x06\n" +
 	"\rShipmentOrder\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x19\n" +
 	"\border_no\x18\x02 \x01(\tR\aorderNo\x12\x17\n" +
@@ -15734,7 +15782,12 @@ const file_ops_proto_rawDesc = "" +
 	"trackingNo\x12,\n" +
 	"\x05items\x18\x10 \x03(\v2\x16.ops.ShipmentOrderItemR\x05items\x12\x1d\n" +
 	"\n" +
-	"item_count\x18\x11 \x01(\rR\titemCount\"\xe1\x01\n" +
+	"item_count\x18\x11 \x01(\rR\titemCount\x12%\n" +
+	"\x0ereservation_id\x18\x12 \x01(\x04R\rreservationId\x121\n" +
+	"\x15closed_at_unix_millis\x18\x13 \x01(\x03R\x12closedAtUnixMillis\x12\x1b\n" +
+	"\tclosed_by\x18\x14 \x01(\tR\bclosedBy\x12!\n" +
+	"\fclose_reason\x18\x15 \x01(\tR\vcloseReason\x12'\n" +
+	"\x0fassets_released\x18\x16 \x01(\bR\x0eassetsReleased\"\xe1\x01\n" +
 	"\x19ListShipmentOrdersRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x18\n" +
 	"\akeyword\x18\x02 \x01(\tR\akeyword\x12\x16\n" +
@@ -15772,11 +15825,12 @@ const file_ops_proto_rawDesc = "" +
 	"trackingNo\x123\n" +
 	"\x16shipped_at_unix_millis\x18\n" +
 	" \x01(\x03R\x13shippedAtUnixMillis\x127\n" +
-	"\x18completed_at_unix_millis\x18\v \x01(\x03R\x15completedAtUnixMillis\"`\n" +
+	"\x18completed_at_unix_millis\x18\v \x01(\x03R\x15completedAtUnixMillis\"x\n" +
 	"\x19CloseShipmentOrderRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x04R\x02id\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\x05R\x06status\"\x9e\x01\n" +
+	"\x06status\x18\x03 \x01(\x05R\x06status\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\"\x9e\x01\n" +
 	"\x1dListUserShipmentOrdersRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x04R\x06userId\x12\x16\n" +

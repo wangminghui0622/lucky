@@ -83,12 +83,17 @@ type shipmentOrderRow struct {
 	ID               uint64     `gorm:"column:id"`
 	OrderNo          string     `gorm:"column:order_no"`
 	UserID           uint64     `gorm:"column:user_id"`
+	ReservationID    uint64     `gorm:"column:reservation_id"`
 	Status           int32      `gorm:"column:status"`
 	CreatedAt        time.Time  `gorm:"column:created_at"`
 	PaidAt           *time.Time `gorm:"column:paid_at"`
 	SubmittedDays    int64      `gorm:"column:submitted_days"`
 	ShippedAt        *time.Time `gorm:"column:shipped_at"`
 	CompletedAt      *time.Time `gorm:"column:completed_at"`
+	ClosedAt         *time.Time `gorm:"column:closed_at"`
+	ClosedBy         string     `gorm:"column:closed_by"`
+	CloseReason      string     `gorm:"column:close_reason"`
+	AssetsReleased   int32      `gorm:"column:assets_released"`
 	Remark           string     `gorm:"column:remark"`
 	ReceiverName     string     `gorm:"column:receiver_name"`
 	ReceiverPhone    string     `gorm:"column:receiver_phone"`

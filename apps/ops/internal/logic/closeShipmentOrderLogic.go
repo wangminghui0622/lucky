@@ -2,6 +2,8 @@ package logic
 
 import (
 	"context"
+	"strings"
+	"unicode/utf8"
 
 	"lucky/apps/ops/internal/svc"
 	"lucky/apps/ops/ops"
@@ -30,8 +32,16 @@ func (l *CloseShipmentOrderLogic) CloseShipmentOrder(in *ops.CloseShipmentOrderR
 	if targetStatus == StatusUnspecified {
 		targetStatus = ShipmentOrderStatusClosed
 	}
+	reason := strings.TrimSpace(in.Reason)
+	if reason == "" {
+		reason = "后台关闭"
+	}
+	if utf8.RuneCountInString(reason) > 255 {
+		return nil, status.Error(codes.InvalidArgument, "close reason too long")
+	}
 	res := l.svcCtx.DB.WithContext(l.ctx).Exec(`UPDATE admin_shipment_orders
-		SET status=?, completed_at=NOW(), updated_at=NOW() WHERE tenant_id=? AND id=?`, targetStatus, tenant, in.Id)
+		SET status=?, completed_at=NOW(), closed_at=NOW(), closed_by='admin', close_reason=?, assets_released=0, updated_at=NOW()
+		WHERE tenant_id=? AND id=?`, targetStatus, reason, tenant, in.Id)
 	if res.Error != nil {
 		return nil, res.Error
 	}

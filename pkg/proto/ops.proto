@@ -1220,6 +1220,11 @@ message ShipmentOrder {
     string tracking_no = 15;
     repeated ShipmentOrderItem items = 16;
     uint32 item_count = 17;
+    uint64 reservation_id = 18;
+    int64 closed_at_unix_millis = 19;
+    string closed_by = 20;
+    string close_reason = 21;
+    bool assets_released = 22;
 }
 message ListShipmentOrdersRequest { uint64 tenant_id = 1; string keyword = 2; int32 status = 3; uint32 page = 4; uint32 page_size = 5; bool pending_only = 6; bool shipped_only = 7; }
 message ListShipmentOrdersReply { repeated ShipmentOrder items = 1; uint64 total = 2; }
@@ -1245,7 +1250,7 @@ message UpdateShipmentOrderRequest {
     int64 shipped_at_unix_millis = 10;
     int64 completed_at_unix_millis = 11;
 }
-message CloseShipmentOrderRequest { uint64 tenant_id = 1; uint64 id = 2; int32 status = 3; }
+message CloseShipmentOrderRequest { uint64 tenant_id = 1; uint64 id = 2; int32 status = 3; string reason = 4; }
 message ListUserShipmentOrdersRequest { uint64 tenant_id = 1; uint64 user_id = 2; int32 status = 3; uint32 page = 4; uint32 page_size = 5; }
 message GetUserShipmentOrderRequest { uint64 tenant_id = 1; uint64 user_id = 2; string order_no = 3; }
 message CreateUserShipmentOrderItem {

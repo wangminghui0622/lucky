@@ -19,9 +19,10 @@ func loadUserShipmentOrder(ctx context.Context, svcCtx *svc.ServiceContext, tena
 		return nil, gorm.ErrRecordNotFound
 	}
 	var row shipmentOrderRow
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, order_no, user_id, status, created_at, paid_at,
-		submitted_days, shipped_at, completed_at, remark, receiver_name, receiver_phone, receiver_address,
-		logistics_company, tracking_no FROM admin_shipment_orders
+	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, order_no, user_id, reservation_id, status, created_at, paid_at,
+		submitted_days, shipped_at, completed_at, closed_at, closed_by, close_reason, assets_released,
+		remark, receiver_name, receiver_phone, receiver_address, logistics_company, tracking_no
+		FROM admin_shipment_orders
 		WHERE tenant_id=? AND user_id=? AND order_no=? ORDER BY id DESC LIMIT 1`,
 		tenant, userID, orderNo).Scan(&row).Error; err != nil {
 		return nil, err

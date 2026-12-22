@@ -206,8 +206,9 @@ type ClaimRiskCaseReq struct {
 }
 
 type CloseShipmentOrderReq struct {
-	Id     int64 `path:"id"`
-	Status int32 `json:"status,optional"`
+	Id     int64  `path:"id"`
+	Status int32  `json:"status,optional"`
+	Reason string `json:"reason,optional"`
 }
 
 type ConsoleLoginReq struct {
@@ -1933,12 +1934,18 @@ type ShipmentOrderResp struct {
 	Id                    string                  `json:"id"`
 	OrderNo               string                  `json:"orderNo"`
 	UserId                string                  `json:"userId"`
+	ReservationId         string                  `json:"reservationId"`
 	Status                string                  `json:"status"`
 	CreatedAtUnixMillis   string                  `json:"createdAtUnixMillis"`
 	PaidAtUnixMillis      string                  `json:"paidAtUnixMillis"`
 	SubmittedDays         int64                   `json:"submittedDays"`
 	ShippedAtUnixMillis   string                  `json:"shippedAtUnixMillis"`
 	CompletedAtUnixMillis string                  `json:"completedAtUnixMillis"`
+	ClosedAtUnixMillis    string                  `json:"closedAtUnixMillis"`
+	ClosedBy              string                  `json:"closedBy"`
+	CloseReason           string                  `json:"closeReason"`
+	AssetsReleased        bool                    `json:"assetsReleased"`
+	AfterSaleStatus       string                  `json:"afterSaleStatus"`
 	Remark                string                  `json:"remark"`
 	ReceiverName          string                  `json:"receiverName"`
 	ReceiverPhone         string                  `json:"receiverPhone"`

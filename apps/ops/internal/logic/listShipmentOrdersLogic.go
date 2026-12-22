@@ -70,8 +70,9 @@ func (l *ListShipmentOrdersLogic) ListShipmentOrders(in *ops.ListShipmentOrdersR
 		return nil, err
 	}
 	var rows []shipmentOrderRow
-	query := `SELECT id, order_no, user_id, status, created_at, paid_at, submitted_days, shipped_at,
-		completed_at, remark, receiver_name, receiver_phone, receiver_address, logistics_company, tracking_no` +
+	query := `SELECT id, order_no, user_id, reservation_id, status, created_at, paid_at, submitted_days, shipped_at,
+		completed_at, closed_at, closed_by, close_reason, assets_released, remark, receiver_name, receiver_phone,
+		receiver_address, logistics_company, tracking_no` +
 		base + ` ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`
 	queryArgs := append(append([]any{}, args...), pageSize, (page-1)*pageSize)
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(query, queryArgs...).Scan(&rows).Error; err != nil {
@@ -123,14 +124,22 @@ func shipmentToProto(row *shipmentOrderRow, items []*ops.ShipmentOrderItem) *ops
 	if row.CompletedAt != nil {
 		out.CompletedAtUnixMillis = row.CompletedAt.UnixMilli()
 	}
+	out.ReservationId = row.ReservationID
+	out.ClosedBy = row.ClosedBy
+	out.CloseReason = row.CloseReason
+	out.AssetsReleased = row.AssetsReleased != 0
+	if row.ClosedAt != nil {
+		out.ClosedAtUnixMillis = row.ClosedAt.UnixMilli()
+	}
 	return out
 }
 
 func loadShipmentOrder(ctx context.Context, svcCtx *svc.ServiceContext, tenant, id uint64) (*ops.ShipmentOrder, error) {
 	var row shipmentOrderRow
-	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, order_no, user_id, status, created_at, paid_at,
-		submitted_days, shipped_at, completed_at, remark, receiver_name, receiver_phone, receiver_address,
-		logistics_company, tracking_no FROM admin_shipment_orders WHERE tenant_id=? AND id=?`, tenant, id).
+	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT id, order_no, user_id, reservation_id, status, created_at, paid_at,
+		submitted_days, shipped_at, completed_at, closed_at, closed_by, close_reason, assets_released,
+		remark, receiver_name, receiver_phone, receiver_address, logistics_company, tracking_no
+		FROM admin_shipment_orders WHERE tenant_id=? AND id=?`, tenant, id).
 		Scan(&row).Error; err != nil {
 		return nil, err
 	}
