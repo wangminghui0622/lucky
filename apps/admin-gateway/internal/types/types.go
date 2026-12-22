@@ -2339,3 +2339,137 @@ type FinalizeDailyProviderReconciliationResp struct {
 	NewIssueCount           uint32 `json:"newIssueCount"`
 	OpenMissingCount        uint32 `json:"openMissingCount"`
 }
+
+type JishiOrderListReq struct {
+	SellerUserId string `form:"sellerUserId,optional"`
+	BuyerUserId  string `form:"buyerUserId,optional"`
+	Status       int32  `form:"status,optional"`
+	ListingType  int32  `form:"listingType,optional"`
+	ExcludeRobot string `form:"excludeRobot,optional"`
+	StartDate    string `form:"startDate,optional"`
+	EndDate      string `form:"endDate,optional"`
+	Page         int64  `form:"page,optional"`
+	PageSize     int64  `form:"pageSize,optional"`
+}
+
+type JishiOrderItemResp struct {
+	Id                  string   `json:"id"`
+	OrderNo             string   `json:"orderNo"`
+	CoverUrl            string   `json:"coverUrl"`
+	ImageUrls           []string `json:"imageUrls"`
+	SellerUserId        string   `json:"sellerUserId"`
+	SellerName          string   `json:"sellerName"`
+	BuyerUserId         string   `json:"buyerUserId"`
+	BuyerName           string   `json:"buyerName"`
+	ListingType         int32    `json:"listingType"`
+	ListingTypeText     string   `json:"listingTypeText"`
+	Status              int32    `json:"status"`
+	StatusText          string   `json:"statusText"`
+	PriceFen            int64    `json:"priceFen"`
+	DealPriceFen        int64    `json:"dealPriceFen"`
+	Currency            string   `json:"currency"`
+	AllowBarter         bool     `json:"allowBarter"`
+	Description         string   `json:"description"`
+	ItemCount           int32    `json:"itemCount"`
+	OfferCount          int32    `json:"offerCount"`
+	TransactionId       string   `json:"transactionId"`
+	ReturnStatus        int32    `json:"returnStatus"`
+	ReturnStatusText    string   `json:"returnStatusText"`
+	CreatedAtUnixMillis int64    `json:"createdAtUnixMillis"`
+	ExpiresAtUnixMillis int64    `json:"expiresAtUnixMillis"`
+	EndedAtUnixMillis   int64    `json:"endedAtUnixMillis"`
+	UpdatedAtUnixMillis int64    `json:"updatedAtUnixMillis"`
+}
+
+type JishiOrderSummaryResp struct {
+	TotalCount     int64 `json:"totalCount"`
+	TradingCount   int64 `json:"tradingCount"`
+	CompletedCount int64 `json:"completedCount"`
+	ClosedCount    int64 `json:"closedCount"`
+	ExpiredCount   int64 `json:"expiredCount"`
+}
+
+type JishiOrderListResp struct {
+	Items   []JishiOrderItemResp  `json:"items"`
+	Total   string                `json:"total"`
+	Summary JishiOrderSummaryResp `json:"summary"`
+}
+
+type JishiOrderIdReq struct {
+	Id string `path:"id" validate:"required,min=1"`
+}
+
+type JishiCloseOrderReq struct {
+	Id     string `path:"id" validate:"required,min=1"`
+	Reason string `json:"reason,optional"`
+}
+
+type JishiOrderAssetItem struct {
+	AssetId  string `json:"assetId"`
+	SkuId    string `json:"skuId"`
+	Name     string `json:"name"`
+	ImageUrl string `json:"imageUrl"`
+}
+
+type JishiOfferItem struct {
+	Id                  string `json:"id"`
+	BuyerUserId         string `json:"buyerUserId"`
+	BuyerName           string `json:"buyerName"`
+	Status              int32  `json:"status"`
+	StatusText          string `json:"statusText"`
+	CashFen             int64  `json:"cashFen"`
+	Currency            string `json:"currency"`
+	ItemCount           int32  `json:"itemCount"`
+	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
+	UpdatedAtUnixMillis int64  `json:"updatedAtUnixMillis"`
+}
+
+type JishiTransactionDetail struct {
+	Id                  string `json:"id"`
+	OfferId             string `json:"offerId"`
+	SellerUserId        string `json:"sellerUserId"`
+	BuyerUserId         string `json:"buyerUserId"`
+	Status              int32  `json:"status"`
+	StatusText          string `json:"statusText"`
+	CashFen             int64  `json:"cashFen"`
+	Currency            string `json:"currency"`
+	CorrelationId       string `json:"correlationId"`
+	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
+	UpdatedAtUnixMillis int64  `json:"updatedAtUnixMillis"`
+}
+
+type JishiReturnDetail struct {
+	Id                  string `json:"id"`
+	TransactionId       string `json:"transactionId"`
+	Status              int32  `json:"status"`
+	StatusText          string `json:"statusText"`
+	Reason              string `json:"reason"`
+	SellerReason        string `json:"sellerReason"`
+	CashFen             int64  `json:"cashFen"`
+	Currency            string `json:"currency"`
+	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
+	UpdatedAtUnixMillis int64  `json:"updatedAtUnixMillis"`
+}
+
+type JishiOrderDetailResp struct {
+	JishiOrderItemResp
+	ReservationId string                  `json:"reservationId"`
+	Version       string                  `json:"version"`
+	Items         []JishiOrderAssetItem   `json:"items"`
+	Offers        []JishiOfferItem        `json:"offers"`
+	Transaction   *JishiTransactionDetail `json:"transaction,omitempty"`
+	Return        *JishiReturnDetail      `json:"return,omitempty"`
+}
+
+type JishiConfigItem struct {
+	BidMinBps int64 `json:"bidMinBps"`
+	BidMaxBps int64 `json:"bidMaxBps"`
+}
+
+type JishiConfigResp struct {
+	Config JishiConfigItem `json:"config"`
+}
+
+type SaveJishiConfigReq struct {
+	Config JishiConfigItem `json:"config"`
+}

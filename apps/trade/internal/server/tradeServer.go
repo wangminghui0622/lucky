@@ -47,3 +47,98 @@ func (s *TradeServer) CancelOrder(ctx context.Context, in *trade.CancelOrderRequ
 	l := logic.NewCancelOrderLogic(ctx, s.svcCtx)
 	return l.CancelOrder(in)
 }
+
+func (s *TradeServer) GetTradeConfig(ctx context.Context, in *trade.GetTradeConfigRequest) (*trade.GetTradeConfigResponse, error) {
+	l := logic.NewGetTradeConfigLogic(ctx, s.svcCtx)
+	return l.GetTradeConfig(in)
+}
+
+func (s *TradeServer) SaveTradeConfig(ctx context.Context, in *trade.SaveTradeConfigRequest) (*trade.SaveTradeConfigResponse, error) {
+	l := logic.NewSaveTradeConfigLogic(ctx, s.svcCtx)
+	return l.SaveTradeConfig(in)
+}
+
+func (s *TradeServer) ListTradeAssets(ctx context.Context, in *trade.ListTradeAssetsRequest) (*trade.ListTradeAssetsResponse, error) {
+	l := logic.NewListTradeAssetsLogic(ctx, s.svcCtx)
+	return l.ListTradeAssets(in)
+}
+
+func (s *TradeServer) ListListings(ctx context.Context, in *trade.ListListingsRequest) (*trade.ListListingsResponse, error) {
+	l := logic.NewListListingsLogic(ctx, s.svcCtx)
+	return l.ListListings(in)
+}
+
+func (s *TradeServer) GetListing(ctx context.Context, in *trade.GetListingRequest) (*trade.ListingResponse, error) {
+	l := logic.NewGetListingLogic(ctx, s.svcCtx)
+	return l.GetListing(in)
+}
+
+func (s *TradeServer) CreateListing(ctx context.Context, in *trade.CreateListingRequest) (*trade.ListingResponse, error) {
+	l := logic.NewCreateListingLogic(ctx, s.svcCtx)
+	return l.CreateListing(in)
+}
+
+func (s *TradeServer) CancelListing(ctx context.Context, in *trade.CancelListingRequest) (*trade.ListingResponse, error) {
+	l := logic.NewCancelListingLogic(ctx, s.svcCtx)
+	return l.CancelListing(in)
+}
+
+func (s *TradeServer) ListOffers(ctx context.Context, in *trade.ListOffersRequest) (*trade.ListOffersResponse, error) {
+	l := logic.NewListOffersLogic(ctx, s.svcCtx)
+	return l.ListOffers(in)
+}
+
+func (s *TradeServer) CreateOffer(ctx context.Context, in *trade.CreateOfferRequest) (*trade.CreateOfferResponse, error) {
+	l := logic.NewCreateOfferLogic(ctx, s.svcCtx)
+	return l.CreateOffer(in)
+}
+
+func (s *TradeServer) AcceptOffer(ctx context.Context, in *trade.AcceptOfferRequest) (*trade.TransactionResponse, error) {
+	l := logic.NewAcceptOfferLogic(ctx, s.svcCtx)
+	return l.AcceptOffer(in)
+}
+
+func (s *TradeServer) ListTransactions(ctx context.Context, in *trade.ListTransactionsRequest) (*trade.ListTransactionsResponse, error) {
+	l := logic.NewListTransactionsLogic(ctx, s.svcCtx)
+	return l.ListTransactions(in)
+}
+
+func (s *TradeServer) GetTransaction(ctx context.Context, in *trade.GetTransactionRequest) (*trade.TransactionResponse, error) {
+	l := logic.NewGetTransactionLogic(ctx, s.svcCtx)
+	return l.GetTransaction(in)
+}
+
+func (s *TradeServer) ApplyTradeReturn(ctx context.Context, in *trade.ApplyTradeReturnRequest) (*trade.ReturnResponse, error) {
+	l := logic.NewApplyTradeReturnLogic(ctx, s.svcCtx)
+	return l.ApplyTradeReturn(in)
+}
+
+func (s *TradeServer) ListTradeReturns(ctx context.Context, in *trade.ListTradeReturnsRequest) (*trade.ListTradeReturnsResponse, error) {
+	l := logic.NewListTradeReturnsLogic(ctx, s.svcCtx)
+	return l.ListTradeReturns(in)
+}
+
+func (s *TradeServer) GetTradeReturn(ctx context.Context, in *trade.GetTradeReturnRequest) (*trade.ReturnResponse, error) {
+	l := logic.NewGetTradeReturnLogic(ctx, s.svcCtx)
+	return l.GetTradeReturn(in)
+}
+
+func (s *TradeServer) ReviewTradeReturn(ctx context.Context, in *trade.ReviewTradeReturnRequest) (*trade.ReturnResponse, error) {
+	l := logic.NewReviewTradeReturnLogic(ctx, s.svcCtx)
+	return l.ReviewTradeReturn(in)
+}
+
+func (s *TradeServer) AdminListJishiOrders(ctx context.Context, in *trade.AdminListJishiOrdersRequest) (*trade.AdminListJishiOrdersResponse, error) {
+	l := logic.NewAdminListJishiOrdersLogic(ctx, s.svcCtx)
+	return l.AdminListJishiOrders(in)
+}
+
+func (s *TradeServer) AdminGetJishiOrder(ctx context.Context, in *trade.AdminGetJishiOrderRequest) (*trade.AdminGetJishiOrderResponse, error) {
+	l := logic.NewAdminGetJishiOrderLogic(ctx, s.svcCtx)
+	return l.AdminGetJishiOrder(in)
+}
+
+func (s *TradeServer) AdminCloseJishiOrder(ctx context.Context, in *trade.AdminCloseJishiOrderRequest) (*trade.AdminGetJishiOrderResponse, error) {
+	l := logic.NewAdminCloseJishiOrderLogic(ctx, s.svcCtx)
+	return l.AdminCloseJishiOrder(in)
+}

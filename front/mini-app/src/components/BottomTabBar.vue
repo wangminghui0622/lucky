@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-type TabKey = 'home' | 'warehouse' | 'mine'
+type TabKey = 'home' | 'trade' | 'warehouse' | 'mine'
 
 const props = defineProps<{
   active: TabKey
@@ -12,7 +12,8 @@ const { t } = useI18n()
 
 const tabs = computed(() => [
   { key: 'home' as const, icon: 'home', activeIcon: 'home-filled', label: t('nav.home'), route: '/pages/index/index' },
-  { key: 'warehouse' as const, icon: 'shop', activeIcon: 'shop-filled', label: t('nav.warehouse'), route: '/pages/warehouse/index' },
+  { key: 'trade' as const, icon: 'shop', activeIcon: 'shop-filled', label: t('nav.trade'), route: '/pages/trade/index' },
+  { key: 'warehouse' as const, icon: 'gift', activeIcon: 'gift-filled', label: t('nav.warehouse'), route: '/pages/warehouse/index' },
   { key: 'mine' as const, icon: 'person', activeIcon: 'person-filled', label: t('nav.mine'), route: '/pages/mine/index' },
 ])
 

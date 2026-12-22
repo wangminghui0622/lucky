@@ -12,6 +12,7 @@ import (
 	marketingclient "lucky/apps/marketing/marketingClient"
 	opsclient "lucky/apps/ops/opsClient"
 	taskclient "lucky/apps/task/taskClient"
+	tradeclient "lucky/apps/trade/tradeClient"
 	"lucky/pkg/utils/cosx"
 	"lucky/pkg/utils/tenantctx"
 
@@ -28,6 +29,7 @@ type ServiceContext struct {
 	AssetsRpc        assetsclient.Assets
 	BaseRpc          baseclient.Base
 	GachaRpc         gachaclient.GachaWithInfinite
+	TradeRpc         tradeclient.Trade
 	MatchRpc         matchpb.MatchClient
 	OpsRpc           opsclient.Ops
 	CatalogRpc       catalogclient.Catalog
@@ -53,6 +55,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		AssetsRpc:        assetsclient.NewAssets(zrpc.MustNewClient(c.AssetsRpc, interceptor)),
 		BaseRpc:          baseclient.NewBase(zrpc.MustNewClient(c.BaseRpc, interceptor)),
 		GachaRpc:         gachaclient.NewGachaWithInfinite(gachaRpc),
+		TradeRpc:         tradeclient.NewTrade(zrpc.MustNewClient(c.TradeRpc, interceptor)),
 		MatchRpc:         matchpb.NewMatchClient(gachaRpc.Conn()),
 		OpsRpc:           opsclient.NewOps(zrpc.MustNewClient(c.OpsRpc)),
 		CatalogRpc:       catalogclient.NewCatalog(zrpc.MustNewClient(c.CatalogRpc, interceptor)),

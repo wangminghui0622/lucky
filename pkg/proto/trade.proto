@@ -169,10 +169,338 @@ message CancelOrderResponse {
   bool canceled = 1;
 }
 
+// ---------- 吉市（玩家交易市场） ----------
+
+message TradeConfig {
+  int64 bid_min_bps = 1;
+  int64 bid_max_bps = 2;
+}
+
+message GetTradeConfigRequest {}
+
+message GetTradeConfigResponse {
+  TradeConfig config = 1;
+}
+
+message SaveTradeConfigRequest {
+  int64 bid_min_bps = 1;
+  int64 bid_max_bps = 2;
+}
+
+message SaveTradeConfigResponse {
+  TradeConfig config = 1;
+}
+
+message MarketItem {
+  int64  asset_id                = 1;
+  int64  sku_id                  = 2;
+  string name                    = 3;
+  string image_url               = 4;
+  int64  acquired_at_unix_millis = 5;
+  int32  state                   = 6;
+  int32  channel                 = 7;
+}
+
+message ListTradeAssetsRequest {
+  int64 user_id = 1;
+}
+
+message ListTradeAssetsResponse {
+  repeated MarketItem items = 1;
+  uint64              total = 2;
+}
+
+message TradeListing {
+  int64              id                        = 1;
+  int64              seller_user_id            = 2;
+  string             seller_name               = 3;
+  string             seller_avatar             = 4;
+  string             description               = 5;
+  int64              price_fen                 = 6;
+  int32              type                      = 7;
+  string             type_text                 = 8;
+  bool               allow_barter              = 9;
+  int32              status                    = 10;
+  string             status_text               = 11;
+  uint32             offer_count               = 12;
+  int64              created_at_unix_millis    = 13;
+  int64              expires_at_unix_millis    = 14;
+  repeated MarketItem items                    = 15;
+  int32              item_count                = 16;
+  bool               is_owner                  = 17;
+}
+
+message ListListingsRequest {
+  string scope          = 1;
+  int64  viewer_user_id = 2;
+  string keyword        = 3;
+  string sort           = 4;
+  int32  page           = 5;
+  int32  page_size      = 6;
+}
+
+message ListListingsResponse {
+  repeated TradeListing items = 1;
+  uint64                total = 2;
+}
+
+message GetListingRequest {
+  int64 listing_id     = 1;
+  int64 viewer_user_id = 2;
+}
+
+message ListingResponse {
+  TradeListing listing = 1;
+}
+
+message CreateListingRequest {
+  int64  seller_user_id   = 1;
+  repeated int64 asset_ids = 2;
+  int32  type             = 3;
+  int64  price_fen        = 4;
+  bool   allow_barter     = 5;
+  string description      = 6;
+  string idempotency_key  = 7;
+}
+
+message CancelListingRequest {
+  int64  listing_id      = 1;
+  int64  seller_user_id  = 2;
+  string idempotency_key = 3;
+}
+
+message Offer {
+  int64              offer_id               = 1;
+  int64              listing_id             = 2;
+  int64              buyer_user_id          = 3;
+  string             buyer_name             = 4;
+  int64              cash_fen               = 5;
+  int32              status                 = 6;
+  string             status_text            = 7;
+  repeated int64     asset_ids              = 8;
+  repeated MarketItem items                 = 9;
+  int32              item_count             = 10;
+  int64              created_at_unix_millis = 11;
+}
+
+message ListOffersRequest {
+  int64 listing_id     = 1;
+  int64 viewer_user_id = 2;
+}
+
+message ListOffersResponse {
+  repeated Offer items = 1;
+  uint64         total = 2;
+}
+
+message CreateOfferRequest {
+  int64  listing_id      = 1;
+  int64  buyer_user_id   = 2;
+  int64  cash_fen        = 3;
+  repeated int64 asset_ids = 4;
+  string idempotency_key = 5;
+}
+
+message CreateOfferResponse {
+  Offer offer = 1;
+}
+
+message AcceptOfferRequest {
+  int64  listing_id      = 1;
+  int64  offer_id        = 2;
+  int64  seller_user_id  = 3;
+  string idempotency_key = 4;
+}
+
+message TradeTransaction {
+  int64              transaction_id          = 1;
+  int64              listing_id              = 2;
+  int64              offer_id                = 3;
+  int64              seller_user_id          = 4;
+  int64              buyer_user_id           = 5;
+  int32              status                  = 6;
+  string             status_text             = 7;
+  int64              cash_fen                = 8;
+  string             description             = 9;
+  repeated int64     listing_asset_ids       = 10;
+  repeated int64     offer_asset_ids         = 11;
+  repeated MarketItem listing_items          = 12;
+  repeated MarketItem offer_items            = 13;
+  int64              created_at_unix_millis  = 14;
+  int64              updated_at_unix_millis  = 15;
+}
+
+message TransactionResponse {
+  TradeTransaction transaction = 1;
+}
+
+message ListTransactionsRequest {
+  int64 viewer_user_id = 1;
+}
+
+message ListTransactionsResponse {
+  repeated TradeTransaction items = 1;
+  uint64                    total = 2;
+}
+
+message GetTransactionRequest {
+  int64 transaction_id = 1;
+  int64 viewer_user_id = 2;
+}
+
+message TradeReturn {
+  int64  return_id               = 1;
+  int64  transaction_id          = 2;
+  int64  listing_id              = 3;
+  int64  seller_user_id          = 4;
+  int64  buyer_user_id           = 5;
+  int32  status                  = 6;
+  string status_text             = 7;
+  string reason                  = 8;
+  string seller_reason           = 9;
+  int64  cash_fen                = 10;
+  int64  created_at_unix_millis  = 11;
+  int64  updated_at_unix_millis  = 12;
+}
+
+message ApplyTradeReturnRequest {
+  int64  transaction_id  = 1;
+  int64  buyer_user_id   = 2;
+  string reason          = 3;
+  string idempotency_key = 4;
+}
+
+message ReturnResponse {
+  TradeReturn return = 1;
+}
+
+message ListTradeReturnsRequest {
+  int64 viewer_user_id = 1;
+}
+
+message ListTradeReturnsResponse {
+  repeated TradeReturn items = 1;
+  uint64               total = 2;
+}
+
+message GetTradeReturnRequest {
+  int64 return_id      = 1;
+  int64 viewer_user_id = 2;
+}
+
+message ReviewTradeReturnRequest {
+  int64  return_id       = 1;
+  int64  seller_user_id  = 2;
+  bool   approve         = 3;
+  string reason          = 4;
+  string idempotency_key = 5;
+}
+
+message AdminJishiOrder {
+  int64  id                        = 1;
+  string order_no                  = 2;
+  string cover_url                 = 3;
+  repeated string image_urls       = 4;
+  int64  seller_user_id            = 5;
+  string seller_name               = 6;
+  int64  buyer_user_id             = 7;
+  string buyer_name                = 8;
+  int32  listing_type              = 9;
+  string listing_type_text         = 10;
+  int32  status                    = 11;
+  string status_text               = 12;
+  int64  price_fen                 = 13;
+  int64  deal_price_fen            = 14;
+  string currency                  = 15;
+  bool   allow_barter              = 16;
+  string description               = 17;
+  int32  item_count                = 18;
+  int32  offer_count               = 19;
+  int64  transaction_id            = 20;
+  int32  return_status             = 21;
+  string return_status_text        = 22;
+  int64  created_at_unix_millis    = 23;
+  int64  expires_at_unix_millis    = 24;
+  int64  ended_at_unix_millis      = 25;
+  int64  updated_at_unix_millis    = 26;
+}
+
+message AdminJishiOrderSummary {
+  uint64 total_count     = 1;
+  uint64 trading_count   = 2;
+  uint64 completed_count = 3;
+  uint64 closed_count    = 4;
+  uint64 expired_count   = 5;
+}
+
+message AdminListJishiOrdersRequest {
+  int64  tenant_id       = 1;
+  int64  seller_user_id  = 2;
+  int64  buyer_user_id   = 3;
+  int32  status          = 4;
+  int32  listing_type    = 5;
+  bool   exclude_robot   = 6;
+  string start_date      = 7;
+  string end_date        = 8;
+  int32  page            = 9;
+  int32  page_size       = 10;
+}
+
+message AdminListJishiOrdersResponse {
+  repeated AdminJishiOrder items   = 1;
+  uint64                   total   = 2;
+  AdminJishiOrderSummary   summary = 3;
+}
+
+message AdminJishiOrderDetail {
+  AdminJishiOrder            order         = 1;
+  string                     reservation_id = 2;
+  int64                      version       = 3;
+  repeated MarketItem        items         = 4;
+  repeated Offer             offers        = 5;
+  TradeTransaction           transaction   = 6;
+  TradeReturn                return        = 7;
+}
+
+message AdminGetJishiOrderRequest {
+  int64 tenant_id = 1;
+  int64 id        = 2;
+}
+
+message AdminGetJishiOrderResponse {
+  AdminJishiOrderDetail detail = 1;
+}
+
+message AdminCloseJishiOrderRequest {
+  int64  tenant_id = 1;
+  int64  id        = 2;
+  string reason    = 3;
+}
+
 service Trade {
   rpc Buy(BuyRequest) returns (BuyResponse);
   rpc CreatePayment(CreatePaymentRequest) returns (CreatePaymentResponse);
   rpc ConfirmPayment(ConfirmPaymentRequest) returns (OrderResponse);
   rpc GetOrder(GetOrderRequest) returns (OrderResponse);
   rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
+
+  rpc GetTradeConfig(GetTradeConfigRequest) returns (GetTradeConfigResponse);
+  rpc SaveTradeConfig(SaveTradeConfigRequest) returns (SaveTradeConfigResponse);
+  rpc ListTradeAssets(ListTradeAssetsRequest) returns (ListTradeAssetsResponse);
+  rpc ListListings(ListListingsRequest) returns (ListListingsResponse);
+  rpc GetListing(GetListingRequest) returns (ListingResponse);
+  rpc CreateListing(CreateListingRequest) returns (ListingResponse);
+  rpc CancelListing(CancelListingRequest) returns (ListingResponse);
+  rpc ListOffers(ListOffersRequest) returns (ListOffersResponse);
+  rpc CreateOffer(CreateOfferRequest) returns (CreateOfferResponse);
+  rpc AcceptOffer(AcceptOfferRequest) returns (TransactionResponse);
+  rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
+  rpc GetTransaction(GetTransactionRequest) returns (TransactionResponse);
+  rpc ApplyTradeReturn(ApplyTradeReturnRequest) returns (ReturnResponse);
+  rpc ListTradeReturns(ListTradeReturnsRequest) returns (ListTradeReturnsResponse);
+  rpc GetTradeReturn(GetTradeReturnRequest) returns (ReturnResponse);
+  rpc ReviewTradeReturn(ReviewTradeReturnRequest) returns (ReturnResponse);
+  rpc AdminListJishiOrders(AdminListJishiOrdersRequest) returns (AdminListJishiOrdersResponse);
+  rpc AdminGetJishiOrder(AdminGetJishiOrderRequest) returns (AdminGetJishiOrderResponse);
+  rpc AdminCloseJishiOrder(AdminCloseJishiOrderRequest) returns (AdminGetJishiOrderResponse);
 }

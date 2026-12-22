@@ -33,6 +33,13 @@ GachaRpc:
       - ${ETCD_ENDPOINTS}
     Key: gacha.rpc
 
+TradeRpc:
+  Timeout: 15000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: trade.rpc
+
 OpsRpc:
   Timeout: 15000
   Etcd:

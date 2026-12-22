@@ -13,6 +13,7 @@ type Config struct {
 	AssetsRpc    zrpc.RpcClientConf
 	BaseRpc      zrpc.RpcClientConf
 	GachaRpc     zrpc.RpcClientConf
+	TradeRpc     zrpc.RpcClientConf
 	OpsRpc       zrpc.RpcClientConf
 	CatalogRpc   zrpc.RpcClientConf
 	MarketingRpc zrpc.RpcClientConf

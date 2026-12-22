@@ -22,6 +22,7 @@
     "warehouse": "Warehouse",
     "mine": "Me",
     "tasks": "Tasks",
+    "trade": "Market",
     "home": "Home"
   },
   "auth": {

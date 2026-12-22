@@ -315,6 +315,21 @@ service gateway-api {
 	@handler FinalizeDailyProviderReconciliation
 	post /reconciliation/provider/finalize (Empty) returns (Empty)
 
+	@handler ListJishiOrders
+	get /jishi/orders (Empty) returns (Empty)
+
+	@handler GetJishiOrder
+	get /jishi/orders/:id (Empty) returns (Empty)
+
+	@handler CloseJishiOrder
+	post /jishi/orders/:id/close (Empty) returns (Empty)
+
+	@handler GetJishiConfig
+	get /jishi/config (Empty) returns (Empty)
+
+	@handler SaveJishiConfig
+	put /jishi/config (Empty) returns (Empty)
+
 	@handler ListWarehouseOrders
 	get /warehouse-orders (Empty) returns (Empty)
 

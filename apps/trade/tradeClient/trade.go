@@ -14,18 +14,61 @@ import (
 )
 
 type (
-	BuyRequest            = trade.BuyRequest
-	BuyResponse           = trade.BuyResponse
-	CancelOrderRequest    = trade.CancelOrderRequest
-	CancelOrderResponse   = trade.CancelOrderResponse
-	ConfirmPaymentRequest = trade.ConfirmPaymentRequest
-	CreatePaymentRequest  = trade.CreatePaymentRequest
-	CreatePaymentResponse = trade.CreatePaymentResponse
-	GetOrderRequest       = trade.GetOrderRequest
-	Order                 = trade.Order
-	OrderResponse         = trade.OrderResponse
-	PaymentInfo           = trade.PaymentInfo
-	PrizeResult           = trade.PrizeResult
+	AcceptOfferRequest           = trade.AcceptOfferRequest
+	AdminCloseJishiOrderRequest  = trade.AdminCloseJishiOrderRequest
+	AdminGetJishiOrderRequest    = trade.AdminGetJishiOrderRequest
+	AdminGetJishiOrderResponse   = trade.AdminGetJishiOrderResponse
+	AdminJishiOrder              = trade.AdminJishiOrder
+	AdminJishiOrderDetail        = trade.AdminJishiOrderDetail
+	AdminJishiOrderSummary       = trade.AdminJishiOrderSummary
+	AdminListJishiOrdersRequest  = trade.AdminListJishiOrdersRequest
+	AdminListJishiOrdersResponse = trade.AdminListJishiOrdersResponse
+	ApplyTradeReturnRequest      = trade.ApplyTradeReturnRequest
+	BuyRequest                   = trade.BuyRequest
+	BuyResponse                  = trade.BuyResponse
+	CancelListingRequest         = trade.CancelListingRequest
+	CancelOrderRequest           = trade.CancelOrderRequest
+	CancelOrderResponse          = trade.CancelOrderResponse
+	ConfirmPaymentRequest        = trade.ConfirmPaymentRequest
+	CreateListingRequest         = trade.CreateListingRequest
+	CreateOfferRequest           = trade.CreateOfferRequest
+	CreateOfferResponse          = trade.CreateOfferResponse
+	CreatePaymentRequest         = trade.CreatePaymentRequest
+	CreatePaymentResponse        = trade.CreatePaymentResponse
+	EligibilityFact              = trade.EligibilityFact
+	EligibilityStringList        = trade.EligibilityStringList
+	GetListingRequest            = trade.GetListingRequest
+	GetOrderRequest              = trade.GetOrderRequest
+	GetTradeConfigRequest        = trade.GetTradeConfigRequest
+	GetTradeConfigResponse       = trade.GetTradeConfigResponse
+	GetTradeReturnRequest        = trade.GetTradeReturnRequest
+	GetTransactionRequest        = trade.GetTransactionRequest
+	ListListingsRequest          = trade.ListListingsRequest
+	ListListingsResponse         = trade.ListListingsResponse
+	ListOffersRequest            = trade.ListOffersRequest
+	ListOffersResponse           = trade.ListOffersResponse
+	ListTradeAssetsRequest       = trade.ListTradeAssetsRequest
+	ListTradeAssetsResponse      = trade.ListTradeAssetsResponse
+	ListTradeReturnsRequest      = trade.ListTradeReturnsRequest
+	ListTradeReturnsResponse     = trade.ListTradeReturnsResponse
+	ListTransactionsRequest      = trade.ListTransactionsRequest
+	ListTransactionsResponse     = trade.ListTransactionsResponse
+	ListingResponse              = trade.ListingResponse
+	MarketItem                   = trade.MarketItem
+	Offer                        = trade.Offer
+	Order                        = trade.Order
+	OrderResponse                = trade.OrderResponse
+	PaymentInfo                  = trade.PaymentInfo
+	PrizeResult                  = trade.PrizeResult
+	ReturnResponse               = trade.ReturnResponse
+	ReviewTradeReturnRequest     = trade.ReviewTradeReturnRequest
+	SaveTradeConfigRequest       = trade.SaveTradeConfigRequest
+	SaveTradeConfigResponse      = trade.SaveTradeConfigResponse
+	TradeConfig                  = trade.TradeConfig
+	TradeListing                 = trade.TradeListing
+	TradeReturn                  = trade.TradeReturn
+	TradeTransaction             = trade.TradeTransaction
+	TransactionResponse          = trade.TransactionResponse
 
 	Trade interface {
 		Buy(ctx context.Context, in *BuyRequest, opts ...grpc.CallOption) (*BuyResponse, error)
@@ -33,6 +76,25 @@ type (
 		ConfirmPayment(ctx context.Context, in *ConfirmPaymentRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 		GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 		CancelOrder(ctx context.Context, in *CancelOrderRequest, opts ...grpc.CallOption) (*CancelOrderResponse, error)
+		GetTradeConfig(ctx context.Context, in *GetTradeConfigRequest, opts ...grpc.CallOption) (*GetTradeConfigResponse, error)
+		SaveTradeConfig(ctx context.Context, in *SaveTradeConfigRequest, opts ...grpc.CallOption) (*SaveTradeConfigResponse, error)
+		ListTradeAssets(ctx context.Context, in *ListTradeAssetsRequest, opts ...grpc.CallOption) (*ListTradeAssetsResponse, error)
+		ListListings(ctx context.Context, in *ListListingsRequest, opts ...grpc.CallOption) (*ListListingsResponse, error)
+		GetListing(ctx context.Context, in *GetListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
+		CreateListing(ctx context.Context, in *CreateListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
+		CancelListing(ctx context.Context, in *CancelListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
+		ListOffers(ctx context.Context, in *ListOffersRequest, opts ...grpc.CallOption) (*ListOffersResponse, error)
+		CreateOffer(ctx context.Context, in *CreateOfferRequest, opts ...grpc.CallOption) (*CreateOfferResponse, error)
+		AcceptOffer(ctx context.Context, in *AcceptOfferRequest, opts ...grpc.CallOption) (*TransactionResponse, error)
+		ListTransactions(ctx context.Context, in *ListTransactionsRequest, opts ...grpc.CallOption) (*ListTransactionsResponse, error)
+		GetTransaction(ctx context.Context, in *GetTransactionRequest, opts ...grpc.CallOption) (*TransactionResponse, error)
+		ApplyTradeReturn(ctx context.Context, in *ApplyTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error)
+		ListTradeReturns(ctx context.Context, in *ListTradeReturnsRequest, opts ...grpc.CallOption) (*ListTradeReturnsResponse, error)
+		GetTradeReturn(ctx context.Context, in *GetTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error)
+		ReviewTradeReturn(ctx context.Context, in *ReviewTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error)
+		AdminListJishiOrders(ctx context.Context, in *AdminListJishiOrdersRequest, opts ...grpc.CallOption) (*AdminListJishiOrdersResponse, error)
+		AdminGetJishiOrder(ctx context.Context, in *AdminGetJishiOrderRequest, opts ...grpc.CallOption) (*AdminGetJishiOrderResponse, error)
+		AdminCloseJishiOrder(ctx context.Context, in *AdminCloseJishiOrderRequest, opts ...grpc.CallOption) (*AdminGetJishiOrderResponse, error)
 	}
 
 	defaultTrade struct {
@@ -69,4 +131,99 @@ func (m *defaultTrade) GetOrder(ctx context.Context, in *GetOrderRequest, opts .
 func (m *defaultTrade) CancelOrder(ctx context.Context, in *CancelOrderRequest, opts ...grpc.CallOption) (*CancelOrderResponse, error) {
 	client := trade.NewTradeClient(m.cli.Conn())
 	return client.CancelOrder(ctx, in, opts...)
+}
+
+func (m *defaultTrade) GetTradeConfig(ctx context.Context, in *GetTradeConfigRequest, opts ...grpc.CallOption) (*GetTradeConfigResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.GetTradeConfig(ctx, in, opts...)
+}
+
+func (m *defaultTrade) SaveTradeConfig(ctx context.Context, in *SaveTradeConfigRequest, opts ...grpc.CallOption) (*SaveTradeConfigResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.SaveTradeConfig(ctx, in, opts...)
+}
+
+func (m *defaultTrade) ListTradeAssets(ctx context.Context, in *ListTradeAssetsRequest, opts ...grpc.CallOption) (*ListTradeAssetsResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.ListTradeAssets(ctx, in, opts...)
+}
+
+func (m *defaultTrade) ListListings(ctx context.Context, in *ListListingsRequest, opts ...grpc.CallOption) (*ListListingsResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.ListListings(ctx, in, opts...)
+}
+
+func (m *defaultTrade) GetListing(ctx context.Context, in *GetListingRequest, opts ...grpc.CallOption) (*ListingResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.GetListing(ctx, in, opts...)
+}
+
+func (m *defaultTrade) CreateListing(ctx context.Context, in *CreateListingRequest, opts ...grpc.CallOption) (*ListingResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.CreateListing(ctx, in, opts...)
+}
+
+func (m *defaultTrade) CancelListing(ctx context.Context, in *CancelListingRequest, opts ...grpc.CallOption) (*ListingResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.CancelListing(ctx, in, opts...)
+}
+
+func (m *defaultTrade) ListOffers(ctx context.Context, in *ListOffersRequest, opts ...grpc.CallOption) (*ListOffersResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.ListOffers(ctx, in, opts...)
+}
+
+func (m *defaultTrade) CreateOffer(ctx context.Context, in *CreateOfferRequest, opts ...grpc.CallOption) (*CreateOfferResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.CreateOffer(ctx, in, opts...)
+}
+
+func (m *defaultTrade) AcceptOffer(ctx context.Context, in *AcceptOfferRequest, opts ...grpc.CallOption) (*TransactionResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.AcceptOffer(ctx, in, opts...)
+}
+
+func (m *defaultTrade) ListTransactions(ctx context.Context, in *ListTransactionsRequest, opts ...grpc.CallOption) (*ListTransactionsResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.ListTransactions(ctx, in, opts...)
+}
+
+func (m *defaultTrade) GetTransaction(ctx context.Context, in *GetTransactionRequest, opts ...grpc.CallOption) (*TransactionResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.GetTransaction(ctx, in, opts...)
+}
+
+func (m *defaultTrade) ApplyTradeReturn(ctx context.Context, in *ApplyTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.ApplyTradeReturn(ctx, in, opts...)
+}
+
+func (m *defaultTrade) ListTradeReturns(ctx context.Context, in *ListTradeReturnsRequest, opts ...grpc.CallOption) (*ListTradeReturnsResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.ListTradeReturns(ctx, in, opts...)
+}
+
+func (m *defaultTrade) GetTradeReturn(ctx context.Context, in *GetTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.GetTradeReturn(ctx, in, opts...)
+}
+
+func (m *defaultTrade) ReviewTradeReturn(ctx context.Context, in *ReviewTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.ReviewTradeReturn(ctx, in, opts...)
+}
+
+func (m *defaultTrade) AdminListJishiOrders(ctx context.Context, in *AdminListJishiOrdersRequest, opts ...grpc.CallOption) (*AdminListJishiOrdersResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.AdminListJishiOrders(ctx, in, opts...)
+}
+
+func (m *defaultTrade) AdminGetJishiOrder(ctx context.Context, in *AdminGetJishiOrderRequest, opts ...grpc.CallOption) (*AdminGetJishiOrderResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.AdminGetJishiOrder(ctx, in, opts...)
+}
+
+func (m *defaultTrade) AdminCloseJishiOrder(ctx context.Context, in *AdminCloseJishiOrderRequest, opts ...grpc.CallOption) (*AdminGetJishiOrderResponse, error) {
+	client := trade.NewTradeClient(m.cli.Conn())
+	return client.AdminCloseJishiOrder(ctx, in, opts...)
 }

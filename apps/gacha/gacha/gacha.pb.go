@@ -2690,6 +2690,110 @@ func (x *WarehouseItemResponse) GetItem() *WarehouseItem {
 	return nil
 }
 
+type TransferWarehouseItemsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FromUserId    int64                  `protobuf:"varint,1,opt,name=from_user_id,json=fromUserId,proto3" json:"from_user_id,omitempty"`
+	ToUserId      int64                  `protobuf:"varint,2,opt,name=to_user_id,json=toUserId,proto3" json:"to_user_id,omitempty"`
+	ItemIds       []int64                `protobuf:"varint,3,rep,packed,name=item_ids,json=itemIds,proto3" json:"item_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransferWarehouseItemsRequest) Reset() {
+	*x = TransferWarehouseItemsRequest{}
+	mi := &file_gacha_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransferWarehouseItemsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransferWarehouseItemsRequest) ProtoMessage() {}
+
+func (x *TransferWarehouseItemsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransferWarehouseItemsRequest.ProtoReflect.Descriptor instead.
+func (*TransferWarehouseItemsRequest) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *TransferWarehouseItemsRequest) GetFromUserId() int64 {
+	if x != nil {
+		return x.FromUserId
+	}
+	return 0
+}
+
+func (x *TransferWarehouseItemsRequest) GetToUserId() int64 {
+	if x != nil {
+		return x.ToUserId
+	}
+	return 0
+}
+
+func (x *TransferWarehouseItemsRequest) GetItemIds() []int64 {
+	if x != nil {
+		return x.ItemIds
+	}
+	return nil
+}
+
+type TransferWarehouseItemsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Updated       uint32                 `protobuf:"varint,1,opt,name=updated,proto3" json:"updated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransferWarehouseItemsResponse) Reset() {
+	*x = TransferWarehouseItemsResponse{}
+	mi := &file_gacha_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransferWarehouseItemsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransferWarehouseItemsResponse) ProtoMessage() {}
+
+func (x *TransferWarehouseItemsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_gacha_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransferWarehouseItemsResponse.ProtoReflect.Descriptor instead.
+func (*TransferWarehouseItemsResponse) Descriptor() ([]byte, []int) {
+	return file_gacha_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *TransferWarehouseItemsResponse) GetUpdated() uint32 {
+	if x != nil {
+		return x.Updated
+	}
+	return 0
+}
+
 type MarkWarehouseItemsShippedRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -2700,7 +2804,7 @@ type MarkWarehouseItemsShippedRequest struct {
 
 func (x *MarkWarehouseItemsShippedRequest) Reset() {
 	*x = MarkWarehouseItemsShippedRequest{}
-	mi := &file_gacha_proto_msgTypes[30]
+	mi := &file_gacha_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2712,7 +2816,7 @@ func (x *MarkWarehouseItemsShippedRequest) String() string {
 func (*MarkWarehouseItemsShippedRequest) ProtoMessage() {}
 
 func (x *MarkWarehouseItemsShippedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[30]
+	mi := &file_gacha_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2725,7 +2829,7 @@ func (x *MarkWarehouseItemsShippedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkWarehouseItemsShippedRequest.ProtoReflect.Descriptor instead.
 func (*MarkWarehouseItemsShippedRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{30}
+	return file_gacha_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *MarkWarehouseItemsShippedRequest) GetUserId() int64 {
@@ -2751,7 +2855,7 @@ type MarkWarehouseItemsShippedResponse struct {
 
 func (x *MarkWarehouseItemsShippedResponse) Reset() {
 	*x = MarkWarehouseItemsShippedResponse{}
-	mi := &file_gacha_proto_msgTypes[31]
+	mi := &file_gacha_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2763,7 +2867,7 @@ func (x *MarkWarehouseItemsShippedResponse) String() string {
 func (*MarkWarehouseItemsShippedResponse) ProtoMessage() {}
 
 func (x *MarkWarehouseItemsShippedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[31]
+	mi := &file_gacha_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2776,7 +2880,7 @@ func (x *MarkWarehouseItemsShippedResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use MarkWarehouseItemsShippedResponse.ProtoReflect.Descriptor instead.
 func (*MarkWarehouseItemsShippedResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{31}
+	return file_gacha_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *MarkWarehouseItemsShippedResponse) GetUpdated() uint32 {
@@ -2807,7 +2911,7 @@ type AdminWarehouseOrder struct {
 
 func (x *AdminWarehouseOrder) Reset() {
 	*x = AdminWarehouseOrder{}
-	mi := &file_gacha_proto_msgTypes[32]
+	mi := &file_gacha_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2819,7 +2923,7 @@ func (x *AdminWarehouseOrder) String() string {
 func (*AdminWarehouseOrder) ProtoMessage() {}
 
 func (x *AdminWarehouseOrder) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[32]
+	mi := &file_gacha_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2832,7 +2936,7 @@ func (x *AdminWarehouseOrder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminWarehouseOrder.ProtoReflect.Descriptor instead.
 func (*AdminWarehouseOrder) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{32}
+	return file_gacha_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *AdminWarehouseOrder) GetId() int64 {
@@ -2939,7 +3043,7 @@ type ListAdminWarehouseOrdersRequest struct {
 
 func (x *ListAdminWarehouseOrdersRequest) Reset() {
 	*x = ListAdminWarehouseOrdersRequest{}
-	mi := &file_gacha_proto_msgTypes[33]
+	mi := &file_gacha_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2951,7 +3055,7 @@ func (x *ListAdminWarehouseOrdersRequest) String() string {
 func (*ListAdminWarehouseOrdersRequest) ProtoMessage() {}
 
 func (x *ListAdminWarehouseOrdersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[33]
+	mi := &file_gacha_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2964,7 +3068,7 @@ func (x *ListAdminWarehouseOrdersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAdminWarehouseOrdersRequest.ProtoReflect.Descriptor instead.
 func (*ListAdminWarehouseOrdersRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{33}
+	return file_gacha_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListAdminWarehouseOrdersRequest) GetTenantId() int64 {
@@ -3012,7 +3116,7 @@ type ListAdminWarehouseOrdersResponse struct {
 
 func (x *ListAdminWarehouseOrdersResponse) Reset() {
 	*x = ListAdminWarehouseOrdersResponse{}
-	mi := &file_gacha_proto_msgTypes[34]
+	mi := &file_gacha_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3024,7 +3128,7 @@ func (x *ListAdminWarehouseOrdersResponse) String() string {
 func (*ListAdminWarehouseOrdersResponse) ProtoMessage() {}
 
 func (x *ListAdminWarehouseOrdersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[34]
+	mi := &file_gacha_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3037,7 +3141,7 @@ func (x *ListAdminWarehouseOrdersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAdminWarehouseOrdersResponse.ProtoReflect.Descriptor instead.
 func (*ListAdminWarehouseOrdersResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{34}
+	return file_gacha_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListAdminWarehouseOrdersResponse) GetItems() []*AdminWarehouseOrder {
@@ -3065,7 +3169,7 @@ type OpenBoxRequest struct {
 
 func (x *OpenBoxRequest) Reset() {
 	*x = OpenBoxRequest{}
-	mi := &file_gacha_proto_msgTypes[35]
+	mi := &file_gacha_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3077,7 +3181,7 @@ func (x *OpenBoxRequest) String() string {
 func (*OpenBoxRequest) ProtoMessage() {}
 
 func (x *OpenBoxRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[35]
+	mi := &file_gacha_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3090,7 +3194,7 @@ func (x *OpenBoxRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenBoxRequest.ProtoReflect.Descriptor instead.
 func (*OpenBoxRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{35}
+	return file_gacha_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *OpenBoxRequest) GetUserId() int64 {
@@ -3124,7 +3228,7 @@ type OpenBoxResponse struct {
 
 func (x *OpenBoxResponse) Reset() {
 	*x = OpenBoxResponse{}
-	mi := &file_gacha_proto_msgTypes[36]
+	mi := &file_gacha_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3136,7 +3240,7 @@ func (x *OpenBoxResponse) String() string {
 func (*OpenBoxResponse) ProtoMessage() {}
 
 func (x *OpenBoxResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[36]
+	mi := &file_gacha_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3149,7 +3253,7 @@ func (x *OpenBoxResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenBoxResponse.ProtoReflect.Descriptor instead.
 func (*OpenBoxResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{36}
+	return file_gacha_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *OpenBoxResponse) GetBox() *WarehouseItem {
@@ -3182,7 +3286,7 @@ type BoxOpenRecord struct {
 
 func (x *BoxOpenRecord) Reset() {
 	*x = BoxOpenRecord{}
-	mi := &file_gacha_proto_msgTypes[37]
+	mi := &file_gacha_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3194,7 +3298,7 @@ func (x *BoxOpenRecord) String() string {
 func (*BoxOpenRecord) ProtoMessage() {}
 
 func (x *BoxOpenRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[37]
+	mi := &file_gacha_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3207,7 +3311,7 @@ func (x *BoxOpenRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoxOpenRecord.ProtoReflect.Descriptor instead.
 func (*BoxOpenRecord) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{37}
+	return file_gacha_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *BoxOpenRecord) GetId() int64 {
@@ -3277,7 +3381,7 @@ type ListBoxOpenRecordsRequest struct {
 
 func (x *ListBoxOpenRecordsRequest) Reset() {
 	*x = ListBoxOpenRecordsRequest{}
-	mi := &file_gacha_proto_msgTypes[38]
+	mi := &file_gacha_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3289,7 +3393,7 @@ func (x *ListBoxOpenRecordsRequest) String() string {
 func (*ListBoxOpenRecordsRequest) ProtoMessage() {}
 
 func (x *ListBoxOpenRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[38]
+	mi := &file_gacha_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3302,7 +3406,7 @@ func (x *ListBoxOpenRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBoxOpenRecordsRequest.ProtoReflect.Descriptor instead.
 func (*ListBoxOpenRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{38}
+	return file_gacha_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ListBoxOpenRecordsRequest) GetUserId() int64 {
@@ -3336,7 +3440,7 @@ type ListBoxOpenRecordsResponse struct {
 
 func (x *ListBoxOpenRecordsResponse) Reset() {
 	*x = ListBoxOpenRecordsResponse{}
-	mi := &file_gacha_proto_msgTypes[39]
+	mi := &file_gacha_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3348,7 +3452,7 @@ func (x *ListBoxOpenRecordsResponse) String() string {
 func (*ListBoxOpenRecordsResponse) ProtoMessage() {}
 
 func (x *ListBoxOpenRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[39]
+	mi := &file_gacha_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3361,7 +3465,7 @@ func (x *ListBoxOpenRecordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBoxOpenRecordsResponse.ProtoReflect.Descriptor instead.
 func (*ListBoxOpenRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{39}
+	return file_gacha_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListBoxOpenRecordsResponse) GetRecords() []*BoxOpenRecord {
@@ -3396,7 +3500,7 @@ type BoxTemplate struct {
 
 func (x *BoxTemplate) Reset() {
 	*x = BoxTemplate{}
-	mi := &file_gacha_proto_msgTypes[40]
+	mi := &file_gacha_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3408,7 +3512,7 @@ func (x *BoxTemplate) String() string {
 func (*BoxTemplate) ProtoMessage() {}
 
 func (x *BoxTemplate) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[40]
+	mi := &file_gacha_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3421,7 +3525,7 @@ func (x *BoxTemplate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoxTemplate.ProtoReflect.Descriptor instead.
 func (*BoxTemplate) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{40}
+	return file_gacha_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *BoxTemplate) GetId() int64 {
@@ -3504,7 +3608,7 @@ type ListBoxTemplatesRequest struct {
 
 func (x *ListBoxTemplatesRequest) Reset() {
 	*x = ListBoxTemplatesRequest{}
-	mi := &file_gacha_proto_msgTypes[41]
+	mi := &file_gacha_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3516,7 +3620,7 @@ func (x *ListBoxTemplatesRequest) String() string {
 func (*ListBoxTemplatesRequest) ProtoMessage() {}
 
 func (x *ListBoxTemplatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[41]
+	mi := &file_gacha_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3529,7 +3633,7 @@ func (x *ListBoxTemplatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBoxTemplatesRequest.ProtoReflect.Descriptor instead.
 func (*ListBoxTemplatesRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{41}
+	return file_gacha_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListBoxTemplatesRequest) GetPageSize() int32 {
@@ -3556,7 +3660,7 @@ type ListBoxTemplatesResponse struct {
 
 func (x *ListBoxTemplatesResponse) Reset() {
 	*x = ListBoxTemplatesResponse{}
-	mi := &file_gacha_proto_msgTypes[42]
+	mi := &file_gacha_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3568,7 +3672,7 @@ func (x *ListBoxTemplatesResponse) String() string {
 func (*ListBoxTemplatesResponse) ProtoMessage() {}
 
 func (x *ListBoxTemplatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[42]
+	mi := &file_gacha_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3581,7 +3685,7 @@ func (x *ListBoxTemplatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBoxTemplatesResponse.ProtoReflect.Descriptor instead.
 func (*ListBoxTemplatesResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{42}
+	return file_gacha_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ListBoxTemplatesResponse) GetTemplates() []*BoxTemplate {
@@ -3607,7 +3711,7 @@ type GetBoxTemplateRequest struct {
 
 func (x *GetBoxTemplateRequest) Reset() {
 	*x = GetBoxTemplateRequest{}
-	mi := &file_gacha_proto_msgTypes[43]
+	mi := &file_gacha_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3619,7 +3723,7 @@ func (x *GetBoxTemplateRequest) String() string {
 func (*GetBoxTemplateRequest) ProtoMessage() {}
 
 func (x *GetBoxTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[43]
+	mi := &file_gacha_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3632,7 +3736,7 @@ func (x *GetBoxTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBoxTemplateRequest.ProtoReflect.Descriptor instead.
 func (*GetBoxTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{43}
+	return file_gacha_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetBoxTemplateRequest) GetTemplateId() int64 {
@@ -3658,7 +3762,7 @@ type CreateBoxTemplateRequest struct {
 
 func (x *CreateBoxTemplateRequest) Reset() {
 	*x = CreateBoxTemplateRequest{}
-	mi := &file_gacha_proto_msgTypes[44]
+	mi := &file_gacha_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3670,7 +3774,7 @@ func (x *CreateBoxTemplateRequest) String() string {
 func (*CreateBoxTemplateRequest) ProtoMessage() {}
 
 func (x *CreateBoxTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[44]
+	mi := &file_gacha_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3683,7 +3787,7 @@ func (x *CreateBoxTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBoxTemplateRequest.ProtoReflect.Descriptor instead.
 func (*CreateBoxTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{44}
+	return file_gacha_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *CreateBoxTemplateRequest) GetRequestId() string {
@@ -3759,7 +3863,7 @@ type UpdateBoxTemplateRequest struct {
 
 func (x *UpdateBoxTemplateRequest) Reset() {
 	*x = UpdateBoxTemplateRequest{}
-	mi := &file_gacha_proto_msgTypes[45]
+	mi := &file_gacha_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3771,7 +3875,7 @@ func (x *UpdateBoxTemplateRequest) String() string {
 func (*UpdateBoxTemplateRequest) ProtoMessage() {}
 
 func (x *UpdateBoxTemplateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[45]
+	mi := &file_gacha_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3784,7 +3888,7 @@ func (x *UpdateBoxTemplateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateBoxTemplateRequest.ProtoReflect.Descriptor instead.
 func (*UpdateBoxTemplateRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{45}
+	return file_gacha_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *UpdateBoxTemplateRequest) GetTemplateId() int64 {
@@ -3859,7 +3963,7 @@ type BoxTemplateResponse struct {
 
 func (x *BoxTemplateResponse) Reset() {
 	*x = BoxTemplateResponse{}
-	mi := &file_gacha_proto_msgTypes[46]
+	mi := &file_gacha_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3871,7 +3975,7 @@ func (x *BoxTemplateResponse) String() string {
 func (*BoxTemplateResponse) ProtoMessage() {}
 
 func (x *BoxTemplateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[46]
+	mi := &file_gacha_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3884,7 +3988,7 @@ func (x *BoxTemplateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoxTemplateResponse.ProtoReflect.Descriptor instead.
 func (*BoxTemplateResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{46}
+	return file_gacha_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *BoxTemplateResponse) GetTemplate() *BoxTemplate {
@@ -3916,7 +4020,7 @@ type CollectionSet struct {
 
 func (x *CollectionSet) Reset() {
 	*x = CollectionSet{}
-	mi := &file_gacha_proto_msgTypes[47]
+	mi := &file_gacha_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3928,7 +4032,7 @@ func (x *CollectionSet) String() string {
 func (*CollectionSet) ProtoMessage() {}
 
 func (x *CollectionSet) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[47]
+	mi := &file_gacha_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3941,7 +4045,7 @@ func (x *CollectionSet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CollectionSet.ProtoReflect.Descriptor instead.
 func (*CollectionSet) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{47}
+	return file_gacha_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *CollectionSet) GetId() int64 {
@@ -4046,7 +4150,7 @@ type CollectionRewardStat struct {
 
 func (x *CollectionRewardStat) Reset() {
 	*x = CollectionRewardStat{}
-	mi := &file_gacha_proto_msgTypes[48]
+	mi := &file_gacha_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4058,7 +4162,7 @@ func (x *CollectionRewardStat) String() string {
 func (*CollectionRewardStat) ProtoMessage() {}
 
 func (x *CollectionRewardStat) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[48]
+	mi := &file_gacha_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4071,7 +4175,7 @@ func (x *CollectionRewardStat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CollectionRewardStat.ProtoReflect.Descriptor instead.
 func (*CollectionRewardStat) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{48}
+	return file_gacha_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *CollectionRewardStat) GetName() string {
@@ -4107,7 +4211,7 @@ type ListCollectionSetsRequest struct {
 
 func (x *ListCollectionSetsRequest) Reset() {
 	*x = ListCollectionSetsRequest{}
-	mi := &file_gacha_proto_msgTypes[49]
+	mi := &file_gacha_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4119,7 +4223,7 @@ func (x *ListCollectionSetsRequest) String() string {
 func (*ListCollectionSetsRequest) ProtoMessage() {}
 
 func (x *ListCollectionSetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[49]
+	mi := &file_gacha_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4132,7 +4236,7 @@ func (x *ListCollectionSetsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCollectionSetsRequest.ProtoReflect.Descriptor instead.
 func (*ListCollectionSetsRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{49}
+	return file_gacha_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ListCollectionSetsRequest) GetKeyword() string {
@@ -4175,7 +4279,7 @@ type ListCollectionSetsResponse struct {
 
 func (x *ListCollectionSetsResponse) Reset() {
 	*x = ListCollectionSetsResponse{}
-	mi := &file_gacha_proto_msgTypes[50]
+	mi := &file_gacha_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4187,7 +4291,7 @@ func (x *ListCollectionSetsResponse) String() string {
 func (*ListCollectionSetsResponse) ProtoMessage() {}
 
 func (x *ListCollectionSetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[50]
+	mi := &file_gacha_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4200,7 +4304,7 @@ func (x *ListCollectionSetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCollectionSetsResponse.ProtoReflect.Descriptor instead.
 func (*ListCollectionSetsResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{50}
+	return file_gacha_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ListCollectionSetsResponse) GetItems() []*CollectionSet {
@@ -4248,7 +4352,7 @@ type CreateCollectionSetRequest struct {
 
 func (x *CreateCollectionSetRequest) Reset() {
 	*x = CreateCollectionSetRequest{}
-	mi := &file_gacha_proto_msgTypes[51]
+	mi := &file_gacha_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4260,7 +4364,7 @@ func (x *CreateCollectionSetRequest) String() string {
 func (*CreateCollectionSetRequest) ProtoMessage() {}
 
 func (x *CreateCollectionSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[51]
+	mi := &file_gacha_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4273,7 +4377,7 @@ func (x *CreateCollectionSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCollectionSetRequest.ProtoReflect.Descriptor instead.
 func (*CreateCollectionSetRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{51}
+	return file_gacha_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *CreateCollectionSetRequest) GetCode() string {
@@ -4356,7 +4460,7 @@ type UpdateCollectionSetRequest struct {
 
 func (x *UpdateCollectionSetRequest) Reset() {
 	*x = UpdateCollectionSetRequest{}
-	mi := &file_gacha_proto_msgTypes[52]
+	mi := &file_gacha_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4368,7 +4472,7 @@ func (x *UpdateCollectionSetRequest) String() string {
 func (*UpdateCollectionSetRequest) ProtoMessage() {}
 
 func (x *UpdateCollectionSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[52]
+	mi := &file_gacha_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4381,7 +4485,7 @@ func (x *UpdateCollectionSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCollectionSetRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCollectionSetRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{52}
+	return file_gacha_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *UpdateCollectionSetRequest) GetId() int64 {
@@ -4457,7 +4561,7 @@ type SetCollectionSetStatusRequest struct {
 
 func (x *SetCollectionSetStatusRequest) Reset() {
 	*x = SetCollectionSetStatusRequest{}
-	mi := &file_gacha_proto_msgTypes[53]
+	mi := &file_gacha_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4469,7 +4573,7 @@ func (x *SetCollectionSetStatusRequest) String() string {
 func (*SetCollectionSetStatusRequest) ProtoMessage() {}
 
 func (x *SetCollectionSetStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[53]
+	mi := &file_gacha_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4482,7 +4586,7 @@ func (x *SetCollectionSetStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetCollectionSetStatusRequest.ProtoReflect.Descriptor instead.
 func (*SetCollectionSetStatusRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{53}
+	return file_gacha_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *SetCollectionSetStatusRequest) GetId() int64 {
@@ -4508,7 +4612,7 @@ type GetCollectionSetDataRequest struct {
 
 func (x *GetCollectionSetDataRequest) Reset() {
 	*x = GetCollectionSetDataRequest{}
-	mi := &file_gacha_proto_msgTypes[54]
+	mi := &file_gacha_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4520,7 +4624,7 @@ func (x *GetCollectionSetDataRequest) String() string {
 func (*GetCollectionSetDataRequest) ProtoMessage() {}
 
 func (x *GetCollectionSetDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[54]
+	mi := &file_gacha_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4533,7 +4637,7 @@ func (x *GetCollectionSetDataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCollectionSetDataRequest.ProtoReflect.Descriptor instead.
 func (*GetCollectionSetDataRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{54}
+	return file_gacha_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *GetCollectionSetDataRequest) GetId() int64 {
@@ -4556,7 +4660,7 @@ type GetCollectionSetDataResponse struct {
 
 func (x *GetCollectionSetDataResponse) Reset() {
 	*x = GetCollectionSetDataResponse{}
-	mi := &file_gacha_proto_msgTypes[55]
+	mi := &file_gacha_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4568,7 +4672,7 @@ func (x *GetCollectionSetDataResponse) String() string {
 func (*GetCollectionSetDataResponse) ProtoMessage() {}
 
 func (x *GetCollectionSetDataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[55]
+	mi := &file_gacha_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4581,7 +4685,7 @@ func (x *GetCollectionSetDataResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCollectionSetDataResponse.ProtoReflect.Descriptor instead.
 func (*GetCollectionSetDataResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{55}
+	return file_gacha_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *GetCollectionSetDataResponse) GetParticipants() int64 {
@@ -4629,7 +4733,7 @@ type VoidAdminPoolItem struct {
 
 func (x *VoidAdminPoolItem) Reset() {
 	*x = VoidAdminPoolItem{}
-	mi := &file_gacha_proto_msgTypes[56]
+	mi := &file_gacha_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4641,7 +4745,7 @@ func (x *VoidAdminPoolItem) String() string {
 func (*VoidAdminPoolItem) ProtoMessage() {}
 
 func (x *VoidAdminPoolItem) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[56]
+	mi := &file_gacha_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4654,7 +4758,7 @@ func (x *VoidAdminPoolItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoidAdminPoolItem.ProtoReflect.Descriptor instead.
 func (*VoidAdminPoolItem) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{56}
+	return file_gacha_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *VoidAdminPoolItem) GetPoolId() int64 {
@@ -4680,7 +4784,7 @@ type VoidAdminPoolsRequest struct {
 
 func (x *VoidAdminPoolsRequest) Reset() {
 	*x = VoidAdminPoolsRequest{}
-	mi := &file_gacha_proto_msgTypes[57]
+	mi := &file_gacha_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4692,7 +4796,7 @@ func (x *VoidAdminPoolsRequest) String() string {
 func (*VoidAdminPoolsRequest) ProtoMessage() {}
 
 func (x *VoidAdminPoolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[57]
+	mi := &file_gacha_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4705,7 +4809,7 @@ func (x *VoidAdminPoolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoidAdminPoolsRequest.ProtoReflect.Descriptor instead.
 func (*VoidAdminPoolsRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{57}
+	return file_gacha_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *VoidAdminPoolsRequest) GetPools() []*VoidAdminPoolItem {
@@ -4724,7 +4828,7 @@ type VoidAdminPoolsResponse struct {
 
 func (x *VoidAdminPoolsResponse) Reset() {
 	*x = VoidAdminPoolsResponse{}
-	mi := &file_gacha_proto_msgTypes[58]
+	mi := &file_gacha_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4736,7 +4840,7 @@ func (x *VoidAdminPoolsResponse) String() string {
 func (*VoidAdminPoolsResponse) ProtoMessage() {}
 
 func (x *VoidAdminPoolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[58]
+	mi := &file_gacha_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4749,7 +4853,7 @@ func (x *VoidAdminPoolsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoidAdminPoolsResponse.ProtoReflect.Descriptor instead.
 func (*VoidAdminPoolsResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{58}
+	return file_gacha_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *VoidAdminPoolsResponse) GetVoided() int64 {
@@ -4775,7 +4879,7 @@ type PoolHistoryItem struct {
 
 func (x *PoolHistoryItem) Reset() {
 	*x = PoolHistoryItem{}
-	mi := &file_gacha_proto_msgTypes[59]
+	mi := &file_gacha_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4787,7 +4891,7 @@ func (x *PoolHistoryItem) String() string {
 func (*PoolHistoryItem) ProtoMessage() {}
 
 func (x *PoolHistoryItem) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[59]
+	mi := &file_gacha_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4800,7 +4904,7 @@ func (x *PoolHistoryItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PoolHistoryItem.ProtoReflect.Descriptor instead.
 func (*PoolHistoryItem) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{59}
+	return file_gacha_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *PoolHistoryItem) GetId() int64 {
@@ -4868,7 +4972,7 @@ type ListPoolHistoryRequest struct {
 
 func (x *ListPoolHistoryRequest) Reset() {
 	*x = ListPoolHistoryRequest{}
-	mi := &file_gacha_proto_msgTypes[60]
+	mi := &file_gacha_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4880,7 +4984,7 @@ func (x *ListPoolHistoryRequest) String() string {
 func (*ListPoolHistoryRequest) ProtoMessage() {}
 
 func (x *ListPoolHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[60]
+	mi := &file_gacha_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4893,7 +4997,7 @@ func (x *ListPoolHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPoolHistoryRequest.ProtoReflect.Descriptor instead.
 func (*ListPoolHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{60}
+	return file_gacha_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ListPoolHistoryRequest) GetPoolId() int64 {
@@ -4912,7 +5016,7 @@ type ListPoolHistoryResponse struct {
 
 func (x *ListPoolHistoryResponse) Reset() {
 	*x = ListPoolHistoryResponse{}
-	mi := &file_gacha_proto_msgTypes[61]
+	mi := &file_gacha_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4924,7 +5028,7 @@ func (x *ListPoolHistoryResponse) String() string {
 func (*ListPoolHistoryResponse) ProtoMessage() {}
 
 func (x *ListPoolHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[61]
+	mi := &file_gacha_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4937,7 +5041,7 @@ func (x *ListPoolHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPoolHistoryResponse.ProtoReflect.Descriptor instead.
 func (*ListPoolHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{61}
+	return file_gacha_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ListPoolHistoryResponse) GetItems() []*PoolHistoryItem {
@@ -4958,7 +5062,7 @@ type AssignLuckyUserRequest struct {
 
 func (x *AssignLuckyUserRequest) Reset() {
 	*x = AssignLuckyUserRequest{}
-	mi := &file_gacha_proto_msgTypes[62]
+	mi := &file_gacha_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4970,7 +5074,7 @@ func (x *AssignLuckyUserRequest) String() string {
 func (*AssignLuckyUserRequest) ProtoMessage() {}
 
 func (x *AssignLuckyUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[62]
+	mi := &file_gacha_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4983,7 +5087,7 @@ func (x *AssignLuckyUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignLuckyUserRequest.ProtoReflect.Descriptor instead.
 func (*AssignLuckyUserRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{62}
+	return file_gacha_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *AssignLuckyUserRequest) GetPoolId() int64 {
@@ -5018,7 +5122,7 @@ type AssignLuckyUserReply struct {
 
 func (x *AssignLuckyUserReply) Reset() {
 	*x = AssignLuckyUserReply{}
-	mi := &file_gacha_proto_msgTypes[63]
+	mi := &file_gacha_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5030,7 +5134,7 @@ func (x *AssignLuckyUserReply) String() string {
 func (*AssignLuckyUserReply) ProtoMessage() {}
 
 func (x *AssignLuckyUserReply) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[63]
+	mi := &file_gacha_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5043,7 +5147,7 @@ func (x *AssignLuckyUserReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignLuckyUserReply.ProtoReflect.Descriptor instead.
 func (*AssignLuckyUserReply) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{63}
+	return file_gacha_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *AssignLuckyUserReply) GetPoolId() int64 {
@@ -5087,7 +5191,7 @@ type AdminGameSession struct {
 
 func (x *AdminGameSession) Reset() {
 	*x = AdminGameSession{}
-	mi := &file_gacha_proto_msgTypes[64]
+	mi := &file_gacha_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5099,7 +5203,7 @@ func (x *AdminGameSession) String() string {
 func (*AdminGameSession) ProtoMessage() {}
 
 func (x *AdminGameSession) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[64]
+	mi := &file_gacha_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5112,7 +5216,7 @@ func (x *AdminGameSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminGameSession.ProtoReflect.Descriptor instead.
 func (*AdminGameSession) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{64}
+	return file_gacha_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *AdminGameSession) GetId() int64 {
@@ -5209,7 +5313,7 @@ type ListAdminGameSessionsRequest struct {
 
 func (x *ListAdminGameSessionsRequest) Reset() {
 	*x = ListAdminGameSessionsRequest{}
-	mi := &file_gacha_proto_msgTypes[65]
+	mi := &file_gacha_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5221,7 +5325,7 @@ func (x *ListAdminGameSessionsRequest) String() string {
 func (*ListAdminGameSessionsRequest) ProtoMessage() {}
 
 func (x *ListAdminGameSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[65]
+	mi := &file_gacha_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5234,7 +5338,7 @@ func (x *ListAdminGameSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAdminGameSessionsRequest.ProtoReflect.Descriptor instead.
 func (*ListAdminGameSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{65}
+	return file_gacha_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *ListAdminGameSessionsRequest) GetPage() int32 {
@@ -5310,7 +5414,7 @@ type ListAdminGameSessionsResponse struct {
 
 func (x *ListAdminGameSessionsResponse) Reset() {
 	*x = ListAdminGameSessionsResponse{}
-	mi := &file_gacha_proto_msgTypes[66]
+	mi := &file_gacha_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5322,7 +5426,7 @@ func (x *ListAdminGameSessionsResponse) String() string {
 func (*ListAdminGameSessionsResponse) ProtoMessage() {}
 
 func (x *ListAdminGameSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[66]
+	mi := &file_gacha_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5335,7 +5439,7 @@ func (x *ListAdminGameSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAdminGameSessionsResponse.ProtoReflect.Descriptor instead.
 func (*ListAdminGameSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{66}
+	return file_gacha_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *ListAdminGameSessionsResponse) GetSessions() []*AdminGameSession {
@@ -5369,7 +5473,7 @@ type AdminGameSessionTransition struct {
 
 func (x *AdminGameSessionTransition) Reset() {
 	*x = AdminGameSessionTransition{}
-	mi := &file_gacha_proto_msgTypes[67]
+	mi := &file_gacha_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5381,7 +5485,7 @@ func (x *AdminGameSessionTransition) String() string {
 func (*AdminGameSessionTransition) ProtoMessage() {}
 
 func (x *AdminGameSessionTransition) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[67]
+	mi := &file_gacha_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5394,7 +5498,7 @@ func (x *AdminGameSessionTransition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminGameSessionTransition.ProtoReflect.Descriptor instead.
 func (*AdminGameSessionTransition) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{67}
+	return file_gacha_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *AdminGameSessionTransition) GetId() int64 {
@@ -5471,7 +5575,7 @@ type ListAdminGameSessionTransitionsRequest struct {
 
 func (x *ListAdminGameSessionTransitionsRequest) Reset() {
 	*x = ListAdminGameSessionTransitionsRequest{}
-	mi := &file_gacha_proto_msgTypes[68]
+	mi := &file_gacha_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5483,7 +5587,7 @@ func (x *ListAdminGameSessionTransitionsRequest) String() string {
 func (*ListAdminGameSessionTransitionsRequest) ProtoMessage() {}
 
 func (x *ListAdminGameSessionTransitionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[68]
+	mi := &file_gacha_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5496,7 +5600,7 @@ func (x *ListAdminGameSessionTransitionsRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use ListAdminGameSessionTransitionsRequest.ProtoReflect.Descriptor instead.
 func (*ListAdminGameSessionTransitionsRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{68}
+	return file_gacha_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *ListAdminGameSessionTransitionsRequest) GetMode() string {
@@ -5529,7 +5633,7 @@ type ListAdminGameSessionTransitionsResponse struct {
 
 func (x *ListAdminGameSessionTransitionsResponse) Reset() {
 	*x = ListAdminGameSessionTransitionsResponse{}
-	mi := &file_gacha_proto_msgTypes[69]
+	mi := &file_gacha_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5541,7 +5645,7 @@ func (x *ListAdminGameSessionTransitionsResponse) String() string {
 func (*ListAdminGameSessionTransitionsResponse) ProtoMessage() {}
 
 func (x *ListAdminGameSessionTransitionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[69]
+	mi := &file_gacha_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5554,7 +5658,7 @@ func (x *ListAdminGameSessionTransitionsResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use ListAdminGameSessionTransitionsResponse.ProtoReflect.Descriptor instead.
 func (*ListAdminGameSessionTransitionsResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{69}
+	return file_gacha_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *ListAdminGameSessionTransitionsResponse) GetTransitions() []*AdminGameSessionTransition {
@@ -5574,7 +5678,7 @@ type ResolveAdminGameSessionRequest struct {
 
 func (x *ResolveAdminGameSessionRequest) Reset() {
 	*x = ResolveAdminGameSessionRequest{}
-	mi := &file_gacha_proto_msgTypes[70]
+	mi := &file_gacha_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5586,7 +5690,7 @@ func (x *ResolveAdminGameSessionRequest) String() string {
 func (*ResolveAdminGameSessionRequest) ProtoMessage() {}
 
 func (x *ResolveAdminGameSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[70]
+	mi := &file_gacha_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5599,7 +5703,7 @@ func (x *ResolveAdminGameSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveAdminGameSessionRequest.ProtoReflect.Descriptor instead.
 func (*ResolveAdminGameSessionRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{70}
+	return file_gacha_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *ResolveAdminGameSessionRequest) GetSessionId() int64 {
@@ -5626,7 +5730,7 @@ type ResolveAdminGameSessionResponse struct {
 
 func (x *ResolveAdminGameSessionResponse) Reset() {
 	*x = ResolveAdminGameSessionResponse{}
-	mi := &file_gacha_proto_msgTypes[71]
+	mi := &file_gacha_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5638,7 +5742,7 @@ func (x *ResolveAdminGameSessionResponse) String() string {
 func (*ResolveAdminGameSessionResponse) ProtoMessage() {}
 
 func (x *ResolveAdminGameSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[71]
+	mi := &file_gacha_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5651,7 +5755,7 @@ func (x *ResolveAdminGameSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveAdminGameSessionResponse.ProtoReflect.Descriptor instead.
 func (*ResolveAdminGameSessionResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{71}
+	return file_gacha_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *ResolveAdminGameSessionResponse) GetSession() *AdminGameSession {
@@ -5679,7 +5783,7 @@ type AdminGameModeState struct {
 
 func (x *AdminGameModeState) Reset() {
 	*x = AdminGameModeState{}
-	mi := &file_gacha_proto_msgTypes[72]
+	mi := &file_gacha_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5691,7 +5795,7 @@ func (x *AdminGameModeState) String() string {
 func (*AdminGameModeState) ProtoMessage() {}
 
 func (x *AdminGameModeState) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[72]
+	mi := &file_gacha_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5704,7 +5808,7 @@ func (x *AdminGameModeState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminGameModeState.ProtoReflect.Descriptor instead.
 func (*AdminGameModeState) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{72}
+	return file_gacha_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *AdminGameModeState) GetState() int32 {
@@ -5742,7 +5846,7 @@ type AdminGameMode struct {
 
 func (x *AdminGameMode) Reset() {
 	*x = AdminGameMode{}
-	mi := &file_gacha_proto_msgTypes[73]
+	mi := &file_gacha_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5754,7 +5858,7 @@ func (x *AdminGameMode) String() string {
 func (*AdminGameMode) ProtoMessage() {}
 
 func (x *AdminGameMode) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[73]
+	mi := &file_gacha_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5767,7 +5871,7 @@ func (x *AdminGameMode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminGameMode.ProtoReflect.Descriptor instead.
 func (*AdminGameMode) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{73}
+	return file_gacha_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *AdminGameMode) GetCode() string {
@@ -5820,7 +5924,7 @@ type ListAdminGameModesRequest struct {
 
 func (x *ListAdminGameModesRequest) Reset() {
 	*x = ListAdminGameModesRequest{}
-	mi := &file_gacha_proto_msgTypes[74]
+	mi := &file_gacha_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5832,7 +5936,7 @@ func (x *ListAdminGameModesRequest) String() string {
 func (*ListAdminGameModesRequest) ProtoMessage() {}
 
 func (x *ListAdminGameModesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[74]
+	mi := &file_gacha_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5845,7 +5949,7 @@ func (x *ListAdminGameModesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAdminGameModesRequest.ProtoReflect.Descriptor instead.
 func (*ListAdminGameModesRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{74}
+	return file_gacha_proto_rawDescGZIP(), []int{76}
 }
 
 type ListAdminGameModesResponse struct {
@@ -5857,7 +5961,7 @@ type ListAdminGameModesResponse struct {
 
 func (x *ListAdminGameModesResponse) Reset() {
 	*x = ListAdminGameModesResponse{}
-	mi := &file_gacha_proto_msgTypes[75]
+	mi := &file_gacha_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5869,7 +5973,7 @@ func (x *ListAdminGameModesResponse) String() string {
 func (*ListAdminGameModesResponse) ProtoMessage() {}
 
 func (x *ListAdminGameModesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[75]
+	mi := &file_gacha_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5882,7 +5986,7 @@ func (x *ListAdminGameModesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAdminGameModesResponse.ProtoReflect.Descriptor instead.
 func (*ListAdminGameModesResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{75}
+	return file_gacha_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ListAdminGameModesResponse) GetModes() []*AdminGameMode {
@@ -5901,7 +6005,7 @@ type ResyncAdminGameSessionRequest struct {
 
 func (x *ResyncAdminGameSessionRequest) Reset() {
 	*x = ResyncAdminGameSessionRequest{}
-	mi := &file_gacha_proto_msgTypes[76]
+	mi := &file_gacha_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5913,7 +6017,7 @@ func (x *ResyncAdminGameSessionRequest) String() string {
 func (*ResyncAdminGameSessionRequest) ProtoMessage() {}
 
 func (x *ResyncAdminGameSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[76]
+	mi := &file_gacha_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5926,7 +6030,7 @@ func (x *ResyncAdminGameSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResyncAdminGameSessionRequest.ProtoReflect.Descriptor instead.
 func (*ResyncAdminGameSessionRequest) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{76}
+	return file_gacha_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ResyncAdminGameSessionRequest) GetSessionId() int64 {
@@ -5946,7 +6050,7 @@ type ResyncAdminGameSessionResponse struct {
 
 func (x *ResyncAdminGameSessionResponse) Reset() {
 	*x = ResyncAdminGameSessionResponse{}
-	mi := &file_gacha_proto_msgTypes[77]
+	mi := &file_gacha_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5958,7 +6062,7 @@ func (x *ResyncAdminGameSessionResponse) String() string {
 func (*ResyncAdminGameSessionResponse) ProtoMessage() {}
 
 func (x *ResyncAdminGameSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gacha_proto_msgTypes[77]
+	mi := &file_gacha_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5971,7 +6075,7 @@ func (x *ResyncAdminGameSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResyncAdminGameSessionResponse.ProtoReflect.Descriptor instead.
 func (*ResyncAdminGameSessionResponse) Descriptor() ([]byte, []int) {
-	return file_gacha_proto_rawDescGZIP(), []int{77}
+	return file_gacha_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ResyncAdminGameSessionResponse) GetSession() *AdminGameSession {
@@ -6211,7 +6315,15 @@ const file_gacha_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x17\n" +
 	"\aitem_id\x18\x02 \x01(\x03R\x06itemId\"A\n" +
 	"\x15WarehouseItemResponse\x12(\n" +
-	"\x04item\x18\x01 \x01(\v2\x14.gacha.WarehouseItemR\x04item\"V\n" +
+	"\x04item\x18\x01 \x01(\v2\x14.gacha.WarehouseItemR\x04item\"z\n" +
+	"\x1dTransferWarehouseItemsRequest\x12 \n" +
+	"\ffrom_user_id\x18\x01 \x01(\x03R\n" +
+	"fromUserId\x12\x1c\n" +
+	"\n" +
+	"to_user_id\x18\x02 \x01(\x03R\btoUserId\x12\x19\n" +
+	"\bitem_ids\x18\x03 \x03(\x03R\aitemIds\":\n" +
+	"\x1eTransferWarehouseItemsResponse\x12\x18\n" +
+	"\aupdated\x18\x01 \x01(\rR\aupdated\"V\n" +
 	" MarkWarehouseItemsShippedRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x19\n" +
 	"\bitem_ids\x18\x02 \x03(\x03R\aitemIds\"=\n" +
@@ -6549,7 +6661,7 @@ const file_gacha_proto_rawDesc = "" +
 	"\x1dWAREHOUSE_STATUS_IN_WAREHOUSE\x10\x01\x12\x1b\n" +
 	"\x17WAREHOUSE_STATUS_OPENED\x10\x02\x12\x1c\n" +
 	"\x18WAREHOUSE_STATUS_EXPIRED\x10\x03\x12\x1c\n" +
-	"\x18WAREHOUSE_STATUS_SHIPPED\x10\x042\xaa\x16\n" +
+	"\x18WAREHOUSE_STATUS_SHIPPED\x10\x042\x91\x17\n" +
 	"\x05Gacha\x125\n" +
 	"\aGetPool\x12\x15.gacha.GetPoolRequest\x1a\x13.gacha.PoolResponse\x12>\n" +
 	"\tListPools\x12\x17.gacha.ListPoolsRequest\x1a\x18.gacha.ListPoolsResponse\x126\n" +
@@ -6560,7 +6672,8 @@ const file_gacha_proto_rawDesc = "" +
 	"\vListRecords\x12\x19.gacha.ListRecordsRequest\x1a\x1a.gacha.ListRecordsResponse\x12J\n" +
 	"\rListWarehouse\x12\x1b.gacha.ListWarehouseRequest\x1a\x1c.gacha.ListWarehouseResponse\x12P\n" +
 	"\x10GetWarehouseItem\x12\x1e.gacha.GetWarehouseItemRequest\x1a\x1c.gacha.WarehouseItemResponse\x12n\n" +
-	"\x19MarkWarehouseItemsShipped\x12'.gacha.MarkWarehouseItemsShippedRequest\x1a(.gacha.MarkWarehouseItemsShippedResponse\x12k\n" +
+	"\x19MarkWarehouseItemsShipped\x12'.gacha.MarkWarehouseItemsShippedRequest\x1a(.gacha.MarkWarehouseItemsShippedResponse\x12e\n" +
+	"\x16TransferWarehouseItems\x12$.gacha.TransferWarehouseItemsRequest\x1a%.gacha.TransferWarehouseItemsResponse\x12k\n" +
 	"\x18ListAdminWarehouseOrders\x12&.gacha.ListAdminWarehouseOrdersRequest\x1a'.gacha.ListAdminWarehouseOrdersResponse\x128\n" +
 	"\aOpenBox\x12\x15.gacha.OpenBoxRequest\x1a\x16.gacha.OpenBoxResponse\x12Y\n" +
 	"\x12ListBoxOpenRecords\x12 .gacha.ListBoxOpenRecordsRequest\x1a!.gacha.ListBoxOpenRecordsResponse\x12S\n" +
@@ -6604,7 +6717,7 @@ func file_gacha_proto_rawDescGZIP() []byte {
 }
 
 var file_gacha_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_gacha_proto_msgTypes = make([]protoimpl.MessageInfo, 78)
+var file_gacha_proto_msgTypes = make([]protoimpl.MessageInfo, 80)
 var file_gacha_proto_goTypes = []any{
 	(PoolStatus)(0),                                 // 0: gacha.PoolStatus
 	(PaymentMethod)(0),                              // 1: gacha.PaymentMethod
@@ -6643,54 +6756,56 @@ var file_gacha_proto_goTypes = []any{
 	(*ListWarehouseResponse)(nil),                   // 34: gacha.ListWarehouseResponse
 	(*GetWarehouseItemRequest)(nil),                 // 35: gacha.GetWarehouseItemRequest
 	(*WarehouseItemResponse)(nil),                   // 36: gacha.WarehouseItemResponse
-	(*MarkWarehouseItemsShippedRequest)(nil),        // 37: gacha.MarkWarehouseItemsShippedRequest
-	(*MarkWarehouseItemsShippedResponse)(nil),       // 38: gacha.MarkWarehouseItemsShippedResponse
-	(*AdminWarehouseOrder)(nil),                     // 39: gacha.AdminWarehouseOrder
-	(*ListAdminWarehouseOrdersRequest)(nil),         // 40: gacha.ListAdminWarehouseOrdersRequest
-	(*ListAdminWarehouseOrdersResponse)(nil),        // 41: gacha.ListAdminWarehouseOrdersResponse
-	(*OpenBoxRequest)(nil),                          // 42: gacha.OpenBoxRequest
-	(*OpenBoxResponse)(nil),                         // 43: gacha.OpenBoxResponse
-	(*BoxOpenRecord)(nil),                           // 44: gacha.BoxOpenRecord
-	(*ListBoxOpenRecordsRequest)(nil),               // 45: gacha.ListBoxOpenRecordsRequest
-	(*ListBoxOpenRecordsResponse)(nil),              // 46: gacha.ListBoxOpenRecordsResponse
-	(*BoxTemplate)(nil),                             // 47: gacha.BoxTemplate
-	(*ListBoxTemplatesRequest)(nil),                 // 48: gacha.ListBoxTemplatesRequest
-	(*ListBoxTemplatesResponse)(nil),                // 49: gacha.ListBoxTemplatesResponse
-	(*GetBoxTemplateRequest)(nil),                   // 50: gacha.GetBoxTemplateRequest
-	(*CreateBoxTemplateRequest)(nil),                // 51: gacha.CreateBoxTemplateRequest
-	(*UpdateBoxTemplateRequest)(nil),                // 52: gacha.UpdateBoxTemplateRequest
-	(*BoxTemplateResponse)(nil),                     // 53: gacha.BoxTemplateResponse
-	(*CollectionSet)(nil),                           // 54: gacha.CollectionSet
-	(*CollectionRewardStat)(nil),                    // 55: gacha.CollectionRewardStat
-	(*ListCollectionSetsRequest)(nil),               // 56: gacha.ListCollectionSetsRequest
-	(*ListCollectionSetsResponse)(nil),              // 57: gacha.ListCollectionSetsResponse
-	(*CreateCollectionSetRequest)(nil),              // 58: gacha.CreateCollectionSetRequest
-	(*UpdateCollectionSetRequest)(nil),              // 59: gacha.UpdateCollectionSetRequest
-	(*SetCollectionSetStatusRequest)(nil),           // 60: gacha.SetCollectionSetStatusRequest
-	(*GetCollectionSetDataRequest)(nil),             // 61: gacha.GetCollectionSetDataRequest
-	(*GetCollectionSetDataResponse)(nil),            // 62: gacha.GetCollectionSetDataResponse
-	(*VoidAdminPoolItem)(nil),                       // 63: gacha.VoidAdminPoolItem
-	(*VoidAdminPoolsRequest)(nil),                   // 64: gacha.VoidAdminPoolsRequest
-	(*VoidAdminPoolsResponse)(nil),                  // 65: gacha.VoidAdminPoolsResponse
-	(*PoolHistoryItem)(nil),                         // 66: gacha.PoolHistoryItem
-	(*ListPoolHistoryRequest)(nil),                  // 67: gacha.ListPoolHistoryRequest
-	(*ListPoolHistoryResponse)(nil),                 // 68: gacha.ListPoolHistoryResponse
-	(*AssignLuckyUserRequest)(nil),                  // 69: gacha.AssignLuckyUserRequest
-	(*AssignLuckyUserReply)(nil),                    // 70: gacha.AssignLuckyUserReply
-	(*AdminGameSession)(nil),                        // 71: gacha.AdminGameSession
-	(*ListAdminGameSessionsRequest)(nil),            // 72: gacha.ListAdminGameSessionsRequest
-	(*ListAdminGameSessionsResponse)(nil),           // 73: gacha.ListAdminGameSessionsResponse
-	(*AdminGameSessionTransition)(nil),              // 74: gacha.AdminGameSessionTransition
-	(*ListAdminGameSessionTransitionsRequest)(nil),  // 75: gacha.ListAdminGameSessionTransitionsRequest
-	(*ListAdminGameSessionTransitionsResponse)(nil), // 76: gacha.ListAdminGameSessionTransitionsResponse
-	(*ResolveAdminGameSessionRequest)(nil),          // 77: gacha.ResolveAdminGameSessionRequest
-	(*ResolveAdminGameSessionResponse)(nil),         // 78: gacha.ResolveAdminGameSessionResponse
-	(*AdminGameModeState)(nil),                      // 79: gacha.AdminGameModeState
-	(*AdminGameMode)(nil),                           // 80: gacha.AdminGameMode
-	(*ListAdminGameModesRequest)(nil),               // 81: gacha.ListAdminGameModesRequest
-	(*ListAdminGameModesResponse)(nil),              // 82: gacha.ListAdminGameModesResponse
-	(*ResyncAdminGameSessionRequest)(nil),           // 83: gacha.ResyncAdminGameSessionRequest
-	(*ResyncAdminGameSessionResponse)(nil),          // 84: gacha.ResyncAdminGameSessionResponse
+	(*TransferWarehouseItemsRequest)(nil),           // 37: gacha.TransferWarehouseItemsRequest
+	(*TransferWarehouseItemsResponse)(nil),          // 38: gacha.TransferWarehouseItemsResponse
+	(*MarkWarehouseItemsShippedRequest)(nil),        // 39: gacha.MarkWarehouseItemsShippedRequest
+	(*MarkWarehouseItemsShippedResponse)(nil),       // 40: gacha.MarkWarehouseItemsShippedResponse
+	(*AdminWarehouseOrder)(nil),                     // 41: gacha.AdminWarehouseOrder
+	(*ListAdminWarehouseOrdersRequest)(nil),         // 42: gacha.ListAdminWarehouseOrdersRequest
+	(*ListAdminWarehouseOrdersResponse)(nil),        // 43: gacha.ListAdminWarehouseOrdersResponse
+	(*OpenBoxRequest)(nil),                          // 44: gacha.OpenBoxRequest
+	(*OpenBoxResponse)(nil),                         // 45: gacha.OpenBoxResponse
+	(*BoxOpenRecord)(nil),                           // 46: gacha.BoxOpenRecord
+	(*ListBoxOpenRecordsRequest)(nil),               // 47: gacha.ListBoxOpenRecordsRequest
+	(*ListBoxOpenRecordsResponse)(nil),              // 48: gacha.ListBoxOpenRecordsResponse
+	(*BoxTemplate)(nil),                             // 49: gacha.BoxTemplate
+	(*ListBoxTemplatesRequest)(nil),                 // 50: gacha.ListBoxTemplatesRequest
+	(*ListBoxTemplatesResponse)(nil),                // 51: gacha.ListBoxTemplatesResponse
+	(*GetBoxTemplateRequest)(nil),                   // 52: gacha.GetBoxTemplateRequest
+	(*CreateBoxTemplateRequest)(nil),                // 53: gacha.CreateBoxTemplateRequest
+	(*UpdateBoxTemplateRequest)(nil),                // 54: gacha.UpdateBoxTemplateRequest
+	(*BoxTemplateResponse)(nil),                     // 55: gacha.BoxTemplateResponse
+	(*CollectionSet)(nil),                           // 56: gacha.CollectionSet
+	(*CollectionRewardStat)(nil),                    // 57: gacha.CollectionRewardStat
+	(*ListCollectionSetsRequest)(nil),               // 58: gacha.ListCollectionSetsRequest
+	(*ListCollectionSetsResponse)(nil),              // 59: gacha.ListCollectionSetsResponse
+	(*CreateCollectionSetRequest)(nil),              // 60: gacha.CreateCollectionSetRequest
+	(*UpdateCollectionSetRequest)(nil),              // 61: gacha.UpdateCollectionSetRequest
+	(*SetCollectionSetStatusRequest)(nil),           // 62: gacha.SetCollectionSetStatusRequest
+	(*GetCollectionSetDataRequest)(nil),             // 63: gacha.GetCollectionSetDataRequest
+	(*GetCollectionSetDataResponse)(nil),            // 64: gacha.GetCollectionSetDataResponse
+	(*VoidAdminPoolItem)(nil),                       // 65: gacha.VoidAdminPoolItem
+	(*VoidAdminPoolsRequest)(nil),                   // 66: gacha.VoidAdminPoolsRequest
+	(*VoidAdminPoolsResponse)(nil),                  // 67: gacha.VoidAdminPoolsResponse
+	(*PoolHistoryItem)(nil),                         // 68: gacha.PoolHistoryItem
+	(*ListPoolHistoryRequest)(nil),                  // 69: gacha.ListPoolHistoryRequest
+	(*ListPoolHistoryResponse)(nil),                 // 70: gacha.ListPoolHistoryResponse
+	(*AssignLuckyUserRequest)(nil),                  // 71: gacha.AssignLuckyUserRequest
+	(*AssignLuckyUserReply)(nil),                    // 72: gacha.AssignLuckyUserReply
+	(*AdminGameSession)(nil),                        // 73: gacha.AdminGameSession
+	(*ListAdminGameSessionsRequest)(nil),            // 74: gacha.ListAdminGameSessionsRequest
+	(*ListAdminGameSessionsResponse)(nil),           // 75: gacha.ListAdminGameSessionsResponse
+	(*AdminGameSessionTransition)(nil),              // 76: gacha.AdminGameSessionTransition
+	(*ListAdminGameSessionTransitionsRequest)(nil),  // 77: gacha.ListAdminGameSessionTransitionsRequest
+	(*ListAdminGameSessionTransitionsResponse)(nil), // 78: gacha.ListAdminGameSessionTransitionsResponse
+	(*ResolveAdminGameSessionRequest)(nil),          // 79: gacha.ResolveAdminGameSessionRequest
+	(*ResolveAdminGameSessionResponse)(nil),         // 80: gacha.ResolveAdminGameSessionResponse
+	(*AdminGameModeState)(nil),                      // 81: gacha.AdminGameModeState
+	(*AdminGameMode)(nil),                           // 82: gacha.AdminGameMode
+	(*ListAdminGameModesRequest)(nil),               // 83: gacha.ListAdminGameModesRequest
+	(*ListAdminGameModesResponse)(nil),              // 84: gacha.ListAdminGameModesResponse
+	(*ResyncAdminGameSessionRequest)(nil),           // 85: gacha.ResyncAdminGameSessionRequest
+	(*ResyncAdminGameSessionResponse)(nil),          // 86: gacha.ResyncAdminGameSessionResponse
 }
 var file_gacha_proto_depIdxs = []int32{
 	3,  // 0: gacha.Prize.prize_kind:type_name -> gacha.PrizeKind
@@ -6719,25 +6834,25 @@ var file_gacha_proto_depIdxs = []int32{
 	6,  // 23: gacha.ListWarehouseRequest.status:type_name -> gacha.WarehouseStatus
 	32, // 24: gacha.ListWarehouseResponse.items:type_name -> gacha.WarehouseItem
 	32, // 25: gacha.WarehouseItemResponse.item:type_name -> gacha.WarehouseItem
-	39, // 26: gacha.ListAdminWarehouseOrdersResponse.items:type_name -> gacha.AdminWarehouseOrder
+	41, // 26: gacha.ListAdminWarehouseOrdersResponse.items:type_name -> gacha.AdminWarehouseOrder
 	32, // 27: gacha.OpenBoxResponse.box:type_name -> gacha.WarehouseItem
 	32, // 28: gacha.OpenBoxResponse.item:type_name -> gacha.WarehouseItem
-	44, // 29: gacha.ListBoxOpenRecordsResponse.records:type_name -> gacha.BoxOpenRecord
+	46, // 29: gacha.ListBoxOpenRecordsResponse.records:type_name -> gacha.BoxOpenRecord
 	31, // 30: gacha.BoxTemplate.drop_items:type_name -> gacha.BoxDropItem
-	47, // 31: gacha.ListBoxTemplatesResponse.templates:type_name -> gacha.BoxTemplate
+	49, // 31: gacha.ListBoxTemplatesResponse.templates:type_name -> gacha.BoxTemplate
 	31, // 32: gacha.CreateBoxTemplateRequest.drop_items:type_name -> gacha.BoxDropItem
 	31, // 33: gacha.UpdateBoxTemplateRequest.drop_items:type_name -> gacha.BoxDropItem
-	47, // 34: gacha.BoxTemplateResponse.template:type_name -> gacha.BoxTemplate
-	54, // 35: gacha.ListCollectionSetsResponse.items:type_name -> gacha.CollectionSet
-	55, // 36: gacha.GetCollectionSetDataResponse.rewards:type_name -> gacha.CollectionRewardStat
-	63, // 37: gacha.VoidAdminPoolsRequest.pools:type_name -> gacha.VoidAdminPoolItem
-	66, // 38: gacha.ListPoolHistoryResponse.items:type_name -> gacha.PoolHistoryItem
-	71, // 39: gacha.ListAdminGameSessionsResponse.sessions:type_name -> gacha.AdminGameSession
-	74, // 40: gacha.ListAdminGameSessionTransitionsResponse.transitions:type_name -> gacha.AdminGameSessionTransition
-	71, // 41: gacha.ResolveAdminGameSessionResponse.session:type_name -> gacha.AdminGameSession
-	79, // 42: gacha.AdminGameMode.states:type_name -> gacha.AdminGameModeState
-	80, // 43: gacha.ListAdminGameModesResponse.modes:type_name -> gacha.AdminGameMode
-	71, // 44: gacha.ResyncAdminGameSessionResponse.session:type_name -> gacha.AdminGameSession
+	49, // 34: gacha.BoxTemplateResponse.template:type_name -> gacha.BoxTemplate
+	56, // 35: gacha.ListCollectionSetsResponse.items:type_name -> gacha.CollectionSet
+	57, // 36: gacha.GetCollectionSetDataResponse.rewards:type_name -> gacha.CollectionRewardStat
+	65, // 37: gacha.VoidAdminPoolsRequest.pools:type_name -> gacha.VoidAdminPoolItem
+	68, // 38: gacha.ListPoolHistoryResponse.items:type_name -> gacha.PoolHistoryItem
+	73, // 39: gacha.ListAdminGameSessionsResponse.sessions:type_name -> gacha.AdminGameSession
+	76, // 40: gacha.ListAdminGameSessionTransitionsResponse.transitions:type_name -> gacha.AdminGameSessionTransition
+	73, // 41: gacha.ResolveAdminGameSessionResponse.session:type_name -> gacha.AdminGameSession
+	81, // 42: gacha.AdminGameMode.states:type_name -> gacha.AdminGameModeState
+	82, // 43: gacha.ListAdminGameModesResponse.modes:type_name -> gacha.AdminGameMode
+	73, // 44: gacha.ResyncAdminGameSessionResponse.session:type_name -> gacha.AdminGameSession
 	12, // 45: gacha.Gacha.GetPool:input_type -> gacha.GetPoolRequest
 	13, // 46: gacha.Gacha.ListPools:input_type -> gacha.ListPoolsRequest
 	15, // 47: gacha.Gacha.Reserve:input_type -> gacha.ReserveRequest
@@ -6747,71 +6862,73 @@ var file_gacha_proto_depIdxs = []int32{
 	19, // 51: gacha.Gacha.ListRecords:input_type -> gacha.ListRecordsRequest
 	33, // 52: gacha.Gacha.ListWarehouse:input_type -> gacha.ListWarehouseRequest
 	35, // 53: gacha.Gacha.GetWarehouseItem:input_type -> gacha.GetWarehouseItemRequest
-	37, // 54: gacha.Gacha.MarkWarehouseItemsShipped:input_type -> gacha.MarkWarehouseItemsShippedRequest
-	40, // 55: gacha.Gacha.ListAdminWarehouseOrders:input_type -> gacha.ListAdminWarehouseOrdersRequest
-	42, // 56: gacha.Gacha.OpenBox:input_type -> gacha.OpenBoxRequest
-	45, // 57: gacha.Gacha.ListBoxOpenRecords:input_type -> gacha.ListBoxOpenRecordsRequest
-	48, // 58: gacha.Gacha.ListBoxTemplates:input_type -> gacha.ListBoxTemplatesRequest
-	50, // 59: gacha.Gacha.GetBoxTemplate:input_type -> gacha.GetBoxTemplateRequest
-	51, // 60: gacha.Gacha.CreateBoxTemplate:input_type -> gacha.CreateBoxTemplateRequest
-	52, // 61: gacha.Gacha.UpdateBoxTemplate:input_type -> gacha.UpdateBoxTemplateRequest
-	24, // 62: gacha.Gacha.CreatePool:input_type -> gacha.CreatePoolRequest
-	25, // 63: gacha.Gacha.UpdatePool:input_type -> gacha.UpdatePoolRequest
-	26, // 64: gacha.Gacha.PublishPool:input_type -> gacha.PublishPoolRequest
-	27, // 65: gacha.Gacha.RetirePool:input_type -> gacha.RetirePoolRequest
-	28, // 66: gacha.Gacha.VoidPool:input_type -> gacha.VoidPoolRequest
-	69, // 67: gacha.Gacha.AssignLuckyUser:input_type -> gacha.AssignLuckyUserRequest
-	29, // 68: gacha.Gacha.ListAdminPools:input_type -> gacha.ListAdminPoolsRequest
-	56, // 69: gacha.Gacha.ListCollectionSets:input_type -> gacha.ListCollectionSetsRequest
-	58, // 70: gacha.Gacha.CreateCollectionSet:input_type -> gacha.CreateCollectionSetRequest
-	59, // 71: gacha.Gacha.UpdateCollectionSet:input_type -> gacha.UpdateCollectionSetRequest
-	60, // 72: gacha.Gacha.SetCollectionSetStatus:input_type -> gacha.SetCollectionSetStatusRequest
-	61, // 73: gacha.Gacha.GetCollectionSetData:input_type -> gacha.GetCollectionSetDataRequest
-	64, // 74: gacha.Gacha.VoidAdminPools:input_type -> gacha.VoidAdminPoolsRequest
-	67, // 75: gacha.Gacha.ListPoolHistory:input_type -> gacha.ListPoolHistoryRequest
-	72, // 76: gacha.Gacha.ListAdminGameSessions:input_type -> gacha.ListAdminGameSessionsRequest
-	75, // 77: gacha.Gacha.ListAdminGameSessionTransitions:input_type -> gacha.ListAdminGameSessionTransitionsRequest
-	77, // 78: gacha.Gacha.ResolveAdminGameSession:input_type -> gacha.ResolveAdminGameSessionRequest
-	83, // 79: gacha.Gacha.ResyncAdminGameSession:input_type -> gacha.ResyncAdminGameSessionRequest
-	81, // 80: gacha.Gacha.ListAdminGameModes:input_type -> gacha.ListAdminGameModesRequest
-	21, // 81: gacha.Gacha.GetPool:output_type -> gacha.PoolResponse
-	14, // 82: gacha.Gacha.ListPools:output_type -> gacha.ListPoolsResponse
-	22, // 83: gacha.Gacha.Reserve:output_type -> gacha.OrderResponse
-	23, // 84: gacha.Gacha.Release:output_type -> gacha.ReleaseResponse
-	22, // 85: gacha.Gacha.Draw:output_type -> gacha.OrderResponse
-	22, // 86: gacha.Gacha.GetOrder:output_type -> gacha.OrderResponse
-	20, // 87: gacha.Gacha.ListRecords:output_type -> gacha.ListRecordsResponse
-	34, // 88: gacha.Gacha.ListWarehouse:output_type -> gacha.ListWarehouseResponse
-	36, // 89: gacha.Gacha.GetWarehouseItem:output_type -> gacha.WarehouseItemResponse
-	38, // 90: gacha.Gacha.MarkWarehouseItemsShipped:output_type -> gacha.MarkWarehouseItemsShippedResponse
-	41, // 91: gacha.Gacha.ListAdminWarehouseOrders:output_type -> gacha.ListAdminWarehouseOrdersResponse
-	43, // 92: gacha.Gacha.OpenBox:output_type -> gacha.OpenBoxResponse
-	46, // 93: gacha.Gacha.ListBoxOpenRecords:output_type -> gacha.ListBoxOpenRecordsResponse
-	49, // 94: gacha.Gacha.ListBoxTemplates:output_type -> gacha.ListBoxTemplatesResponse
-	53, // 95: gacha.Gacha.GetBoxTemplate:output_type -> gacha.BoxTemplateResponse
-	53, // 96: gacha.Gacha.CreateBoxTemplate:output_type -> gacha.BoxTemplateResponse
-	53, // 97: gacha.Gacha.UpdateBoxTemplate:output_type -> gacha.BoxTemplateResponse
-	21, // 98: gacha.Gacha.CreatePool:output_type -> gacha.PoolResponse
-	21, // 99: gacha.Gacha.UpdatePool:output_type -> gacha.PoolResponse
-	21, // 100: gacha.Gacha.PublishPool:output_type -> gacha.PoolResponse
-	21, // 101: gacha.Gacha.RetirePool:output_type -> gacha.PoolResponse
-	21, // 102: gacha.Gacha.VoidPool:output_type -> gacha.PoolResponse
-	70, // 103: gacha.Gacha.AssignLuckyUser:output_type -> gacha.AssignLuckyUserReply
-	30, // 104: gacha.Gacha.ListAdminPools:output_type -> gacha.ListAdminPoolsResponse
-	57, // 105: gacha.Gacha.ListCollectionSets:output_type -> gacha.ListCollectionSetsResponse
-	54, // 106: gacha.Gacha.CreateCollectionSet:output_type -> gacha.CollectionSet
-	54, // 107: gacha.Gacha.UpdateCollectionSet:output_type -> gacha.CollectionSet
-	54, // 108: gacha.Gacha.SetCollectionSetStatus:output_type -> gacha.CollectionSet
-	62, // 109: gacha.Gacha.GetCollectionSetData:output_type -> gacha.GetCollectionSetDataResponse
-	65, // 110: gacha.Gacha.VoidAdminPools:output_type -> gacha.VoidAdminPoolsResponse
-	68, // 111: gacha.Gacha.ListPoolHistory:output_type -> gacha.ListPoolHistoryResponse
-	73, // 112: gacha.Gacha.ListAdminGameSessions:output_type -> gacha.ListAdminGameSessionsResponse
-	76, // 113: gacha.Gacha.ListAdminGameSessionTransitions:output_type -> gacha.ListAdminGameSessionTransitionsResponse
-	78, // 114: gacha.Gacha.ResolveAdminGameSession:output_type -> gacha.ResolveAdminGameSessionResponse
-	84, // 115: gacha.Gacha.ResyncAdminGameSession:output_type -> gacha.ResyncAdminGameSessionResponse
-	82, // 116: gacha.Gacha.ListAdminGameModes:output_type -> gacha.ListAdminGameModesResponse
-	81, // [81:117] is the sub-list for method output_type
-	45, // [45:81] is the sub-list for method input_type
+	39, // 54: gacha.Gacha.MarkWarehouseItemsShipped:input_type -> gacha.MarkWarehouseItemsShippedRequest
+	37, // 55: gacha.Gacha.TransferWarehouseItems:input_type -> gacha.TransferWarehouseItemsRequest
+	42, // 56: gacha.Gacha.ListAdminWarehouseOrders:input_type -> gacha.ListAdminWarehouseOrdersRequest
+	44, // 57: gacha.Gacha.OpenBox:input_type -> gacha.OpenBoxRequest
+	47, // 58: gacha.Gacha.ListBoxOpenRecords:input_type -> gacha.ListBoxOpenRecordsRequest
+	50, // 59: gacha.Gacha.ListBoxTemplates:input_type -> gacha.ListBoxTemplatesRequest
+	52, // 60: gacha.Gacha.GetBoxTemplate:input_type -> gacha.GetBoxTemplateRequest
+	53, // 61: gacha.Gacha.CreateBoxTemplate:input_type -> gacha.CreateBoxTemplateRequest
+	54, // 62: gacha.Gacha.UpdateBoxTemplate:input_type -> gacha.UpdateBoxTemplateRequest
+	24, // 63: gacha.Gacha.CreatePool:input_type -> gacha.CreatePoolRequest
+	25, // 64: gacha.Gacha.UpdatePool:input_type -> gacha.UpdatePoolRequest
+	26, // 65: gacha.Gacha.PublishPool:input_type -> gacha.PublishPoolRequest
+	27, // 66: gacha.Gacha.RetirePool:input_type -> gacha.RetirePoolRequest
+	28, // 67: gacha.Gacha.VoidPool:input_type -> gacha.VoidPoolRequest
+	71, // 68: gacha.Gacha.AssignLuckyUser:input_type -> gacha.AssignLuckyUserRequest
+	29, // 69: gacha.Gacha.ListAdminPools:input_type -> gacha.ListAdminPoolsRequest
+	58, // 70: gacha.Gacha.ListCollectionSets:input_type -> gacha.ListCollectionSetsRequest
+	60, // 71: gacha.Gacha.CreateCollectionSet:input_type -> gacha.CreateCollectionSetRequest
+	61, // 72: gacha.Gacha.UpdateCollectionSet:input_type -> gacha.UpdateCollectionSetRequest
+	62, // 73: gacha.Gacha.SetCollectionSetStatus:input_type -> gacha.SetCollectionSetStatusRequest
+	63, // 74: gacha.Gacha.GetCollectionSetData:input_type -> gacha.GetCollectionSetDataRequest
+	66, // 75: gacha.Gacha.VoidAdminPools:input_type -> gacha.VoidAdminPoolsRequest
+	69, // 76: gacha.Gacha.ListPoolHistory:input_type -> gacha.ListPoolHistoryRequest
+	74, // 77: gacha.Gacha.ListAdminGameSessions:input_type -> gacha.ListAdminGameSessionsRequest
+	77, // 78: gacha.Gacha.ListAdminGameSessionTransitions:input_type -> gacha.ListAdminGameSessionTransitionsRequest
+	79, // 79: gacha.Gacha.ResolveAdminGameSession:input_type -> gacha.ResolveAdminGameSessionRequest
+	85, // 80: gacha.Gacha.ResyncAdminGameSession:input_type -> gacha.ResyncAdminGameSessionRequest
+	83, // 81: gacha.Gacha.ListAdminGameModes:input_type -> gacha.ListAdminGameModesRequest
+	21, // 82: gacha.Gacha.GetPool:output_type -> gacha.PoolResponse
+	14, // 83: gacha.Gacha.ListPools:output_type -> gacha.ListPoolsResponse
+	22, // 84: gacha.Gacha.Reserve:output_type -> gacha.OrderResponse
+	23, // 85: gacha.Gacha.Release:output_type -> gacha.ReleaseResponse
+	22, // 86: gacha.Gacha.Draw:output_type -> gacha.OrderResponse
+	22, // 87: gacha.Gacha.GetOrder:output_type -> gacha.OrderResponse
+	20, // 88: gacha.Gacha.ListRecords:output_type -> gacha.ListRecordsResponse
+	34, // 89: gacha.Gacha.ListWarehouse:output_type -> gacha.ListWarehouseResponse
+	36, // 90: gacha.Gacha.GetWarehouseItem:output_type -> gacha.WarehouseItemResponse
+	40, // 91: gacha.Gacha.MarkWarehouseItemsShipped:output_type -> gacha.MarkWarehouseItemsShippedResponse
+	38, // 92: gacha.Gacha.TransferWarehouseItems:output_type -> gacha.TransferWarehouseItemsResponse
+	43, // 93: gacha.Gacha.ListAdminWarehouseOrders:output_type -> gacha.ListAdminWarehouseOrdersResponse
+	45, // 94: gacha.Gacha.OpenBox:output_type -> gacha.OpenBoxResponse
+	48, // 95: gacha.Gacha.ListBoxOpenRecords:output_type -> gacha.ListBoxOpenRecordsResponse
+	51, // 96: gacha.Gacha.ListBoxTemplates:output_type -> gacha.ListBoxTemplatesResponse
+	55, // 97: gacha.Gacha.GetBoxTemplate:output_type -> gacha.BoxTemplateResponse
+	55, // 98: gacha.Gacha.CreateBoxTemplate:output_type -> gacha.BoxTemplateResponse
+	55, // 99: gacha.Gacha.UpdateBoxTemplate:output_type -> gacha.BoxTemplateResponse
+	21, // 100: gacha.Gacha.CreatePool:output_type -> gacha.PoolResponse
+	21, // 101: gacha.Gacha.UpdatePool:output_type -> gacha.PoolResponse
+	21, // 102: gacha.Gacha.PublishPool:output_type -> gacha.PoolResponse
+	21, // 103: gacha.Gacha.RetirePool:output_type -> gacha.PoolResponse
+	21, // 104: gacha.Gacha.VoidPool:output_type -> gacha.PoolResponse
+	72, // 105: gacha.Gacha.AssignLuckyUser:output_type -> gacha.AssignLuckyUserReply
+	30, // 106: gacha.Gacha.ListAdminPools:output_type -> gacha.ListAdminPoolsResponse
+	59, // 107: gacha.Gacha.ListCollectionSets:output_type -> gacha.ListCollectionSetsResponse
+	56, // 108: gacha.Gacha.CreateCollectionSet:output_type -> gacha.CollectionSet
+	56, // 109: gacha.Gacha.UpdateCollectionSet:output_type -> gacha.CollectionSet
+	56, // 110: gacha.Gacha.SetCollectionSetStatus:output_type -> gacha.CollectionSet
+	64, // 111: gacha.Gacha.GetCollectionSetData:output_type -> gacha.GetCollectionSetDataResponse
+	67, // 112: gacha.Gacha.VoidAdminPools:output_type -> gacha.VoidAdminPoolsResponse
+	70, // 113: gacha.Gacha.ListPoolHistory:output_type -> gacha.ListPoolHistoryResponse
+	75, // 114: gacha.Gacha.ListAdminGameSessions:output_type -> gacha.ListAdminGameSessionsResponse
+	78, // 115: gacha.Gacha.ListAdminGameSessionTransitions:output_type -> gacha.ListAdminGameSessionTransitionsResponse
+	80, // 116: gacha.Gacha.ResolveAdminGameSession:output_type -> gacha.ResolveAdminGameSessionResponse
+	86, // 117: gacha.Gacha.ResyncAdminGameSession:output_type -> gacha.ResyncAdminGameSessionResponse
+	84, // 118: gacha.Gacha.ListAdminGameModes:output_type -> gacha.ListAdminGameModesResponse
+	82, // [82:119] is the sub-list for method output_type
+	45, // [45:82] is the sub-list for method input_type
 	45, // [45:45] is the sub-list for extension type_name
 	45, // [45:45] is the sub-list for extension extendee
 	0,  // [0:45] is the sub-list for field type_name
@@ -6828,7 +6945,7 @@ func file_gacha_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gacha_proto_rawDesc), len(file_gacha_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   78,
+			NumMessages:   80,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

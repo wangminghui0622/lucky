@@ -75,6 +75,11 @@ func (s *GachaServer) MarkWarehouseItemsShipped(ctx context.Context, in *gacha.M
 	return l.MarkWarehouseItemsShipped(in)
 }
 
+func (s *GachaServer) TransferWarehouseItems(ctx context.Context, in *gacha.TransferWarehouseItemsRequest) (*gacha.TransferWarehouseItemsResponse, error) {
+	l := logic.NewTransferWarehouseItemsLogic(ctx, s.svcCtx)
+	return l.TransferWarehouseItems(in)
+}
+
 func (s *GachaServer) ListAdminWarehouseOrders(ctx context.Context, in *gacha.ListAdminWarehouseOrdersRequest) (*gacha.ListAdminWarehouseOrdersResponse, error) {
 	l := logic.NewListAdminWarehouseOrdersLogic(ctx, s.svcCtx)
 	return l.ListAdminWarehouseOrders(in)

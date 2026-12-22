@@ -1425,6 +1425,2954 @@ func (x *CancelOrderResponse) GetCanceled() bool {
 	return false
 }
 
+type TradeConfig struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BidMinBps     int64                  `protobuf:"varint,1,opt,name=bid_min_bps,json=bidMinBps,proto3" json:"bid_min_bps,omitempty"`
+	BidMaxBps     int64                  `protobuf:"varint,2,opt,name=bid_max_bps,json=bidMaxBps,proto3" json:"bid_max_bps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TradeConfig) Reset() {
+	*x = TradeConfig{}
+	mi := &file_trade_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TradeConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TradeConfig) ProtoMessage() {}
+
+func (x *TradeConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TradeConfig.ProtoReflect.Descriptor instead.
+func (*TradeConfig) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *TradeConfig) GetBidMinBps() int64 {
+	if x != nil {
+		return x.BidMinBps
+	}
+	return 0
+}
+
+func (x *TradeConfig) GetBidMaxBps() int64 {
+	if x != nil {
+		return x.BidMaxBps
+	}
+	return 0
+}
+
+type GetTradeConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTradeConfigRequest) Reset() {
+	*x = GetTradeConfigRequest{}
+	mi := &file_trade_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTradeConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTradeConfigRequest) ProtoMessage() {}
+
+func (x *GetTradeConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTradeConfigRequest.ProtoReflect.Descriptor instead.
+func (*GetTradeConfigRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{15}
+}
+
+type GetTradeConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Config        *TradeConfig           `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTradeConfigResponse) Reset() {
+	*x = GetTradeConfigResponse{}
+	mi := &file_trade_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTradeConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTradeConfigResponse) ProtoMessage() {}
+
+func (x *GetTradeConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTradeConfigResponse.ProtoReflect.Descriptor instead.
+func (*GetTradeConfigResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetTradeConfigResponse) GetConfig() *TradeConfig {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+type SaveTradeConfigRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BidMinBps     int64                  `protobuf:"varint,1,opt,name=bid_min_bps,json=bidMinBps,proto3" json:"bid_min_bps,omitempty"`
+	BidMaxBps     int64                  `protobuf:"varint,2,opt,name=bid_max_bps,json=bidMaxBps,proto3" json:"bid_max_bps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveTradeConfigRequest) Reset() {
+	*x = SaveTradeConfigRequest{}
+	mi := &file_trade_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveTradeConfigRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveTradeConfigRequest) ProtoMessage() {}
+
+func (x *SaveTradeConfigRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveTradeConfigRequest.ProtoReflect.Descriptor instead.
+func (*SaveTradeConfigRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SaveTradeConfigRequest) GetBidMinBps() int64 {
+	if x != nil {
+		return x.BidMinBps
+	}
+	return 0
+}
+
+func (x *SaveTradeConfigRequest) GetBidMaxBps() int64 {
+	if x != nil {
+		return x.BidMaxBps
+	}
+	return 0
+}
+
+type SaveTradeConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Config        *TradeConfig           `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveTradeConfigResponse) Reset() {
+	*x = SaveTradeConfigResponse{}
+	mi := &file_trade_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveTradeConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveTradeConfigResponse) ProtoMessage() {}
+
+func (x *SaveTradeConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveTradeConfigResponse.ProtoReflect.Descriptor instead.
+func (*SaveTradeConfigResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SaveTradeConfigResponse) GetConfig() *TradeConfig {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+type MarketItem struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	AssetId              int64                  `protobuf:"varint,1,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	SkuId                int64                  `protobuf:"varint,2,opt,name=sku_id,json=skuId,proto3" json:"sku_id,omitempty"`
+	Name                 string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	ImageUrl             string                 `protobuf:"bytes,4,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	AcquiredAtUnixMillis int64                  `protobuf:"varint,5,opt,name=acquired_at_unix_millis,json=acquiredAtUnixMillis,proto3" json:"acquired_at_unix_millis,omitempty"`
+	State                int32                  `protobuf:"varint,6,opt,name=state,proto3" json:"state,omitempty"`
+	Channel              int32                  `protobuf:"varint,7,opt,name=channel,proto3" json:"channel,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *MarketItem) Reset() {
+	*x = MarketItem{}
+	mi := &file_trade_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarketItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarketItem) ProtoMessage() {}
+
+func (x *MarketItem) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarketItem.ProtoReflect.Descriptor instead.
+func (*MarketItem) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *MarketItem) GetAssetId() int64 {
+	if x != nil {
+		return x.AssetId
+	}
+	return 0
+}
+
+func (x *MarketItem) GetSkuId() int64 {
+	if x != nil {
+		return x.SkuId
+	}
+	return 0
+}
+
+func (x *MarketItem) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *MarketItem) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
+func (x *MarketItem) GetAcquiredAtUnixMillis() int64 {
+	if x != nil {
+		return x.AcquiredAtUnixMillis
+	}
+	return 0
+}
+
+func (x *MarketItem) GetState() int32 {
+	if x != nil {
+		return x.State
+	}
+	return 0
+}
+
+func (x *MarketItem) GetChannel() int32 {
+	if x != nil {
+		return x.Channel
+	}
+	return 0
+}
+
+type ListTradeAssetsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTradeAssetsRequest) Reset() {
+	*x = ListTradeAssetsRequest{}
+	mi := &file_trade_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTradeAssetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTradeAssetsRequest) ProtoMessage() {}
+
+func (x *ListTradeAssetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTradeAssetsRequest.ProtoReflect.Descriptor instead.
+func (*ListTradeAssetsRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListTradeAssetsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type ListTradeAssetsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*MarketItem          `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         uint64                 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTradeAssetsResponse) Reset() {
+	*x = ListTradeAssetsResponse{}
+	mi := &file_trade_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTradeAssetsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTradeAssetsResponse) ProtoMessage() {}
+
+func (x *ListTradeAssetsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTradeAssetsResponse.ProtoReflect.Descriptor instead.
+func (*ListTradeAssetsResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ListTradeAssetsResponse) GetItems() []*MarketItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListTradeAssetsResponse) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type TradeListing struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	SellerUserId        int64                  `protobuf:"varint,2,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	SellerName          string                 `protobuf:"bytes,3,opt,name=seller_name,json=sellerName,proto3" json:"seller_name,omitempty"`
+	SellerAvatar        string                 `protobuf:"bytes,4,opt,name=seller_avatar,json=sellerAvatar,proto3" json:"seller_avatar,omitempty"`
+	Description         string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	PriceFen            int64                  `protobuf:"varint,6,opt,name=price_fen,json=priceFen,proto3" json:"price_fen,omitempty"`
+	Type                int32                  `protobuf:"varint,7,opt,name=type,proto3" json:"type,omitempty"`
+	TypeText            string                 `protobuf:"bytes,8,opt,name=type_text,json=typeText,proto3" json:"type_text,omitempty"`
+	AllowBarter         bool                   `protobuf:"varint,9,opt,name=allow_barter,json=allowBarter,proto3" json:"allow_barter,omitempty"`
+	Status              int32                  `protobuf:"varint,10,opt,name=status,proto3" json:"status,omitempty"`
+	StatusText          string                 `protobuf:"bytes,11,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	OfferCount          uint32                 `protobuf:"varint,12,opt,name=offer_count,json=offerCount,proto3" json:"offer_count,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,13,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	ExpiresAtUnixMillis int64                  `protobuf:"varint,14,opt,name=expires_at_unix_millis,json=expiresAtUnixMillis,proto3" json:"expires_at_unix_millis,omitempty"`
+	Items               []*MarketItem          `protobuf:"bytes,15,rep,name=items,proto3" json:"items,omitempty"`
+	ItemCount           int32                  `protobuf:"varint,16,opt,name=item_count,json=itemCount,proto3" json:"item_count,omitempty"`
+	IsOwner             bool                   `protobuf:"varint,17,opt,name=is_owner,json=isOwner,proto3" json:"is_owner,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *TradeListing) Reset() {
+	*x = TradeListing{}
+	mi := &file_trade_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TradeListing) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TradeListing) ProtoMessage() {}
+
+func (x *TradeListing) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TradeListing.ProtoReflect.Descriptor instead.
+func (*TradeListing) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *TradeListing) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *TradeListing) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *TradeListing) GetSellerName() string {
+	if x != nil {
+		return x.SellerName
+	}
+	return ""
+}
+
+func (x *TradeListing) GetSellerAvatar() string {
+	if x != nil {
+		return x.SellerAvatar
+	}
+	return ""
+}
+
+func (x *TradeListing) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *TradeListing) GetPriceFen() int64 {
+	if x != nil {
+		return x.PriceFen
+	}
+	return 0
+}
+
+func (x *TradeListing) GetType() int32 {
+	if x != nil {
+		return x.Type
+	}
+	return 0
+}
+
+func (x *TradeListing) GetTypeText() string {
+	if x != nil {
+		return x.TypeText
+	}
+	return ""
+}
+
+func (x *TradeListing) GetAllowBarter() bool {
+	if x != nil {
+		return x.AllowBarter
+	}
+	return false
+}
+
+func (x *TradeListing) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *TradeListing) GetStatusText() string {
+	if x != nil {
+		return x.StatusText
+	}
+	return ""
+}
+
+func (x *TradeListing) GetOfferCount() uint32 {
+	if x != nil {
+		return x.OfferCount
+	}
+	return 0
+}
+
+func (x *TradeListing) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *TradeListing) GetExpiresAtUnixMillis() int64 {
+	if x != nil {
+		return x.ExpiresAtUnixMillis
+	}
+	return 0
+}
+
+func (x *TradeListing) GetItems() []*MarketItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *TradeListing) GetItemCount() int32 {
+	if x != nil {
+		return x.ItemCount
+	}
+	return 0
+}
+
+func (x *TradeListing) GetIsOwner() bool {
+	if x != nil {
+		return x.IsOwner
+	}
+	return false
+}
+
+type ListListingsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Scope         string                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
+	ViewerUserId  int64                  `protobuf:"varint,2,opt,name=viewer_user_id,json=viewerUserId,proto3" json:"viewer_user_id,omitempty"`
+	Keyword       string                 `protobuf:"bytes,3,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	Sort          string                 `protobuf:"bytes,4,opt,name=sort,proto3" json:"sort,omitempty"`
+	Page          int32                  `protobuf:"varint,5,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,6,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListListingsRequest) Reset() {
+	*x = ListListingsRequest{}
+	mi := &file_trade_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListListingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListListingsRequest) ProtoMessage() {}
+
+func (x *ListListingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListListingsRequest.ProtoReflect.Descriptor instead.
+func (*ListListingsRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListListingsRequest) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *ListListingsRequest) GetViewerUserId() int64 {
+	if x != nil {
+		return x.ViewerUserId
+	}
+	return 0
+}
+
+func (x *ListListingsRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *ListListingsRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
+	}
+	return ""
+}
+
+func (x *ListListingsRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListListingsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListListingsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*TradeListing        `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         uint64                 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListListingsResponse) Reset() {
+	*x = ListListingsResponse{}
+	mi := &file_trade_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListListingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListListingsResponse) ProtoMessage() {}
+
+func (x *ListListingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListListingsResponse.ProtoReflect.Descriptor instead.
+func (*ListListingsResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListListingsResponse) GetItems() []*TradeListing {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListListingsResponse) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type GetListingRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ListingId     int64                  `protobuf:"varint,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	ViewerUserId  int64                  `protobuf:"varint,2,opt,name=viewer_user_id,json=viewerUserId,proto3" json:"viewer_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetListingRequest) Reset() {
+	*x = GetListingRequest{}
+	mi := &file_trade_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetListingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetListingRequest) ProtoMessage() {}
+
+func (x *GetListingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetListingRequest.ProtoReflect.Descriptor instead.
+func (*GetListingRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *GetListingRequest) GetListingId() int64 {
+	if x != nil {
+		return x.ListingId
+	}
+	return 0
+}
+
+func (x *GetListingRequest) GetViewerUserId() int64 {
+	if x != nil {
+		return x.ViewerUserId
+	}
+	return 0
+}
+
+type ListingResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Listing       *TradeListing          `protobuf:"bytes,1,opt,name=listing,proto3" json:"listing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListingResponse) Reset() {
+	*x = ListingResponse{}
+	mi := &file_trade_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListingResponse) ProtoMessage() {}
+
+func (x *ListingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListingResponse.ProtoReflect.Descriptor instead.
+func (*ListingResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListingResponse) GetListing() *TradeListing {
+	if x != nil {
+		return x.Listing
+	}
+	return nil
+}
+
+type CreateListingRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	SellerUserId   int64                  `protobuf:"varint,1,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	AssetIds       []int64                `protobuf:"varint,2,rep,packed,name=asset_ids,json=assetIds,proto3" json:"asset_ids,omitempty"`
+	Type           int32                  `protobuf:"varint,3,opt,name=type,proto3" json:"type,omitempty"`
+	PriceFen       int64                  `protobuf:"varint,4,opt,name=price_fen,json=priceFen,proto3" json:"price_fen,omitempty"`
+	AllowBarter    bool                   `protobuf:"varint,5,opt,name=allow_barter,json=allowBarter,proto3" json:"allow_barter,omitempty"`
+	Description    string                 `protobuf:"bytes,6,opt,name=description,proto3" json:"description,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,7,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CreateListingRequest) Reset() {
+	*x = CreateListingRequest{}
+	mi := &file_trade_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateListingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateListingRequest) ProtoMessage() {}
+
+func (x *CreateListingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateListingRequest.ProtoReflect.Descriptor instead.
+func (*CreateListingRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *CreateListingRequest) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *CreateListingRequest) GetAssetIds() []int64 {
+	if x != nil {
+		return x.AssetIds
+	}
+	return nil
+}
+
+func (x *CreateListingRequest) GetType() int32 {
+	if x != nil {
+		return x.Type
+	}
+	return 0
+}
+
+func (x *CreateListingRequest) GetPriceFen() int64 {
+	if x != nil {
+		return x.PriceFen
+	}
+	return 0
+}
+
+func (x *CreateListingRequest) GetAllowBarter() bool {
+	if x != nil {
+		return x.AllowBarter
+	}
+	return false
+}
+
+func (x *CreateListingRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CreateListingRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+type CancelListingRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ListingId      int64                  `protobuf:"varint,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	SellerUserId   int64                  `protobuf:"varint,2,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CancelListingRequest) Reset() {
+	*x = CancelListingRequest{}
+	mi := &file_trade_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelListingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelListingRequest) ProtoMessage() {}
+
+func (x *CancelListingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelListingRequest.ProtoReflect.Descriptor instead.
+func (*CancelListingRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *CancelListingRequest) GetListingId() int64 {
+	if x != nil {
+		return x.ListingId
+	}
+	return 0
+}
+
+func (x *CancelListingRequest) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *CancelListingRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+type Offer struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	OfferId             int64                  `protobuf:"varint,1,opt,name=offer_id,json=offerId,proto3" json:"offer_id,omitempty"`
+	ListingId           int64                  `protobuf:"varint,2,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	BuyerUserId         int64                  `protobuf:"varint,3,opt,name=buyer_user_id,json=buyerUserId,proto3" json:"buyer_user_id,omitempty"`
+	BuyerName           string                 `protobuf:"bytes,4,opt,name=buyer_name,json=buyerName,proto3" json:"buyer_name,omitempty"`
+	CashFen             int64                  `protobuf:"varint,5,opt,name=cash_fen,json=cashFen,proto3" json:"cash_fen,omitempty"`
+	Status              int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
+	StatusText          string                 `protobuf:"bytes,7,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	AssetIds            []int64                `protobuf:"varint,8,rep,packed,name=asset_ids,json=assetIds,proto3" json:"asset_ids,omitempty"`
+	Items               []*MarketItem          `protobuf:"bytes,9,rep,name=items,proto3" json:"items,omitempty"`
+	ItemCount           int32                  `protobuf:"varint,10,opt,name=item_count,json=itemCount,proto3" json:"item_count,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,11,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *Offer) Reset() {
+	*x = Offer{}
+	mi := &file_trade_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Offer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Offer) ProtoMessage() {}
+
+func (x *Offer) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Offer.ProtoReflect.Descriptor instead.
+func (*Offer) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *Offer) GetOfferId() int64 {
+	if x != nil {
+		return x.OfferId
+	}
+	return 0
+}
+
+func (x *Offer) GetListingId() int64 {
+	if x != nil {
+		return x.ListingId
+	}
+	return 0
+}
+
+func (x *Offer) GetBuyerUserId() int64 {
+	if x != nil {
+		return x.BuyerUserId
+	}
+	return 0
+}
+
+func (x *Offer) GetBuyerName() string {
+	if x != nil {
+		return x.BuyerName
+	}
+	return ""
+}
+
+func (x *Offer) GetCashFen() int64 {
+	if x != nil {
+		return x.CashFen
+	}
+	return 0
+}
+
+func (x *Offer) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *Offer) GetStatusText() string {
+	if x != nil {
+		return x.StatusText
+	}
+	return ""
+}
+
+func (x *Offer) GetAssetIds() []int64 {
+	if x != nil {
+		return x.AssetIds
+	}
+	return nil
+}
+
+func (x *Offer) GetItems() []*MarketItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *Offer) GetItemCount() int32 {
+	if x != nil {
+		return x.ItemCount
+	}
+	return 0
+}
+
+func (x *Offer) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+type ListOffersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ListingId     int64                  `protobuf:"varint,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	ViewerUserId  int64                  `protobuf:"varint,2,opt,name=viewer_user_id,json=viewerUserId,proto3" json:"viewer_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOffersRequest) Reset() {
+	*x = ListOffersRequest{}
+	mi := &file_trade_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOffersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOffersRequest) ProtoMessage() {}
+
+func (x *ListOffersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOffersRequest.ProtoReflect.Descriptor instead.
+func (*ListOffersRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ListOffersRequest) GetListingId() int64 {
+	if x != nil {
+		return x.ListingId
+	}
+	return 0
+}
+
+func (x *ListOffersRequest) GetViewerUserId() int64 {
+	if x != nil {
+		return x.ViewerUserId
+	}
+	return 0
+}
+
+type ListOffersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*Offer               `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         uint64                 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOffersResponse) Reset() {
+	*x = ListOffersResponse{}
+	mi := &file_trade_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOffersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOffersResponse) ProtoMessage() {}
+
+func (x *ListOffersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOffersResponse.ProtoReflect.Descriptor instead.
+func (*ListOffersResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ListOffersResponse) GetItems() []*Offer {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListOffersResponse) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type CreateOfferRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ListingId      int64                  `protobuf:"varint,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	BuyerUserId    int64                  `protobuf:"varint,2,opt,name=buyer_user_id,json=buyerUserId,proto3" json:"buyer_user_id,omitempty"`
+	CashFen        int64                  `protobuf:"varint,3,opt,name=cash_fen,json=cashFen,proto3" json:"cash_fen,omitempty"`
+	AssetIds       []int64                `protobuf:"varint,4,rep,packed,name=asset_ids,json=assetIds,proto3" json:"asset_ids,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CreateOfferRequest) Reset() {
+	*x = CreateOfferRequest{}
+	mi := &file_trade_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateOfferRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateOfferRequest) ProtoMessage() {}
+
+func (x *CreateOfferRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateOfferRequest.ProtoReflect.Descriptor instead.
+func (*CreateOfferRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *CreateOfferRequest) GetListingId() int64 {
+	if x != nil {
+		return x.ListingId
+	}
+	return 0
+}
+
+func (x *CreateOfferRequest) GetBuyerUserId() int64 {
+	if x != nil {
+		return x.BuyerUserId
+	}
+	return 0
+}
+
+func (x *CreateOfferRequest) GetCashFen() int64 {
+	if x != nil {
+		return x.CashFen
+	}
+	return 0
+}
+
+func (x *CreateOfferRequest) GetAssetIds() []int64 {
+	if x != nil {
+		return x.AssetIds
+	}
+	return nil
+}
+
+func (x *CreateOfferRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+type CreateOfferResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Offer         *Offer                 `protobuf:"bytes,1,opt,name=offer,proto3" json:"offer,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateOfferResponse) Reset() {
+	*x = CreateOfferResponse{}
+	mi := &file_trade_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateOfferResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateOfferResponse) ProtoMessage() {}
+
+func (x *CreateOfferResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateOfferResponse.ProtoReflect.Descriptor instead.
+func (*CreateOfferResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *CreateOfferResponse) GetOffer() *Offer {
+	if x != nil {
+		return x.Offer
+	}
+	return nil
+}
+
+type AcceptOfferRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ListingId      int64                  `protobuf:"varint,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	OfferId        int64                  `protobuf:"varint,2,opt,name=offer_id,json=offerId,proto3" json:"offer_id,omitempty"`
+	SellerUserId   int64                  `protobuf:"varint,3,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AcceptOfferRequest) Reset() {
+	*x = AcceptOfferRequest{}
+	mi := &file_trade_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptOfferRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptOfferRequest) ProtoMessage() {}
+
+func (x *AcceptOfferRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptOfferRequest.ProtoReflect.Descriptor instead.
+func (*AcceptOfferRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *AcceptOfferRequest) GetListingId() int64 {
+	if x != nil {
+		return x.ListingId
+	}
+	return 0
+}
+
+func (x *AcceptOfferRequest) GetOfferId() int64 {
+	if x != nil {
+		return x.OfferId
+	}
+	return 0
+}
+
+func (x *AcceptOfferRequest) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *AcceptOfferRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+type TradeTransaction struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	TransactionId       int64                  `protobuf:"varint,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	ListingId           int64                  `protobuf:"varint,2,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	OfferId             int64                  `protobuf:"varint,3,opt,name=offer_id,json=offerId,proto3" json:"offer_id,omitempty"`
+	SellerUserId        int64                  `protobuf:"varint,4,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	BuyerUserId         int64                  `protobuf:"varint,5,opt,name=buyer_user_id,json=buyerUserId,proto3" json:"buyer_user_id,omitempty"`
+	Status              int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
+	StatusText          string                 `protobuf:"bytes,7,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	CashFen             int64                  `protobuf:"varint,8,opt,name=cash_fen,json=cashFen,proto3" json:"cash_fen,omitempty"`
+	Description         string                 `protobuf:"bytes,9,opt,name=description,proto3" json:"description,omitempty"`
+	ListingAssetIds     []int64                `protobuf:"varint,10,rep,packed,name=listing_asset_ids,json=listingAssetIds,proto3" json:"listing_asset_ids,omitempty"`
+	OfferAssetIds       []int64                `protobuf:"varint,11,rep,packed,name=offer_asset_ids,json=offerAssetIds,proto3" json:"offer_asset_ids,omitempty"`
+	ListingItems        []*MarketItem          `protobuf:"bytes,12,rep,name=listing_items,json=listingItems,proto3" json:"listing_items,omitempty"`
+	OfferItems          []*MarketItem          `protobuf:"bytes,13,rep,name=offer_items,json=offerItems,proto3" json:"offer_items,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,14,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	UpdatedAtUnixMillis int64                  `protobuf:"varint,15,opt,name=updated_at_unix_millis,json=updatedAtUnixMillis,proto3" json:"updated_at_unix_millis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *TradeTransaction) Reset() {
+	*x = TradeTransaction{}
+	mi := &file_trade_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TradeTransaction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TradeTransaction) ProtoMessage() {}
+
+func (x *TradeTransaction) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TradeTransaction.ProtoReflect.Descriptor instead.
+func (*TradeTransaction) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *TradeTransaction) GetTransactionId() int64 {
+	if x != nil {
+		return x.TransactionId
+	}
+	return 0
+}
+
+func (x *TradeTransaction) GetListingId() int64 {
+	if x != nil {
+		return x.ListingId
+	}
+	return 0
+}
+
+func (x *TradeTransaction) GetOfferId() int64 {
+	if x != nil {
+		return x.OfferId
+	}
+	return 0
+}
+
+func (x *TradeTransaction) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *TradeTransaction) GetBuyerUserId() int64 {
+	if x != nil {
+		return x.BuyerUserId
+	}
+	return 0
+}
+
+func (x *TradeTransaction) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *TradeTransaction) GetStatusText() string {
+	if x != nil {
+		return x.StatusText
+	}
+	return ""
+}
+
+func (x *TradeTransaction) GetCashFen() int64 {
+	if x != nil {
+		return x.CashFen
+	}
+	return 0
+}
+
+func (x *TradeTransaction) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *TradeTransaction) GetListingAssetIds() []int64 {
+	if x != nil {
+		return x.ListingAssetIds
+	}
+	return nil
+}
+
+func (x *TradeTransaction) GetOfferAssetIds() []int64 {
+	if x != nil {
+		return x.OfferAssetIds
+	}
+	return nil
+}
+
+func (x *TradeTransaction) GetListingItems() []*MarketItem {
+	if x != nil {
+		return x.ListingItems
+	}
+	return nil
+}
+
+func (x *TradeTransaction) GetOfferItems() []*MarketItem {
+	if x != nil {
+		return x.OfferItems
+	}
+	return nil
+}
+
+func (x *TradeTransaction) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *TradeTransaction) GetUpdatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.UpdatedAtUnixMillis
+	}
+	return 0
+}
+
+type TransactionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Transaction   *TradeTransaction      `protobuf:"bytes,1,opt,name=transaction,proto3" json:"transaction,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransactionResponse) Reset() {
+	*x = TransactionResponse{}
+	mi := &file_trade_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransactionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransactionResponse) ProtoMessage() {}
+
+func (x *TransactionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransactionResponse.ProtoReflect.Descriptor instead.
+func (*TransactionResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *TransactionResponse) GetTransaction() *TradeTransaction {
+	if x != nil {
+		return x.Transaction
+	}
+	return nil
+}
+
+type ListTransactionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ViewerUserId  int64                  `protobuf:"varint,1,opt,name=viewer_user_id,json=viewerUserId,proto3" json:"viewer_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTransactionsRequest) Reset() {
+	*x = ListTransactionsRequest{}
+	mi := &file_trade_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTransactionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTransactionsRequest) ProtoMessage() {}
+
+func (x *ListTransactionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTransactionsRequest.ProtoReflect.Descriptor instead.
+func (*ListTransactionsRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ListTransactionsRequest) GetViewerUserId() int64 {
+	if x != nil {
+		return x.ViewerUserId
+	}
+	return 0
+}
+
+type ListTransactionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*TradeTransaction    `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         uint64                 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTransactionsResponse) Reset() {
+	*x = ListTransactionsResponse{}
+	mi := &file_trade_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTransactionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTransactionsResponse) ProtoMessage() {}
+
+func (x *ListTransactionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTransactionsResponse.ProtoReflect.Descriptor instead.
+func (*ListTransactionsResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ListTransactionsResponse) GetItems() []*TradeTransaction {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListTransactionsResponse) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type GetTransactionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TransactionId int64                  `protobuf:"varint,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	ViewerUserId  int64                  `protobuf:"varint,2,opt,name=viewer_user_id,json=viewerUserId,proto3" json:"viewer_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTransactionRequest) Reset() {
+	*x = GetTransactionRequest{}
+	mi := &file_trade_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTransactionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTransactionRequest) ProtoMessage() {}
+
+func (x *GetTransactionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTransactionRequest.ProtoReflect.Descriptor instead.
+func (*GetTransactionRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *GetTransactionRequest) GetTransactionId() int64 {
+	if x != nil {
+		return x.TransactionId
+	}
+	return 0
+}
+
+func (x *GetTransactionRequest) GetViewerUserId() int64 {
+	if x != nil {
+		return x.ViewerUserId
+	}
+	return 0
+}
+
+type TradeReturn struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	ReturnId            int64                  `protobuf:"varint,1,opt,name=return_id,json=returnId,proto3" json:"return_id,omitempty"`
+	TransactionId       int64                  `protobuf:"varint,2,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	ListingId           int64                  `protobuf:"varint,3,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	SellerUserId        int64                  `protobuf:"varint,4,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	BuyerUserId         int64                  `protobuf:"varint,5,opt,name=buyer_user_id,json=buyerUserId,proto3" json:"buyer_user_id,omitempty"`
+	Status              int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
+	StatusText          string                 `protobuf:"bytes,7,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	Reason              string                 `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
+	SellerReason        string                 `protobuf:"bytes,9,opt,name=seller_reason,json=sellerReason,proto3" json:"seller_reason,omitempty"`
+	CashFen             int64                  `protobuf:"varint,10,opt,name=cash_fen,json=cashFen,proto3" json:"cash_fen,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,11,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	UpdatedAtUnixMillis int64                  `protobuf:"varint,12,opt,name=updated_at_unix_millis,json=updatedAtUnixMillis,proto3" json:"updated_at_unix_millis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *TradeReturn) Reset() {
+	*x = TradeReturn{}
+	mi := &file_trade_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TradeReturn) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TradeReturn) ProtoMessage() {}
+
+func (x *TradeReturn) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TradeReturn.ProtoReflect.Descriptor instead.
+func (*TradeReturn) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *TradeReturn) GetReturnId() int64 {
+	if x != nil {
+		return x.ReturnId
+	}
+	return 0
+}
+
+func (x *TradeReturn) GetTransactionId() int64 {
+	if x != nil {
+		return x.TransactionId
+	}
+	return 0
+}
+
+func (x *TradeReturn) GetListingId() int64 {
+	if x != nil {
+		return x.ListingId
+	}
+	return 0
+}
+
+func (x *TradeReturn) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *TradeReturn) GetBuyerUserId() int64 {
+	if x != nil {
+		return x.BuyerUserId
+	}
+	return 0
+}
+
+func (x *TradeReturn) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *TradeReturn) GetStatusText() string {
+	if x != nil {
+		return x.StatusText
+	}
+	return ""
+}
+
+func (x *TradeReturn) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *TradeReturn) GetSellerReason() string {
+	if x != nil {
+		return x.SellerReason
+	}
+	return ""
+}
+
+func (x *TradeReturn) GetCashFen() int64 {
+	if x != nil {
+		return x.CashFen
+	}
+	return 0
+}
+
+func (x *TradeReturn) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *TradeReturn) GetUpdatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.UpdatedAtUnixMillis
+	}
+	return 0
+}
+
+type ApplyTradeReturnRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TransactionId  int64                  `protobuf:"varint,1,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	BuyerUserId    int64                  `protobuf:"varint,2,opt,name=buyer_user_id,json=buyerUserId,proto3" json:"buyer_user_id,omitempty"`
+	Reason         string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ApplyTradeReturnRequest) Reset() {
+	*x = ApplyTradeReturnRequest{}
+	mi := &file_trade_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyTradeReturnRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyTradeReturnRequest) ProtoMessage() {}
+
+func (x *ApplyTradeReturnRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyTradeReturnRequest.ProtoReflect.Descriptor instead.
+func (*ApplyTradeReturnRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *ApplyTradeReturnRequest) GetTransactionId() int64 {
+	if x != nil {
+		return x.TransactionId
+	}
+	return 0
+}
+
+func (x *ApplyTradeReturnRequest) GetBuyerUserId() int64 {
+	if x != nil {
+		return x.BuyerUserId
+	}
+	return 0
+}
+
+func (x *ApplyTradeReturnRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ApplyTradeReturnRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+type ReturnResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Return        *TradeReturn           `protobuf:"bytes,1,opt,name=return,proto3" json:"return,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReturnResponse) Reset() {
+	*x = ReturnResponse{}
+	mi := &file_trade_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReturnResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReturnResponse) ProtoMessage() {}
+
+func (x *ReturnResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReturnResponse.ProtoReflect.Descriptor instead.
+func (*ReturnResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *ReturnResponse) GetReturn() *TradeReturn {
+	if x != nil {
+		return x.Return
+	}
+	return nil
+}
+
+type ListTradeReturnsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ViewerUserId  int64                  `protobuf:"varint,1,opt,name=viewer_user_id,json=viewerUserId,proto3" json:"viewer_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTradeReturnsRequest) Reset() {
+	*x = ListTradeReturnsRequest{}
+	mi := &file_trade_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTradeReturnsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTradeReturnsRequest) ProtoMessage() {}
+
+func (x *ListTradeReturnsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTradeReturnsRequest.ProtoReflect.Descriptor instead.
+func (*ListTradeReturnsRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *ListTradeReturnsRequest) GetViewerUserId() int64 {
+	if x != nil {
+		return x.ViewerUserId
+	}
+	return 0
+}
+
+type ListTradeReturnsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*TradeReturn         `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         uint64                 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTradeReturnsResponse) Reset() {
+	*x = ListTradeReturnsResponse{}
+	mi := &file_trade_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTradeReturnsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTradeReturnsResponse) ProtoMessage() {}
+
+func (x *ListTradeReturnsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTradeReturnsResponse.ProtoReflect.Descriptor instead.
+func (*ListTradeReturnsResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *ListTradeReturnsResponse) GetItems() []*TradeReturn {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListTradeReturnsResponse) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type GetTradeReturnRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ReturnId      int64                  `protobuf:"varint,1,opt,name=return_id,json=returnId,proto3" json:"return_id,omitempty"`
+	ViewerUserId  int64                  `protobuf:"varint,2,opt,name=viewer_user_id,json=viewerUserId,proto3" json:"viewer_user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTradeReturnRequest) Reset() {
+	*x = GetTradeReturnRequest{}
+	mi := &file_trade_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTradeReturnRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTradeReturnRequest) ProtoMessage() {}
+
+func (x *GetTradeReturnRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTradeReturnRequest.ProtoReflect.Descriptor instead.
+func (*GetTradeReturnRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *GetTradeReturnRequest) GetReturnId() int64 {
+	if x != nil {
+		return x.ReturnId
+	}
+	return 0
+}
+
+func (x *GetTradeReturnRequest) GetViewerUserId() int64 {
+	if x != nil {
+		return x.ViewerUserId
+	}
+	return 0
+}
+
+type ReviewTradeReturnRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ReturnId       int64                  `protobuf:"varint,1,opt,name=return_id,json=returnId,proto3" json:"return_id,omitempty"`
+	SellerUserId   int64                  `protobuf:"varint,2,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	Approve        bool                   `protobuf:"varint,3,opt,name=approve,proto3" json:"approve,omitempty"`
+	Reason         string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,5,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ReviewTradeReturnRequest) Reset() {
+	*x = ReviewTradeReturnRequest{}
+	mi := &file_trade_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReviewTradeReturnRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReviewTradeReturnRequest) ProtoMessage() {}
+
+func (x *ReviewTradeReturnRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReviewTradeReturnRequest.ProtoReflect.Descriptor instead.
+func (*ReviewTradeReturnRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *ReviewTradeReturnRequest) GetReturnId() int64 {
+	if x != nil {
+		return x.ReturnId
+	}
+	return 0
+}
+
+func (x *ReviewTradeReturnRequest) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *ReviewTradeReturnRequest) GetApprove() bool {
+	if x != nil {
+		return x.Approve
+	}
+	return false
+}
+
+func (x *ReviewTradeReturnRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ReviewTradeReturnRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+type AdminJishiOrder struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	OrderNo             string                 `protobuf:"bytes,2,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
+	CoverUrl            string                 `protobuf:"bytes,3,opt,name=cover_url,json=coverUrl,proto3" json:"cover_url,omitempty"`
+	ImageUrls           []string               `protobuf:"bytes,4,rep,name=image_urls,json=imageUrls,proto3" json:"image_urls,omitempty"`
+	SellerUserId        int64                  `protobuf:"varint,5,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	SellerName          string                 `protobuf:"bytes,6,opt,name=seller_name,json=sellerName,proto3" json:"seller_name,omitempty"`
+	BuyerUserId         int64                  `protobuf:"varint,7,opt,name=buyer_user_id,json=buyerUserId,proto3" json:"buyer_user_id,omitempty"`
+	BuyerName           string                 `protobuf:"bytes,8,opt,name=buyer_name,json=buyerName,proto3" json:"buyer_name,omitempty"`
+	ListingType         int32                  `protobuf:"varint,9,opt,name=listing_type,json=listingType,proto3" json:"listing_type,omitempty"`
+	ListingTypeText     string                 `protobuf:"bytes,10,opt,name=listing_type_text,json=listingTypeText,proto3" json:"listing_type_text,omitempty"`
+	Status              int32                  `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"`
+	StatusText          string                 `protobuf:"bytes,12,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	PriceFen            int64                  `protobuf:"varint,13,opt,name=price_fen,json=priceFen,proto3" json:"price_fen,omitempty"`
+	DealPriceFen        int64                  `protobuf:"varint,14,opt,name=deal_price_fen,json=dealPriceFen,proto3" json:"deal_price_fen,omitempty"`
+	Currency            string                 `protobuf:"bytes,15,opt,name=currency,proto3" json:"currency,omitempty"`
+	AllowBarter         bool                   `protobuf:"varint,16,opt,name=allow_barter,json=allowBarter,proto3" json:"allow_barter,omitempty"`
+	Description         string                 `protobuf:"bytes,17,opt,name=description,proto3" json:"description,omitempty"`
+	ItemCount           int32                  `protobuf:"varint,18,opt,name=item_count,json=itemCount,proto3" json:"item_count,omitempty"`
+	OfferCount          int32                  `protobuf:"varint,19,opt,name=offer_count,json=offerCount,proto3" json:"offer_count,omitempty"`
+	TransactionId       int64                  `protobuf:"varint,20,opt,name=transaction_id,json=transactionId,proto3" json:"transaction_id,omitempty"`
+	ReturnStatus        int32                  `protobuf:"varint,21,opt,name=return_status,json=returnStatus,proto3" json:"return_status,omitempty"`
+	ReturnStatusText    string                 `protobuf:"bytes,22,opt,name=return_status_text,json=returnStatusText,proto3" json:"return_status_text,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,23,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	ExpiresAtUnixMillis int64                  `protobuf:"varint,24,opt,name=expires_at_unix_millis,json=expiresAtUnixMillis,proto3" json:"expires_at_unix_millis,omitempty"`
+	EndedAtUnixMillis   int64                  `protobuf:"varint,25,opt,name=ended_at_unix_millis,json=endedAtUnixMillis,proto3" json:"ended_at_unix_millis,omitempty"`
+	UpdatedAtUnixMillis int64                  `protobuf:"varint,26,opt,name=updated_at_unix_millis,json=updatedAtUnixMillis,proto3" json:"updated_at_unix_millis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *AdminJishiOrder) Reset() {
+	*x = AdminJishiOrder{}
+	mi := &file_trade_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminJishiOrder) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminJishiOrder) ProtoMessage() {}
+
+func (x *AdminJishiOrder) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminJishiOrder.ProtoReflect.Descriptor instead.
+func (*AdminJishiOrder) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *AdminJishiOrder) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetOrderNo() string {
+	if x != nil {
+		return x.OrderNo
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetCoverUrl() string {
+	if x != nil {
+		return x.CoverUrl
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetImageUrls() []string {
+	if x != nil {
+		return x.ImageUrls
+	}
+	return nil
+}
+
+func (x *AdminJishiOrder) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetSellerName() string {
+	if x != nil {
+		return x.SellerName
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetBuyerUserId() int64 {
+	if x != nil {
+		return x.BuyerUserId
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetBuyerName() string {
+	if x != nil {
+		return x.BuyerName
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetListingType() int32 {
+	if x != nil {
+		return x.ListingType
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetListingTypeText() string {
+	if x != nil {
+		return x.ListingTypeText
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetStatusText() string {
+	if x != nil {
+		return x.StatusText
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetPriceFen() int64 {
+	if x != nil {
+		return x.PriceFen
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetDealPriceFen() int64 {
+	if x != nil {
+		return x.DealPriceFen
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetAllowBarter() bool {
+	if x != nil {
+		return x.AllowBarter
+	}
+	return false
+}
+
+func (x *AdminJishiOrder) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetItemCount() int32 {
+	if x != nil {
+		return x.ItemCount
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetOfferCount() int32 {
+	if x != nil {
+		return x.OfferCount
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetTransactionId() int64 {
+	if x != nil {
+		return x.TransactionId
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetReturnStatus() int32 {
+	if x != nil {
+		return x.ReturnStatus
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetReturnStatusText() string {
+	if x != nil {
+		return x.ReturnStatusText
+	}
+	return ""
+}
+
+func (x *AdminJishiOrder) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetExpiresAtUnixMillis() int64 {
+	if x != nil {
+		return x.ExpiresAtUnixMillis
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetEndedAtUnixMillis() int64 {
+	if x != nil {
+		return x.EndedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *AdminJishiOrder) GetUpdatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.UpdatedAtUnixMillis
+	}
+	return 0
+}
+
+type AdminJishiOrderSummary struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TotalCount     uint64                 `protobuf:"varint,1,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	TradingCount   uint64                 `protobuf:"varint,2,opt,name=trading_count,json=tradingCount,proto3" json:"trading_count,omitempty"`
+	CompletedCount uint64                 `protobuf:"varint,3,opt,name=completed_count,json=completedCount,proto3" json:"completed_count,omitempty"`
+	ClosedCount    uint64                 `protobuf:"varint,4,opt,name=closed_count,json=closedCount,proto3" json:"closed_count,omitempty"`
+	ExpiredCount   uint64                 `protobuf:"varint,5,opt,name=expired_count,json=expiredCount,proto3" json:"expired_count,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AdminJishiOrderSummary) Reset() {
+	*x = AdminJishiOrderSummary{}
+	mi := &file_trade_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminJishiOrderSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminJishiOrderSummary) ProtoMessage() {}
+
+func (x *AdminJishiOrderSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminJishiOrderSummary.ProtoReflect.Descriptor instead.
+func (*AdminJishiOrderSummary) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *AdminJishiOrderSummary) GetTotalCount() uint64 {
+	if x != nil {
+		return x.TotalCount
+	}
+	return 0
+}
+
+func (x *AdminJishiOrderSummary) GetTradingCount() uint64 {
+	if x != nil {
+		return x.TradingCount
+	}
+	return 0
+}
+
+func (x *AdminJishiOrderSummary) GetCompletedCount() uint64 {
+	if x != nil {
+		return x.CompletedCount
+	}
+	return 0
+}
+
+func (x *AdminJishiOrderSummary) GetClosedCount() uint64 {
+	if x != nil {
+		return x.ClosedCount
+	}
+	return 0
+}
+
+func (x *AdminJishiOrderSummary) GetExpiredCount() uint64 {
+	if x != nil {
+		return x.ExpiredCount
+	}
+	return 0
+}
+
+type AdminListJishiOrdersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	SellerUserId  int64                  `protobuf:"varint,2,opt,name=seller_user_id,json=sellerUserId,proto3" json:"seller_user_id,omitempty"`
+	BuyerUserId   int64                  `protobuf:"varint,3,opt,name=buyer_user_id,json=buyerUserId,proto3" json:"buyer_user_id,omitempty"`
+	Status        int32                  `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`
+	ListingType   int32                  `protobuf:"varint,5,opt,name=listing_type,json=listingType,proto3" json:"listing_type,omitempty"`
+	ExcludeRobot  bool                   `protobuf:"varint,6,opt,name=exclude_robot,json=excludeRobot,proto3" json:"exclude_robot,omitempty"`
+	StartDate     string                 `protobuf:"bytes,7,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
+	EndDate       string                 `protobuf:"bytes,8,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
+	Page          int32                  `protobuf:"varint,9,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int32                  `protobuf:"varint,10,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminListJishiOrdersRequest) Reset() {
+	*x = AdminListJishiOrdersRequest{}
+	mi := &file_trade_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminListJishiOrdersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminListJishiOrdersRequest) ProtoMessage() {}
+
+func (x *AdminListJishiOrdersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminListJishiOrdersRequest.ProtoReflect.Descriptor instead.
+func (*AdminListJishiOrdersRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *AdminListJishiOrdersRequest) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *AdminListJishiOrdersRequest) GetSellerUserId() int64 {
+	if x != nil {
+		return x.SellerUserId
+	}
+	return 0
+}
+
+func (x *AdminListJishiOrdersRequest) GetBuyerUserId() int64 {
+	if x != nil {
+		return x.BuyerUserId
+	}
+	return 0
+}
+
+func (x *AdminListJishiOrdersRequest) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *AdminListJishiOrdersRequest) GetListingType() int32 {
+	if x != nil {
+		return x.ListingType
+	}
+	return 0
+}
+
+func (x *AdminListJishiOrdersRequest) GetExcludeRobot() bool {
+	if x != nil {
+		return x.ExcludeRobot
+	}
+	return false
+}
+
+func (x *AdminListJishiOrdersRequest) GetStartDate() string {
+	if x != nil {
+		return x.StartDate
+	}
+	return ""
+}
+
+func (x *AdminListJishiOrdersRequest) GetEndDate() string {
+	if x != nil {
+		return x.EndDate
+	}
+	return ""
+}
+
+func (x *AdminListJishiOrdersRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *AdminListJishiOrdersRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type AdminListJishiOrdersResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Items         []*AdminJishiOrder      `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	Total         uint64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Summary       *AdminJishiOrderSummary `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminListJishiOrdersResponse) Reset() {
+	*x = AdminListJishiOrdersResponse{}
+	mi := &file_trade_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminListJishiOrdersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminListJishiOrdersResponse) ProtoMessage() {}
+
+func (x *AdminListJishiOrdersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminListJishiOrdersResponse.ProtoReflect.Descriptor instead.
+func (*AdminListJishiOrdersResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *AdminListJishiOrdersResponse) GetItems() []*AdminJishiOrder {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *AdminListJishiOrdersResponse) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *AdminListJishiOrdersResponse) GetSummary() *AdminJishiOrderSummary {
+	if x != nil {
+		return x.Summary
+	}
+	return nil
+}
+
+type AdminJishiOrderDetail struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Order         *AdminJishiOrder       `protobuf:"bytes,1,opt,name=order,proto3" json:"order,omitempty"`
+	ReservationId string                 `protobuf:"bytes,2,opt,name=reservation_id,json=reservationId,proto3" json:"reservation_id,omitempty"`
+	Version       int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	Items         []*MarketItem          `protobuf:"bytes,4,rep,name=items,proto3" json:"items,omitempty"`
+	Offers        []*Offer               `protobuf:"bytes,5,rep,name=offers,proto3" json:"offers,omitempty"`
+	Transaction   *TradeTransaction      `protobuf:"bytes,6,opt,name=transaction,proto3" json:"transaction,omitempty"`
+	Return        *TradeReturn           `protobuf:"bytes,7,opt,name=return,proto3" json:"return,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminJishiOrderDetail) Reset() {
+	*x = AdminJishiOrderDetail{}
+	mi := &file_trade_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminJishiOrderDetail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminJishiOrderDetail) ProtoMessage() {}
+
+func (x *AdminJishiOrderDetail) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminJishiOrderDetail.ProtoReflect.Descriptor instead.
+func (*AdminJishiOrderDetail) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *AdminJishiOrderDetail) GetOrder() *AdminJishiOrder {
+	if x != nil {
+		return x.Order
+	}
+	return nil
+}
+
+func (x *AdminJishiOrderDetail) GetReservationId() string {
+	if x != nil {
+		return x.ReservationId
+	}
+	return ""
+}
+
+func (x *AdminJishiOrderDetail) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *AdminJishiOrderDetail) GetItems() []*MarketItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *AdminJishiOrderDetail) GetOffers() []*Offer {
+	if x != nil {
+		return x.Offers
+	}
+	return nil
+}
+
+func (x *AdminJishiOrderDetail) GetTransaction() *TradeTransaction {
+	if x != nil {
+		return x.Transaction
+	}
+	return nil
+}
+
+func (x *AdminJishiOrderDetail) GetReturn() *TradeReturn {
+	if x != nil {
+		return x.Return
+	}
+	return nil
+}
+
+type AdminGetJishiOrderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Id            int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminGetJishiOrderRequest) Reset() {
+	*x = AdminGetJishiOrderRequest{}
+	mi := &file_trade_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminGetJishiOrderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminGetJishiOrderRequest) ProtoMessage() {}
+
+func (x *AdminGetJishiOrderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminGetJishiOrderRequest.ProtoReflect.Descriptor instead.
+func (*AdminGetJishiOrderRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *AdminGetJishiOrderRequest) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *AdminGetJishiOrderRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type AdminGetJishiOrderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Detail        *AdminJishiOrderDetail `protobuf:"bytes,1,opt,name=detail,proto3" json:"detail,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminGetJishiOrderResponse) Reset() {
+	*x = AdminGetJishiOrderResponse{}
+	mi := &file_trade_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminGetJishiOrderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminGetJishiOrderResponse) ProtoMessage() {}
+
+func (x *AdminGetJishiOrderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminGetJishiOrderResponse.ProtoReflect.Descriptor instead.
+func (*AdminGetJishiOrderResponse) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *AdminGetJishiOrderResponse) GetDetail() *AdminJishiOrderDetail {
+	if x != nil {
+		return x.Detail
+	}
+	return nil
+}
+
+type AdminCloseJishiOrderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TenantId      int64                  `protobuf:"varint,1,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	Id            int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminCloseJishiOrderRequest) Reset() {
+	*x = AdminCloseJishiOrderRequest{}
+	mi := &file_trade_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminCloseJishiOrderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminCloseJishiOrderRequest) ProtoMessage() {}
+
+func (x *AdminCloseJishiOrderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trade_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminCloseJishiOrderRequest.ProtoReflect.Descriptor instead.
+func (*AdminCloseJishiOrderRequest) Descriptor() ([]byte, []int) {
+	return file_trade_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *AdminCloseJishiOrderRequest) GetTenantId() int64 {
+	if x != nil {
+		return x.TenantId
+	}
+	return 0
+}
+
+func (x *AdminCloseJishiOrderRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *AdminCloseJishiOrderRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 var File_trade_proto protoreflect.FileDescriptor
 
 const file_trade_proto_rawDesc = "" +
@@ -1571,7 +4519,265 @@ const file_trade_proto_rawDesc = "" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"1\n" +
 	"\x13CancelOrderResponse\x12\x1a\n" +
-	"\bcanceled\x18\x01 \x01(\bR\bcanceled*\x9e\x01\n" +
+	"\bcanceled\x18\x01 \x01(\bR\bcanceled\"M\n" +
+	"\vTradeConfig\x12\x1e\n" +
+	"\vbid_min_bps\x18\x01 \x01(\x03R\tbidMinBps\x12\x1e\n" +
+	"\vbid_max_bps\x18\x02 \x01(\x03R\tbidMaxBps\"\x17\n" +
+	"\x15GetTradeConfigRequest\"D\n" +
+	"\x16GetTradeConfigResponse\x12*\n" +
+	"\x06config\x18\x01 \x01(\v2\x12.trade.TradeConfigR\x06config\"X\n" +
+	"\x16SaveTradeConfigRequest\x12\x1e\n" +
+	"\vbid_min_bps\x18\x01 \x01(\x03R\tbidMinBps\x12\x1e\n" +
+	"\vbid_max_bps\x18\x02 \x01(\x03R\tbidMaxBps\"E\n" +
+	"\x17SaveTradeConfigResponse\x12*\n" +
+	"\x06config\x18\x01 \x01(\v2\x12.trade.TradeConfigR\x06config\"\xd6\x01\n" +
+	"\n" +
+	"MarketItem\x12\x19\n" +
+	"\basset_id\x18\x01 \x01(\x03R\aassetId\x12\x15\n" +
+	"\x06sku_id\x18\x02 \x01(\x03R\x05skuId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1b\n" +
+	"\timage_url\x18\x04 \x01(\tR\bimageUrl\x125\n" +
+	"\x17acquired_at_unix_millis\x18\x05 \x01(\x03R\x14acquiredAtUnixMillis\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\x05R\x05state\x12\x18\n" +
+	"\achannel\x18\a \x01(\x05R\achannel\"1\n" +
+	"\x16ListTradeAssetsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"X\n" +
+	"\x17ListTradeAssetsResponse\x12'\n" +
+	"\x05items\x18\x01 \x03(\v2\x11.trade.MarketItemR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\"\xc4\x04\n" +
+	"\fTradeListing\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12$\n" +
+	"\x0eseller_user_id\x18\x02 \x01(\x03R\fsellerUserId\x12\x1f\n" +
+	"\vseller_name\x18\x03 \x01(\tR\n" +
+	"sellerName\x12#\n" +
+	"\rseller_avatar\x18\x04 \x01(\tR\fsellerAvatar\x12 \n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x1b\n" +
+	"\tprice_fen\x18\x06 \x01(\x03R\bpriceFen\x12\x12\n" +
+	"\x04type\x18\a \x01(\x05R\x04type\x12\x1b\n" +
+	"\ttype_text\x18\b \x01(\tR\btypeText\x12!\n" +
+	"\fallow_barter\x18\t \x01(\bR\vallowBarter\x12\x16\n" +
+	"\x06status\x18\n" +
+	" \x01(\x05R\x06status\x12\x1f\n" +
+	"\vstatus_text\x18\v \x01(\tR\n" +
+	"statusText\x12\x1f\n" +
+	"\voffer_count\x18\f \x01(\rR\n" +
+	"offerCount\x123\n" +
+	"\x16created_at_unix_millis\x18\r \x01(\x03R\x13createdAtUnixMillis\x123\n" +
+	"\x16expires_at_unix_millis\x18\x0e \x01(\x03R\x13expiresAtUnixMillis\x12'\n" +
+	"\x05items\x18\x0f \x03(\v2\x11.trade.MarketItemR\x05items\x12\x1d\n" +
+	"\n" +
+	"item_count\x18\x10 \x01(\x05R\titemCount\x12\x19\n" +
+	"\bis_owner\x18\x11 \x01(\bR\aisOwner\"\xb0\x01\n" +
+	"\x13ListListingsRequest\x12\x14\n" +
+	"\x05scope\x18\x01 \x01(\tR\x05scope\x12$\n" +
+	"\x0eviewer_user_id\x18\x02 \x01(\x03R\fviewerUserId\x12\x18\n" +
+	"\akeyword\x18\x03 \x01(\tR\akeyword\x12\x12\n" +
+	"\x04sort\x18\x04 \x01(\tR\x04sort\x12\x12\n" +
+	"\x04page\x18\x05 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x06 \x01(\x05R\bpageSize\"W\n" +
+	"\x14ListListingsResponse\x12)\n" +
+	"\x05items\x18\x01 \x03(\v2\x13.trade.TradeListingR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\"X\n" +
+	"\x11GetListingRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\x03R\tlistingId\x12$\n" +
+	"\x0eviewer_user_id\x18\x02 \x01(\x03R\fviewerUserId\"@\n" +
+	"\x0fListingResponse\x12-\n" +
+	"\alisting\x18\x01 \x01(\v2\x13.trade.TradeListingR\alisting\"\xf8\x01\n" +
+	"\x14CreateListingRequest\x12$\n" +
+	"\x0eseller_user_id\x18\x01 \x01(\x03R\fsellerUserId\x12\x1b\n" +
+	"\tasset_ids\x18\x02 \x03(\x03R\bassetIds\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\x05R\x04type\x12\x1b\n" +
+	"\tprice_fen\x18\x04 \x01(\x03R\bpriceFen\x12!\n" +
+	"\fallow_barter\x18\x05 \x01(\bR\vallowBarter\x12 \n" +
+	"\vdescription\x18\x06 \x01(\tR\vdescription\x12'\n" +
+	"\x0fidempotency_key\x18\a \x01(\tR\x0eidempotencyKey\"\x84\x01\n" +
+	"\x14CancelListingRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\x03R\tlistingId\x12$\n" +
+	"\x0eseller_user_id\x18\x02 \x01(\x03R\fsellerUserId\x12'\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tR\x0eidempotencyKey\"\xf2\x02\n" +
+	"\x05Offer\x12\x19\n" +
+	"\boffer_id\x18\x01 \x01(\x03R\aofferId\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x02 \x01(\x03R\tlistingId\x12\"\n" +
+	"\rbuyer_user_id\x18\x03 \x01(\x03R\vbuyerUserId\x12\x1d\n" +
+	"\n" +
+	"buyer_name\x18\x04 \x01(\tR\tbuyerName\x12\x19\n" +
+	"\bcash_fen\x18\x05 \x01(\x03R\acashFen\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\x05R\x06status\x12\x1f\n" +
+	"\vstatus_text\x18\a \x01(\tR\n" +
+	"statusText\x12\x1b\n" +
+	"\tasset_ids\x18\b \x03(\x03R\bassetIds\x12'\n" +
+	"\x05items\x18\t \x03(\v2\x11.trade.MarketItemR\x05items\x12\x1d\n" +
+	"\n" +
+	"item_count\x18\n" +
+	" \x01(\x05R\titemCount\x123\n" +
+	"\x16created_at_unix_millis\x18\v \x01(\x03R\x13createdAtUnixMillis\"X\n" +
+	"\x11ListOffersRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\x03R\tlistingId\x12$\n" +
+	"\x0eviewer_user_id\x18\x02 \x01(\x03R\fviewerUserId\"N\n" +
+	"\x12ListOffersResponse\x12\"\n" +
+	"\x05items\x18\x01 \x03(\v2\f.trade.OfferR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\"\xb8\x01\n" +
+	"\x12CreateOfferRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\x03R\tlistingId\x12\"\n" +
+	"\rbuyer_user_id\x18\x02 \x01(\x03R\vbuyerUserId\x12\x19\n" +
+	"\bcash_fen\x18\x03 \x01(\x03R\acashFen\x12\x1b\n" +
+	"\tasset_ids\x18\x04 \x03(\x03R\bassetIds\x12'\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\"9\n" +
+	"\x13CreateOfferResponse\x12\"\n" +
+	"\x05offer\x18\x01 \x01(\v2\f.trade.OfferR\x05offer\"\x9d\x01\n" +
+	"\x12AcceptOfferRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\x03R\tlistingId\x12\x19\n" +
+	"\boffer_id\x18\x02 \x01(\x03R\aofferId\x12$\n" +
+	"\x0eseller_user_id\x18\x03 \x01(\x03R\fsellerUserId\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"\xdd\x04\n" +
+	"\x10TradeTransaction\x12%\n" +
+	"\x0etransaction_id\x18\x01 \x01(\x03R\rtransactionId\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x02 \x01(\x03R\tlistingId\x12\x19\n" +
+	"\boffer_id\x18\x03 \x01(\x03R\aofferId\x12$\n" +
+	"\x0eseller_user_id\x18\x04 \x01(\x03R\fsellerUserId\x12\"\n" +
+	"\rbuyer_user_id\x18\x05 \x01(\x03R\vbuyerUserId\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\x05R\x06status\x12\x1f\n" +
+	"\vstatus_text\x18\a \x01(\tR\n" +
+	"statusText\x12\x19\n" +
+	"\bcash_fen\x18\b \x01(\x03R\acashFen\x12 \n" +
+	"\vdescription\x18\t \x01(\tR\vdescription\x12*\n" +
+	"\x11listing_asset_ids\x18\n" +
+	" \x03(\x03R\x0flistingAssetIds\x12&\n" +
+	"\x0foffer_asset_ids\x18\v \x03(\x03R\rofferAssetIds\x126\n" +
+	"\rlisting_items\x18\f \x03(\v2\x11.trade.MarketItemR\flistingItems\x122\n" +
+	"\voffer_items\x18\r \x03(\v2\x11.trade.MarketItemR\n" +
+	"offerItems\x123\n" +
+	"\x16created_at_unix_millis\x18\x0e \x01(\x03R\x13createdAtUnixMillis\x123\n" +
+	"\x16updated_at_unix_millis\x18\x0f \x01(\x03R\x13updatedAtUnixMillis\"P\n" +
+	"\x13TransactionResponse\x129\n" +
+	"\vtransaction\x18\x01 \x01(\v2\x17.trade.TradeTransactionR\vtransaction\"?\n" +
+	"\x17ListTransactionsRequest\x12$\n" +
+	"\x0eviewer_user_id\x18\x01 \x01(\x03R\fviewerUserId\"_\n" +
+	"\x18ListTransactionsResponse\x12-\n" +
+	"\x05items\x18\x01 \x03(\v2\x17.trade.TradeTransactionR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\"d\n" +
+	"\x15GetTransactionRequest\x12%\n" +
+	"\x0etransaction_id\x18\x01 \x01(\x03R\rtransactionId\x12$\n" +
+	"\x0eviewer_user_id\x18\x02 \x01(\x03R\fviewerUserId\"\xb5\x03\n" +
+	"\vTradeReturn\x12\x1b\n" +
+	"\treturn_id\x18\x01 \x01(\x03R\breturnId\x12%\n" +
+	"\x0etransaction_id\x18\x02 \x01(\x03R\rtransactionId\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x03 \x01(\x03R\tlistingId\x12$\n" +
+	"\x0eseller_user_id\x18\x04 \x01(\x03R\fsellerUserId\x12\"\n" +
+	"\rbuyer_user_id\x18\x05 \x01(\x03R\vbuyerUserId\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\x05R\x06status\x12\x1f\n" +
+	"\vstatus_text\x18\a \x01(\tR\n" +
+	"statusText\x12\x16\n" +
+	"\x06reason\x18\b \x01(\tR\x06reason\x12#\n" +
+	"\rseller_reason\x18\t \x01(\tR\fsellerReason\x12\x19\n" +
+	"\bcash_fen\x18\n" +
+	" \x01(\x03R\acashFen\x123\n" +
+	"\x16created_at_unix_millis\x18\v \x01(\x03R\x13createdAtUnixMillis\x123\n" +
+	"\x16updated_at_unix_millis\x18\f \x01(\x03R\x13updatedAtUnixMillis\"\xa5\x01\n" +
+	"\x17ApplyTradeReturnRequest\x12%\n" +
+	"\x0etransaction_id\x18\x01 \x01(\x03R\rtransactionId\x12\"\n" +
+	"\rbuyer_user_id\x18\x02 \x01(\x03R\vbuyerUserId\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x12'\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tR\x0eidempotencyKey\"<\n" +
+	"\x0eReturnResponse\x12*\n" +
+	"\x06return\x18\x01 \x01(\v2\x12.trade.TradeReturnR\x06return\"?\n" +
+	"\x17ListTradeReturnsRequest\x12$\n" +
+	"\x0eviewer_user_id\x18\x01 \x01(\x03R\fviewerUserId\"Z\n" +
+	"\x18ListTradeReturnsResponse\x12(\n" +
+	"\x05items\x18\x01 \x03(\v2\x12.trade.TradeReturnR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\"Z\n" +
+	"\x15GetTradeReturnRequest\x12\x1b\n" +
+	"\treturn_id\x18\x01 \x01(\x03R\breturnId\x12$\n" +
+	"\x0eviewer_user_id\x18\x02 \x01(\x03R\fviewerUserId\"\xb8\x01\n" +
+	"\x18ReviewTradeReturnRequest\x12\x1b\n" +
+	"\treturn_id\x18\x01 \x01(\x03R\breturnId\x12$\n" +
+	"\x0eseller_user_id\x18\x02 \x01(\x03R\fsellerUserId\x12\x18\n" +
+	"\aapprove\x18\x03 \x01(\bR\aapprove\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12'\n" +
+	"\x0fidempotency_key\x18\x05 \x01(\tR\x0eidempotencyKey\"\xb8\a\n" +
+	"\x0fAdminJishiOrder\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x19\n" +
+	"\border_no\x18\x02 \x01(\tR\aorderNo\x12\x1b\n" +
+	"\tcover_url\x18\x03 \x01(\tR\bcoverUrl\x12\x1d\n" +
+	"\n" +
+	"image_urls\x18\x04 \x03(\tR\timageUrls\x12$\n" +
+	"\x0eseller_user_id\x18\x05 \x01(\x03R\fsellerUserId\x12\x1f\n" +
+	"\vseller_name\x18\x06 \x01(\tR\n" +
+	"sellerName\x12\"\n" +
+	"\rbuyer_user_id\x18\a \x01(\x03R\vbuyerUserId\x12\x1d\n" +
+	"\n" +
+	"buyer_name\x18\b \x01(\tR\tbuyerName\x12!\n" +
+	"\flisting_type\x18\t \x01(\x05R\vlistingType\x12*\n" +
+	"\x11listing_type_text\x18\n" +
+	" \x01(\tR\x0flistingTypeText\x12\x16\n" +
+	"\x06status\x18\v \x01(\x05R\x06status\x12\x1f\n" +
+	"\vstatus_text\x18\f \x01(\tR\n" +
+	"statusText\x12\x1b\n" +
+	"\tprice_fen\x18\r \x01(\x03R\bpriceFen\x12$\n" +
+	"\x0edeal_price_fen\x18\x0e \x01(\x03R\fdealPriceFen\x12\x1a\n" +
+	"\bcurrency\x18\x0f \x01(\tR\bcurrency\x12!\n" +
+	"\fallow_barter\x18\x10 \x01(\bR\vallowBarter\x12 \n" +
+	"\vdescription\x18\x11 \x01(\tR\vdescription\x12\x1d\n" +
+	"\n" +
+	"item_count\x18\x12 \x01(\x05R\titemCount\x12\x1f\n" +
+	"\voffer_count\x18\x13 \x01(\x05R\n" +
+	"offerCount\x12%\n" +
+	"\x0etransaction_id\x18\x14 \x01(\x03R\rtransactionId\x12#\n" +
+	"\rreturn_status\x18\x15 \x01(\x05R\freturnStatus\x12,\n" +
+	"\x12return_status_text\x18\x16 \x01(\tR\x10returnStatusText\x123\n" +
+	"\x16created_at_unix_millis\x18\x17 \x01(\x03R\x13createdAtUnixMillis\x123\n" +
+	"\x16expires_at_unix_millis\x18\x18 \x01(\x03R\x13expiresAtUnixMillis\x12/\n" +
+	"\x14ended_at_unix_millis\x18\x19 \x01(\x03R\x11endedAtUnixMillis\x123\n" +
+	"\x16updated_at_unix_millis\x18\x1a \x01(\x03R\x13updatedAtUnixMillis\"\xcf\x01\n" +
+	"\x16AdminJishiOrderSummary\x12\x1f\n" +
+	"\vtotal_count\x18\x01 \x01(\x04R\n" +
+	"totalCount\x12#\n" +
+	"\rtrading_count\x18\x02 \x01(\x04R\ftradingCount\x12'\n" +
+	"\x0fcompleted_count\x18\x03 \x01(\x04R\x0ecompletedCount\x12!\n" +
+	"\fclosed_count\x18\x04 \x01(\x04R\vclosedCount\x12#\n" +
+	"\rexpired_count\x18\x05 \x01(\x04R\fexpiredCount\"\xcf\x02\n" +
+	"\x1bAdminListJishiOrdersRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12$\n" +
+	"\x0eseller_user_id\x18\x02 \x01(\x03R\fsellerUserId\x12\"\n" +
+	"\rbuyer_user_id\x18\x03 \x01(\x03R\vbuyerUserId\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\x05R\x06status\x12!\n" +
+	"\flisting_type\x18\x05 \x01(\x05R\vlistingType\x12#\n" +
+	"\rexclude_robot\x18\x06 \x01(\bR\fexcludeRobot\x12\x1d\n" +
+	"\n" +
+	"start_date\x18\a \x01(\tR\tstartDate\x12\x19\n" +
+	"\bend_date\x18\b \x01(\tR\aendDate\x12\x12\n" +
+	"\x04page\x18\t \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\n" +
+	" \x01(\x05R\bpageSize\"\x9b\x01\n" +
+	"\x1cAdminListJishiOrdersResponse\x12,\n" +
+	"\x05items\x18\x01 \x03(\v2\x16.trade.AdminJishiOrderR\x05items\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\x127\n" +
+	"\asummary\x18\x03 \x01(\v2\x1d.trade.AdminJishiOrderSummaryR\asummary\"\xbc\x02\n" +
+	"\x15AdminJishiOrderDetail\x12,\n" +
+	"\x05order\x18\x01 \x01(\v2\x16.trade.AdminJishiOrderR\x05order\x12%\n" +
+	"\x0ereservation_id\x18\x02 \x01(\tR\rreservationId\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\x12'\n" +
+	"\x05items\x18\x04 \x03(\v2\x11.trade.MarketItemR\x05items\x12$\n" +
+	"\x06offers\x18\x05 \x03(\v2\f.trade.OfferR\x06offers\x129\n" +
+	"\vtransaction\x18\x06 \x01(\v2\x17.trade.TradeTransactionR\vtransaction\x12*\n" +
+	"\x06return\x18\a \x01(\v2\x12.trade.TradeReturnR\x06return\"H\n" +
+	"\x19AdminGetJishiOrderRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\"R\n" +
+	"\x1aAdminGetJishiOrderResponse\x124\n" +
+	"\x06detail\x18\x01 \x01(\v2\x1c.trade.AdminJishiOrderDetailR\x06detail\"b\n" +
+	"\x1bAdminCloseJishiOrderRequest\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\x03R\btenantId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason*\x9e\x01\n" +
 	"\rPaymentMethod\x12\x1e\n" +
 	"\x1aPAYMENT_METHOD_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15PAYMENT_METHOD_WALLET\x10\x01\x12\x19\n" +
@@ -1598,13 +4804,34 @@ const file_trade_proto_rawDesc = "" +
 	"\x14ORDER_STATUS_EXPIRED\x10\b\x12\x19\n" +
 	"\x15ORDER_STATUS_REFUNDED\x10\t\x12\x17\n" +
 	"\x13ORDER_STATUS_FAILED\x10\n" +
-	"2\xc7\x02\n" +
+	"2\x8e\x0e\n" +
 	"\x05Trade\x12,\n" +
 	"\x03Buy\x12\x11.trade.BuyRequest\x1a\x12.trade.BuyResponse\x12J\n" +
 	"\rCreatePayment\x12\x1b.trade.CreatePaymentRequest\x1a\x1c.trade.CreatePaymentResponse\x12D\n" +
 	"\x0eConfirmPayment\x12\x1c.trade.ConfirmPaymentRequest\x1a\x14.trade.OrderResponse\x128\n" +
 	"\bGetOrder\x12\x16.trade.GetOrderRequest\x1a\x14.trade.OrderResponse\x12D\n" +
-	"\vCancelOrder\x12\x19.trade.CancelOrderRequest\x1a\x1a.trade.CancelOrderResponseB\tZ\a./tradeb\x06proto3"
+	"\vCancelOrder\x12\x19.trade.CancelOrderRequest\x1a\x1a.trade.CancelOrderResponse\x12M\n" +
+	"\x0eGetTradeConfig\x12\x1c.trade.GetTradeConfigRequest\x1a\x1d.trade.GetTradeConfigResponse\x12P\n" +
+	"\x0fSaveTradeConfig\x12\x1d.trade.SaveTradeConfigRequest\x1a\x1e.trade.SaveTradeConfigResponse\x12P\n" +
+	"\x0fListTradeAssets\x12\x1d.trade.ListTradeAssetsRequest\x1a\x1e.trade.ListTradeAssetsResponse\x12G\n" +
+	"\fListListings\x12\x1a.trade.ListListingsRequest\x1a\x1b.trade.ListListingsResponse\x12>\n" +
+	"\n" +
+	"GetListing\x12\x18.trade.GetListingRequest\x1a\x16.trade.ListingResponse\x12D\n" +
+	"\rCreateListing\x12\x1b.trade.CreateListingRequest\x1a\x16.trade.ListingResponse\x12D\n" +
+	"\rCancelListing\x12\x1b.trade.CancelListingRequest\x1a\x16.trade.ListingResponse\x12A\n" +
+	"\n" +
+	"ListOffers\x12\x18.trade.ListOffersRequest\x1a\x19.trade.ListOffersResponse\x12D\n" +
+	"\vCreateOffer\x12\x19.trade.CreateOfferRequest\x1a\x1a.trade.CreateOfferResponse\x12D\n" +
+	"\vAcceptOffer\x12\x19.trade.AcceptOfferRequest\x1a\x1a.trade.TransactionResponse\x12S\n" +
+	"\x10ListTransactions\x12\x1e.trade.ListTransactionsRequest\x1a\x1f.trade.ListTransactionsResponse\x12J\n" +
+	"\x0eGetTransaction\x12\x1c.trade.GetTransactionRequest\x1a\x1a.trade.TransactionResponse\x12I\n" +
+	"\x10ApplyTradeReturn\x12\x1e.trade.ApplyTradeReturnRequest\x1a\x15.trade.ReturnResponse\x12S\n" +
+	"\x10ListTradeReturns\x12\x1e.trade.ListTradeReturnsRequest\x1a\x1f.trade.ListTradeReturnsResponse\x12E\n" +
+	"\x0eGetTradeReturn\x12\x1c.trade.GetTradeReturnRequest\x1a\x15.trade.ReturnResponse\x12K\n" +
+	"\x11ReviewTradeReturn\x12\x1f.trade.ReviewTradeReturnRequest\x1a\x15.trade.ReturnResponse\x12_\n" +
+	"\x14AdminListJishiOrders\x12\".trade.AdminListJishiOrdersRequest\x1a#.trade.AdminListJishiOrdersResponse\x12Y\n" +
+	"\x12AdminGetJishiOrder\x12 .trade.AdminGetJishiOrderRequest\x1a!.trade.AdminGetJishiOrderResponse\x12]\n" +
+	"\x14AdminCloseJishiOrder\x12\".trade.AdminCloseJishiOrderRequest\x1a!.trade.AdminGetJishiOrderResponseB\tZ\a./tradeb\x06proto3"
 
 var (
 	file_trade_proto_rawDescOnce sync.Once
@@ -1619,31 +4846,72 @@ func file_trade_proto_rawDescGZIP() []byte {
 }
 
 var file_trade_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_trade_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_trade_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_trade_proto_goTypes = []any{
-	(PaymentMethod)(0),            // 0: trade.PaymentMethod
-	(PaymentStatus)(0),            // 1: trade.PaymentStatus
-	(OrderStatus)(0),              // 2: trade.OrderStatus
-	(*PrizeResult)(nil),           // 3: trade.PrizeResult
-	(*Order)(nil),                 // 4: trade.Order
-	(*PaymentInfo)(nil),           // 5: trade.PaymentInfo
-	(*EligibilityStringList)(nil), // 6: trade.EligibilityStringList
-	(*EligibilityFact)(nil),       // 7: trade.EligibilityFact
-	(*BuyRequest)(nil),            // 8: trade.BuyRequest
-	(*BuyResponse)(nil),           // 9: trade.BuyResponse
-	(*CreatePaymentRequest)(nil),  // 10: trade.CreatePaymentRequest
-	(*CreatePaymentResponse)(nil), // 11: trade.CreatePaymentResponse
-	(*ConfirmPaymentRequest)(nil), // 12: trade.ConfirmPaymentRequest
-	(*OrderResponse)(nil),         // 13: trade.OrderResponse
-	(*GetOrderRequest)(nil),       // 14: trade.GetOrderRequest
-	(*CancelOrderRequest)(nil),    // 15: trade.CancelOrderRequest
-	(*CancelOrderResponse)(nil),   // 16: trade.CancelOrderResponse
-	nil,                           // 17: trade.BuyRequest.EligibilityFactsEntry
-	nil,                           // 18: trade.BuyRequest.RiskNumericFeaturesEntry
-	nil,                           // 19: trade.BuyRequest.RiskContextEntry
-	nil,                           // 20: trade.CreatePaymentRequest.EligibilityFactsEntry
-	nil,                           // 21: trade.CreatePaymentRequest.RiskNumericFeaturesEntry
-	nil,                           // 22: trade.CreatePaymentRequest.RiskContextEntry
+	(PaymentMethod)(0),                   // 0: trade.PaymentMethod
+	(PaymentStatus)(0),                   // 1: trade.PaymentStatus
+	(OrderStatus)(0),                     // 2: trade.OrderStatus
+	(*PrizeResult)(nil),                  // 3: trade.PrizeResult
+	(*Order)(nil),                        // 4: trade.Order
+	(*PaymentInfo)(nil),                  // 5: trade.PaymentInfo
+	(*EligibilityStringList)(nil),        // 6: trade.EligibilityStringList
+	(*EligibilityFact)(nil),              // 7: trade.EligibilityFact
+	(*BuyRequest)(nil),                   // 8: trade.BuyRequest
+	(*BuyResponse)(nil),                  // 9: trade.BuyResponse
+	(*CreatePaymentRequest)(nil),         // 10: trade.CreatePaymentRequest
+	(*CreatePaymentResponse)(nil),        // 11: trade.CreatePaymentResponse
+	(*ConfirmPaymentRequest)(nil),        // 12: trade.ConfirmPaymentRequest
+	(*OrderResponse)(nil),                // 13: trade.OrderResponse
+	(*GetOrderRequest)(nil),              // 14: trade.GetOrderRequest
+	(*CancelOrderRequest)(nil),           // 15: trade.CancelOrderRequest
+	(*CancelOrderResponse)(nil),          // 16: trade.CancelOrderResponse
+	(*TradeConfig)(nil),                  // 17: trade.TradeConfig
+	(*GetTradeConfigRequest)(nil),        // 18: trade.GetTradeConfigRequest
+	(*GetTradeConfigResponse)(nil),       // 19: trade.GetTradeConfigResponse
+	(*SaveTradeConfigRequest)(nil),       // 20: trade.SaveTradeConfigRequest
+	(*SaveTradeConfigResponse)(nil),      // 21: trade.SaveTradeConfigResponse
+	(*MarketItem)(nil),                   // 22: trade.MarketItem
+	(*ListTradeAssetsRequest)(nil),       // 23: trade.ListTradeAssetsRequest
+	(*ListTradeAssetsResponse)(nil),      // 24: trade.ListTradeAssetsResponse
+	(*TradeListing)(nil),                 // 25: trade.TradeListing
+	(*ListListingsRequest)(nil),          // 26: trade.ListListingsRequest
+	(*ListListingsResponse)(nil),         // 27: trade.ListListingsResponse
+	(*GetListingRequest)(nil),            // 28: trade.GetListingRequest
+	(*ListingResponse)(nil),              // 29: trade.ListingResponse
+	(*CreateListingRequest)(nil),         // 30: trade.CreateListingRequest
+	(*CancelListingRequest)(nil),         // 31: trade.CancelListingRequest
+	(*Offer)(nil),                        // 32: trade.Offer
+	(*ListOffersRequest)(nil),            // 33: trade.ListOffersRequest
+	(*ListOffersResponse)(nil),           // 34: trade.ListOffersResponse
+	(*CreateOfferRequest)(nil),           // 35: trade.CreateOfferRequest
+	(*CreateOfferResponse)(nil),          // 36: trade.CreateOfferResponse
+	(*AcceptOfferRequest)(nil),           // 37: trade.AcceptOfferRequest
+	(*TradeTransaction)(nil),             // 38: trade.TradeTransaction
+	(*TransactionResponse)(nil),          // 39: trade.TransactionResponse
+	(*ListTransactionsRequest)(nil),      // 40: trade.ListTransactionsRequest
+	(*ListTransactionsResponse)(nil),     // 41: trade.ListTransactionsResponse
+	(*GetTransactionRequest)(nil),        // 42: trade.GetTransactionRequest
+	(*TradeReturn)(nil),                  // 43: trade.TradeReturn
+	(*ApplyTradeReturnRequest)(nil),      // 44: trade.ApplyTradeReturnRequest
+	(*ReturnResponse)(nil),               // 45: trade.ReturnResponse
+	(*ListTradeReturnsRequest)(nil),      // 46: trade.ListTradeReturnsRequest
+	(*ListTradeReturnsResponse)(nil),     // 47: trade.ListTradeReturnsResponse
+	(*GetTradeReturnRequest)(nil),        // 48: trade.GetTradeReturnRequest
+	(*ReviewTradeReturnRequest)(nil),     // 49: trade.ReviewTradeReturnRequest
+	(*AdminJishiOrder)(nil),              // 50: trade.AdminJishiOrder
+	(*AdminJishiOrderSummary)(nil),       // 51: trade.AdminJishiOrderSummary
+	(*AdminListJishiOrdersRequest)(nil),  // 52: trade.AdminListJishiOrdersRequest
+	(*AdminListJishiOrdersResponse)(nil), // 53: trade.AdminListJishiOrdersResponse
+	(*AdminJishiOrderDetail)(nil),        // 54: trade.AdminJishiOrderDetail
+	(*AdminGetJishiOrderRequest)(nil),    // 55: trade.AdminGetJishiOrderRequest
+	(*AdminGetJishiOrderResponse)(nil),   // 56: trade.AdminGetJishiOrderResponse
+	(*AdminCloseJishiOrderRequest)(nil),  // 57: trade.AdminCloseJishiOrderRequest
+	nil,                                  // 58: trade.BuyRequest.EligibilityFactsEntry
+	nil,                                  // 59: trade.BuyRequest.RiskNumericFeaturesEntry
+	nil,                                  // 60: trade.BuyRequest.RiskContextEntry
+	nil,                                  // 61: trade.CreatePaymentRequest.EligibilityFactsEntry
+	nil,                                  // 62: trade.CreatePaymentRequest.RiskNumericFeaturesEntry
+	nil,                                  // 63: trade.CreatePaymentRequest.RiskContextEntry
 }
 var file_trade_proto_depIdxs = []int32{
 	0,  // 0: trade.Order.payment_method:type_name -> trade.PaymentMethod
@@ -1653,35 +4921,96 @@ var file_trade_proto_depIdxs = []int32{
 	0,  // 4: trade.PaymentInfo.method:type_name -> trade.PaymentMethod
 	6,  // 5: trade.EligibilityFact.string_list:type_name -> trade.EligibilityStringList
 	0,  // 6: trade.BuyRequest.payment_method:type_name -> trade.PaymentMethod
-	17, // 7: trade.BuyRequest.eligibility_facts:type_name -> trade.BuyRequest.EligibilityFactsEntry
-	18, // 8: trade.BuyRequest.risk_numeric_features:type_name -> trade.BuyRequest.RiskNumericFeaturesEntry
-	19, // 9: trade.BuyRequest.risk_context:type_name -> trade.BuyRequest.RiskContextEntry
+	58, // 7: trade.BuyRequest.eligibility_facts:type_name -> trade.BuyRequest.EligibilityFactsEntry
+	59, // 8: trade.BuyRequest.risk_numeric_features:type_name -> trade.BuyRequest.RiskNumericFeaturesEntry
+	60, // 9: trade.BuyRequest.risk_context:type_name -> trade.BuyRequest.RiskContextEntry
 	4,  // 10: trade.BuyResponse.order:type_name -> trade.Order
 	5,  // 11: trade.BuyResponse.payment:type_name -> trade.PaymentInfo
 	0,  // 12: trade.CreatePaymentRequest.method:type_name -> trade.PaymentMethod
-	20, // 13: trade.CreatePaymentRequest.eligibility_facts:type_name -> trade.CreatePaymentRequest.EligibilityFactsEntry
-	21, // 14: trade.CreatePaymentRequest.risk_numeric_features:type_name -> trade.CreatePaymentRequest.RiskNumericFeaturesEntry
-	22, // 15: trade.CreatePaymentRequest.risk_context:type_name -> trade.CreatePaymentRequest.RiskContextEntry
+	61, // 13: trade.CreatePaymentRequest.eligibility_facts:type_name -> trade.CreatePaymentRequest.EligibilityFactsEntry
+	62, // 14: trade.CreatePaymentRequest.risk_numeric_features:type_name -> trade.CreatePaymentRequest.RiskNumericFeaturesEntry
+	63, // 15: trade.CreatePaymentRequest.risk_context:type_name -> trade.CreatePaymentRequest.RiskContextEntry
 	4,  // 16: trade.CreatePaymentResponse.order:type_name -> trade.Order
 	5,  // 17: trade.CreatePaymentResponse.payment:type_name -> trade.PaymentInfo
 	4,  // 18: trade.OrderResponse.order:type_name -> trade.Order
-	7,  // 19: trade.BuyRequest.EligibilityFactsEntry.value:type_name -> trade.EligibilityFact
-	7,  // 20: trade.CreatePaymentRequest.EligibilityFactsEntry.value:type_name -> trade.EligibilityFact
-	8,  // 21: trade.Trade.Buy:input_type -> trade.BuyRequest
-	10, // 22: trade.Trade.CreatePayment:input_type -> trade.CreatePaymentRequest
-	12, // 23: trade.Trade.ConfirmPayment:input_type -> trade.ConfirmPaymentRequest
-	14, // 24: trade.Trade.GetOrder:input_type -> trade.GetOrderRequest
-	15, // 25: trade.Trade.CancelOrder:input_type -> trade.CancelOrderRequest
-	9,  // 26: trade.Trade.Buy:output_type -> trade.BuyResponse
-	11, // 27: trade.Trade.CreatePayment:output_type -> trade.CreatePaymentResponse
-	13, // 28: trade.Trade.ConfirmPayment:output_type -> trade.OrderResponse
-	13, // 29: trade.Trade.GetOrder:output_type -> trade.OrderResponse
-	16, // 30: trade.Trade.CancelOrder:output_type -> trade.CancelOrderResponse
-	26, // [26:31] is the sub-list for method output_type
-	21, // [21:26] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	17, // 19: trade.GetTradeConfigResponse.config:type_name -> trade.TradeConfig
+	17, // 20: trade.SaveTradeConfigResponse.config:type_name -> trade.TradeConfig
+	22, // 21: trade.ListTradeAssetsResponse.items:type_name -> trade.MarketItem
+	22, // 22: trade.TradeListing.items:type_name -> trade.MarketItem
+	25, // 23: trade.ListListingsResponse.items:type_name -> trade.TradeListing
+	25, // 24: trade.ListingResponse.listing:type_name -> trade.TradeListing
+	22, // 25: trade.Offer.items:type_name -> trade.MarketItem
+	32, // 26: trade.ListOffersResponse.items:type_name -> trade.Offer
+	32, // 27: trade.CreateOfferResponse.offer:type_name -> trade.Offer
+	22, // 28: trade.TradeTransaction.listing_items:type_name -> trade.MarketItem
+	22, // 29: trade.TradeTransaction.offer_items:type_name -> trade.MarketItem
+	38, // 30: trade.TransactionResponse.transaction:type_name -> trade.TradeTransaction
+	38, // 31: trade.ListTransactionsResponse.items:type_name -> trade.TradeTransaction
+	43, // 32: trade.ReturnResponse.return:type_name -> trade.TradeReturn
+	43, // 33: trade.ListTradeReturnsResponse.items:type_name -> trade.TradeReturn
+	50, // 34: trade.AdminListJishiOrdersResponse.items:type_name -> trade.AdminJishiOrder
+	51, // 35: trade.AdminListJishiOrdersResponse.summary:type_name -> trade.AdminJishiOrderSummary
+	50, // 36: trade.AdminJishiOrderDetail.order:type_name -> trade.AdminJishiOrder
+	22, // 37: trade.AdminJishiOrderDetail.items:type_name -> trade.MarketItem
+	32, // 38: trade.AdminJishiOrderDetail.offers:type_name -> trade.Offer
+	38, // 39: trade.AdminJishiOrderDetail.transaction:type_name -> trade.TradeTransaction
+	43, // 40: trade.AdminJishiOrderDetail.return:type_name -> trade.TradeReturn
+	54, // 41: trade.AdminGetJishiOrderResponse.detail:type_name -> trade.AdminJishiOrderDetail
+	7,  // 42: trade.BuyRequest.EligibilityFactsEntry.value:type_name -> trade.EligibilityFact
+	7,  // 43: trade.CreatePaymentRequest.EligibilityFactsEntry.value:type_name -> trade.EligibilityFact
+	8,  // 44: trade.Trade.Buy:input_type -> trade.BuyRequest
+	10, // 45: trade.Trade.CreatePayment:input_type -> trade.CreatePaymentRequest
+	12, // 46: trade.Trade.ConfirmPayment:input_type -> trade.ConfirmPaymentRequest
+	14, // 47: trade.Trade.GetOrder:input_type -> trade.GetOrderRequest
+	15, // 48: trade.Trade.CancelOrder:input_type -> trade.CancelOrderRequest
+	18, // 49: trade.Trade.GetTradeConfig:input_type -> trade.GetTradeConfigRequest
+	20, // 50: trade.Trade.SaveTradeConfig:input_type -> trade.SaveTradeConfigRequest
+	23, // 51: trade.Trade.ListTradeAssets:input_type -> trade.ListTradeAssetsRequest
+	26, // 52: trade.Trade.ListListings:input_type -> trade.ListListingsRequest
+	28, // 53: trade.Trade.GetListing:input_type -> trade.GetListingRequest
+	30, // 54: trade.Trade.CreateListing:input_type -> trade.CreateListingRequest
+	31, // 55: trade.Trade.CancelListing:input_type -> trade.CancelListingRequest
+	33, // 56: trade.Trade.ListOffers:input_type -> trade.ListOffersRequest
+	35, // 57: trade.Trade.CreateOffer:input_type -> trade.CreateOfferRequest
+	37, // 58: trade.Trade.AcceptOffer:input_type -> trade.AcceptOfferRequest
+	40, // 59: trade.Trade.ListTransactions:input_type -> trade.ListTransactionsRequest
+	42, // 60: trade.Trade.GetTransaction:input_type -> trade.GetTransactionRequest
+	44, // 61: trade.Trade.ApplyTradeReturn:input_type -> trade.ApplyTradeReturnRequest
+	46, // 62: trade.Trade.ListTradeReturns:input_type -> trade.ListTradeReturnsRequest
+	48, // 63: trade.Trade.GetTradeReturn:input_type -> trade.GetTradeReturnRequest
+	49, // 64: trade.Trade.ReviewTradeReturn:input_type -> trade.ReviewTradeReturnRequest
+	52, // 65: trade.Trade.AdminListJishiOrders:input_type -> trade.AdminListJishiOrdersRequest
+	55, // 66: trade.Trade.AdminGetJishiOrder:input_type -> trade.AdminGetJishiOrderRequest
+	57, // 67: trade.Trade.AdminCloseJishiOrder:input_type -> trade.AdminCloseJishiOrderRequest
+	9,  // 68: trade.Trade.Buy:output_type -> trade.BuyResponse
+	11, // 69: trade.Trade.CreatePayment:output_type -> trade.CreatePaymentResponse
+	13, // 70: trade.Trade.ConfirmPayment:output_type -> trade.OrderResponse
+	13, // 71: trade.Trade.GetOrder:output_type -> trade.OrderResponse
+	16, // 72: trade.Trade.CancelOrder:output_type -> trade.CancelOrderResponse
+	19, // 73: trade.Trade.GetTradeConfig:output_type -> trade.GetTradeConfigResponse
+	21, // 74: trade.Trade.SaveTradeConfig:output_type -> trade.SaveTradeConfigResponse
+	24, // 75: trade.Trade.ListTradeAssets:output_type -> trade.ListTradeAssetsResponse
+	27, // 76: trade.Trade.ListListings:output_type -> trade.ListListingsResponse
+	29, // 77: trade.Trade.GetListing:output_type -> trade.ListingResponse
+	29, // 78: trade.Trade.CreateListing:output_type -> trade.ListingResponse
+	29, // 79: trade.Trade.CancelListing:output_type -> trade.ListingResponse
+	34, // 80: trade.Trade.ListOffers:output_type -> trade.ListOffersResponse
+	36, // 81: trade.Trade.CreateOffer:output_type -> trade.CreateOfferResponse
+	39, // 82: trade.Trade.AcceptOffer:output_type -> trade.TransactionResponse
+	41, // 83: trade.Trade.ListTransactions:output_type -> trade.ListTransactionsResponse
+	39, // 84: trade.Trade.GetTransaction:output_type -> trade.TransactionResponse
+	45, // 85: trade.Trade.ApplyTradeReturn:output_type -> trade.ReturnResponse
+	47, // 86: trade.Trade.ListTradeReturns:output_type -> trade.ListTradeReturnsResponse
+	45, // 87: trade.Trade.GetTradeReturn:output_type -> trade.ReturnResponse
+	45, // 88: trade.Trade.ReviewTradeReturn:output_type -> trade.ReturnResponse
+	53, // 89: trade.Trade.AdminListJishiOrders:output_type -> trade.AdminListJishiOrdersResponse
+	56, // 90: trade.Trade.AdminGetJishiOrder:output_type -> trade.AdminGetJishiOrderResponse
+	56, // 91: trade.Trade.AdminCloseJishiOrder:output_type -> trade.AdminGetJishiOrderResponse
+	68, // [68:92] is the sub-list for method output_type
+	44, // [44:68] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_trade_proto_init() }
@@ -1701,7 +5030,7 @@ func file_trade_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trade_proto_rawDesc), len(file_trade_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   20,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

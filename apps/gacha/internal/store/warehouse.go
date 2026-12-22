@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // 吉仓物品类型（user_warehouse_items.item_type）。
@@ -99,6 +100,61 @@ func (s *Store) MarkWarehouseItemsShipped(ctx context.Context, userID int64, ite
 			tenant, userID, itemIDs, WarehouseStatusInWarehouse, WarehouseItemGoods).
 		Updates(map[string]any{"status": WarehouseStatusShipped, "updated_at": time.Now()})
 	return res.RowsAffected, res.Error
+}
+
+// TransferWarehouseItems 吉市成交后把卖家吉仓商品过户给买家。要求全部商品归属卖家、在库且为实物。
+func (s *Store) TransferWarehouseItems(ctx context.Context, fromUserID, toUserID int64, itemIDs []int64) (int64, error) {
+	tenant, err := tenantID(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if fromUserID <= 0 || toUserID <= 0 || fromUserID == toUserID || len(itemIDs) == 0 {
+		return 0, fmt.Errorf("%w: invalid transfer request", ErrInvalid)
+	}
+	seen := make(map[int64]struct{}, len(itemIDs))
+	unique := make([]int64, 0, len(itemIDs))
+	for _, id := range itemIDs {
+		if id <= 0 {
+			return 0, fmt.Errorf("%w: invalid item id", ErrInvalid)
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		unique = append(unique, id)
+	}
+	var updated int64
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var items []WarehouseItem
+		if err := tx.Table("user_warehouse_items").
+			Select("id, user_id, item_type, status").
+			Where("tenant_id = ? AND user_id = ? AND id IN ?", tenant, fromUserID, unique).
+			Clauses(clause.Locking{Strength: "UPDATE"}).
+			Find(&items).Error; err != nil {
+			return err
+		}
+		if len(items) != len(unique) {
+			return fmt.Errorf("%w: warehouse item not found or not owned", ErrNotFound)
+		}
+		for _, item := range items {
+			if item.Status != WarehouseStatusInWarehouse || item.ItemType != WarehouseItemGoods {
+				return fmt.Errorf("%w: warehouse item not transferable", ErrConflict)
+			}
+		}
+		res := tx.Table("user_warehouse_items").
+			Where("tenant_id = ? AND user_id = ? AND id IN ? AND status = ? AND item_type = ?",
+				tenant, fromUserID, unique, WarehouseStatusInWarehouse, WarehouseItemGoods).
+			Updates(map[string]any{"user_id": toUserID, "updated_at": time.Now()})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected != int64(len(unique)) {
+			return fmt.Errorf("%w: warehouse transfer conflict", ErrConflict)
+		}
+		updated = res.RowsAffected
+		return nil
+	})
+	return updated, err
 }
 
 // ListAdminWarehouseOrders 后台按用户/来源/商品名筛选所有用户的吉仓商品。

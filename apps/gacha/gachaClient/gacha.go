@@ -83,6 +83,8 @@ type (
 	ResyncAdminGameSessionResponse          = gacha.ResyncAdminGameSessionResponse
 	RetirePoolRequest                       = gacha.RetirePoolRequest
 	SetCollectionSetStatusRequest           = gacha.SetCollectionSetStatusRequest
+	TransferWarehouseItemsRequest           = gacha.TransferWarehouseItemsRequest
+	TransferWarehouseItemsResponse          = gacha.TransferWarehouseItemsResponse
 	UpdateBoxTemplateRequest                = gacha.UpdateBoxTemplateRequest
 	UpdateCollectionSetRequest              = gacha.UpdateCollectionSetRequest
 	UpdatePoolRequest                       = gacha.UpdatePoolRequest
@@ -106,6 +108,7 @@ type (
 		ListWarehouse(ctx context.Context, in *ListWarehouseRequest, opts ...grpc.CallOption) (*ListWarehouseResponse, error)
 		GetWarehouseItem(ctx context.Context, in *GetWarehouseItemRequest, opts ...grpc.CallOption) (*WarehouseItemResponse, error)
 		MarkWarehouseItemsShipped(ctx context.Context, in *MarkWarehouseItemsShippedRequest, opts ...grpc.CallOption) (*MarkWarehouseItemsShippedResponse, error)
+		TransferWarehouseItems(ctx context.Context, in *TransferWarehouseItemsRequest, opts ...grpc.CallOption) (*TransferWarehouseItemsResponse, error)
 		ListAdminWarehouseOrders(ctx context.Context, in *ListAdminWarehouseOrdersRequest, opts ...grpc.CallOption) (*ListAdminWarehouseOrdersResponse, error)
 		OpenBox(ctx context.Context, in *OpenBoxRequest, opts ...grpc.CallOption) (*OpenBoxResponse, error)
 		ListBoxOpenRecords(ctx context.Context, in *ListBoxOpenRecordsRequest, opts ...grpc.CallOption) (*ListBoxOpenRecordsResponse, error)
@@ -200,6 +203,11 @@ func (m *defaultGacha) GetWarehouseItem(ctx context.Context, in *GetWarehouseIte
 func (m *defaultGacha) MarkWarehouseItemsShipped(ctx context.Context, in *MarkWarehouseItemsShippedRequest, opts ...grpc.CallOption) (*MarkWarehouseItemsShippedResponse, error) {
 	client := gacha.NewGachaClient(m.cli.Conn())
 	return client.MarkWarehouseItemsShipped(ctx, in, opts...)
+}
+
+func (m *defaultGacha) TransferWarehouseItems(ctx context.Context, in *TransferWarehouseItemsRequest, opts ...grpc.CallOption) (*TransferWarehouseItemsResponse, error) {
+	client := gacha.NewGachaClient(m.cli.Conn())
+	return client.TransferWarehouseItems(ctx, in, opts...)
 }
 
 func (m *defaultGacha) ListAdminWarehouseOrders(ctx context.Context, in *ListAdminWarehouseOrdersRequest, opts ...grpc.CallOption) (*ListAdminWarehouseOrdersResponse, error) {

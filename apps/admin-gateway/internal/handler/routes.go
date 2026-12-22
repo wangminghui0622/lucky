@@ -520,6 +520,31 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
+					Path:    "/jishi/orders",
+					Handler: customer.ListJishiOrdersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/jishi/orders/:id",
+					Handler: customer.GetJishiOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/jishi/orders/:id/close",
+					Handler: customer.CloseJishiOrderHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/jishi/config",
+					Handler: customer.GetJishiConfigHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPut,
+					Path:    "/jishi/config",
+					Handler: customer.SaveJishiConfigHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
 					Path:    "/warehouse-orders",
 					Handler: customer.ListWarehouseOrdersHandler(serverCtx),
 				},

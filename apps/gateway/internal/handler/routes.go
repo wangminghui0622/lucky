@@ -13,6 +13,7 @@ import (
 	match "lucky/apps/gateway/internal/handler/match"
 	payment "lucky/apps/gateway/internal/handler/payment"
 	task "lucky/apps/gateway/internal/handler/task"
+	trade "lucky/apps/gateway/internal/handler/trade"
 	"lucky/apps/gateway/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -401,6 +402,99 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/tasks/passes/:passId/claim",
 					Handler: task.ClaimPassRewardHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.OptionalJwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/config",
+					Handler: trade.ConfigHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/listings",
+					Handler: trade.ListListingsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/listings/:id",
+					Handler: trade.GetListingHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.JwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/assets",
+					Handler: trade.AssetsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/trade/listings",
+					Handler: trade.CreateListingHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/trade/listings/:id/offers",
+					Handler: trade.CreateOfferHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/listings/:id/offers",
+					Handler: trade.ListOffersHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/trade/listings/:id/offers/:offerId/accept",
+					Handler: trade.AcceptOfferHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/trade/listings/:id/cancel",
+					Handler: trade.CancelListingHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/transactions",
+					Handler: trade.ListTransactionsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/transactions/:id",
+					Handler: trade.GetTransactionHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/trade/transactions/:id/return",
+					Handler: trade.ApplyReturnHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/returns",
+					Handler: trade.ListReturnsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/trade/returns/:id",
+					Handler: trade.GetReturnHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/trade/returns/:id/review",
+					Handler: trade.ReviewReturnHandler(serverCtx),
 				},
 			}...,
 		),

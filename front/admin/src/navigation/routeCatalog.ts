@@ -440,9 +440,10 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     name: 'customer-jishi-orders',
     path: 'customers/jishi-orders',
     title: 'nav.customerJishiOrders',
-    showInMenu: false,
+    permission: { resource: 'payment.order', action: 'read' },
+    showInMenu: true,
     backFallback: '/customers',
-    component: () => import('@/views/common/ModulePlaceholderView.vue'),
+    component: () => import('@/views/customers/JishiOrderListView.vue'),
   },
   {
     name: 'customer-wallet-reset',

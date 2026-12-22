@@ -159,6 +159,48 @@
 			}
 		},
 		{
+			"path": "pages/trade/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "吉市",
+				"navigationBarTextStyle": "white",
+				"enablePullDownRefresh": true,
+				"backgroundColor": "#050706",
+				"backgroundTextStyle": "light"
+			}
+		},
+		{
+			"path": "pages/trade/publish",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "发布挂售",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050706",
+				"backgroundTextStyle": "light"
+			}
+		},
+		{
+			"path": "pages/trade/detail",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "挂售详情",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050706",
+				"backgroundTextStyle": "light"
+			}
+		},
+		{
+			"path": "pages/trade/transactions",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "成交记录",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#050706",
+				"backgroundTextStyle": "light",
+				"enablePullDownRefresh": true
+			}
+		},
+		{
 			"path": "pages/warehouse/index",
 			"style": {
 				"navigationStyle": "custom",
@@ -252,6 +294,10 @@
 			{
 				"pagePath": "pages/index/index",
 				"text": "首页"
+			},
+			{
+				"pagePath": "pages/trade/index",
+				"text": "吉市"
 			},
 			{
 				"pagePath": "pages/warehouse/index",

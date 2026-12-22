@@ -596,3 +596,182 @@ type CreateWarehouseShipOrderReq struct {
 	Remark          string   `json:"remark,optional"`
 	RequestId       string   `json:"requestId,optional"`
 }
+
+type TradeConfigResp struct {
+	BidMinBps int64 `json:"bidMinBps"`
+	BidMaxBps int64 `json:"bidMaxBps"`
+}
+
+type TradeItem struct {
+	AssetId    string `json:"assetId"`
+	SkuId      string `json:"skuId"`
+	Name       string `json:"name"`
+	ImageUrl   string `json:"imageUrl"`
+	AcquiredAt int64  `json:"acquiredAt"`
+}
+
+type TradeAssetItem struct {
+	AssetId    string `json:"assetId"`
+	SkuId      string `json:"skuId"`
+	Name       string `json:"name"`
+	ImageUrl   string `json:"imageUrl"`
+	AcquiredAt int64  `json:"acquiredAt"`
+	State      int32  `json:"state"`
+	Channel    int32  `json:"channel"`
+}
+
+type TradeAssetListResp struct {
+	Items []TradeAssetItem `json:"items"`
+	Total int64            `json:"total"`
+}
+
+type TradeListing struct {
+	Id           string      `json:"id"`
+	SellerUserId string      `json:"sellerUserId"`
+	SellerName   string      `json:"sellerName"`
+	SellerAvatar string      `json:"sellerAvatar"`
+	Description  string      `json:"description"`
+	PriceFen     int64       `json:"priceFen"`
+	Type         int32       `json:"type"`
+	TypeText     string      `json:"typeText"`
+	AllowBarter  bool        `json:"allowBarter"`
+	Status       int32       `json:"status"`
+	StatusText   string      `json:"statusText"`
+	OfferCount   int64       `json:"offerCount"`
+	CreatedAt    int64       `json:"createdAt"`
+	ExpiresAt    int64       `json:"expiresAt"`
+	Items        []TradeItem `json:"items"`
+	ItemCount    int32       `json:"itemCount"`
+	IsOwner      bool        `json:"isOwner"`
+}
+
+type TradeListingListReq struct {
+	Scope    string `json:"scope,optional" form:"scope,optional"`
+	Keyword  string `json:"keyword,optional" form:"keyword,optional"`
+	Sort     string `json:"sort,optional" form:"sort,optional"`
+	Page     int    `json:"page,optional" form:"page,optional"`
+	PageSize int    `json:"pageSize,optional" form:"pageSize,optional"`
+}
+
+type TradeListingListResp struct {
+	Items []TradeListing `json:"items"`
+	Total int64          `json:"total"`
+}
+
+type TradeListingIdReq struct {
+	Id string `path:"id" validate:"required,min=1"`
+}
+
+type TradeListingCreateReq struct {
+	AssetIds       []string `json:"assetIds"`
+	Type           int32    `json:"type,optional"`
+	PriceFen       int64    `json:"priceFen,optional"`
+	AllowBarter    bool     `json:"allowBarter,optional"`
+	Description    string   `json:"description,optional"`
+	IdempotencyKey string   `json:"-"`
+}
+
+type TradeOffer struct {
+	OfferId     string      `json:"offerId"`
+	ListingId   string      `json:"listingId"`
+	BuyerUserId string      `json:"buyerUserId"`
+	BuyerName   string      `json:"buyerName"`
+	CashFen     int64       `json:"cashFen"`
+	Status      int32       `json:"status"`
+	StatusText  string      `json:"statusText"`
+	AssetIds    []string    `json:"assetIds"`
+	Items       []TradeItem `json:"items"`
+	ItemCount   int32       `json:"itemCount"`
+	CreatedAt   int64       `json:"createdAt"`
+}
+
+type TradeOfferListResp struct {
+	Items []TradeOffer `json:"items"`
+	Total int64        `json:"total"`
+}
+
+type TradeOfferCreateReq struct {
+	ListingId      string   `path:"id" validate:"required,min=1"`
+	AmountFen      int64    `json:"amountFen,optional"`
+	AssetIds       []string `json:"assetIds,optional"`
+	IdempotencyKey string   `json:"-"`
+}
+
+type TradeOfferCreateResp struct {
+	OfferId   string   `json:"offerId"`
+	ListingId string   `json:"listingId"`
+	Status    int32    `json:"status"`
+	CashFen   int64    `json:"cashFen"`
+	AssetIds  []string `json:"assetIds"`
+	ItemCount int32    `json:"itemCount"`
+}
+
+type TradeOfferAcceptReq struct {
+	ListingId      string `path:"id" validate:"required,min=1"`
+	OfferId        string `path:"offerId" validate:"required,min=1"`
+	IdempotencyKey string `json:"-"`
+}
+
+type TradeTransaction struct {
+	TransactionId   string      `json:"transactionId"`
+	ListingId       string      `json:"listingId"`
+	OfferId         string      `json:"offerId"`
+	SellerUserId    string      `json:"sellerUserId"`
+	BuyerUserId     string      `json:"buyerUserId"`
+	Status          int32       `json:"status"`
+	StatusText      string      `json:"statusText"`
+	CashFen         int64       `json:"cashFen"`
+	Description     string      `json:"description"`
+	ListingAssetIds []string    `json:"listingAssetIds"`
+	OfferAssetIds   []string    `json:"offerAssetIds"`
+	ListingItems    []TradeItem `json:"listingItems"`
+	OfferItems      []TradeItem `json:"offerItems"`
+	CreatedAt       int64       `json:"createdAt"`
+	UpdatedAt       int64       `json:"updatedAt"`
+}
+
+type TradeTransactionListResp struct {
+	Items []TradeTransaction `json:"items"`
+	Total int64              `json:"total"`
+}
+
+type TradeTransactionIdReq struct {
+	Id string `path:"id" validate:"required,min=1"`
+}
+
+type TradeReturn struct {
+	ReturnId      string `json:"returnId"`
+	TransactionId string `json:"transactionId"`
+	ListingId     string `json:"listingId"`
+	SellerUserId  string `json:"sellerUserId"`
+	BuyerUserId   string `json:"buyerUserId"`
+	Status        int32  `json:"status"`
+	StatusText    string `json:"statusText"`
+	Reason        string `json:"reason"`
+	SellerReason  string `json:"sellerReason"`
+	CashFen       int64  `json:"cashFen"`
+	CreatedAt     int64  `json:"createdAt"`
+	UpdatedAt     int64  `json:"updatedAt"`
+}
+
+type TradeReturnApplyReq struct {
+	TransactionId  string `path:"id" validate:"required,min=1"`
+	Reason         string `json:"reason,optional"`
+	IdempotencyKey string `json:"-"`
+}
+
+type TradeReturnListResp struct {
+	Items []TradeReturn `json:"items"`
+	Total int64         `json:"total"`
+}
+
+type TradeReturnIdReq struct {
+	Id string `path:"id" validate:"required,min=1"`
+}
+
+type TradeReturnReviewReq struct {
+	ReturnId       string `path:"id" validate:"required,min=1"`
+	Approve        bool   `json:"approve"`
+	Reason         string `json:"reason,optional"`
+	IdempotencyKey string `json:"-"`
+}

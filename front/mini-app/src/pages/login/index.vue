@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useI18n } from 'vue-i18n'
 
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
+import { openAfterLogin, resolveLoginRedirect } from '@/utils/auth'
 import { tokenStorage } from '@/utils/storage'
 
 // 登录页 = 启动页（设计 M16 D4）：token 有效直接进首页。
@@ -14,6 +15,11 @@ const { t } = useI18n()
 const auth = useAuthStore()
 
 const loading = ref(false)
+const redirect = ref('')
+
+onLoad((options?: Record<string, string | undefined>) => {
+  redirect.value = resolveLoginRedirect(options?.redirect)
+})
 
 // M15a 手机号登录（tenantId 与 web 一致恒 1）
 const phoneForm = reactive({ tenantId: 1, phone: '', code: '888888' })
@@ -27,7 +33,7 @@ async function afterAuth(token: string) {
     // 资料失败不阻断进首页（401 由适配器统一处理）
   }
   uni.showToast({ title: t('auth.loginSuccess'), icon: 'success' })
-  setTimeout(() => uni.reLaunch({ url: '/pages/index/index' }), 600)
+  setTimeout(() => openAfterLogin(redirect.value), 600)
 }
 
 function showErr(err: unknown) {
@@ -39,7 +45,7 @@ onShow(async () => {
   if (!tokenStorage.get()) return
   try {
     auth.setUser(await userApi.getProfile())
-    uni.reLaunch({ url: '/pages/index/index' })
+    openAfterLogin(redirect.value)
   } catch {
     // 401 已由适配器清令牌；其余错误留在登录页
   }

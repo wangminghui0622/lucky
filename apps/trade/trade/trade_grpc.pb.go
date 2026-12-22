@@ -19,11 +19,30 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Trade_Buy_FullMethodName            = "/trade.Trade/Buy"
-	Trade_CreatePayment_FullMethodName  = "/trade.Trade/CreatePayment"
-	Trade_ConfirmPayment_FullMethodName = "/trade.Trade/ConfirmPayment"
-	Trade_GetOrder_FullMethodName       = "/trade.Trade/GetOrder"
-	Trade_CancelOrder_FullMethodName    = "/trade.Trade/CancelOrder"
+	Trade_Buy_FullMethodName                  = "/trade.Trade/Buy"
+	Trade_CreatePayment_FullMethodName        = "/trade.Trade/CreatePayment"
+	Trade_ConfirmPayment_FullMethodName       = "/trade.Trade/ConfirmPayment"
+	Trade_GetOrder_FullMethodName             = "/trade.Trade/GetOrder"
+	Trade_CancelOrder_FullMethodName          = "/trade.Trade/CancelOrder"
+	Trade_GetTradeConfig_FullMethodName       = "/trade.Trade/GetTradeConfig"
+	Trade_SaveTradeConfig_FullMethodName      = "/trade.Trade/SaveTradeConfig"
+	Trade_ListTradeAssets_FullMethodName      = "/trade.Trade/ListTradeAssets"
+	Trade_ListListings_FullMethodName         = "/trade.Trade/ListListings"
+	Trade_GetListing_FullMethodName           = "/trade.Trade/GetListing"
+	Trade_CreateListing_FullMethodName        = "/trade.Trade/CreateListing"
+	Trade_CancelListing_FullMethodName        = "/trade.Trade/CancelListing"
+	Trade_ListOffers_FullMethodName           = "/trade.Trade/ListOffers"
+	Trade_CreateOffer_FullMethodName          = "/trade.Trade/CreateOffer"
+	Trade_AcceptOffer_FullMethodName          = "/trade.Trade/AcceptOffer"
+	Trade_ListTransactions_FullMethodName     = "/trade.Trade/ListTransactions"
+	Trade_GetTransaction_FullMethodName       = "/trade.Trade/GetTransaction"
+	Trade_ApplyTradeReturn_FullMethodName     = "/trade.Trade/ApplyTradeReturn"
+	Trade_ListTradeReturns_FullMethodName     = "/trade.Trade/ListTradeReturns"
+	Trade_GetTradeReturn_FullMethodName       = "/trade.Trade/GetTradeReturn"
+	Trade_ReviewTradeReturn_FullMethodName    = "/trade.Trade/ReviewTradeReturn"
+	Trade_AdminListJishiOrders_FullMethodName = "/trade.Trade/AdminListJishiOrders"
+	Trade_AdminGetJishiOrder_FullMethodName   = "/trade.Trade/AdminGetJishiOrder"
+	Trade_AdminCloseJishiOrder_FullMethodName = "/trade.Trade/AdminCloseJishiOrder"
 )
 
 // TradeClient is the client API for Trade service.
@@ -35,6 +54,25 @@ type TradeClient interface {
 	ConfirmPayment(ctx context.Context, in *ConfirmPaymentRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 	GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*OrderResponse, error)
 	CancelOrder(ctx context.Context, in *CancelOrderRequest, opts ...grpc.CallOption) (*CancelOrderResponse, error)
+	GetTradeConfig(ctx context.Context, in *GetTradeConfigRequest, opts ...grpc.CallOption) (*GetTradeConfigResponse, error)
+	SaveTradeConfig(ctx context.Context, in *SaveTradeConfigRequest, opts ...grpc.CallOption) (*SaveTradeConfigResponse, error)
+	ListTradeAssets(ctx context.Context, in *ListTradeAssetsRequest, opts ...grpc.CallOption) (*ListTradeAssetsResponse, error)
+	ListListings(ctx context.Context, in *ListListingsRequest, opts ...grpc.CallOption) (*ListListingsResponse, error)
+	GetListing(ctx context.Context, in *GetListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
+	CreateListing(ctx context.Context, in *CreateListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
+	CancelListing(ctx context.Context, in *CancelListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
+	ListOffers(ctx context.Context, in *ListOffersRequest, opts ...grpc.CallOption) (*ListOffersResponse, error)
+	CreateOffer(ctx context.Context, in *CreateOfferRequest, opts ...grpc.CallOption) (*CreateOfferResponse, error)
+	AcceptOffer(ctx context.Context, in *AcceptOfferRequest, opts ...grpc.CallOption) (*TransactionResponse, error)
+	ListTransactions(ctx context.Context, in *ListTransactionsRequest, opts ...grpc.CallOption) (*ListTransactionsResponse, error)
+	GetTransaction(ctx context.Context, in *GetTransactionRequest, opts ...grpc.CallOption) (*TransactionResponse, error)
+	ApplyTradeReturn(ctx context.Context, in *ApplyTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error)
+	ListTradeReturns(ctx context.Context, in *ListTradeReturnsRequest, opts ...grpc.CallOption) (*ListTradeReturnsResponse, error)
+	GetTradeReturn(ctx context.Context, in *GetTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error)
+	ReviewTradeReturn(ctx context.Context, in *ReviewTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error)
+	AdminListJishiOrders(ctx context.Context, in *AdminListJishiOrdersRequest, opts ...grpc.CallOption) (*AdminListJishiOrdersResponse, error)
+	AdminGetJishiOrder(ctx context.Context, in *AdminGetJishiOrderRequest, opts ...grpc.CallOption) (*AdminGetJishiOrderResponse, error)
+	AdminCloseJishiOrder(ctx context.Context, in *AdminCloseJishiOrderRequest, opts ...grpc.CallOption) (*AdminGetJishiOrderResponse, error)
 }
 
 type tradeClient struct {
@@ -90,6 +128,177 @@ func (c *tradeClient) CancelOrder(ctx context.Context, in *CancelOrderRequest, o
 	return out, nil
 }
 
+func (c *tradeClient) GetTradeConfig(ctx context.Context, in *GetTradeConfigRequest, opts ...grpc.CallOption) (*GetTradeConfigResponse, error) {
+	out := new(GetTradeConfigResponse)
+	err := c.cc.Invoke(ctx, Trade_GetTradeConfig_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) SaveTradeConfig(ctx context.Context, in *SaveTradeConfigRequest, opts ...grpc.CallOption) (*SaveTradeConfigResponse, error) {
+	out := new(SaveTradeConfigResponse)
+	err := c.cc.Invoke(ctx, Trade_SaveTradeConfig_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) ListTradeAssets(ctx context.Context, in *ListTradeAssetsRequest, opts ...grpc.CallOption) (*ListTradeAssetsResponse, error) {
+	out := new(ListTradeAssetsResponse)
+	err := c.cc.Invoke(ctx, Trade_ListTradeAssets_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) ListListings(ctx context.Context, in *ListListingsRequest, opts ...grpc.CallOption) (*ListListingsResponse, error) {
+	out := new(ListListingsResponse)
+	err := c.cc.Invoke(ctx, Trade_ListListings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) GetListing(ctx context.Context, in *GetListingRequest, opts ...grpc.CallOption) (*ListingResponse, error) {
+	out := new(ListingResponse)
+	err := c.cc.Invoke(ctx, Trade_GetListing_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) CreateListing(ctx context.Context, in *CreateListingRequest, opts ...grpc.CallOption) (*ListingResponse, error) {
+	out := new(ListingResponse)
+	err := c.cc.Invoke(ctx, Trade_CreateListing_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) CancelListing(ctx context.Context, in *CancelListingRequest, opts ...grpc.CallOption) (*ListingResponse, error) {
+	out := new(ListingResponse)
+	err := c.cc.Invoke(ctx, Trade_CancelListing_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) ListOffers(ctx context.Context, in *ListOffersRequest, opts ...grpc.CallOption) (*ListOffersResponse, error) {
+	out := new(ListOffersResponse)
+	err := c.cc.Invoke(ctx, Trade_ListOffers_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) CreateOffer(ctx context.Context, in *CreateOfferRequest, opts ...grpc.CallOption) (*CreateOfferResponse, error) {
+	out := new(CreateOfferResponse)
+	err := c.cc.Invoke(ctx, Trade_CreateOffer_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) AcceptOffer(ctx context.Context, in *AcceptOfferRequest, opts ...grpc.CallOption) (*TransactionResponse, error) {
+	out := new(TransactionResponse)
+	err := c.cc.Invoke(ctx, Trade_AcceptOffer_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) ListTransactions(ctx context.Context, in *ListTransactionsRequest, opts ...grpc.CallOption) (*ListTransactionsResponse, error) {
+	out := new(ListTransactionsResponse)
+	err := c.cc.Invoke(ctx, Trade_ListTransactions_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) GetTransaction(ctx context.Context, in *GetTransactionRequest, opts ...grpc.CallOption) (*TransactionResponse, error) {
+	out := new(TransactionResponse)
+	err := c.cc.Invoke(ctx, Trade_GetTransaction_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) ApplyTradeReturn(ctx context.Context, in *ApplyTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error) {
+	out := new(ReturnResponse)
+	err := c.cc.Invoke(ctx, Trade_ApplyTradeReturn_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) ListTradeReturns(ctx context.Context, in *ListTradeReturnsRequest, opts ...grpc.CallOption) (*ListTradeReturnsResponse, error) {
+	out := new(ListTradeReturnsResponse)
+	err := c.cc.Invoke(ctx, Trade_ListTradeReturns_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) GetTradeReturn(ctx context.Context, in *GetTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error) {
+	out := new(ReturnResponse)
+	err := c.cc.Invoke(ctx, Trade_GetTradeReturn_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) ReviewTradeReturn(ctx context.Context, in *ReviewTradeReturnRequest, opts ...grpc.CallOption) (*ReturnResponse, error) {
+	out := new(ReturnResponse)
+	err := c.cc.Invoke(ctx, Trade_ReviewTradeReturn_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) AdminListJishiOrders(ctx context.Context, in *AdminListJishiOrdersRequest, opts ...grpc.CallOption) (*AdminListJishiOrdersResponse, error) {
+	out := new(AdminListJishiOrdersResponse)
+	err := c.cc.Invoke(ctx, Trade_AdminListJishiOrders_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) AdminGetJishiOrder(ctx context.Context, in *AdminGetJishiOrderRequest, opts ...grpc.CallOption) (*AdminGetJishiOrderResponse, error) {
+	out := new(AdminGetJishiOrderResponse)
+	err := c.cc.Invoke(ctx, Trade_AdminGetJishiOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tradeClient) AdminCloseJishiOrder(ctx context.Context, in *AdminCloseJishiOrderRequest, opts ...grpc.CallOption) (*AdminGetJishiOrderResponse, error) {
+	out := new(AdminGetJishiOrderResponse)
+	err := c.cc.Invoke(ctx, Trade_AdminCloseJishiOrder_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TradeServer is the server API for Trade service.
 // All implementations must embed UnimplementedTradeServer
 // for forward compatibility
@@ -99,6 +308,25 @@ type TradeServer interface {
 	ConfirmPayment(context.Context, *ConfirmPaymentRequest) (*OrderResponse, error)
 	GetOrder(context.Context, *GetOrderRequest) (*OrderResponse, error)
 	CancelOrder(context.Context, *CancelOrderRequest) (*CancelOrderResponse, error)
+	GetTradeConfig(context.Context, *GetTradeConfigRequest) (*GetTradeConfigResponse, error)
+	SaveTradeConfig(context.Context, *SaveTradeConfigRequest) (*SaveTradeConfigResponse, error)
+	ListTradeAssets(context.Context, *ListTradeAssetsRequest) (*ListTradeAssetsResponse, error)
+	ListListings(context.Context, *ListListingsRequest) (*ListListingsResponse, error)
+	GetListing(context.Context, *GetListingRequest) (*ListingResponse, error)
+	CreateListing(context.Context, *CreateListingRequest) (*ListingResponse, error)
+	CancelListing(context.Context, *CancelListingRequest) (*ListingResponse, error)
+	ListOffers(context.Context, *ListOffersRequest) (*ListOffersResponse, error)
+	CreateOffer(context.Context, *CreateOfferRequest) (*CreateOfferResponse, error)
+	AcceptOffer(context.Context, *AcceptOfferRequest) (*TransactionResponse, error)
+	ListTransactions(context.Context, *ListTransactionsRequest) (*ListTransactionsResponse, error)
+	GetTransaction(context.Context, *GetTransactionRequest) (*TransactionResponse, error)
+	ApplyTradeReturn(context.Context, *ApplyTradeReturnRequest) (*ReturnResponse, error)
+	ListTradeReturns(context.Context, *ListTradeReturnsRequest) (*ListTradeReturnsResponse, error)
+	GetTradeReturn(context.Context, *GetTradeReturnRequest) (*ReturnResponse, error)
+	ReviewTradeReturn(context.Context, *ReviewTradeReturnRequest) (*ReturnResponse, error)
+	AdminListJishiOrders(context.Context, *AdminListJishiOrdersRequest) (*AdminListJishiOrdersResponse, error)
+	AdminGetJishiOrder(context.Context, *AdminGetJishiOrderRequest) (*AdminGetJishiOrderResponse, error)
+	AdminCloseJishiOrder(context.Context, *AdminCloseJishiOrderRequest) (*AdminGetJishiOrderResponse, error)
 	mustEmbedUnimplementedTradeServer()
 }
 
@@ -120,6 +348,63 @@ func (UnimplementedTradeServer) GetOrder(context.Context, *GetOrderRequest) (*Or
 }
 func (UnimplementedTradeServer) CancelOrder(context.Context, *CancelOrderRequest) (*CancelOrderResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CancelOrder not implemented")
+}
+func (UnimplementedTradeServer) GetTradeConfig(context.Context, *GetTradeConfigRequest) (*GetTradeConfigResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetTradeConfig not implemented")
+}
+func (UnimplementedTradeServer) SaveTradeConfig(context.Context, *SaveTradeConfigRequest) (*SaveTradeConfigResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveTradeConfig not implemented")
+}
+func (UnimplementedTradeServer) ListTradeAssets(context.Context, *ListTradeAssetsRequest) (*ListTradeAssetsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListTradeAssets not implemented")
+}
+func (UnimplementedTradeServer) ListListings(context.Context, *ListListingsRequest) (*ListListingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListListings not implemented")
+}
+func (UnimplementedTradeServer) GetListing(context.Context, *GetListingRequest) (*ListingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetListing not implemented")
+}
+func (UnimplementedTradeServer) CreateListing(context.Context, *CreateListingRequest) (*ListingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateListing not implemented")
+}
+func (UnimplementedTradeServer) CancelListing(context.Context, *CancelListingRequest) (*ListingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CancelListing not implemented")
+}
+func (UnimplementedTradeServer) ListOffers(context.Context, *ListOffersRequest) (*ListOffersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListOffers not implemented")
+}
+func (UnimplementedTradeServer) CreateOffer(context.Context, *CreateOfferRequest) (*CreateOfferResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateOffer not implemented")
+}
+func (UnimplementedTradeServer) AcceptOffer(context.Context, *AcceptOfferRequest) (*TransactionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AcceptOffer not implemented")
+}
+func (UnimplementedTradeServer) ListTransactions(context.Context, *ListTransactionsRequest) (*ListTransactionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListTransactions not implemented")
+}
+func (UnimplementedTradeServer) GetTransaction(context.Context, *GetTransactionRequest) (*TransactionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetTransaction not implemented")
+}
+func (UnimplementedTradeServer) ApplyTradeReturn(context.Context, *ApplyTradeReturnRequest) (*ReturnResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ApplyTradeReturn not implemented")
+}
+func (UnimplementedTradeServer) ListTradeReturns(context.Context, *ListTradeReturnsRequest) (*ListTradeReturnsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListTradeReturns not implemented")
+}
+func (UnimplementedTradeServer) GetTradeReturn(context.Context, *GetTradeReturnRequest) (*ReturnResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetTradeReturn not implemented")
+}
+func (UnimplementedTradeServer) ReviewTradeReturn(context.Context, *ReviewTradeReturnRequest) (*ReturnResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReviewTradeReturn not implemented")
+}
+func (UnimplementedTradeServer) AdminListJishiOrders(context.Context, *AdminListJishiOrdersRequest) (*AdminListJishiOrdersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminListJishiOrders not implemented")
+}
+func (UnimplementedTradeServer) AdminGetJishiOrder(context.Context, *AdminGetJishiOrderRequest) (*AdminGetJishiOrderResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminGetJishiOrder not implemented")
+}
+func (UnimplementedTradeServer) AdminCloseJishiOrder(context.Context, *AdminCloseJishiOrderRequest) (*AdminGetJishiOrderResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminCloseJishiOrder not implemented")
 }
 func (UnimplementedTradeServer) mustEmbedUnimplementedTradeServer() {}
 
@@ -224,6 +509,348 @@ func _Trade_CancelOrder_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Trade_GetTradeConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTradeConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).GetTradeConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_GetTradeConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).GetTradeConfig(ctx, req.(*GetTradeConfigRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_SaveTradeConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveTradeConfigRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).SaveTradeConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_SaveTradeConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).SaveTradeConfig(ctx, req.(*SaveTradeConfigRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_ListTradeAssets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTradeAssetsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).ListTradeAssets(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_ListTradeAssets_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).ListTradeAssets(ctx, req.(*ListTradeAssetsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_ListListings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListListingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).ListListings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_ListListings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).ListListings(ctx, req.(*ListListingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_GetListing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetListingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).GetListing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_GetListing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).GetListing(ctx, req.(*GetListingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_CreateListing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateListingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).CreateListing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_CreateListing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).CreateListing(ctx, req.(*CreateListingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_CancelListing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelListingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).CancelListing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_CancelListing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).CancelListing(ctx, req.(*CancelListingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_ListOffers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListOffersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).ListOffers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_ListOffers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).ListOffers(ctx, req.(*ListOffersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_CreateOffer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateOfferRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).CreateOffer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_CreateOffer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).CreateOffer(ctx, req.(*CreateOfferRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_AcceptOffer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AcceptOfferRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).AcceptOffer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_AcceptOffer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).AcceptOffer(ctx, req.(*AcceptOfferRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_ListTransactions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTransactionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).ListTransactions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_ListTransactions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).ListTransactions(ctx, req.(*ListTransactionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_GetTransaction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTransactionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).GetTransaction(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_GetTransaction_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).GetTransaction(ctx, req.(*GetTransactionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_ApplyTradeReturn_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyTradeReturnRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).ApplyTradeReturn(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_ApplyTradeReturn_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).ApplyTradeReturn(ctx, req.(*ApplyTradeReturnRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_ListTradeReturns_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTradeReturnsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).ListTradeReturns(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_ListTradeReturns_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).ListTradeReturns(ctx, req.(*ListTradeReturnsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_GetTradeReturn_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTradeReturnRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).GetTradeReturn(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_GetTradeReturn_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).GetTradeReturn(ctx, req.(*GetTradeReturnRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_ReviewTradeReturn_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReviewTradeReturnRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).ReviewTradeReturn(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_ReviewTradeReturn_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).ReviewTradeReturn(ctx, req.(*ReviewTradeReturnRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_AdminListJishiOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListJishiOrdersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).AdminListJishiOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_AdminListJishiOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).AdminListJishiOrders(ctx, req.(*AdminListJishiOrdersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_AdminGetJishiOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminGetJishiOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).AdminGetJishiOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_AdminGetJishiOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).AdminGetJishiOrder(ctx, req.(*AdminGetJishiOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Trade_AdminCloseJishiOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminCloseJishiOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TradeServer).AdminCloseJishiOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Trade_AdminCloseJishiOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TradeServer).AdminCloseJishiOrder(ctx, req.(*AdminCloseJishiOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Trade_ServiceDesc is the grpc.ServiceDesc for Trade service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -250,6 +877,82 @@ var Trade_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelOrder",
 			Handler:    _Trade_CancelOrder_Handler,
+		},
+		{
+			MethodName: "GetTradeConfig",
+			Handler:    _Trade_GetTradeConfig_Handler,
+		},
+		{
+			MethodName: "SaveTradeConfig",
+			Handler:    _Trade_SaveTradeConfig_Handler,
+		},
+		{
+			MethodName: "ListTradeAssets",
+			Handler:    _Trade_ListTradeAssets_Handler,
+		},
+		{
+			MethodName: "ListListings",
+			Handler:    _Trade_ListListings_Handler,
+		},
+		{
+			MethodName: "GetListing",
+			Handler:    _Trade_GetListing_Handler,
+		},
+		{
+			MethodName: "CreateListing",
+			Handler:    _Trade_CreateListing_Handler,
+		},
+		{
+			MethodName: "CancelListing",
+			Handler:    _Trade_CancelListing_Handler,
+		},
+		{
+			MethodName: "ListOffers",
+			Handler:    _Trade_ListOffers_Handler,
+		},
+		{
+			MethodName: "CreateOffer",
+			Handler:    _Trade_CreateOffer_Handler,
+		},
+		{
+			MethodName: "AcceptOffer",
+			Handler:    _Trade_AcceptOffer_Handler,
+		},
+		{
+			MethodName: "ListTransactions",
+			Handler:    _Trade_ListTransactions_Handler,
+		},
+		{
+			MethodName: "GetTransaction",
+			Handler:    _Trade_GetTransaction_Handler,
+		},
+		{
+			MethodName: "ApplyTradeReturn",
+			Handler:    _Trade_ApplyTradeReturn_Handler,
+		},
+		{
+			MethodName: "ListTradeReturns",
+			Handler:    _Trade_ListTradeReturns_Handler,
+		},
+		{
+			MethodName: "GetTradeReturn",
+			Handler:    _Trade_GetTradeReturn_Handler,
+		},
+		{
+			MethodName: "ReviewTradeReturn",
+			Handler:    _Trade_ReviewTradeReturn_Handler,
+		},
+		{
+			MethodName: "AdminListJishiOrders",
+			Handler:    _Trade_AdminListJishiOrders_Handler,
+		},
+		{
+			MethodName: "AdminGetJishiOrder",
+			Handler:    _Trade_AdminGetJishiOrder_Handler,
+		},
+		{
+			MethodName: "AdminCloseJishiOrder",
+			Handler:    _Trade_AdminCloseJishiOrder_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
