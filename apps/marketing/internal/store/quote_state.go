@@ -93,6 +93,10 @@ type QuoteStateStore struct {
 func NewQuoteStateStore(db *gorm.DB) *QuoteStateStore {
 	registry := kernel.NewRegistry()
 	registry.MustRegister(&quoteDecider{})
+	registry.MustRegister(newMarketingDecider(UserCouponAggregateType, "marketing.user_coupon.transition",
+		UserCouponMachine, UserCouponStatusAvailable))
+	registry.MustRegister(newMarketingDecider(BoxEntitlementAggregateType, "marketing.box_entitlement.transition",
+		BoxEntitlementMachine, EntitlementStatusAvailable))
 	return &QuoteStateStore{store: kernel.NewGormStore(db, registry)}
 }
 

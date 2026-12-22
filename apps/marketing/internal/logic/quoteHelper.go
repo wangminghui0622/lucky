@@ -81,6 +81,16 @@ func quoteStateBlob(q *quoteRow, status int32) json.RawMessage {
 		q.GrossFen, q.PayableFen, q.CashFen, status)
 }
 
+func userCouponStateBlob(couponNo string, status int32) json.RawMessage {
+	blob, _ := json.Marshal(map[string]any{"couponNo": couponNo, "status": status})
+	return blob
+}
+
+func entitlementStateBlob(entitlementNo string, status int32) json.RawMessage {
+	blob, _ := json.Marshal(map[string]any{"entitlementNo": entitlementNo, "status": status})
+	return blob
+}
+
 func quoteStatusName(status int32) string {
 	switch status {
 	case quoteStatusOpen:

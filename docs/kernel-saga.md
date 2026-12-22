@@ -174,6 +174,10 @@ trade 当前已接入的 SAGA 类型（统一定义在 `apps/trade/internal/logi
      `QuoteCheckout` / `LockQuote` / `CommitQuote` / `ReleaseQuote` 在同一事务内写
      `kernel_aggregates` / `kernel_aggregate_events`；`38_kernel_saga.sql` 同步为
      `gacha_marketing` 创建内核表；
+   - `apps/marketing/internal/store/domain_state.go` 补充用户券
+     （`marketing.user_coupon`：AVAILABLE/LOCKED/USED/EXPIRED）和活动宝箱资格
+     （`marketing.box_entitlement`：AVAILABLE/LOCKED/USED）状态机，报价锁券/核销/释放
+     时同步写内核聚合；
    - `kernel.GormStore.EnsureTx` / `ExecuteTx` 改为“普通读 + `ON CONFLICT DO NOTHING`
      + 冲突时当前读”，避免高并发创建不同聚合时因唯一键间隙锁产生死锁；
 4. **第四阶段（副作用统一，已完成首版接入）**：

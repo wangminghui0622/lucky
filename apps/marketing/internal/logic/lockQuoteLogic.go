@@ -109,6 +109,16 @@ func (l *LockQuoteLogic) LockQuote(in *marketing.LockQuoteReq) (*marketing.LockQ
 			if res.RowsAffected == 0 {
 				return status.Error(codes.FailedPrecondition, "coupon is no longer available")
 			}
+			if l.svcCtx.QuoteState != nil {
+				if err := l.svcCtx.QuoteState.TransitionCouponTx(l.ctx, tx, tenant, q.CouponNo,
+					userCouponStatusAvailable, userCouponStatusLocked,
+					userCouponStateBlob(q.CouponNo, userCouponStatusLocked), "lock coupon"); err != nil {
+					if errors.Is(err, store.ErrQuoteConflict) {
+						return status.Error(codes.Aborted, "coupon status changed, retry")
+					}
+					return err
+				}
+			}
 			if err := writeCouponLedger(l.ctx, tx, tenant, uc, "LOCK", userCouponStatusAvailable, userCouponStatusLocked, token, "下单锁定"); err != nil {
 				return err
 			}
@@ -123,6 +133,16 @@ func (l *LockQuoteLogic) LockQuote(in *marketing.LockQuoteReq) (*marketing.LockQ
 			}
 			if res.RowsAffected == 0 {
 				return status.Error(codes.FailedPrecondition, "entitlement is no longer available")
+			}
+			if l.svcCtx.QuoteState != nil {
+				if err := l.svcCtx.QuoteState.TransitionEntitlementTx(l.ctx, tx, tenant, q.EntitlementNo,
+					campaignBoxEntitlementStatusAvailable, campaignBoxEntitlementStatusLocked,
+					entitlementStateBlob(q.EntitlementNo, campaignBoxEntitlementStatusLocked), "lock entitlement"); err != nil {
+					if errors.Is(err, store.ErrQuoteConflict) {
+						return status.Error(codes.Aborted, "entitlement status changed, retry")
+					}
+					return err
+				}
 			}
 		}
 		out.Status = quoteStatusName(quoteStatusLocked)

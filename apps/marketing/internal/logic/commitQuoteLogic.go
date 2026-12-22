@@ -87,6 +87,16 @@ func (l *CommitQuoteLogic) CommitQuote(in *marketing.CommitQuoteReq) (*marketing
 			if res.RowsAffected == 0 {
 				return status.Error(codes.FailedPrecondition, "coupon is not locked by this quote")
 			}
+			if l.svcCtx.QuoteState != nil {
+				if err := l.svcCtx.QuoteState.TransitionCouponTx(l.ctx, tx, tenant, q.CouponNo,
+					userCouponStatusLocked, userCouponStatusUsed,
+					userCouponStateBlob(q.CouponNo, userCouponStatusUsed), "use coupon"); err != nil {
+					if errors.Is(err, store.ErrQuoteConflict) {
+						return status.Error(codes.Aborted, "coupon status changed, retry")
+					}
+					return err
+				}
+			}
 			if err := writeCouponLedger(l.ctx, tx, tenant, uc, "USE", userCouponStatusLocked, userCouponStatusUsed, token, "订单核销"); err != nil {
 				return err
 			}
@@ -101,6 +111,16 @@ func (l *CommitQuoteLogic) CommitQuote(in *marketing.CommitQuoteReq) (*marketing
 			}
 			if res.RowsAffected == 0 {
 				return status.Error(codes.FailedPrecondition, "entitlement is not locked by this quote")
+			}
+			if l.svcCtx.QuoteState != nil {
+				if err := l.svcCtx.QuoteState.TransitionEntitlementTx(l.ctx, tx, tenant, q.EntitlementNo,
+					campaignBoxEntitlementStatusLocked, campaignBoxEntitlementStatusUsed,
+					entitlementStateBlob(q.EntitlementNo, campaignBoxEntitlementStatusUsed), "use entitlement"); err != nil {
+					if errors.Is(err, store.ErrQuoteConflict) {
+						return status.Error(codes.Aborted, "entitlement status changed, retry")
+					}
+					return err
+				}
 			}
 		}
 		out.Status = quoteStatusName(quoteStatusUsed)
