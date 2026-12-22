@@ -13,6 +13,7 @@ import (
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 )
 
 // recoveryInterval 是外部支付订单恢复扫描间隔。
@@ -43,16 +44,7 @@ func startRecovery(ctx context.Context, svcCtx *svc.ServiceContext) {
 // recoverWalletOrders 扫描长时间停留在中间态的钱包订单（以及外部零现金订单），
 // 按同一状态机继续开奖/发奖，过期未开奖则释放冻结资金和库存。
 func recoverWalletOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
-	var orders []store.Order
-	err := svcCtx.DB.WithContext(ctx).Table("orders").
-		Select("id, tenant_id, request_id, expire_at").
-		Where("order_status IN (?, ?, ?, ?)",
-			store.OrderStatusCreated, store.OrderStatusReserved, store.OrderStatusPaying, store.OrderStatusPaid).
-		Where("updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)").
-		Where("(payment_method = ? OR (cash_fen = 0 AND payment_id = ''))", int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET)).
-		Order("id").
-		Limit(100).
-		Scan(&orders).Error
+	orders, err := listRecoverableWalletOrders(ctx, svcCtx.DB, 100)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("trade wallet recovery scan failed: %v", err)
 		return
@@ -70,6 +62,24 @@ func recoverWalletOrders(ctx context.Context, svcCtx *svc.ServiceContext) {
 			logx.WithContext(orderCtx).Errorf("trade wallet recovery request_id=%s: %v", order.RequestID, err)
 		}
 	}
+}
+
+func listRecoverableWalletOrders(ctx context.Context, db *gorm.DB, limit int) ([]store.Order, error) {
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	var orders []store.Order
+	err := db.WithContext(ctx).Table("orders").
+		Select("id, tenant_id, request_id, expire_at").
+		Where("order_status IN (?, ?, ?, ?, ?)",
+			store.OrderStatusCreated, store.OrderStatusReserved, store.OrderStatusPaying,
+			store.OrderStatusPaid, store.OrderStatusDrawn).
+		Where("updated_at < DATE_SUB(NOW(), INTERVAL 2 MINUTE)").
+		Where("(payment_method = ? OR (cash_fen = 0 AND payment_id = ''))", int32(trade.PaymentMethod_PAYMENT_METHOD_WALLET)).
+		Order("id").
+		Limit(limit).
+		Scan(&orders).Error
+	return orders, err
 }
 
 func recoverExternalOrders(ctx context.Context, svcCtx *svc.ServiceContext, expiryRunner *saga.Runner) {

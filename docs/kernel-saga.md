@@ -169,6 +169,11 @@ trade 当前已接入的 SAGA 类型（统一定义在 `apps/trade/internal/logi
      （`assets.payment_order`：CREATED/PAYING/PAID/REFUNDING/REFUNDED 等）状态机；
      `Hold` / `ReleaseHold` / `CaptureHold`、`CreatePayment` / `MarkPaymentPaid` / `Refund`
      在同一事务内写内核聚合和事件流，历史记录首次迁移时自动补建聚合；
+   - `apps/marketing/internal/store/quote_state.go` 新增营销报价锁
+     （`marketing.quote`：OPEN/LOCKED/USED/RELEASED/EXPIRED，支持释放后重新报价）聚合；
+     `QuoteCheckout` / `LockQuote` / `CommitQuote` / `ReleaseQuote` 在同一事务内写
+     `kernel_aggregates` / `kernel_aggregate_events`；`38_kernel_saga.sql` 同步为
+     `gacha_marketing` 创建内核表；
    - `kernel.GormStore.EnsureTx` / `ExecuteTx` 改为“普通读 + `ON CONFLICT DO NOTHING`
      + 冲突时当前读”，避免高并发创建不同聚合时因唯一键间隙锁产生死锁；
 4. **第四阶段（副作用统一，已完成首版接入）**：
