@@ -12,6 +12,7 @@ import (
 	"lucky/pkg/utils/saga"
 	"lucky/pkg/utils/tenantctx"
 
+	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -404,6 +405,18 @@ func abortWalletOrderSaga(ctx context.Context, svcCtx *svc.ServiceContext, order
 	}
 	return runClosingSagaWithRunner(ctx, svcCtx, nil, SagaTypeOrderAbort, order, reason,
 		store.OrderStatusFailed, store.PaymentStatusUnpaid)
+}
+
+// abortWalletOrderBestEffort 用于已经准备返回原始业务错误的失败分支：
+// 仍把释放/中止动作持久化为 SAGA，失败时由 worker 继续重试。
+func abortWalletOrderBestEffort(ctx context.Context, svcCtx *svc.ServiceContext, order *store.Order, reason string) {
+	if order == nil {
+		return
+	}
+	if _, err := abortWalletOrderSaga(ctx, svcCtx, order, reason); err != nil {
+		// 只记录错误，调用方仍返回原始业务错误。
+		logx.WithContext(ctx).Errorf("abort order saga request_id=%s: %v", order.RequestID, err)
+	}
 }
 
 // CompensatePaidFailure 对已支付但预占/开奖确定失败的订单执行可恢复退款补偿。

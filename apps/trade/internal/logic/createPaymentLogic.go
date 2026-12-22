@@ -161,11 +161,12 @@ func (l *CreatePaymentLogic) prepareGashaponPayment(ctx context.Context, order *
 	})
 	if err != nil {
 		if isDefinite(err) {
-			_ = l.fail(ctx, order, "create payment failed")
+			abortWalletOrderBestEffort(ctx, l.svcCtx, order, "create payment failed")
 		}
 		return nil, err
 	}
 	if payment.Payment == nil {
+		abortWalletOrderBestEffort(ctx, l.svcCtx, order, "create payment returned empty payment")
 		return nil, status.Error(codes.Internal, "create payment returned empty payment")
 	}
 	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, order.AmountFen, order.RequestID)
@@ -292,11 +293,12 @@ func (l *CreatePaymentLogic) prepareInfinitePayment(ctx context.Context, order *
 	})
 	if err != nil {
 		if isDefinite(err) {
-			_ = l.fail(ctx, order, "create payment failed")
+			abortWalletOrderBestEffort(ctx, l.svcCtx, order, "create payment failed")
 		}
 		return nil, err
 	}
 	if payment.Payment == nil {
+		abortWalletOrderBestEffort(ctx, l.svcCtx, order, "create payment returned empty payment")
 		return nil, status.Error(codes.Internal, "create payment returned empty payment")
 	}
 	affected, err := l.svcCtx.Store.MarkPaying(l.ctx, order.RequestID, order.AmountFen, order.RequestID)

@@ -9,6 +9,7 @@ import (
 	infinitepb "lucky/apps/gacha/infinite"
 	"lucky/apps/trade/internal/store"
 	"lucky/apps/trade/trade"
+	"lucky/pkg/utils/saga"
 	"lucky/pkg/utils/tenantctx"
 
 	"google.golang.org/grpc/codes"
@@ -236,21 +237,15 @@ func (l *BuyLogic) holdInfiniteWallet(ctx context.Context, order *store.Order) e
 }
 
 func (l *BuyLogic) abortInfinite(ctx context.Context, order *store.Order, reason string) error {
-	if _, err := l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{
-		RequestId: order.RequestID, Reason: reason,
-	}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
+	inst, err := abortWalletOrderSaga(ctx, l.svcCtx, order, reason)
+	if err != nil {
 		return err
 	}
-	if _, err := l.svcCtx.Assets.ReleaseHold(ctx, &assets.ReleaseHoldRequest{
-		RequestId: LoyaltyHoldID(order.RequestID), Reason: reason,
-	}); err != nil && status.Code(err) != codes.NotFound && status.Code(err) != codes.FailedPrecondition {
-		return err
-	}
-	if err := releaseMarketingQuote(ctx, l.svcCtx, order.RequestID, order.QuoteToken); err != nil {
-		return err
+	if inst == nil || inst.State != saga.StateCompleted {
+		return status.Error(codes.Unavailable, "order abort is pending, retry")
 	}
 	order.QuoteToken = ""
-	return l.fail(ctx, order, reason)
+	return nil
 }
 
 func (l *BuyLogic) responseInfinite(order *store.Order) (*trade.BuyResponse, error) {

@@ -356,12 +356,12 @@ func (l *BuyLogic) reserveStock(ctx context.Context, order *store.Order, expecte
 		// 只有“确定失败”才把订单置失败；网络超时等不确定错误保留 CREATED，
 		// 让同一个 request_id 重试时继续查/继续预占。
 		if isDefinite(err) {
-			_ = l.fail(ctx, order, "reserve failed")
+			abortWalletOrderBestEffort(ctx, l.svcCtx, order, "reserve failed")
 		}
 		return err
 	}
 	if reserve.Order == nil {
-		_ = l.fail(ctx, order, "reserve returned empty order")
+		abortWalletOrderBestEffort(ctx, l.svcCtx, order, "reserve returned empty order")
 		return status.Error(codes.Internal, "reserve returned empty order")
 	}
 	if reserve.Order.AmountFen != expectedAmount {
