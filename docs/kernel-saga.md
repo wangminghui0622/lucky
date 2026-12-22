@@ -220,3 +220,42 @@ go test ./pkg/utils/kernel ./pkg/utils/saga ./apps/trade/internal/store ./apps/t
 $env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_assets?charset=utf8mb4&parseTime=True&loc=UTC'
 go test ./apps/assets/internal/store
 ```
+
+## 7. 扩展业务补齐（相对 server_v2 能力对齐）
+
+1. **管理后台仓储订单**：Gacha 新增 `ListAdminWarehouseOrders`，管理后台新增
+   `GET /console/v2/api/warehouse-orders` 与仓储订单页面，状态映射为
+   1 在库 / 2 已开箱 / 3 已过期 / 4 已发货。
+2. **管理后台支付对账**：执行 `script/sqls/39_payment_reconciliation.sql`；
+   Assets 新增渠道明细、缺失问题表与对账 RPC，管理后台新增
+   `/reconciliation/provider/daily`、`/lines`、`/finalize` 页面与接口。
+3. **吉市（玩家交易市场）**：执行 `script/sqls/40_jishi_market.sql`；
+   Trade 新增挂售、报价、成交结算、售后退货、后台关闭与报价区间配置；
+   Gacha 新增吉仓商品过户 RPC。Gateway 新增 `/gacha/api/v1/trade/*`，
+   管理后台新增 `/console/v2/api/jishi/*` 与吉市订单页面，小程序新增
+   `pages/trade/*`、`services/trade.ts` 与底部吉市入口。
+4. **小程序充值售后**：管理后台退款单表复用为售后申请来源，Gateway 新增
+   `GET/POST /gacha/api/v1/user/after-sales`，小程序新增 `pages/after-sales`。
+5. **对对碰外观预设**：执行 `script/sqls/41_match_face_presets.sql`；
+   Match RPC 新增面画廊/用户面预设/背预设选择接口，Gateway 新增
+   `/memory-match/face-gallery`、`face-groups`、`face-presets*`、`back-presets*`，
+   小程序新增 `pages/memory-match/face-presets` 与 `face-preset-create`。
+
+新增验证命令：
+
+```powershell
+$env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_assets?charset=utf8mb4&parseTime=True&loc=UTC'
+go test ./apps/assets/internal/store -run TestProviderReconciliationFlow -count=1
+
+$env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_trade?charset=utf8mb4&parseTime=True&loc=UTC'
+go test ./apps/trade/internal/store -run TestMarketListingOfferSettlementAndReturn -count=1
+
+$env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_ops?charset=utf8mb4&parseTime=True&loc=UTC'
+go test ./apps/ops/internal/logic -run TestUserAfterSaleFlow -count=1
+
+$env:LUCKY_TEST_MYSQL_DSN='root:we7root@tcp(127.0.0.1:3306)/gacha_play?charset=utf8mb4&parseTime=True&loc=UTC'
+go test ./apps/gacha/internal/match -run TestMemoryMatchFacePresetsAndBackSelection -count=1
+```
+
+阶段五仍保留旧 outbox 存量排空与旧 dispatcher，待生产存量清零并完成进程级联调后再移除；
+当前 `gateway`/`admin-gateway` 已支持 CORS，远程部署与真实 Kafka/支付渠道联调仍待执行。

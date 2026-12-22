@@ -44,6 +44,9 @@
 36_drop_legacy_champion_tables.sql
 37_index_cleanup.sql
 38_kernel_saga.sql
+39_payment_reconciliation.sql
+40_jishi_market.sql
+41_match_face_presets.sql
 ```
 
 核心库：
