@@ -53,6 +53,24 @@ identity -> assets -> catalog -> base -> gacha -> marketing -> task -> trade -> 
   `Idempotency-Key` 等前端自定义请求头；
 - 内网其他机器访问管理后台（9374）或 H5（9375）时，可直接跨域调用 9310/9321。
 
+## 图片上传（COS / 本地磁盘）
+
+管理后台 `POST /console/v2/api/upload` 支持腾讯云 COS，环境变量与 server_v2 保持一致：
+
+```text
+COS_ENABLED=true
+COS_ENDPOINT=https://<bucket>.cos.ap-guangzhou.myqcloud.com
+COS_SECRET_ID=...
+COS_SECRET_KEY=...
+COS_PUBLIC_BASE_URL=https://<bucket>.cos.ap-guangzhou.myqcloud.com   # 可选
+COS_DIR=gacha                                                        # 默认目录，可选
+```
+
+- `COS_ENABLED=true` 且 endpoint/密钥齐全时上传到 COS，返回公网 URL 和 objectKey；
+- 未配置或 `COS_ENABLED=false` 时回退本地 `Upload.Dir`，返回
+  `/console/v2/api/uploads/<name>`，兼容旧部署；
+- 单文件大小受 `Upload.MaxBytes` 限制（默认 10MB），仅允许图片扩展名。
+
 ## 健康检查
 
 脚本：

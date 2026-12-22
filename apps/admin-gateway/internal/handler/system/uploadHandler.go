@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -17,7 +18,11 @@ import (
 
 func UploadFileHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseMultipartForm(svcCtx.Config.Upload.MaxBytes); err != nil {
+		maxBytes := svcCtx.Config.Upload.MaxBytes
+		if maxBytes <= 0 {
+			maxBytes = 10 << 20
+		}
+		if err := r.ParseMultipartForm(maxBytes); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
@@ -32,6 +37,41 @@ func UploadFileHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, fmt.Errorf("不支持的文件类型"))
 			return
 		}
+		prefix := sanitizeUploadDir(r.FormValue("dir"))
+
+		// 配置了 COS 时优先上传对象存储，未配置时回退本地磁盘。
+		if svcCtx.ObjectStorage != nil && svcCtx.ObjectStorage.Enabled() {
+			data, err := io.ReadAll(io.LimitReader(file, maxBytes+1))
+			if err != nil {
+				httpx.ErrorCtx(r.Context(), w, err)
+				return
+			}
+			if int64(len(data)) > maxBytes {
+				httpx.ErrorCtx(r.Context(), w, fmt.Errorf("文件大小超过限制"))
+				return
+			}
+			contentType := strings.TrimSpace(header.Header.Get("Content-Type"))
+			if contentType == "" || contentType == "application/octet-stream" {
+				if byExt := mime.TypeByExtension(ext); byExt != "" {
+					contentType = byExt
+				} else {
+					contentType = http.DetectContentType(data)
+				}
+			}
+			key := svcCtx.ObjectStorage.ObjectKey(header.Filename, r.FormValue("dir"))
+			publicURL, err := svcCtx.ObjectStorage.Upload(r.Context(), key, data, contentType)
+			if err != nil {
+				httpx.ErrorCtx(r.Context(), w, err)
+				return
+			}
+			httpx.OkJsonCtx(r.Context(), w, types.UploadFileResp{
+				ObjectKey: key,
+				Url:       publicURL,
+				Size:      int64(len(data)),
+			})
+			return
+		}
+
 		name, err := randomUploadName()
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
@@ -39,6 +79,9 @@ func UploadFileHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 		name += ext
 		dir := svcCtx.Config.Upload.Dir
+		if dir == "" {
+			dir = "./uploads"
+		}
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
@@ -49,22 +92,21 @@ func UploadFileHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
-		size, copyErr := io.Copy(dst, file)
+		size, copyErr := io.Copy(dst, io.LimitReader(file, maxBytes+1))
 		closeErr := dst.Close()
-		if copyErr != nil {
+		if copyErr != nil || size > maxBytes {
 			_ = os.Remove(target)
-			httpx.ErrorCtx(r.Context(), w, copyErr)
+			if copyErr != nil {
+				httpx.ErrorCtx(r.Context(), w, copyErr)
+				return
+			}
+			httpx.ErrorCtx(r.Context(), w, fmt.Errorf("文件大小超过限制"))
 			return
 		}
 		if closeErr != nil {
 			httpx.ErrorCtx(r.Context(), w, closeErr)
 			return
 		}
-		prefix := strings.TrimSpace(r.FormValue("dir"))
-		if prefix == "" {
-			prefix = "gacha"
-		}
-		prefix = sanitizeUploadDir(prefix)
 		httpx.OkJsonCtx(r.Context(), w, types.UploadFileResp{
 			ObjectKey: prefix + "/" + name,
 			Url:       "/console/v2/api/uploads/" + name,
@@ -85,7 +127,11 @@ func UploadedFileHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-		http.ServeFile(w, r, filepath.Join(svcCtx.Config.Upload.Dir, name))
+		dir := svcCtx.Config.Upload.Dir
+		if dir == "" {
+			dir = "./uploads"
+		}
+		http.ServeFile(w, r, filepath.Join(dir, name))
 	}
 }
 

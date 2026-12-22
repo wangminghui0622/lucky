@@ -12,6 +12,7 @@ import (
 	marketingclient "lucky/apps/marketing/marketingClient"
 	opsclient "lucky/apps/ops/opsClient"
 	taskclient "lucky/apps/task/taskClient"
+	"lucky/pkg/utils/cosx"
 	"lucky/pkg/utils/tenantctx"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -32,12 +33,17 @@ type ServiceContext struct {
 	CatalogRpc       catalogclient.Catalog
 	MarketingRpc     marketingclient.Marketing
 	TaskRpc          taskclient.Task
+	ObjectStorage    cosx.Storage
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
 	gachaRpc := zrpc.MustNewClient(c.GachaRpc, interceptor)
 	auth := middleware.NewConsoleAuthMiddleware(c.AdminToken, c.Console.PublicKeyBase64, c.Console.Issuer, c.Console.Audience)
+	storage, err := cosx.New(cosx.ConfigFromEnv())
+	if err != nil {
+		panic(err)
+	}
 	return &ServiceContext{
 		Config:           c,
 		RequestId:        middleware.NewRequestIdMiddleware().Handle,
@@ -52,5 +58,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		CatalogRpc:       catalogclient.NewCatalog(zrpc.MustNewClient(c.CatalogRpc, interceptor)),
 		MarketingRpc:     marketingclient.NewMarketing(zrpc.MustNewClient(c.MarketingRpc, interceptor)),
 		TaskRpc:          taskclient.NewTask(zrpc.MustNewClient(c.TaskRpc, interceptor)),
+		ObjectStorage:    storage,
 	}
 }
