@@ -45,6 +45,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/payment/routes",
 					Handler: assets.PutPaymentRouteHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/reconciliation/provider/daily",
+					Handler: assets.GetDailyProviderReconciliationHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/reconciliation/provider/lines",
+					Handler: assets.RecordProviderSettlementLinesHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/reconciliation/provider/finalize",
+					Handler: assets.FinalizeDailyProviderReconciliationHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/console/v2/api"),

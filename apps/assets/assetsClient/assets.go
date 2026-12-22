@@ -14,29 +14,40 @@ import (
 )
 
 type (
-	CaptureHoldRequest      = assets.CaptureHoldRequest
-	CaptureHoldResponse     = assets.CaptureHoldResponse
-	CreatePaymentRequest    = assets.CreatePaymentRequest
-	CreditRequest           = assets.CreditRequest
-	CreditResponse          = assets.CreditResponse
-	GetPaymentRequest       = assets.GetPaymentRequest
-	GetWalletRequest        = assets.GetWalletRequest
-	HoldRequest             = assets.HoldRequest
-	HoldResponse            = assets.HoldResponse
-	Ledger                  = assets.Ledger
-	ListLedgersRequest      = assets.ListLedgersRequest
-	ListLedgersResponse     = assets.ListLedgersResponse
-	PaymentCallbackRequest  = assets.PaymentCallbackRequest
-	PaymentCallbackResponse = assets.PaymentCallbackResponse
-	PaymentOrder            = assets.PaymentOrder
-	PaymentResponse         = assets.PaymentResponse
-	RefundOrder             = assets.RefundOrder
-	RefundRequest           = assets.RefundRequest
-	RefundResponse          = assets.RefundResponse
-	ReleaseHoldRequest      = assets.ReleaseHoldRequest
-	ReleaseHoldResponse     = assets.ReleaseHoldResponse
-	Wallet                  = assets.Wallet
-	WalletResponse          = assets.WalletResponse
+	CaptureHoldRequest                          = assets.CaptureHoldRequest
+	CaptureHoldResponse                         = assets.CaptureHoldResponse
+	CreatePaymentRequest                        = assets.CreatePaymentRequest
+	CreditRequest                               = assets.CreditRequest
+	CreditResponse                              = assets.CreditResponse
+	DailyProviderReconciliationResponse         = assets.DailyProviderReconciliationResponse
+	FinalizeDailyProviderReconciliationRequest  = assets.FinalizeDailyProviderReconciliationRequest
+	FinalizeDailyProviderReconciliationResponse = assets.FinalizeDailyProviderReconciliationResponse
+	GetDailyProviderReconciliationRequest       = assets.GetDailyProviderReconciliationRequest
+	GetPaymentRequest                           = assets.GetPaymentRequest
+	GetWalletRequest                            = assets.GetWalletRequest
+	HoldRequest                                 = assets.HoldRequest
+	HoldResponse                                = assets.HoldResponse
+	Ledger                                      = assets.Ledger
+	ListLedgersRequest                          = assets.ListLedgersRequest
+	ListLedgersResponse                         = assets.ListLedgersResponse
+	PaymentCallbackRequest                      = assets.PaymentCallbackRequest
+	PaymentCallbackResponse                     = assets.PaymentCallbackResponse
+	PaymentOrder                                = assets.PaymentOrder
+	PaymentResponse                             = assets.PaymentResponse
+	ProviderReconciliationIssue                 = assets.ProviderReconciliationIssue
+	ProviderReconciliationSummary               = assets.ProviderReconciliationSummary
+	ProviderSettlementLine                      = assets.ProviderSettlementLine
+	ProviderSettlementLineInput                 = assets.ProviderSettlementLineInput
+	RecordProviderSettlementLinesRequest        = assets.RecordProviderSettlementLinesRequest
+	RecordProviderSettlementLinesResponse       = assets.RecordProviderSettlementLinesResponse
+	RecordSettlementLineResult                  = assets.RecordSettlementLineResult
+	RefundOrder                                 = assets.RefundOrder
+	RefundRequest                               = assets.RefundRequest
+	RefundResponse                              = assets.RefundResponse
+	ReleaseHoldRequest                          = assets.ReleaseHoldRequest
+	ReleaseHoldResponse                         = assets.ReleaseHoldResponse
+	Wallet                                      = assets.Wallet
+	WalletResponse                              = assets.WalletResponse
 
 	Assets interface {
 		GetWallet(ctx context.Context, in *GetWalletRequest, opts ...grpc.CallOption) (*WalletResponse, error)
@@ -49,6 +60,9 @@ type (
 		HandlePaymentCallback(ctx context.Context, in *PaymentCallbackRequest, opts ...grpc.CallOption) (*PaymentCallbackResponse, error)
 		Refund(ctx context.Context, in *RefundRequest, opts ...grpc.CallOption) (*RefundResponse, error)
 		ListLedgers(ctx context.Context, in *ListLedgersRequest, opts ...grpc.CallOption) (*ListLedgersResponse, error)
+		GetDailyProviderReconciliation(ctx context.Context, in *GetDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*DailyProviderReconciliationResponse, error)
+		RecordProviderSettlementLines(ctx context.Context, in *RecordProviderSettlementLinesRequest, opts ...grpc.CallOption) (*RecordProviderSettlementLinesResponse, error)
+		FinalizeDailyProviderReconciliation(ctx context.Context, in *FinalizeDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*FinalizeDailyProviderReconciliationResponse, error)
 	}
 
 	defaultAssets struct {
@@ -110,4 +124,19 @@ func (m *defaultAssets) Refund(ctx context.Context, in *RefundRequest, opts ...g
 func (m *defaultAssets) ListLedgers(ctx context.Context, in *ListLedgersRequest, opts ...grpc.CallOption) (*ListLedgersResponse, error) {
 	client := assets.NewAssetsClient(m.cli.Conn())
 	return client.ListLedgers(ctx, in, opts...)
+}
+
+func (m *defaultAssets) GetDailyProviderReconciliation(ctx context.Context, in *GetDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*DailyProviderReconciliationResponse, error) {
+	client := assets.NewAssetsClient(m.cli.Conn())
+	return client.GetDailyProviderReconciliation(ctx, in, opts...)
+}
+
+func (m *defaultAssets) RecordProviderSettlementLines(ctx context.Context, in *RecordProviderSettlementLinesRequest, opts ...grpc.CallOption) (*RecordProviderSettlementLinesResponse, error) {
+	client := assets.NewAssetsClient(m.cli.Conn())
+	return client.RecordProviderSettlementLines(ctx, in, opts...)
+}
+
+func (m *defaultAssets) FinalizeDailyProviderReconciliation(ctx context.Context, in *FinalizeDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*FinalizeDailyProviderReconciliationResponse, error) {
+	client := assets.NewAssetsClient(m.cli.Conn())
+	return client.FinalizeDailyProviderReconciliation(ctx, in, opts...)
 }

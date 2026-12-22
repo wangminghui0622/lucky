@@ -79,6 +79,7 @@
     "customerRefunds": "退款订单列表",
     "customerRecharges": "充值订单列表",
     "customerStoredRefunds": "储值退款订单列表",
+    "paymentReconciliation": "支付对账",
     "customerJishiOrders": "吉市订单列表",
     "customerWalletReset": "重置钱包任务",
     "system": "系统管理",

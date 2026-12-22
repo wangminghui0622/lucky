@@ -218,6 +218,114 @@ message ListLedgersResponse {
   string          next_page_token = 2;
 }
 
+message ProviderReconciliationSummary {
+  uint32 line_count         = 1;
+  uint32 matched_count      = 2;
+  uint32 discrepancy_count  = 3;
+  uint32 open_missing_count = 4;
+  int64  gross_minor        = 5;
+  int64  fee_minor          = 6;
+  int64  net_minor          = 7;
+}
+
+message ProviderSettlementLine {
+  int64  id                        = 1;
+  string line_id                   = 2;
+  string provider_order_id         = 3;
+  int64  gross_minor               = 4;
+  int64  fee_minor                 = 5;
+  int64  net_minor                 = 6;
+  string currency                  = 7;
+  int32  state                     = 8;
+  string discrepancy_code          = 9;
+  int64  order_id                  = 10;
+  int64  attempt_id                = 11;
+  int64  created_at_unix_millis    = 12;
+}
+
+message ProviderReconciliationIssue {
+  int64  id                        = 1;
+  int32  issue_type                = 2;
+  string provider_order_id         = 3;
+  int64  order_id                  = 4;
+  int64  attempt_id                = 5;
+  int64  expected_gross_minor      = 6;
+  string currency                  = 7;
+  bool   resolved                  = 8;
+  int64  resolved_settlement_id    = 9;
+  int64  created_at_unix_millis    = 10;
+  int64  resolved_at_unix_millis   = 11;
+}
+
+message GetDailyProviderReconciliationRequest {
+  int32  provider            = 1;
+  string merchant_account_id = 2;
+  string settlement_date     = 3;
+}
+
+message DailyProviderReconciliationResponse {
+  int32                          provider             = 1;
+  string                         provider_name        = 2;
+  string                         merchant_account_id  = 3;
+  string                         settlement_date      = 4;
+  ProviderReconciliationSummary  summary              = 5;
+  repeated ProviderSettlementLine      lines          = 6;
+  repeated ProviderReconciliationIssue issues         = 7;
+}
+
+message ProviderSettlementLineInput {
+  string line_id           = 1;
+  string provider_order_id = 2;
+  int64  gross_minor       = 3;
+  int64  fee_minor         = 4;
+  int64  net_minor         = 5;
+  string currency          = 6;
+}
+
+message RecordProviderSettlementLinesRequest {
+  int32  provider            = 1;
+  string merchant_account_id = 2;
+  string settlement_date     = 3;
+  repeated ProviderSettlementLineInput lines = 4;
+}
+
+message RecordSettlementLineResult {
+  string line_id           = 1;
+  string provider_order_id = 2;
+  bool   ok                = 3;
+  string error             = 4;
+  int64  settlement_id     = 5;
+  int64  order_id          = 6;
+  int64  attempt_id        = 7;
+  string state             = 8;
+  string discrepancy_code  = 9;
+  bool   replay            = 10;
+}
+
+message RecordProviderSettlementLinesResponse {
+  uint32 success_count = 1;
+  uint32 failure_count = 2;
+  repeated RecordSettlementLineResult results = 3;
+}
+
+message FinalizeDailyProviderReconciliationRequest {
+  int32  provider            = 1;
+  string merchant_account_id = 2;
+  string settlement_date     = 3;
+}
+
+message FinalizeDailyProviderReconciliationResponse {
+  int32  provider                    = 1;
+  string provider_name               = 2;
+  string merchant_account_id         = 3;
+  string settlement_date             = 4;
+  int64  paid_from_unix_millis       = 5;
+  int64  paid_to_unix_millis         = 6;
+  uint32 scanned_paid_attempt_count  = 7;
+  uint32 new_issue_count             = 8;
+  uint32 open_missing_count          = 9;
+}
+
 service Assets {
   rpc GetWallet(GetWalletRequest) returns (WalletResponse);
   rpc Hold(HoldRequest) returns (HoldResponse);
@@ -231,4 +339,8 @@ service Assets {
   rpc Refund(RefundRequest) returns (RefundResponse);
 
   rpc ListLedgers(ListLedgersRequest) returns (ListLedgersResponse);
+
+  rpc GetDailyProviderReconciliation(GetDailyProviderReconciliationRequest) returns (DailyProviderReconciliationResponse);
+  rpc RecordProviderSettlementLines(RecordProviderSettlementLinesRequest) returns (RecordProviderSettlementLinesResponse);
+  rpc FinalizeDailyProviderReconciliation(FinalizeDailyProviderReconciliationRequest) returns (FinalizeDailyProviderReconciliationResponse);
 }

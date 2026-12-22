@@ -1897,6 +1897,1002 @@ func (x *ListLedgersResponse) GetNextPageToken() string {
 	return ""
 }
 
+type ProviderReconciliationSummary struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	LineCount        uint32                 `protobuf:"varint,1,opt,name=line_count,json=lineCount,proto3" json:"line_count,omitempty"`
+	MatchedCount     uint32                 `protobuf:"varint,2,opt,name=matched_count,json=matchedCount,proto3" json:"matched_count,omitempty"`
+	DiscrepancyCount uint32                 `protobuf:"varint,3,opt,name=discrepancy_count,json=discrepancyCount,proto3" json:"discrepancy_count,omitempty"`
+	OpenMissingCount uint32                 `protobuf:"varint,4,opt,name=open_missing_count,json=openMissingCount,proto3" json:"open_missing_count,omitempty"`
+	GrossMinor       int64                  `protobuf:"varint,5,opt,name=gross_minor,json=grossMinor,proto3" json:"gross_minor,omitempty"`
+	FeeMinor         int64                  `protobuf:"varint,6,opt,name=fee_minor,json=feeMinor,proto3" json:"fee_minor,omitempty"`
+	NetMinor         int64                  `protobuf:"varint,7,opt,name=net_minor,json=netMinor,proto3" json:"net_minor,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ProviderReconciliationSummary) Reset() {
+	*x = ProviderReconciliationSummary{}
+	mi := &file_assets_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProviderReconciliationSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProviderReconciliationSummary) ProtoMessage() {}
+
+func (x *ProviderReconciliationSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProviderReconciliationSummary.ProtoReflect.Descriptor instead.
+func (*ProviderReconciliationSummary) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ProviderReconciliationSummary) GetLineCount() uint32 {
+	if x != nil {
+		return x.LineCount
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationSummary) GetMatchedCount() uint32 {
+	if x != nil {
+		return x.MatchedCount
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationSummary) GetDiscrepancyCount() uint32 {
+	if x != nil {
+		return x.DiscrepancyCount
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationSummary) GetOpenMissingCount() uint32 {
+	if x != nil {
+		return x.OpenMissingCount
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationSummary) GetGrossMinor() int64 {
+	if x != nil {
+		return x.GrossMinor
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationSummary) GetFeeMinor() int64 {
+	if x != nil {
+		return x.FeeMinor
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationSummary) GetNetMinor() int64 {
+	if x != nil {
+		return x.NetMinor
+	}
+	return 0
+}
+
+type ProviderSettlementLine struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	LineId              string                 `protobuf:"bytes,2,opt,name=line_id,json=lineId,proto3" json:"line_id,omitempty"`
+	ProviderOrderId     string                 `protobuf:"bytes,3,opt,name=provider_order_id,json=providerOrderId,proto3" json:"provider_order_id,omitempty"`
+	GrossMinor          int64                  `protobuf:"varint,4,opt,name=gross_minor,json=grossMinor,proto3" json:"gross_minor,omitempty"`
+	FeeMinor            int64                  `protobuf:"varint,5,opt,name=fee_minor,json=feeMinor,proto3" json:"fee_minor,omitempty"`
+	NetMinor            int64                  `protobuf:"varint,6,opt,name=net_minor,json=netMinor,proto3" json:"net_minor,omitempty"`
+	Currency            string                 `protobuf:"bytes,7,opt,name=currency,proto3" json:"currency,omitempty"`
+	State               int32                  `protobuf:"varint,8,opt,name=state,proto3" json:"state,omitempty"`
+	DiscrepancyCode     string                 `protobuf:"bytes,9,opt,name=discrepancy_code,json=discrepancyCode,proto3" json:"discrepancy_code,omitempty"`
+	OrderId             int64                  `protobuf:"varint,10,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	AttemptId           int64                  `protobuf:"varint,11,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
+	CreatedAtUnixMillis int64                  `protobuf:"varint,12,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *ProviderSettlementLine) Reset() {
+	*x = ProviderSettlementLine{}
+	mi := &file_assets_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProviderSettlementLine) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProviderSettlementLine) ProtoMessage() {}
+
+func (x *ProviderSettlementLine) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProviderSettlementLine.ProtoReflect.Descriptor instead.
+func (*ProviderSettlementLine) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ProviderSettlementLine) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLine) GetLineId() string {
+	if x != nil {
+		return x.LineId
+	}
+	return ""
+}
+
+func (x *ProviderSettlementLine) GetProviderOrderId() string {
+	if x != nil {
+		return x.ProviderOrderId
+	}
+	return ""
+}
+
+func (x *ProviderSettlementLine) GetGrossMinor() int64 {
+	if x != nil {
+		return x.GrossMinor
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLine) GetFeeMinor() int64 {
+	if x != nil {
+		return x.FeeMinor
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLine) GetNetMinor() int64 {
+	if x != nil {
+		return x.NetMinor
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLine) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *ProviderSettlementLine) GetState() int32 {
+	if x != nil {
+		return x.State
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLine) GetDiscrepancyCode() string {
+	if x != nil {
+		return x.DiscrepancyCode
+	}
+	return ""
+}
+
+func (x *ProviderSettlementLine) GetOrderId() int64 {
+	if x != nil {
+		return x.OrderId
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLine) GetAttemptId() int64 {
+	if x != nil {
+		return x.AttemptId
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLine) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+type ProviderReconciliationIssue struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Id                   int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	IssueType            int32                  `protobuf:"varint,2,opt,name=issue_type,json=issueType,proto3" json:"issue_type,omitempty"`
+	ProviderOrderId      string                 `protobuf:"bytes,3,opt,name=provider_order_id,json=providerOrderId,proto3" json:"provider_order_id,omitempty"`
+	OrderId              int64                  `protobuf:"varint,4,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	AttemptId            int64                  `protobuf:"varint,5,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
+	ExpectedGrossMinor   int64                  `protobuf:"varint,6,opt,name=expected_gross_minor,json=expectedGrossMinor,proto3" json:"expected_gross_minor,omitempty"`
+	Currency             string                 `protobuf:"bytes,7,opt,name=currency,proto3" json:"currency,omitempty"`
+	Resolved             bool                   `protobuf:"varint,8,opt,name=resolved,proto3" json:"resolved,omitempty"`
+	ResolvedSettlementId int64                  `protobuf:"varint,9,opt,name=resolved_settlement_id,json=resolvedSettlementId,proto3" json:"resolved_settlement_id,omitempty"`
+	CreatedAtUnixMillis  int64                  `protobuf:"varint,10,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	ResolvedAtUnixMillis int64                  `protobuf:"varint,11,opt,name=resolved_at_unix_millis,json=resolvedAtUnixMillis,proto3" json:"resolved_at_unix_millis,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *ProviderReconciliationIssue) Reset() {
+	*x = ProviderReconciliationIssue{}
+	mi := &file_assets_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProviderReconciliationIssue) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProviderReconciliationIssue) ProtoMessage() {}
+
+func (x *ProviderReconciliationIssue) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProviderReconciliationIssue.ProtoReflect.Descriptor instead.
+func (*ProviderReconciliationIssue) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ProviderReconciliationIssue) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationIssue) GetIssueType() int32 {
+	if x != nil {
+		return x.IssueType
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationIssue) GetProviderOrderId() string {
+	if x != nil {
+		return x.ProviderOrderId
+	}
+	return ""
+}
+
+func (x *ProviderReconciliationIssue) GetOrderId() int64 {
+	if x != nil {
+		return x.OrderId
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationIssue) GetAttemptId() int64 {
+	if x != nil {
+		return x.AttemptId
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationIssue) GetExpectedGrossMinor() int64 {
+	if x != nil {
+		return x.ExpectedGrossMinor
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationIssue) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+func (x *ProviderReconciliationIssue) GetResolved() bool {
+	if x != nil {
+		return x.Resolved
+	}
+	return false
+}
+
+func (x *ProviderReconciliationIssue) GetResolvedSettlementId() int64 {
+	if x != nil {
+		return x.ResolvedSettlementId
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationIssue) GetCreatedAtUnixMillis() int64 {
+	if x != nil {
+		return x.CreatedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *ProviderReconciliationIssue) GetResolvedAtUnixMillis() int64 {
+	if x != nil {
+		return x.ResolvedAtUnixMillis
+	}
+	return 0
+}
+
+type GetDailyProviderReconciliationRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Provider          int32                  `protobuf:"varint,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	MerchantAccountId string                 `protobuf:"bytes,2,opt,name=merchant_account_id,json=merchantAccountId,proto3" json:"merchant_account_id,omitempty"`
+	SettlementDate    string                 `protobuf:"bytes,3,opt,name=settlement_date,json=settlementDate,proto3" json:"settlement_date,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GetDailyProviderReconciliationRequest) Reset() {
+	*x = GetDailyProviderReconciliationRequest{}
+	mi := &file_assets_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDailyProviderReconciliationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDailyProviderReconciliationRequest) ProtoMessage() {}
+
+func (x *GetDailyProviderReconciliationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDailyProviderReconciliationRequest.ProtoReflect.Descriptor instead.
+func (*GetDailyProviderReconciliationRequest) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *GetDailyProviderReconciliationRequest) GetProvider() int32 {
+	if x != nil {
+		return x.Provider
+	}
+	return 0
+}
+
+func (x *GetDailyProviderReconciliationRequest) GetMerchantAccountId() string {
+	if x != nil {
+		return x.MerchantAccountId
+	}
+	return ""
+}
+
+func (x *GetDailyProviderReconciliationRequest) GetSettlementDate() string {
+	if x != nil {
+		return x.SettlementDate
+	}
+	return ""
+}
+
+type DailyProviderReconciliationResponse struct {
+	state             protoimpl.MessageState         `protogen:"open.v1"`
+	Provider          int32                          `protobuf:"varint,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	ProviderName      string                         `protobuf:"bytes,2,opt,name=provider_name,json=providerName,proto3" json:"provider_name,omitempty"`
+	MerchantAccountId string                         `protobuf:"bytes,3,opt,name=merchant_account_id,json=merchantAccountId,proto3" json:"merchant_account_id,omitempty"`
+	SettlementDate    string                         `protobuf:"bytes,4,opt,name=settlement_date,json=settlementDate,proto3" json:"settlement_date,omitempty"`
+	Summary           *ProviderReconciliationSummary `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"`
+	Lines             []*ProviderSettlementLine      `protobuf:"bytes,6,rep,name=lines,proto3" json:"lines,omitempty"`
+	Issues            []*ProviderReconciliationIssue `protobuf:"bytes,7,rep,name=issues,proto3" json:"issues,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *DailyProviderReconciliationResponse) Reset() {
+	*x = DailyProviderReconciliationResponse{}
+	mi := &file_assets_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DailyProviderReconciliationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DailyProviderReconciliationResponse) ProtoMessage() {}
+
+func (x *DailyProviderReconciliationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DailyProviderReconciliationResponse.ProtoReflect.Descriptor instead.
+func (*DailyProviderReconciliationResponse) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *DailyProviderReconciliationResponse) GetProvider() int32 {
+	if x != nil {
+		return x.Provider
+	}
+	return 0
+}
+
+func (x *DailyProviderReconciliationResponse) GetProviderName() string {
+	if x != nil {
+		return x.ProviderName
+	}
+	return ""
+}
+
+func (x *DailyProviderReconciliationResponse) GetMerchantAccountId() string {
+	if x != nil {
+		return x.MerchantAccountId
+	}
+	return ""
+}
+
+func (x *DailyProviderReconciliationResponse) GetSettlementDate() string {
+	if x != nil {
+		return x.SettlementDate
+	}
+	return ""
+}
+
+func (x *DailyProviderReconciliationResponse) GetSummary() *ProviderReconciliationSummary {
+	if x != nil {
+		return x.Summary
+	}
+	return nil
+}
+
+func (x *DailyProviderReconciliationResponse) GetLines() []*ProviderSettlementLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+func (x *DailyProviderReconciliationResponse) GetIssues() []*ProviderReconciliationIssue {
+	if x != nil {
+		return x.Issues
+	}
+	return nil
+}
+
+type ProviderSettlementLineInput struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	LineId          string                 `protobuf:"bytes,1,opt,name=line_id,json=lineId,proto3" json:"line_id,omitempty"`
+	ProviderOrderId string                 `protobuf:"bytes,2,opt,name=provider_order_id,json=providerOrderId,proto3" json:"provider_order_id,omitempty"`
+	GrossMinor      int64                  `protobuf:"varint,3,opt,name=gross_minor,json=grossMinor,proto3" json:"gross_minor,omitempty"`
+	FeeMinor        int64                  `protobuf:"varint,4,opt,name=fee_minor,json=feeMinor,proto3" json:"fee_minor,omitempty"`
+	NetMinor        int64                  `protobuf:"varint,5,opt,name=net_minor,json=netMinor,proto3" json:"net_minor,omitempty"`
+	Currency        string                 `protobuf:"bytes,6,opt,name=currency,proto3" json:"currency,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ProviderSettlementLineInput) Reset() {
+	*x = ProviderSettlementLineInput{}
+	mi := &file_assets_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProviderSettlementLineInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProviderSettlementLineInput) ProtoMessage() {}
+
+func (x *ProviderSettlementLineInput) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProviderSettlementLineInput.ProtoReflect.Descriptor instead.
+func (*ProviderSettlementLineInput) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ProviderSettlementLineInput) GetLineId() string {
+	if x != nil {
+		return x.LineId
+	}
+	return ""
+}
+
+func (x *ProviderSettlementLineInput) GetProviderOrderId() string {
+	if x != nil {
+		return x.ProviderOrderId
+	}
+	return ""
+}
+
+func (x *ProviderSettlementLineInput) GetGrossMinor() int64 {
+	if x != nil {
+		return x.GrossMinor
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLineInput) GetFeeMinor() int64 {
+	if x != nil {
+		return x.FeeMinor
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLineInput) GetNetMinor() int64 {
+	if x != nil {
+		return x.NetMinor
+	}
+	return 0
+}
+
+func (x *ProviderSettlementLineInput) GetCurrency() string {
+	if x != nil {
+		return x.Currency
+	}
+	return ""
+}
+
+type RecordProviderSettlementLinesRequest struct {
+	state             protoimpl.MessageState         `protogen:"open.v1"`
+	Provider          int32                          `protobuf:"varint,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	MerchantAccountId string                         `protobuf:"bytes,2,opt,name=merchant_account_id,json=merchantAccountId,proto3" json:"merchant_account_id,omitempty"`
+	SettlementDate    string                         `protobuf:"bytes,3,opt,name=settlement_date,json=settlementDate,proto3" json:"settlement_date,omitempty"`
+	Lines             []*ProviderSettlementLineInput `protobuf:"bytes,4,rep,name=lines,proto3" json:"lines,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *RecordProviderSettlementLinesRequest) Reset() {
+	*x = RecordProviderSettlementLinesRequest{}
+	mi := &file_assets_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordProviderSettlementLinesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordProviderSettlementLinesRequest) ProtoMessage() {}
+
+func (x *RecordProviderSettlementLinesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordProviderSettlementLinesRequest.ProtoReflect.Descriptor instead.
+func (*RecordProviderSettlementLinesRequest) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *RecordProviderSettlementLinesRequest) GetProvider() int32 {
+	if x != nil {
+		return x.Provider
+	}
+	return 0
+}
+
+func (x *RecordProviderSettlementLinesRequest) GetMerchantAccountId() string {
+	if x != nil {
+		return x.MerchantAccountId
+	}
+	return ""
+}
+
+func (x *RecordProviderSettlementLinesRequest) GetSettlementDate() string {
+	if x != nil {
+		return x.SettlementDate
+	}
+	return ""
+}
+
+func (x *RecordProviderSettlementLinesRequest) GetLines() []*ProviderSettlementLineInput {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+type RecordSettlementLineResult struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	LineId          string                 `protobuf:"bytes,1,opt,name=line_id,json=lineId,proto3" json:"line_id,omitempty"`
+	ProviderOrderId string                 `protobuf:"bytes,2,opt,name=provider_order_id,json=providerOrderId,proto3" json:"provider_order_id,omitempty"`
+	Ok              bool                   `protobuf:"varint,3,opt,name=ok,proto3" json:"ok,omitempty"`
+	Error           string                 `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	SettlementId    int64                  `protobuf:"varint,5,opt,name=settlement_id,json=settlementId,proto3" json:"settlement_id,omitempty"`
+	OrderId         int64                  `protobuf:"varint,6,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	AttemptId       int64                  `protobuf:"varint,7,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
+	State           string                 `protobuf:"bytes,8,opt,name=state,proto3" json:"state,omitempty"`
+	DiscrepancyCode string                 `protobuf:"bytes,9,opt,name=discrepancy_code,json=discrepancyCode,proto3" json:"discrepancy_code,omitempty"`
+	Replay          bool                   `protobuf:"varint,10,opt,name=replay,proto3" json:"replay,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *RecordSettlementLineResult) Reset() {
+	*x = RecordSettlementLineResult{}
+	mi := &file_assets_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordSettlementLineResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordSettlementLineResult) ProtoMessage() {}
+
+func (x *RecordSettlementLineResult) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordSettlementLineResult.ProtoReflect.Descriptor instead.
+func (*RecordSettlementLineResult) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *RecordSettlementLineResult) GetLineId() string {
+	if x != nil {
+		return x.LineId
+	}
+	return ""
+}
+
+func (x *RecordSettlementLineResult) GetProviderOrderId() string {
+	if x != nil {
+		return x.ProviderOrderId
+	}
+	return ""
+}
+
+func (x *RecordSettlementLineResult) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *RecordSettlementLineResult) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *RecordSettlementLineResult) GetSettlementId() int64 {
+	if x != nil {
+		return x.SettlementId
+	}
+	return 0
+}
+
+func (x *RecordSettlementLineResult) GetOrderId() int64 {
+	if x != nil {
+		return x.OrderId
+	}
+	return 0
+}
+
+func (x *RecordSettlementLineResult) GetAttemptId() int64 {
+	if x != nil {
+		return x.AttemptId
+	}
+	return 0
+}
+
+func (x *RecordSettlementLineResult) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *RecordSettlementLineResult) GetDiscrepancyCode() string {
+	if x != nil {
+		return x.DiscrepancyCode
+	}
+	return ""
+}
+
+func (x *RecordSettlementLineResult) GetReplay() bool {
+	if x != nil {
+		return x.Replay
+	}
+	return false
+}
+
+type RecordProviderSettlementLinesResponse struct {
+	state         protoimpl.MessageState        `protogen:"open.v1"`
+	SuccessCount  uint32                        `protobuf:"varint,1,opt,name=success_count,json=successCount,proto3" json:"success_count,omitempty"`
+	FailureCount  uint32                        `protobuf:"varint,2,opt,name=failure_count,json=failureCount,proto3" json:"failure_count,omitempty"`
+	Results       []*RecordSettlementLineResult `protobuf:"bytes,3,rep,name=results,proto3" json:"results,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordProviderSettlementLinesResponse) Reset() {
+	*x = RecordProviderSettlementLinesResponse{}
+	mi := &file_assets_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordProviderSettlementLinesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordProviderSettlementLinesResponse) ProtoMessage() {}
+
+func (x *RecordProviderSettlementLinesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordProviderSettlementLinesResponse.ProtoReflect.Descriptor instead.
+func (*RecordProviderSettlementLinesResponse) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *RecordProviderSettlementLinesResponse) GetSuccessCount() uint32 {
+	if x != nil {
+		return x.SuccessCount
+	}
+	return 0
+}
+
+func (x *RecordProviderSettlementLinesResponse) GetFailureCount() uint32 {
+	if x != nil {
+		return x.FailureCount
+	}
+	return 0
+}
+
+func (x *RecordProviderSettlementLinesResponse) GetResults() []*RecordSettlementLineResult {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
+type FinalizeDailyProviderReconciliationRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Provider          int32                  `protobuf:"varint,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	MerchantAccountId string                 `protobuf:"bytes,2,opt,name=merchant_account_id,json=merchantAccountId,proto3" json:"merchant_account_id,omitempty"`
+	SettlementDate    string                 `protobuf:"bytes,3,opt,name=settlement_date,json=settlementDate,proto3" json:"settlement_date,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *FinalizeDailyProviderReconciliationRequest) Reset() {
+	*x = FinalizeDailyProviderReconciliationRequest{}
+	mi := &file_assets_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FinalizeDailyProviderReconciliationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FinalizeDailyProviderReconciliationRequest) ProtoMessage() {}
+
+func (x *FinalizeDailyProviderReconciliationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FinalizeDailyProviderReconciliationRequest.ProtoReflect.Descriptor instead.
+func (*FinalizeDailyProviderReconciliationRequest) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *FinalizeDailyProviderReconciliationRequest) GetProvider() int32 {
+	if x != nil {
+		return x.Provider
+	}
+	return 0
+}
+
+func (x *FinalizeDailyProviderReconciliationRequest) GetMerchantAccountId() string {
+	if x != nil {
+		return x.MerchantAccountId
+	}
+	return ""
+}
+
+func (x *FinalizeDailyProviderReconciliationRequest) GetSettlementDate() string {
+	if x != nil {
+		return x.SettlementDate
+	}
+	return ""
+}
+
+type FinalizeDailyProviderReconciliationResponse struct {
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	Provider                int32                  `protobuf:"varint,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	ProviderName            string                 `protobuf:"bytes,2,opt,name=provider_name,json=providerName,proto3" json:"provider_name,omitempty"`
+	MerchantAccountId       string                 `protobuf:"bytes,3,opt,name=merchant_account_id,json=merchantAccountId,proto3" json:"merchant_account_id,omitempty"`
+	SettlementDate          string                 `protobuf:"bytes,4,opt,name=settlement_date,json=settlementDate,proto3" json:"settlement_date,omitempty"`
+	PaidFromUnixMillis      int64                  `protobuf:"varint,5,opt,name=paid_from_unix_millis,json=paidFromUnixMillis,proto3" json:"paid_from_unix_millis,omitempty"`
+	PaidToUnixMillis        int64                  `protobuf:"varint,6,opt,name=paid_to_unix_millis,json=paidToUnixMillis,proto3" json:"paid_to_unix_millis,omitempty"`
+	ScannedPaidAttemptCount uint32                 `protobuf:"varint,7,opt,name=scanned_paid_attempt_count,json=scannedPaidAttemptCount,proto3" json:"scanned_paid_attempt_count,omitempty"`
+	NewIssueCount           uint32                 `protobuf:"varint,8,opt,name=new_issue_count,json=newIssueCount,proto3" json:"new_issue_count,omitempty"`
+	OpenMissingCount        uint32                 `protobuf:"varint,9,opt,name=open_missing_count,json=openMissingCount,proto3" json:"open_missing_count,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) Reset() {
+	*x = FinalizeDailyProviderReconciliationResponse{}
+	mi := &file_assets_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FinalizeDailyProviderReconciliationResponse) ProtoMessage() {}
+
+func (x *FinalizeDailyProviderReconciliationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_assets_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FinalizeDailyProviderReconciliationResponse.ProtoReflect.Descriptor instead.
+func (*FinalizeDailyProviderReconciliationResponse) Descriptor() ([]byte, []int) {
+	return file_assets_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetProvider() int32 {
+	if x != nil {
+		return x.Provider
+	}
+	return 0
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetProviderName() string {
+	if x != nil {
+		return x.ProviderName
+	}
+	return ""
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetMerchantAccountId() string {
+	if x != nil {
+		return x.MerchantAccountId
+	}
+	return ""
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetSettlementDate() string {
+	if x != nil {
+		return x.SettlementDate
+	}
+	return ""
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetPaidFromUnixMillis() int64 {
+	if x != nil {
+		return x.PaidFromUnixMillis
+	}
+	return 0
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetPaidToUnixMillis() int64 {
+	if x != nil {
+		return x.PaidToUnixMillis
+	}
+	return 0
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetScannedPaidAttemptCount() uint32 {
+	if x != nil {
+		return x.ScannedPaidAttemptCount
+	}
+	return 0
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetNewIssueCount() uint32 {
+	if x != nil {
+		return x.NewIssueCount
+	}
+	return 0
+}
+
+func (x *FinalizeDailyProviderReconciliationResponse) GetOpenMissingCount() uint32 {
+	if x != nil {
+		return x.OpenMissingCount
+	}
+	return 0
+}
+
 var File_assets_proto protoreflect.FileDescriptor
 
 const file_assets_proto_rawDesc = "" +
@@ -2058,7 +3054,104 @@ const file_assets_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\"g\n" +
 	"\x13ListLedgersResponse\x12(\n" +
 	"\aledgers\x18\x01 \x03(\v2\x0e.assets.LedgerR\aledgers\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*\xaa\x01\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x99\x02\n" +
+	"\x1dProviderReconciliationSummary\x12\x1d\n" +
+	"\n" +
+	"line_count\x18\x01 \x01(\rR\tlineCount\x12#\n" +
+	"\rmatched_count\x18\x02 \x01(\rR\fmatchedCount\x12+\n" +
+	"\x11discrepancy_count\x18\x03 \x01(\rR\x10discrepancyCount\x12,\n" +
+	"\x12open_missing_count\x18\x04 \x01(\rR\x10openMissingCount\x12\x1f\n" +
+	"\vgross_minor\x18\x05 \x01(\x03R\n" +
+	"grossMinor\x12\x1b\n" +
+	"\tfee_minor\x18\x06 \x01(\x03R\bfeeMinor\x12\x1b\n" +
+	"\tnet_minor\x18\a \x01(\x03R\bnetMinor\"\x94\x03\n" +
+	"\x16ProviderSettlementLine\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\aline_id\x18\x02 \x01(\tR\x06lineId\x12*\n" +
+	"\x11provider_order_id\x18\x03 \x01(\tR\x0fproviderOrderId\x12\x1f\n" +
+	"\vgross_minor\x18\x04 \x01(\x03R\n" +
+	"grossMinor\x12\x1b\n" +
+	"\tfee_minor\x18\x05 \x01(\x03R\bfeeMinor\x12\x1b\n" +
+	"\tnet_minor\x18\x06 \x01(\x03R\bnetMinor\x12\x1a\n" +
+	"\bcurrency\x18\a \x01(\tR\bcurrency\x12\x14\n" +
+	"\x05state\x18\b \x01(\x05R\x05state\x12)\n" +
+	"\x10discrepancy_code\x18\t \x01(\tR\x0fdiscrepancyCode\x12\x19\n" +
+	"\border_id\x18\n" +
+	" \x01(\x03R\aorderId\x12\x1d\n" +
+	"\n" +
+	"attempt_id\x18\v \x01(\x03R\tattemptId\x123\n" +
+	"\x16created_at_unix_millis\x18\f \x01(\x03R\x13createdAtUnixMillis\"\xbe\x03\n" +
+	"\x1bProviderReconciliationIssue\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
+	"\n" +
+	"issue_type\x18\x02 \x01(\x05R\tissueType\x12*\n" +
+	"\x11provider_order_id\x18\x03 \x01(\tR\x0fproviderOrderId\x12\x19\n" +
+	"\border_id\x18\x04 \x01(\x03R\aorderId\x12\x1d\n" +
+	"\n" +
+	"attempt_id\x18\x05 \x01(\x03R\tattemptId\x120\n" +
+	"\x14expected_gross_minor\x18\x06 \x01(\x03R\x12expectedGrossMinor\x12\x1a\n" +
+	"\bcurrency\x18\a \x01(\tR\bcurrency\x12\x1a\n" +
+	"\bresolved\x18\b \x01(\bR\bresolved\x124\n" +
+	"\x16resolved_settlement_id\x18\t \x01(\x03R\x14resolvedSettlementId\x123\n" +
+	"\x16created_at_unix_millis\x18\n" +
+	" \x01(\x03R\x13createdAtUnixMillis\x125\n" +
+	"\x17resolved_at_unix_millis\x18\v \x01(\x03R\x14resolvedAtUnixMillis\"\x9c\x01\n" +
+	"%GetDailyProviderReconciliationRequest\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\x05R\bprovider\x12.\n" +
+	"\x13merchant_account_id\x18\x02 \x01(\tR\x11merchantAccountId\x12'\n" +
+	"\x0fsettlement_date\x18\x03 \x01(\tR\x0esettlementDate\"\xf3\x02\n" +
+	"#DailyProviderReconciliationResponse\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\x05R\bprovider\x12#\n" +
+	"\rprovider_name\x18\x02 \x01(\tR\fproviderName\x12.\n" +
+	"\x13merchant_account_id\x18\x03 \x01(\tR\x11merchantAccountId\x12'\n" +
+	"\x0fsettlement_date\x18\x04 \x01(\tR\x0esettlementDate\x12?\n" +
+	"\asummary\x18\x05 \x01(\v2%.assets.ProviderReconciliationSummaryR\asummary\x124\n" +
+	"\x05lines\x18\x06 \x03(\v2\x1e.assets.ProviderSettlementLineR\x05lines\x12;\n" +
+	"\x06issues\x18\a \x03(\v2#.assets.ProviderReconciliationIssueR\x06issues\"\xd9\x01\n" +
+	"\x1bProviderSettlementLineInput\x12\x17\n" +
+	"\aline_id\x18\x01 \x01(\tR\x06lineId\x12*\n" +
+	"\x11provider_order_id\x18\x02 \x01(\tR\x0fproviderOrderId\x12\x1f\n" +
+	"\vgross_minor\x18\x03 \x01(\x03R\n" +
+	"grossMinor\x12\x1b\n" +
+	"\tfee_minor\x18\x04 \x01(\x03R\bfeeMinor\x12\x1b\n" +
+	"\tnet_minor\x18\x05 \x01(\x03R\bnetMinor\x12\x1a\n" +
+	"\bcurrency\x18\x06 \x01(\tR\bcurrency\"\xd6\x01\n" +
+	"$RecordProviderSettlementLinesRequest\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\x05R\bprovider\x12.\n" +
+	"\x13merchant_account_id\x18\x02 \x01(\tR\x11merchantAccountId\x12'\n" +
+	"\x0fsettlement_date\x18\x03 \x01(\tR\x0esettlementDate\x129\n" +
+	"\x05lines\x18\x04 \x03(\v2#.assets.ProviderSettlementLineInputR\x05lines\"\xbf\x02\n" +
+	"\x1aRecordSettlementLineResult\x12\x17\n" +
+	"\aline_id\x18\x01 \x01(\tR\x06lineId\x12*\n" +
+	"\x11provider_order_id\x18\x02 \x01(\tR\x0fproviderOrderId\x12\x0e\n" +
+	"\x02ok\x18\x03 \x01(\bR\x02ok\x12\x14\n" +
+	"\x05error\x18\x04 \x01(\tR\x05error\x12#\n" +
+	"\rsettlement_id\x18\x05 \x01(\x03R\fsettlementId\x12\x19\n" +
+	"\border_id\x18\x06 \x01(\x03R\aorderId\x12\x1d\n" +
+	"\n" +
+	"attempt_id\x18\a \x01(\x03R\tattemptId\x12\x14\n" +
+	"\x05state\x18\b \x01(\tR\x05state\x12)\n" +
+	"\x10discrepancy_code\x18\t \x01(\tR\x0fdiscrepancyCode\x12\x16\n" +
+	"\x06replay\x18\n" +
+	" \x01(\bR\x06replay\"\xaf\x01\n" +
+	"%RecordProviderSettlementLinesResponse\x12#\n" +
+	"\rsuccess_count\x18\x01 \x01(\rR\fsuccessCount\x12#\n" +
+	"\rfailure_count\x18\x02 \x01(\rR\ffailureCount\x12<\n" +
+	"\aresults\x18\x03 \x03(\v2\".assets.RecordSettlementLineResultR\aresults\"\xa1\x01\n" +
+	"*FinalizeDailyProviderReconciliationRequest\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\x05R\bprovider\x12.\n" +
+	"\x13merchant_account_id\x18\x02 \x01(\tR\x11merchantAccountId\x12'\n" +
+	"\x0fsettlement_date\x18\x03 \x01(\tR\x0esettlementDate\"\xbc\x03\n" +
+	"+FinalizeDailyProviderReconciliationResponse\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\x05R\bprovider\x12#\n" +
+	"\rprovider_name\x18\x02 \x01(\tR\fproviderName\x12.\n" +
+	"\x13merchant_account_id\x18\x03 \x01(\tR\x11merchantAccountId\x12'\n" +
+	"\x0fsettlement_date\x18\x04 \x01(\tR\x0esettlementDate\x121\n" +
+	"\x15paid_from_unix_millis\x18\x05 \x01(\x03R\x12paidFromUnixMillis\x12-\n" +
+	"\x13paid_to_unix_millis\x18\x06 \x01(\x03R\x10paidToUnixMillis\x12;\n" +
+	"\x1ascanned_paid_attempt_count\x18\a \x01(\rR\x17scannedPaidAttemptCount\x12&\n" +
+	"\x0fnew_issue_count\x18\b \x01(\rR\rnewIssueCount\x12,\n" +
+	"\x12open_missing_count\x18\t \x01(\rR\x10openMissingCount*\xaa\x01\n" +
 	"\n" +
 	"WalletKind\x12\x1b\n" +
 	"\x17WALLET_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -2094,7 +3187,7 @@ const file_assets_proto_rawDesc = "" +
 	"\x15REFUND_STATUS_CREATED\x10\x01\x12\x1c\n" +
 	"\x18REFUND_STATUS_PROCESSING\x10\x02\x12\x1b\n" +
 	"\x17REFUND_STATUS_SUCCEEDED\x10\x03\x12\x18\n" +
-	"\x14REFUND_STATUS_FAILED\x10\x042\xa8\x05\n" +
+	"\x14REFUND_STATUS_FAILED\x10\x042\xb5\b\n" +
 	"\x06Assets\x12=\n" +
 	"\tGetWallet\x12\x18.assets.GetWalletRequest\x1a\x16.assets.WalletResponse\x121\n" +
 	"\x04Hold\x12\x13.assets.HoldRequest\x1a\x14.assets.HoldResponse\x12F\n" +
@@ -2106,7 +3199,10 @@ const file_assets_proto_rawDesc = "" +
 	"GetPayment\x12\x19.assets.GetPaymentRequest\x1a\x17.assets.PaymentResponse\x12X\n" +
 	"\x15HandlePaymentCallback\x12\x1e.assets.PaymentCallbackRequest\x1a\x1f.assets.PaymentCallbackResponse\x127\n" +
 	"\x06Refund\x12\x15.assets.RefundRequest\x1a\x16.assets.RefundResponse\x12F\n" +
-	"\vListLedgers\x12\x1a.assets.ListLedgersRequest\x1a\x1b.assets.ListLedgersResponseB\n" +
+	"\vListLedgers\x12\x1a.assets.ListLedgersRequest\x1a\x1b.assets.ListLedgersResponse\x12|\n" +
+	"\x1eGetDailyProviderReconciliation\x12-.assets.GetDailyProviderReconciliationRequest\x1a+.assets.DailyProviderReconciliationResponse\x12|\n" +
+	"\x1dRecordProviderSettlementLines\x12,.assets.RecordProviderSettlementLinesRequest\x1a-.assets.RecordProviderSettlementLinesResponse\x12\x8e\x01\n" +
+	"#FinalizeDailyProviderReconciliation\x122.assets.FinalizeDailyProviderReconciliationRequest\x1a3.assets.FinalizeDailyProviderReconciliationResponseB\n" +
 	"Z\b./assetsb\x06proto3"
 
 var (
@@ -2122,37 +3218,48 @@ func file_assets_proto_rawDescGZIP() []byte {
 }
 
 var file_assets_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_assets_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_assets_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_assets_proto_goTypes = []any{
-	(WalletKind)(0),                 // 0: assets.WalletKind
-	(HoldStatus)(0),                 // 1: assets.HoldStatus
-	(PaymentMethod)(0),              // 2: assets.PaymentMethod
-	(PaymentStatus)(0),              // 3: assets.PaymentStatus
-	(RefundStatus)(0),               // 4: assets.RefundStatus
-	(*Wallet)(nil),                  // 5: assets.Wallet
-	(*GetWalletRequest)(nil),        // 6: assets.GetWalletRequest
-	(*WalletResponse)(nil),          // 7: assets.WalletResponse
-	(*HoldRequest)(nil),             // 8: assets.HoldRequest
-	(*HoldResponse)(nil),            // 9: assets.HoldResponse
-	(*ReleaseHoldRequest)(nil),      // 10: assets.ReleaseHoldRequest
-	(*ReleaseHoldResponse)(nil),     // 11: assets.ReleaseHoldResponse
-	(*CaptureHoldRequest)(nil),      // 12: assets.CaptureHoldRequest
-	(*CaptureHoldResponse)(nil),     // 13: assets.CaptureHoldResponse
-	(*CreditRequest)(nil),           // 14: assets.CreditRequest
-	(*CreditResponse)(nil),          // 15: assets.CreditResponse
-	(*CreatePaymentRequest)(nil),    // 16: assets.CreatePaymentRequest
-	(*PaymentOrder)(nil),            // 17: assets.PaymentOrder
-	(*PaymentResponse)(nil),         // 18: assets.PaymentResponse
-	(*GetPaymentRequest)(nil),       // 19: assets.GetPaymentRequest
-	(*PaymentCallbackRequest)(nil),  // 20: assets.PaymentCallbackRequest
-	(*PaymentCallbackResponse)(nil), // 21: assets.PaymentCallbackResponse
-	(*RefundRequest)(nil),           // 22: assets.RefundRequest
-	(*RefundOrder)(nil),             // 23: assets.RefundOrder
-	(*RefundResponse)(nil),          // 24: assets.RefundResponse
-	(*Ledger)(nil),                  // 25: assets.Ledger
-	(*ListLedgersRequest)(nil),      // 26: assets.ListLedgersRequest
-	(*ListLedgersResponse)(nil),     // 27: assets.ListLedgersResponse
-	nil,                             // 28: assets.PaymentCallbackRequest.HeadersEntry
+	(WalletKind)(0),                                     // 0: assets.WalletKind
+	(HoldStatus)(0),                                     // 1: assets.HoldStatus
+	(PaymentMethod)(0),                                  // 2: assets.PaymentMethod
+	(PaymentStatus)(0),                                  // 3: assets.PaymentStatus
+	(RefundStatus)(0),                                   // 4: assets.RefundStatus
+	(*Wallet)(nil),                                      // 5: assets.Wallet
+	(*GetWalletRequest)(nil),                            // 6: assets.GetWalletRequest
+	(*WalletResponse)(nil),                              // 7: assets.WalletResponse
+	(*HoldRequest)(nil),                                 // 8: assets.HoldRequest
+	(*HoldResponse)(nil),                                // 9: assets.HoldResponse
+	(*ReleaseHoldRequest)(nil),                          // 10: assets.ReleaseHoldRequest
+	(*ReleaseHoldResponse)(nil),                         // 11: assets.ReleaseHoldResponse
+	(*CaptureHoldRequest)(nil),                          // 12: assets.CaptureHoldRequest
+	(*CaptureHoldResponse)(nil),                         // 13: assets.CaptureHoldResponse
+	(*CreditRequest)(nil),                               // 14: assets.CreditRequest
+	(*CreditResponse)(nil),                              // 15: assets.CreditResponse
+	(*CreatePaymentRequest)(nil),                        // 16: assets.CreatePaymentRequest
+	(*PaymentOrder)(nil),                                // 17: assets.PaymentOrder
+	(*PaymentResponse)(nil),                             // 18: assets.PaymentResponse
+	(*GetPaymentRequest)(nil),                           // 19: assets.GetPaymentRequest
+	(*PaymentCallbackRequest)(nil),                      // 20: assets.PaymentCallbackRequest
+	(*PaymentCallbackResponse)(nil),                     // 21: assets.PaymentCallbackResponse
+	(*RefundRequest)(nil),                               // 22: assets.RefundRequest
+	(*RefundOrder)(nil),                                 // 23: assets.RefundOrder
+	(*RefundResponse)(nil),                              // 24: assets.RefundResponse
+	(*Ledger)(nil),                                      // 25: assets.Ledger
+	(*ListLedgersRequest)(nil),                          // 26: assets.ListLedgersRequest
+	(*ListLedgersResponse)(nil),                         // 27: assets.ListLedgersResponse
+	(*ProviderReconciliationSummary)(nil),               // 28: assets.ProviderReconciliationSummary
+	(*ProviderSettlementLine)(nil),                      // 29: assets.ProviderSettlementLine
+	(*ProviderReconciliationIssue)(nil),                 // 30: assets.ProviderReconciliationIssue
+	(*GetDailyProviderReconciliationRequest)(nil),       // 31: assets.GetDailyProviderReconciliationRequest
+	(*DailyProviderReconciliationResponse)(nil),         // 32: assets.DailyProviderReconciliationResponse
+	(*ProviderSettlementLineInput)(nil),                 // 33: assets.ProviderSettlementLineInput
+	(*RecordProviderSettlementLinesRequest)(nil),        // 34: assets.RecordProviderSettlementLinesRequest
+	(*RecordSettlementLineResult)(nil),                  // 35: assets.RecordSettlementLineResult
+	(*RecordProviderSettlementLinesResponse)(nil),       // 36: assets.RecordProviderSettlementLinesResponse
+	(*FinalizeDailyProviderReconciliationRequest)(nil),  // 37: assets.FinalizeDailyProviderReconciliationRequest
+	(*FinalizeDailyProviderReconciliationResponse)(nil), // 38: assets.FinalizeDailyProviderReconciliationResponse
+	nil, // 39: assets.PaymentCallbackRequest.HeadersEntry
 }
 var file_assets_proto_depIdxs = []int32{
 	0,  // 0: assets.Wallet.wallet_kind:type_name -> assets.WalletKind
@@ -2165,37 +3272,48 @@ var file_assets_proto_depIdxs = []int32{
 	2,  // 7: assets.PaymentOrder.method:type_name -> assets.PaymentMethod
 	3,  // 8: assets.PaymentOrder.status:type_name -> assets.PaymentStatus
 	17, // 9: assets.PaymentResponse.payment:type_name -> assets.PaymentOrder
-	28, // 10: assets.PaymentCallbackRequest.headers:type_name -> assets.PaymentCallbackRequest.HeadersEntry
+	39, // 10: assets.PaymentCallbackRequest.headers:type_name -> assets.PaymentCallbackRequest.HeadersEntry
 	3,  // 11: assets.PaymentCallbackResponse.status:type_name -> assets.PaymentStatus
 	4,  // 12: assets.RefundOrder.status:type_name -> assets.RefundStatus
 	23, // 13: assets.RefundResponse.refund:type_name -> assets.RefundOrder
 	0,  // 14: assets.Ledger.wallet_kind:type_name -> assets.WalletKind
 	25, // 15: assets.ListLedgersResponse.ledgers:type_name -> assets.Ledger
-	6,  // 16: assets.Assets.GetWallet:input_type -> assets.GetWalletRequest
-	8,  // 17: assets.Assets.Hold:input_type -> assets.HoldRequest
-	10, // 18: assets.Assets.ReleaseHold:input_type -> assets.ReleaseHoldRequest
-	12, // 19: assets.Assets.CaptureHold:input_type -> assets.CaptureHoldRequest
-	14, // 20: assets.Assets.Credit:input_type -> assets.CreditRequest
-	16, // 21: assets.Assets.CreatePayment:input_type -> assets.CreatePaymentRequest
-	19, // 22: assets.Assets.GetPayment:input_type -> assets.GetPaymentRequest
-	20, // 23: assets.Assets.HandlePaymentCallback:input_type -> assets.PaymentCallbackRequest
-	22, // 24: assets.Assets.Refund:input_type -> assets.RefundRequest
-	26, // 25: assets.Assets.ListLedgers:input_type -> assets.ListLedgersRequest
-	7,  // 26: assets.Assets.GetWallet:output_type -> assets.WalletResponse
-	9,  // 27: assets.Assets.Hold:output_type -> assets.HoldResponse
-	11, // 28: assets.Assets.ReleaseHold:output_type -> assets.ReleaseHoldResponse
-	13, // 29: assets.Assets.CaptureHold:output_type -> assets.CaptureHoldResponse
-	15, // 30: assets.Assets.Credit:output_type -> assets.CreditResponse
-	18, // 31: assets.Assets.CreatePayment:output_type -> assets.PaymentResponse
-	18, // 32: assets.Assets.GetPayment:output_type -> assets.PaymentResponse
-	21, // 33: assets.Assets.HandlePaymentCallback:output_type -> assets.PaymentCallbackResponse
-	24, // 34: assets.Assets.Refund:output_type -> assets.RefundResponse
-	27, // 35: assets.Assets.ListLedgers:output_type -> assets.ListLedgersResponse
-	26, // [26:36] is the sub-list for method output_type
-	16, // [16:26] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	28, // 16: assets.DailyProviderReconciliationResponse.summary:type_name -> assets.ProviderReconciliationSummary
+	29, // 17: assets.DailyProviderReconciliationResponse.lines:type_name -> assets.ProviderSettlementLine
+	30, // 18: assets.DailyProviderReconciliationResponse.issues:type_name -> assets.ProviderReconciliationIssue
+	33, // 19: assets.RecordProviderSettlementLinesRequest.lines:type_name -> assets.ProviderSettlementLineInput
+	35, // 20: assets.RecordProviderSettlementLinesResponse.results:type_name -> assets.RecordSettlementLineResult
+	6,  // 21: assets.Assets.GetWallet:input_type -> assets.GetWalletRequest
+	8,  // 22: assets.Assets.Hold:input_type -> assets.HoldRequest
+	10, // 23: assets.Assets.ReleaseHold:input_type -> assets.ReleaseHoldRequest
+	12, // 24: assets.Assets.CaptureHold:input_type -> assets.CaptureHoldRequest
+	14, // 25: assets.Assets.Credit:input_type -> assets.CreditRequest
+	16, // 26: assets.Assets.CreatePayment:input_type -> assets.CreatePaymentRequest
+	19, // 27: assets.Assets.GetPayment:input_type -> assets.GetPaymentRequest
+	20, // 28: assets.Assets.HandlePaymentCallback:input_type -> assets.PaymentCallbackRequest
+	22, // 29: assets.Assets.Refund:input_type -> assets.RefundRequest
+	26, // 30: assets.Assets.ListLedgers:input_type -> assets.ListLedgersRequest
+	31, // 31: assets.Assets.GetDailyProviderReconciliation:input_type -> assets.GetDailyProviderReconciliationRequest
+	34, // 32: assets.Assets.RecordProviderSettlementLines:input_type -> assets.RecordProviderSettlementLinesRequest
+	37, // 33: assets.Assets.FinalizeDailyProviderReconciliation:input_type -> assets.FinalizeDailyProviderReconciliationRequest
+	7,  // 34: assets.Assets.GetWallet:output_type -> assets.WalletResponse
+	9,  // 35: assets.Assets.Hold:output_type -> assets.HoldResponse
+	11, // 36: assets.Assets.ReleaseHold:output_type -> assets.ReleaseHoldResponse
+	13, // 37: assets.Assets.CaptureHold:output_type -> assets.CaptureHoldResponse
+	15, // 38: assets.Assets.Credit:output_type -> assets.CreditResponse
+	18, // 39: assets.Assets.CreatePayment:output_type -> assets.PaymentResponse
+	18, // 40: assets.Assets.GetPayment:output_type -> assets.PaymentResponse
+	21, // 41: assets.Assets.HandlePaymentCallback:output_type -> assets.PaymentCallbackResponse
+	24, // 42: assets.Assets.Refund:output_type -> assets.RefundResponse
+	27, // 43: assets.Assets.ListLedgers:output_type -> assets.ListLedgersResponse
+	32, // 44: assets.Assets.GetDailyProviderReconciliation:output_type -> assets.DailyProviderReconciliationResponse
+	36, // 45: assets.Assets.RecordProviderSettlementLines:output_type -> assets.RecordProviderSettlementLinesResponse
+	38, // 46: assets.Assets.FinalizeDailyProviderReconciliation:output_type -> assets.FinalizeDailyProviderReconciliationResponse
+	34, // [34:47] is the sub-list for method output_type
+	21, // [21:34] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_assets_proto_init() }
@@ -2209,7 +3327,7 @@ func file_assets_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_assets_proto_rawDesc), len(file_assets_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   24,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

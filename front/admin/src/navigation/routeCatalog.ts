@@ -428,6 +428,15 @@ export const consoleRouteCatalog: ConsoleRouteDef[] = [
     component: () => import('@/views/customers/StoredRefundListView.vue'),
   },
   {
+    name: 'payment-reconciliation',
+    path: 'customers/reconciliation',
+    title: 'nav.paymentReconciliation',
+    permission: { resource: 'payment.order', action: 'read' },
+    showInMenu: true,
+    backFallback: '/customers',
+    component: () => import('@/views/customers/PaymentReconciliationView.vue'),
+  },
+  {
     name: 'customer-jishi-orders',
     path: 'customers/jishi-orders',
     title: 'nav.customerJishiOrders',
@@ -788,6 +797,7 @@ const CUSTOMER_CHILDREN = [
   'customer-refunds',
   'customer-recharges',
   'customer-stored-refunds',
+  'payment-reconciliation',
   'customer-jishi-orders',
   'customer-wallet-reset',
 ] as const

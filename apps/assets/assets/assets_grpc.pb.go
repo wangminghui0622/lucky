@@ -19,16 +19,19 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	Assets_GetWallet_FullMethodName             = "/assets.Assets/GetWallet"
-	Assets_Hold_FullMethodName                  = "/assets.Assets/Hold"
-	Assets_ReleaseHold_FullMethodName           = "/assets.Assets/ReleaseHold"
-	Assets_CaptureHold_FullMethodName           = "/assets.Assets/CaptureHold"
-	Assets_Credit_FullMethodName                = "/assets.Assets/Credit"
-	Assets_CreatePayment_FullMethodName         = "/assets.Assets/CreatePayment"
-	Assets_GetPayment_FullMethodName            = "/assets.Assets/GetPayment"
-	Assets_HandlePaymentCallback_FullMethodName = "/assets.Assets/HandlePaymentCallback"
-	Assets_Refund_FullMethodName                = "/assets.Assets/Refund"
-	Assets_ListLedgers_FullMethodName           = "/assets.Assets/ListLedgers"
+	Assets_GetWallet_FullMethodName                           = "/assets.Assets/GetWallet"
+	Assets_Hold_FullMethodName                                = "/assets.Assets/Hold"
+	Assets_ReleaseHold_FullMethodName                         = "/assets.Assets/ReleaseHold"
+	Assets_CaptureHold_FullMethodName                         = "/assets.Assets/CaptureHold"
+	Assets_Credit_FullMethodName                              = "/assets.Assets/Credit"
+	Assets_CreatePayment_FullMethodName                       = "/assets.Assets/CreatePayment"
+	Assets_GetPayment_FullMethodName                          = "/assets.Assets/GetPayment"
+	Assets_HandlePaymentCallback_FullMethodName               = "/assets.Assets/HandlePaymentCallback"
+	Assets_Refund_FullMethodName                              = "/assets.Assets/Refund"
+	Assets_ListLedgers_FullMethodName                         = "/assets.Assets/ListLedgers"
+	Assets_GetDailyProviderReconciliation_FullMethodName      = "/assets.Assets/GetDailyProviderReconciliation"
+	Assets_RecordProviderSettlementLines_FullMethodName       = "/assets.Assets/RecordProviderSettlementLines"
+	Assets_FinalizeDailyProviderReconciliation_FullMethodName = "/assets.Assets/FinalizeDailyProviderReconciliation"
 )
 
 // AssetsClient is the client API for Assets service.
@@ -45,6 +48,9 @@ type AssetsClient interface {
 	HandlePaymentCallback(ctx context.Context, in *PaymentCallbackRequest, opts ...grpc.CallOption) (*PaymentCallbackResponse, error)
 	Refund(ctx context.Context, in *RefundRequest, opts ...grpc.CallOption) (*RefundResponse, error)
 	ListLedgers(ctx context.Context, in *ListLedgersRequest, opts ...grpc.CallOption) (*ListLedgersResponse, error)
+	GetDailyProviderReconciliation(ctx context.Context, in *GetDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*DailyProviderReconciliationResponse, error)
+	RecordProviderSettlementLines(ctx context.Context, in *RecordProviderSettlementLinesRequest, opts ...grpc.CallOption) (*RecordProviderSettlementLinesResponse, error)
+	FinalizeDailyProviderReconciliation(ctx context.Context, in *FinalizeDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*FinalizeDailyProviderReconciliationResponse, error)
 }
 
 type assetsClient struct {
@@ -145,6 +151,33 @@ func (c *assetsClient) ListLedgers(ctx context.Context, in *ListLedgersRequest, 
 	return out, nil
 }
 
+func (c *assetsClient) GetDailyProviderReconciliation(ctx context.Context, in *GetDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*DailyProviderReconciliationResponse, error) {
+	out := new(DailyProviderReconciliationResponse)
+	err := c.cc.Invoke(ctx, Assets_GetDailyProviderReconciliation_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assetsClient) RecordProviderSettlementLines(ctx context.Context, in *RecordProviderSettlementLinesRequest, opts ...grpc.CallOption) (*RecordProviderSettlementLinesResponse, error) {
+	out := new(RecordProviderSettlementLinesResponse)
+	err := c.cc.Invoke(ctx, Assets_RecordProviderSettlementLines_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assetsClient) FinalizeDailyProviderReconciliation(ctx context.Context, in *FinalizeDailyProviderReconciliationRequest, opts ...grpc.CallOption) (*FinalizeDailyProviderReconciliationResponse, error) {
+	out := new(FinalizeDailyProviderReconciliationResponse)
+	err := c.cc.Invoke(ctx, Assets_FinalizeDailyProviderReconciliation_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AssetsServer is the server API for Assets service.
 // All implementations must embed UnimplementedAssetsServer
 // for forward compatibility
@@ -159,6 +192,9 @@ type AssetsServer interface {
 	HandlePaymentCallback(context.Context, *PaymentCallbackRequest) (*PaymentCallbackResponse, error)
 	Refund(context.Context, *RefundRequest) (*RefundResponse, error)
 	ListLedgers(context.Context, *ListLedgersRequest) (*ListLedgersResponse, error)
+	GetDailyProviderReconciliation(context.Context, *GetDailyProviderReconciliationRequest) (*DailyProviderReconciliationResponse, error)
+	RecordProviderSettlementLines(context.Context, *RecordProviderSettlementLinesRequest) (*RecordProviderSettlementLinesResponse, error)
+	FinalizeDailyProviderReconciliation(context.Context, *FinalizeDailyProviderReconciliationRequest) (*FinalizeDailyProviderReconciliationResponse, error)
 	mustEmbedUnimplementedAssetsServer()
 }
 
@@ -195,6 +231,15 @@ func (UnimplementedAssetsServer) Refund(context.Context, *RefundRequest) (*Refun
 }
 func (UnimplementedAssetsServer) ListLedgers(context.Context, *ListLedgersRequest) (*ListLedgersResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListLedgers not implemented")
+}
+func (UnimplementedAssetsServer) GetDailyProviderReconciliation(context.Context, *GetDailyProviderReconciliationRequest) (*DailyProviderReconciliationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetDailyProviderReconciliation not implemented")
+}
+func (UnimplementedAssetsServer) RecordProviderSettlementLines(context.Context, *RecordProviderSettlementLinesRequest) (*RecordProviderSettlementLinesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecordProviderSettlementLines not implemented")
+}
+func (UnimplementedAssetsServer) FinalizeDailyProviderReconciliation(context.Context, *FinalizeDailyProviderReconciliationRequest) (*FinalizeDailyProviderReconciliationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method FinalizeDailyProviderReconciliation not implemented")
 }
 func (UnimplementedAssetsServer) mustEmbedUnimplementedAssetsServer() {}
 
@@ -389,6 +434,60 @@ func _Assets_ListLedgers_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Assets_GetDailyProviderReconciliation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDailyProviderReconciliationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssetsServer).GetDailyProviderReconciliation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assets_GetDailyProviderReconciliation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssetsServer).GetDailyProviderReconciliation(ctx, req.(*GetDailyProviderReconciliationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assets_RecordProviderSettlementLines_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordProviderSettlementLinesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssetsServer).RecordProviderSettlementLines(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assets_RecordProviderSettlementLines_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssetsServer).RecordProviderSettlementLines(ctx, req.(*RecordProviderSettlementLinesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Assets_FinalizeDailyProviderReconciliation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FinalizeDailyProviderReconciliationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssetsServer).FinalizeDailyProviderReconciliation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Assets_FinalizeDailyProviderReconciliation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssetsServer).FinalizeDailyProviderReconciliation(ctx, req.(*FinalizeDailyProviderReconciliationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Assets_ServiceDesc is the grpc.ServiceDesc for Assets service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -435,6 +534,18 @@ var Assets_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListLedgers",
 			Handler:    _Assets_ListLedgers_Handler,
+		},
+		{
+			MethodName: "GetDailyProviderReconciliation",
+			Handler:    _Assets_GetDailyProviderReconciliation_Handler,
+		},
+		{
+			MethodName: "RecordProviderSettlementLines",
+			Handler:    _Assets_RecordProviderSettlementLines_Handler,
+		},
+		{
+			MethodName: "FinalizeDailyProviderReconciliation",
+			Handler:    _Assets_FinalizeDailyProviderReconciliation_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

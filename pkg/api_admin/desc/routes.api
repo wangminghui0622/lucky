@@ -306,6 +306,15 @@ service gateway-api {
 	@handler OperateRefundOrder
 	post /refund-orders/:id/operate (Empty) returns (Empty)
 
+	@handler GetDailyProviderReconciliation
+	get /reconciliation/provider/daily (Empty) returns (Empty)
+
+	@handler RecordProviderSettlementLines
+	post /reconciliation/provider/lines (Empty) returns (Empty)
+
+	@handler FinalizeDailyProviderReconciliation
+	post /reconciliation/provider/finalize (Empty) returns (Empty)
+
 	@handler ListWarehouseOrders
 	get /warehouse-orders (Empty) returns (Empty)
 

@@ -820,6 +820,104 @@ type (
 	ListRolesResp {
 		Roles []Role `json:"roles"`
 	}
+	GetDailyProviderReconciliationReq {
+		Provider int32 `form:"provider"`
+		MerchantAccountId string `form:"merchantAccountId"`
+		SettlementDate string `form:"settlementDate"`
+	}
+	DailyProviderReconciliationResp {
+		Provider int32 `json:"provider"`
+		ProviderName string `json:"providerName"`
+		MerchantAccountId string `json:"merchantAccountId"`
+		SettlementDate string `json:"settlementDate"`
+		Summary ProviderReconciliationSummaryResp `json:"summary"`
+		Lines []ProviderSettlementLineResp `json:"lines"`
+		Issues []ProviderReconciliationIssueResp `json:"issues"`
+	}
+	ProviderReconciliationSummaryResp {
+		LineCount uint32 `json:"lineCount"`
+		MatchedCount uint32 `json:"matchedCount"`
+		DiscrepancyCount uint32 `json:"discrepancyCount"`
+		OpenMissingCount uint32 `json:"openMissingCount"`
+		GrossMinor int64 `json:"grossMinor"`
+		FeeMinor int64 `json:"feeMinor"`
+		NetMinor int64 `json:"netMinor"`
+	}
+	ProviderSettlementLineResp {
+		Id string `json:"id"`
+		LineId string `json:"lineId"`
+		ProviderOrderId string `json:"providerOrderId"`
+		GrossMinor int64 `json:"grossMinor"`
+		FeeMinor int64 `json:"feeMinor"`
+		NetMinor int64 `json:"netMinor"`
+		Currency string `json:"currency"`
+		State int32 `json:"state"`
+		StateText string `json:"stateText"`
+		DiscrepancyCode string `json:"discrepancyCode"`
+		OrderId string `json:"orderId"`
+		AttemptId string `json:"attemptId"`
+		CreatedAtUnixMillis int64 `json:"createdAtUnixMillis"`
+	}
+	ProviderReconciliationIssueResp {
+		Id string `json:"id"`
+		IssueType int32 `json:"issueType"`
+		ProviderOrderId string `json:"providerOrderId"`
+		OrderId string `json:"orderId"`
+		AttemptId string `json:"attemptId"`
+		ExpectedGrossMinor int64 `json:"expectedGrossMinor"`
+		Currency string `json:"currency"`
+		Resolved bool `json:"resolved"`
+		ResolvedSettlementId string `json:"resolvedSettlementId"`
+		CreatedAtUnixMillis int64 `json:"createdAtUnixMillis"`
+		ResolvedAtUnixMillis int64 `json:"resolvedAtUnixMillis"`
+	}
+	ProviderSettlementLineInput {
+		LineId string `json:"lineId"`
+		ProviderOrderId string `json:"providerOrderId"`
+		GrossMinor int64 `json:"grossMinor"`
+		FeeMinor int64 `json:"feeMinor"`
+		NetMinor int64 `json:"netMinor"`
+		Currency string `json:"currency"`
+	}
+	RecordProviderSettlementLinesReq {
+		Provider int32 `json:"provider"`
+		MerchantAccountId string `json:"merchantAccountId"`
+		SettlementDate string `json:"settlementDate"`
+		Lines []ProviderSettlementLineInput `json:"lines"`
+	}
+	RecordSettlementLineResult {
+		LineId string `json:"lineId"`
+		ProviderOrderId string `json:"providerOrderId"`
+		Ok bool `json:"ok"`
+		Error string `json:"error"`
+		SettlementId string `json:"settlementId"`
+		OrderId string `json:"orderId"`
+		AttemptId string `json:"attemptId"`
+		State string `json:"state"`
+		DiscrepancyCode string `json:"discrepancyCode"`
+		Replay bool `json:"replay"`
+	}
+	RecordProviderSettlementLinesResp {
+		SuccessCount uint32 `json:"successCount"`
+		FailureCount uint32 `json:"failureCount"`
+		Results []RecordSettlementLineResult `json:"results"`
+	}
+	FinalizeDailyProviderReconciliationReq {
+		Provider int32 `json:"provider"`
+		MerchantAccountId string `json:"merchantAccountId"`
+		SettlementDate string `json:"settlementDate"`
+	}
+	FinalizeDailyProviderReconciliationResp {
+		Provider int32 `json:"provider"`
+		ProviderName string `json:"providerName"`
+		MerchantAccountId string `json:"merchantAccountId"`
+		SettlementDate string `json:"settlementDate"`
+		PaidFromUnixMillis int64 `json:"paidFromUnixMillis"`
+		PaidToUnixMillis int64 `json:"paidToUnixMillis"`
+		ScannedPaidAttemptCount uint32 `json:"scannedPaidAttemptCount"`
+		NewIssueCount uint32 `json:"newIssueCount"`
+		OpenMissingCount uint32 `json:"openMissingCount"`
+	}
 	ListWarehouseOrdersReq {
 		Keyword string `form:"keyword,optional"`
 		Status int32 `form:"status,optional"`

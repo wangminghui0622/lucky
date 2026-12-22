@@ -79,6 +79,7 @@
     "customerRefunds": "Refund orders",
     "customerRecharges": "Recharge orders",
     "customerStoredRefunds": "Stored-value refunds",
+    "paymentReconciliation": "Payment reconciliation",
     "customerJishiOrders": "Jishi orders",
     "customerWalletReset": "Wallet reset task",
     "system": "System",

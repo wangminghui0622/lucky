@@ -2230,3 +2230,112 @@ type WidgetQueryResultResp struct {
 	Points        []WidgetDataPointResp `json:"points"`
 	Truncated     bool                  `json:"truncated"`
 }
+
+type GetDailyProviderReconciliationReq struct {
+	Provider          int32  `form:"provider"`
+	MerchantAccountId string `form:"merchantAccountId"`
+	SettlementDate    string `form:"settlementDate"`
+}
+
+type ProviderReconciliationSummaryResp struct {
+	LineCount        uint32 `json:"lineCount"`
+	MatchedCount     uint32 `json:"matchedCount"`
+	DiscrepancyCount uint32 `json:"discrepancyCount"`
+	OpenMissingCount uint32 `json:"openMissingCount"`
+	GrossMinor       int64  `json:"grossMinor"`
+	FeeMinor         int64  `json:"feeMinor"`
+	NetMinor         int64  `json:"netMinor"`
+}
+
+type ProviderSettlementLineResp struct {
+	Id                  string `json:"id"`
+	LineId              string `json:"lineId"`
+	ProviderOrderId     string `json:"providerOrderId"`
+	GrossMinor          int64  `json:"grossMinor"`
+	FeeMinor            int64  `json:"feeMinor"`
+	NetMinor            int64  `json:"netMinor"`
+	Currency            string `json:"currency"`
+	State               int32  `json:"state"`
+	StateText           string `json:"stateText"`
+	DiscrepancyCode     string `json:"discrepancyCode"`
+	OrderId             string `json:"orderId"`
+	AttemptId           string `json:"attemptId"`
+	CreatedAtUnixMillis int64  `json:"createdAtUnixMillis"`
+}
+
+type ProviderReconciliationIssueResp struct {
+	Id                   string `json:"id"`
+	IssueType            int32  `json:"issueType"`
+	ProviderOrderId      string `json:"providerOrderId"`
+	OrderId              string `json:"orderId"`
+	AttemptId            string `json:"attemptId"`
+	ExpectedGrossMinor   int64  `json:"expectedGrossMinor"`
+	Currency             string `json:"currency"`
+	Resolved             bool   `json:"resolved"`
+	ResolvedSettlementId string `json:"resolvedSettlementId"`
+	CreatedAtUnixMillis  int64  `json:"createdAtUnixMillis"`
+	ResolvedAtUnixMillis int64  `json:"resolvedAtUnixMillis"`
+}
+
+type DailyProviderReconciliationResp struct {
+	Provider          int32                             `json:"provider"`
+	ProviderName      string                            `json:"providerName"`
+	MerchantAccountId string                            `json:"merchantAccountId"`
+	SettlementDate    string                            `json:"settlementDate"`
+	Summary           ProviderReconciliationSummaryResp `json:"summary"`
+	Lines             []ProviderSettlementLineResp      `json:"lines"`
+	Issues            []ProviderReconciliationIssueResp `json:"issues"`
+}
+
+type ProviderSettlementLineInput struct {
+	LineId          string `json:"lineId"`
+	ProviderOrderId string `json:"providerOrderId"`
+	GrossMinor      int64  `json:"grossMinor"`
+	FeeMinor        int64  `json:"feeMinor"`
+	NetMinor        int64  `json:"netMinor"`
+	Currency        string `json:"currency"`
+}
+
+type RecordProviderSettlementLinesReq struct {
+	Provider          int32                         `json:"provider"`
+	MerchantAccountId string                        `json:"merchantAccountId"`
+	SettlementDate    string                        `json:"settlementDate"`
+	Lines             []ProviderSettlementLineInput `json:"lines"`
+}
+
+type RecordSettlementLineResult struct {
+	LineId          string `json:"lineId"`
+	ProviderOrderId string `json:"providerOrderId"`
+	Ok              bool   `json:"ok"`
+	Error           string `json:"error"`
+	SettlementId    string `json:"settlementId"`
+	OrderId         string `json:"orderId"`
+	AttemptId       string `json:"attemptId"`
+	State           string `json:"state"`
+	DiscrepancyCode string `json:"discrepancyCode"`
+	Replay          bool   `json:"replay"`
+}
+
+type RecordProviderSettlementLinesResp struct {
+	SuccessCount uint32                       `json:"successCount"`
+	FailureCount uint32                       `json:"failureCount"`
+	Results      []RecordSettlementLineResult `json:"results"`
+}
+
+type FinalizeDailyProviderReconciliationReq struct {
+	Provider          int32  `json:"provider"`
+	MerchantAccountId string `json:"merchantAccountId"`
+	SettlementDate    string `json:"settlementDate"`
+}
+
+type FinalizeDailyProviderReconciliationResp struct {
+	Provider                int32  `json:"provider"`
+	ProviderName            string `json:"providerName"`
+	MerchantAccountId       string `json:"merchantAccountId"`
+	SettlementDate          string `json:"settlementDate"`
+	PaidFromUnixMillis      int64  `json:"paidFromUnixMillis"`
+	PaidToUnixMillis        int64  `json:"paidToUnixMillis"`
+	ScannedPaidAttemptCount uint32 `json:"scannedPaidAttemptCount"`
+	NewIssueCount           uint32 `json:"newIssueCount"`
+	OpenMissingCount        uint32 `json:"openMissingCount"`
+}

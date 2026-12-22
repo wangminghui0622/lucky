@@ -72,3 +72,18 @@ func (s *AssetsServer) ListLedgers(ctx context.Context, in *assets.ListLedgersRe
 	l := logic.NewListLedgersLogic(ctx, s.svcCtx)
 	return l.ListLedgers(in)
 }
+
+func (s *AssetsServer) GetDailyProviderReconciliation(ctx context.Context, in *assets.GetDailyProviderReconciliationRequest) (*assets.DailyProviderReconciliationResponse, error) {
+	l := logic.NewGetDailyProviderReconciliationLogic(ctx, s.svcCtx)
+	return l.GetDailyProviderReconciliation(in)
+}
+
+func (s *AssetsServer) RecordProviderSettlementLines(ctx context.Context, in *assets.RecordProviderSettlementLinesRequest) (*assets.RecordProviderSettlementLinesResponse, error) {
+	l := logic.NewRecordProviderSettlementLinesLogic(ctx, s.svcCtx)
+	return l.RecordProviderSettlementLines(in)
+}
+
+func (s *AssetsServer) FinalizeDailyProviderReconciliation(ctx context.Context, in *assets.FinalizeDailyProviderReconciliationRequest) (*assets.FinalizeDailyProviderReconciliationResponse, error) {
+	l := logic.NewFinalizeDailyProviderReconciliationLogic(ctx, s.svcCtx)
+	return l.FinalizeDailyProviderReconciliation(in)
+}
