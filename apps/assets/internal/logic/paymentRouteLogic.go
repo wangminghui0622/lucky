@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
 	"strconv"
 	"strings"
 	"time"
@@ -40,6 +41,14 @@ type paymentRouteCandidateRow struct {
 	Enabled           int64  `gorm:"column:enabled"`
 }
 
+type paymentRouteCandidateInput struct {
+	provider int32
+	merchant string
+	priority int32
+	weight   int32
+	enabled  bool
+}
+
 func validPaymentRouteScope(channel, scene int32) bool {
 	return (channel == 1 || channel == 2) && (scene >= 1 && scene <= 3)
 }
@@ -65,6 +74,85 @@ func paymentRouteCandidatesToProto(rows []paymentRouteCandidateRow) []*assets.Pa
 		})
 	}
 	return out
+}
+
+func validatePaymentRoutePolicy(p *assets.PaymentRoutePolicy, expectedVersion int64, inCandidates []*assets.PaymentRouteCandidate) ([]paymentRouteCandidateInput, error) {
+	if p == nil {
+		return nil, status.Error(codes.InvalidArgument, "policy required")
+	}
+	if p.TenantId <= 0 || !validPaymentRouteScope(p.Channel, p.Scene) {
+		return nil, status.Error(codes.InvalidArgument, "invalid payment route scope")
+	}
+	if p.PolicyId == 0 {
+		if expectedVersion != 0 || p.Version != 0 {
+			return nil, status.Error(codes.InvalidArgument, "new payment route policy must use version 0")
+		}
+	} else if expectedVersion == 0 || p.Version != expectedVersion {
+		return nil, status.Error(codes.InvalidArgument, "payment route version must equal expected version")
+	}
+	if p.Mode != 1 && p.Mode != 2 {
+		return nil, status.Error(codes.InvalidArgument, "invalid payment route mode")
+	}
+	if p.Mode == 1 && (p.PinnedProvider != 0 || strings.TrimSpace(p.PinnedMerchantAccountId) != "") {
+		return nil, status.Error(codes.InvalidArgument, "auto mode cannot pin provider")
+	}
+	if p.Mode == 2 {
+		if !paymentProviderSupportsChannel(p.PinnedProvider, p.Channel) {
+			return nil, status.Error(codes.InvalidArgument, "pinned provider does not support this channel")
+		}
+		if strings.TrimSpace(p.PinnedMerchantAccountId) == "" ||
+			strings.TrimSpace(p.PinnedMerchantAccountId) != p.PinnedMerchantAccountId ||
+			len(p.PinnedMerchantAccountId) > 64 {
+			return nil, status.Error(codes.InvalidArgument, "invalid pinned merchant account id")
+		}
+	}
+	if len(inCandidates) == 0 || len(inCandidates) > 16 {
+		return nil, status.Error(codes.InvalidArgument, "candidates are required")
+	}
+	seen := map[string]bool{}
+	enabledCount := 0
+	pinnedMatched := false
+	candidates := make([]paymentRouteCandidateInput, 0, len(inCandidates))
+	for _, c := range inCandidates {
+		if c == nil || c.CandidateId != 0 || c.PolicyId != 0 {
+			return nil, status.Error(codes.InvalidArgument, "invalid candidate")
+		}
+		if !paymentProviderSupportsChannel(c.Provider, p.Channel) {
+			return nil, status.Error(codes.InvalidArgument, "candidate provider does not support this channel")
+		}
+		merchant := strings.TrimSpace(c.MerchantAccountId)
+		if merchant == "" || len(merchant) > 64 || merchant != c.MerchantAccountId {
+			return nil, status.Error(codes.InvalidArgument, "invalid merchant account id")
+		}
+		if c.Priority < 0 {
+			return nil, status.Error(codes.InvalidArgument, "invalid candidate priority")
+		}
+		if c.Weight <= 0 || c.Weight > 10000 {
+			return nil, status.Error(codes.InvalidArgument, "invalid candidate weight")
+		}
+		key := strconv.Itoa(int(c.Provider)) + "|" + merchant
+		if seen[key] {
+			return nil, status.Error(codes.InvalidArgument, "duplicate candidate")
+		}
+		seen[key] = true
+		if c.Enabled {
+			enabledCount++
+			if p.Mode == 2 && c.Provider == p.PinnedProvider && merchant == p.PinnedMerchantAccountId {
+				pinnedMatched = true
+			}
+		}
+		candidates = append(candidates, paymentRouteCandidateInput{
+			provider: c.Provider, merchant: merchant, priority: c.Priority,
+			weight: c.Weight, enabled: c.Enabled,
+		})
+	}
+	if enabledCount == 0 {
+		return nil, status.Error(codes.InvalidArgument, "at least one enabled candidate is required")
+	}
+	if p.Mode == 2 && !pinnedMatched {
+		return nil, status.Error(codes.InvalidArgument, "pinned candidate must be enabled")
+	}
+	return candidates, nil
 }
 
 type PaymentRouteLogic struct {
@@ -102,66 +190,17 @@ func (l *PaymentRouteLogic) Get(in *assets.GetPaymentRoutePolicyRequest) (*asset
 }
 
 func (l *PaymentRouteLogic) Put(in *assets.PutPaymentRoutePolicyRequest) (*assets.GetPaymentRoutePolicyResponse, error) {
-	if in == nil || in.Policy == nil {
+	if in == nil {
 		return nil, status.Error(codes.InvalidArgument, "policy required")
 	}
 	p := in.Policy
-	if p.TenantId <= 0 || !validPaymentRouteScope(p.Channel, p.Scene) {
-		return nil, status.Error(codes.InvalidArgument, "invalid payment route scope")
-	}
-	if p.Mode != 1 && p.Mode != 2 {
-		return nil, status.Error(codes.InvalidArgument, "invalid payment route mode")
-	}
-	if p.Mode == 1 && (p.PinnedProvider != 0 || strings.TrimSpace(p.PinnedMerchantAccountId) != "") {
-		return nil, status.Error(codes.InvalidArgument, "auto mode cannot pin provider")
-	}
-	if p.Mode == 2 && (p.PinnedProvider < 1 || p.PinnedProvider > 3 || strings.TrimSpace(p.PinnedMerchantAccountId) == "") {
-		return nil, status.Error(codes.InvalidArgument, "pinned mode requires provider and merchant")
-	}
-	if len(in.Candidates) == 0 || len(in.Candidates) > 16 {
-		return nil, status.Error(codes.InvalidArgument, "candidates are required")
-	}
-	seen := map[string]bool{}
-	enabledCount := 0
-	type candidateInput struct {
-		provider int32
-		merchant string
-		priority int32
-		weight   int32
-		enabled  bool
-	}
-	candidates := make([]candidateInput, 0, len(in.Candidates))
-	for _, c := range in.Candidates {
-		if c == nil || c.Provider < 1 || c.Provider > 3 {
-			return nil, status.Error(codes.InvalidArgument, "invalid candidate provider")
-		}
-		merchant := strings.TrimSpace(c.MerchantAccountId)
-		if merchant == "" || len(merchant) > 64 || merchant != c.MerchantAccountId {
-			return nil, status.Error(codes.InvalidArgument, "invalid merchant account id")
-		}
-		if c.Weight <= 0 || c.Weight > 10000 {
-			return nil, status.Error(codes.InvalidArgument, "invalid candidate weight")
-		}
-		key := strconv.Itoa(int(c.Provider)) + "|" + merchant
-		if seen[key] {
-			return nil, status.Error(codes.InvalidArgument, "duplicate candidate")
-		}
-		seen[key] = true
-		if c.Enabled {
-			enabledCount++
-		}
-		candidates = append(candidates, candidateInput{
-			provider: c.Provider, merchant: merchant, priority: c.Priority,
-			weight: c.Weight, enabled: c.Enabled,
-		})
-	}
-	if enabledCount == 0 {
-		return nil, status.Error(codes.InvalidArgument, "at least one enabled candidate is required")
+	candidates, err := validatePaymentRoutePolicy(p, in.ExpectedVersion, in.Candidates)
+	if err != nil {
+		return nil, err
 	}
 
 	var policyID int64
-	var version int64
-	err := l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
+	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
 		var old paymentRoutePolicyRow
 		res := tx.Table("payment_route_policy").Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("tenant_id = ? AND channel = ? AND scene = ?", p.TenantId, p.Channel, p.Scene).
@@ -169,11 +208,13 @@ func (l *PaymentRouteLogic) Put(in *assets.PutPaymentRoutePolicyRequest) (*asset
 		if res.Error != nil {
 			return res.Error
 		}
+		now := time.Now().UTC()
+		var oldVersion int64
+		var oldSnapshot string
 		if res.RowsAffected == 0 {
 			if in.ExpectedVersion != 0 || p.PolicyId != 0 || p.Version != 0 {
 				return status.Error(codes.FailedPrecondition, "payment route version conflict")
 			}
-			now := time.Now().UTC()
 			created := paymentRoutePolicyRow{
 				TenantID: p.TenantId, Channel: p.Channel, Scene: p.Scene, Mode: p.Mode,
 				PinnedProvider: p.PinnedProvider, PinnedMerchantAccountID: p.PinnedMerchantAccountId,
@@ -182,18 +223,31 @@ func (l *PaymentRouteLogic) Put(in *assets.PutPaymentRoutePolicyRequest) (*asset
 			if err := tx.Table("payment_route_policy").Create(&created).Error; err != nil {
 				return err
 			}
-			policyID, version = created.ID, 1
+			policyID = created.ID
 		} else {
 			if old.ID != p.PolicyId || old.Version != in.ExpectedVersion || p.Version != in.ExpectedVersion {
 				return status.Error(codes.FailedPrecondition, "payment route version conflict")
 			}
+			oldVersion = old.Version
+			var oldCandidates []paymentRouteCandidateRow
+			if err := tx.Table("payment_route_candidate").
+				Where("policy_id = ?", old.ID).Order("priority ASC, id ASC").Scan(&oldCandidates).Error; err != nil {
+				return err
+			}
+			oldRaw, err := json.Marshal(&assets.GetPaymentRoutePolicyResponse{
+				Policy: paymentRoutePolicyToProto(&old), Candidates: paymentRouteCandidatesToProto(oldCandidates),
+			})
+			if err != nil {
+				return err
+			}
+			oldSnapshot = string(oldRaw)
 			result := tx.Table("payment_route_policy").
 				Where("id = ? AND version = ?", old.ID, old.Version).
 				Updates(map[string]any{
 					"mode": p.Mode, "pinned_provider": p.PinnedProvider,
 					"pinned_merchant_account_id": p.PinnedMerchantAccountId,
 					"version":                    gorm.Expr("version + 1"), "updated_by": in.OperatorUserId,
-					"updated_at": time.Now().UTC(),
+					"updated_at": now,
 				})
 			if result.Error != nil {
 				return result.Error
@@ -204,9 +258,10 @@ func (l *PaymentRouteLogic) Put(in *assets.PutPaymentRoutePolicyRequest) (*asset
 			if err := tx.Table("payment_route_candidate").Where("policy_id = ?", old.ID).Delete(&paymentRouteCandidateRow{}).Error; err != nil {
 				return err
 			}
-			policyID, version = old.ID, old.Version+1
+			policyID = old.ID
 		}
-		now := time.Now().UTC()
+		newVersion := oldVersion + 1
+		inserted := make([]paymentRouteCandidateRow, 0, len(candidates))
 		for _, c := range candidates {
 			enabled := int64(0)
 			if c.enabled {
@@ -219,7 +274,29 @@ func (l *PaymentRouteLogic) Put(in *assets.PutPaymentRoutePolicyRequest) (*asset
 			if err := tx.Table("payment_route_candidate").Create(&row).Error; err != nil {
 				return err
 			}
-			_ = now
+			inserted = append(inserted, row)
+		}
+		newRaw, err := json.Marshal(&assets.GetPaymentRoutePolicyResponse{
+			Policy: &assets.PaymentRoutePolicy{
+				PolicyId: policyID, TenantId: p.TenantId, Channel: p.Channel, Scene: p.Scene,
+				Mode: p.Mode, PinnedProvider: p.PinnedProvider,
+				PinnedMerchantAccountId: p.PinnedMerchantAccountId, Version: newVersion,
+			},
+			Candidates: paymentRouteCandidatesToProto(inserted),
+		})
+		if err != nil {
+			return err
+		}
+		var oldSnapshotArg any
+		if oldVersion > 0 {
+			oldSnapshotArg = oldSnapshot
+		}
+		if err := tx.Exec(`INSERT INTO payment_route_audit
+			(policy_id, tenant_id, old_version, new_version, operator_user_id, old_snapshot, new_snapshot, changed_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			policyID, p.TenantId, oldVersion, newVersion, in.OperatorUserId,
+			oldSnapshotArg, string(newRaw), now).Error; err != nil {
+			return err
 		}
 		return nil
 	})
@@ -234,7 +311,6 @@ func (l *PaymentRouteLogic) Put(in *assets.PutPaymentRoutePolicyRequest) (*asset
 		Where("id = ?", policyID).Limit(1).Find(&policy).Error; err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	_ = version
 	var outCandidates []paymentRouteCandidateRow
 	if err := l.svcCtx.DB.WithContext(l.ctx).Table("payment_route_candidate").
 		Where("policy_id = ?", policyID).Order("priority ASC, id ASC").Scan(&outCandidates).Error; err != nil {

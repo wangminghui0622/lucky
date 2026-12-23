@@ -34,12 +34,8 @@ func (l *CreatePaymentLogic) CreatePayment(in *assets.CreatePaymentRequest) (*as
 	if in.Method < assets.PaymentMethod_PAYMENT_METHOD_ALIPAY || in.Method > assets.PaymentMethod_PAYMENT_METHOD_BANK_CARD {
 		return nil, status.Error(codes.InvalidArgument, "invalid payment method")
 	}
-	provider := l.svcCtx.PaymentProviders[int32(in.Method)]
-	if provider == nil {
-		return nil, status.Error(codes.InvalidArgument, "payment provider not configured")
-	}
-	// Check idempotency before calling the channel so a retried request returns
-	// the existing payment instead of creating a second provider order.
+	// Check idempotency before resolving route/provider or calling the channel
+	// so a retried request returns the existing payment unchanged.
 	if existing, err := l.svcCtx.Store.GetPayment(l.ctx, in.RequestId); err == nil {
 		if existing.UserID != in.UserId || existing.AmountFen != in.AmountFen ||
 			existing.Method != int32(in.Method) || existing.Metadata != in.Metadata {
@@ -48,6 +44,19 @@ func (l *CreatePaymentLogic) CreatePayment(in *assets.CreatePaymentRequest) (*as
 		return &assets.PaymentResponse{Payment: toPayment(existing)}, nil
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return nil, mapError(l.ctx, err)
+	}
+	var provider payment.Provider
+	route, err := resolvePaymentRoute(l.ctx, l.svcCtx, in.Method, in.Channel, in.Scene, in.RequestId)
+	if err != nil {
+		return nil, err
+	}
+	if route != nil {
+		provider = route.Provider
+	} else {
+		provider = l.svcCtx.PaymentProviders[int32(in.Method)]
+	}
+	if provider == nil {
+		return nil, status.Error(codes.InvalidArgument, "payment provider not configured")
 	}
 	expireAt := time.Unix(in.ExpireAt, 0)
 	created, err := provider.Create(l.ctx, payment.CreateInput{

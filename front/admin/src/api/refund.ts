@@ -25,6 +25,18 @@ export interface RefundOrder {
   financeAuditor?: string
   auditRemark?: string
   errorMessage?: string
+  source?: string
+  sourceText?: string
+  applyReason?: string
+  autoApproved?: boolean
+  autoApprovedAtUnixMillis?: string
+  autoApproveAtUnixMillis?: string
+  autoMode?: string
+  autoModeText?: string
+  businessType?: string
+  businessTypeText?: string
+  walletState?: number
+  walletClawback?: boolean
 }
 
 export interface ListRefundOrdersReply {

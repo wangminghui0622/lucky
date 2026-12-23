@@ -18,21 +18,26 @@ const (
 )
 
 type userAfterSaleLedgerRow struct {
-	RequestID string    `gorm:"column:request_id"`
-	AmountFen int64     `gorm:"column:amount_fen"`
-	CreatedAt time.Time `gorm:"column:created_at"`
+	RequestID    string    `gorm:"column:request_id"`
+	AmountFen    int64     `gorm:"column:amount_fen"`
+	BusinessType string    `gorm:"column:business_type"`
+	CreatedAt    time.Time `gorm:"column:created_at"`
 }
 
 type userAfterSaleRefundRow struct {
-	ID           uint64     `gorm:"column:id"`
-	OrderNo      string     `gorm:"column:order_no"`
-	AmountFen    int64      `gorm:"column:amount_fen"`
-	Status       int32      `gorm:"column:status"`
-	ApplyReason  string     `gorm:"column:apply_reason"`
-	AuditRemark  string     `gorm:"column:audit_remark"`
-	ErrorMessage string     `gorm:"column:error_message"`
-	CreatedAt    time.Time  `gorm:"column:created_at"`
-	CompletedAt  *time.Time `gorm:"column:completed_at"`
+	ID             uint64     `gorm:"column:id"`
+	OrderNo        string     `gorm:"column:order_no"`
+	AmountFen      int64      `gorm:"column:amount_fen"`
+	Status         int32      `gorm:"column:status"`
+	ApplyReason    string     `gorm:"column:apply_reason"`
+	AuditRemark    string     `gorm:"column:audit_remark"`
+	ErrorMessage   string     `gorm:"column:error_message"`
+	Source         string     `gorm:"column:source"`
+	AutoApproved   int32      `gorm:"column:auto_approved"`
+	AutoApproveAt  *time.Time `gorm:"column:auto_approve_at"`
+	AutoApprovedAt *time.Time `gorm:"column:auto_approved_at"`
+	CreatedAt      time.Time  `gorm:"column:created_at"`
+	CompletedAt    *time.Time `gorm:"column:completed_at"`
 }
 
 type afterSaleLimits struct {
@@ -68,7 +73,8 @@ func loadUserAfterSaleLimits(ctx context.Context, svcCtx *svc.ServiceContext, te
 		Amount int64 `gorm:"column:amount"`
 	}
 	if err := svcCtx.DB.WithContext(ctx).Raw(`SELECT COUNT(*) AS count, COALESCE(SUM(amount_fen), 0) AS amount
-		FROM admin_refund_orders WHERE tenant_id = ? AND user_id = ? AND status IN (1,2,3,5,6)`,
+		FROM admin_refund_orders WHERE tenant_id = ? AND user_id = ? AND status IN (1,2,3,5,6)
+		  AND COALESCE(NULLIF(source, ''), 'user') = 'user'`,
 		tenant, userID).Scan(&used).Error; err != nil {
 		return out, status.Error(codes.Internal, "读取售后记录失败")
 	}
@@ -108,7 +114,8 @@ func (l *GetUserAfterSalesLogic) GetUserAfterSales(in *ops.GetUserAfterSalesRequ
 	}
 	var refundRows []userAfterSaleRefundRow
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT id, order_no, amount_fen, status,
-		apply_reason, audit_remark, error_message, created_at, completed_at
+		apply_reason, audit_remark, error_message, COALESCE(NULLIF(source,''),'user') AS source,
+		auto_approved, auto_approve_at, auto_approved_at, created_at, completed_at
 		FROM admin_refund_orders WHERE tenant_id = ? AND user_id = ? ORDER BY id DESC LIMIT 50`,
 		in.TenantId, in.UserId).Scan(&refundRows).Error; err != nil {
 		return nil, status.Error(codes.Internal, "读取售后记录失败")
@@ -132,6 +139,13 @@ func (l *GetUserAfterSalesLogic) GetUserAfterSales(in *ops.GetUserAfterSalesRequ
 			Id: row.ID, OrderNo: row.OrderNo, AmountFen: row.AmountFen, Status: row.Status,
 			ApplyReason: applyReason, AuditRemark: row.AuditRemark, ErrorMessage: row.ErrorMessage,
 			CreatedAtUnixMillis: row.CreatedAt.UnixMilli(), UpdatedAtUnixMillis: updated,
+			Source: normalizeRefundSource(row.Source), AutoApproved: row.AutoApproved != 0,
+		}
+		if row.AutoApproveAt != nil {
+			req.AutoApproveAtUnixMillis = row.AutoApproveAt.UnixMilli()
+		}
+		if row.AutoApprovedAt != nil {
+			req.AutoApprovedAtUnixMillis = row.AutoApprovedAt.UnixMilli()
 		}
 		out.Requests = append(out.Requests, req)
 		copyReq := *req

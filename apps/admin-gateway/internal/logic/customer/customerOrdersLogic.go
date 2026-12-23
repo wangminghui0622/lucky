@@ -109,7 +109,11 @@ func (l *CustomerOrdersLogic) RefundRecharge(req *types.RefundRechargeOrdersReq)
 	if err != nil {
 		return nil, err
 	}
-	return &types.RefundRechargeOrdersResp{Refunded: reply.Refunded, FailedOrderNos: reply.FailedOrderNos}, nil
+	failed := reply.FailedOrderNos
+	if failed == nil {
+		failed = []string{}
+	}
+	return &types.RefundRechargeOrdersResp{Refunded: reply.Refunded, FailedOrderNos: failed}, nil
 }
 
 func (l *CustomerOrdersLogic) ListRefund(req *types.ListRefundOrdersReq) (*types.ListRefundOrdersResp, error) {
@@ -137,6 +141,12 @@ func toRefundOrderResp(item *ops.RefundOrder) types.RefundOrderResp {
 		CreatedAtUnixMillis: millisString(item.CreatedAtUnixMillis), CompletedAtUnixMillis: millisString(item.CompletedAtUnixMillis),
 		ThirdPartyOrderId: item.ThirdPartyOrderId, RefundMerchantId: item.RefundMerchantId,
 		Auditor: item.Auditor, FinanceAuditor: item.FinanceAuditor, AuditRemark: item.AuditRemark, ErrorMessage: item.ErrorMessage,
+		Source: item.Source, SourceText: item.SourceText, ApplyReason: item.ApplyReason,
+		AutoApproved: item.AutoApproved, AutoApprovedAtUnixMillis: millisString(item.AutoApprovedAtUnixMillis),
+		AutoApproveAtUnixMillis: millisString(item.AutoApproveAtUnixMillis),
+		AutoMode: item.AutoMode, AutoModeText: item.AutoModeText,
+		BusinessType: item.BusinessType, BusinessTypeText: item.BusinessTypeText,
+		WalletState: item.WalletState, WalletClawback: item.WalletClawback,
 	}
 }
 

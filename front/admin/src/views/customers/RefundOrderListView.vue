@@ -42,7 +42,7 @@
       :pagination="false"
       :row-selection="rowSelection"
       :row-key="(record: RefundOrder) => String(record.dbId ?? '')"
-      :scroll="{ x: 1586 }"
+      :scroll="{ x: 1768 }"
       size="small"
     >
       <a-table-column title="ID" :width="140" align="center">
@@ -67,6 +67,12 @@
         <template #default="{ record }">
           <a-tag :color="statusColor(record.status)">{{ statusText(record.status) }}</a-tag>
         </template>
+      </a-table-column>
+      <a-table-column title="来源" :width="72" align="center">
+        <template #default="{ record }">{{ record.sourceText || record.source || '-' }}</template>
+      </a-table-column>
+      <a-table-column title="申请原因" :width="110" ellipsis align="center">
+        <template #default="{ record }"><span :title="record.applyReason || ''">{{ record.applyReason || '--' }}</span></template>
       </a-table-column>
       <a-table-column title="创建时间" :width="136" align="center">
         <template #default="{ record }">{{ formatTime(record.createdAtUnixMillis) }}</template>
@@ -425,7 +431,7 @@ function exportCsv() {
     message.warning('暂无可导出的数据')
     return
   }
-  const header = ['ID', '用户ID', '用户昵称', '真实姓名', '支付宝账号', '退款金额', '状态', '创建时间', '完成时间', '第三方订单ID', '退款商户ID', '审核人', '财务审核人', '审核备注', '错误信息']
+  const header = ['ID', '用户ID', '用户昵称', '真实姓名', '支付宝账号', '退款金额', '状态', '来源', '申请原因', '创建时间', '完成时间', '第三方订单ID', '退款商户ID', '审核人', '财务审核人', '审核备注', '错误信息']
   const rows = source.map((record) => [
     record.orderNo ?? '',
     record.userId ?? '',
@@ -434,6 +440,8 @@ function exportCsv() {
     record.alipayAccount ?? '',
     money(record.amountFen),
     statusText(record.status),
+    record.sourceText ?? record.source ?? '',
+    record.applyReason ?? '',
     formatTime(record.createdAtUnixMillis),
     formatTime(record.completedAtUnixMillis),
     record.thirdPartyOrderId ?? '',

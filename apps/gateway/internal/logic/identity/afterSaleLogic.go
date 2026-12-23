@@ -47,11 +47,16 @@ func afterSaleRequestFromProto(item *ops.UserAfterSaleRequest) *types.AfterSaleR
 	if item == nil {
 		return nil
 	}
+	source := item.Source
+	if source == "" {
+		source = "user"
+	}
 	return &types.AfterSaleRequest{
 		RequestId: strconv.FormatUint(item.Id, 10), OrderNo: item.OrderNo,
 		AmountFen: item.AmountFen, Status: item.Status,
-		StatusText: afterSaleRequestStatusText(item.Status), Source: "user",
-		ApplyReason: item.ApplyReason, AutoApproved: false, AutoApproveAtUnixMillis: 0,
+		StatusText: afterSaleRequestStatusText(item.Status), Source: source,
+		ApplyReason: item.ApplyReason, AutoApproved: item.AutoApproved,
+		AutoApproveAtUnixMillis: item.AutoApproveAtUnixMillis,
 		AuditRemark: item.AuditRemark, ErrorMessage: item.ErrorMessage,
 		CreatedAt: item.CreatedAtUnixMillis, UpdatedAt: item.UpdatedAtUnixMillis,
 	}

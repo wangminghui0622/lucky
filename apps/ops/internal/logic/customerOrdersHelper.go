@@ -48,6 +48,7 @@ func (r *rechargeOrderRow) toProto() *ops.RechargeOrder {
 type refundOrderRow struct {
 	ID                uint64     `gorm:"column:id"`
 	OrderNo           string     `gorm:"column:order_no"`
+	BusinessType      string     `gorm:"column:business_type"`
 	UserID            uint64     `gorm:"column:user_id"`
 	Nickname          string     `gorm:"column:nickname"`
 	RealName          string     `gorm:"column:real_name"`
@@ -61,10 +62,20 @@ type refundOrderRow struct {
 	Auditor           string     `gorm:"column:auditor"`
 	FinanceAuditor    string     `gorm:"column:finance_auditor"`
 	AuditRemark       string     `gorm:"column:audit_remark"`
+	ApplyReason       string     `gorm:"column:apply_reason"`
 	ErrorMessage      string     `gorm:"column:error_message"`
+	Source            string     `gorm:"column:source"`
+	AutoApproved      int32      `gorm:"column:auto_approved"`
+	AutoApprovedAt    *time.Time `gorm:"column:auto_approved_at"`
+	AutoApproveAt     *time.Time `gorm:"column:auto_approve_at"`
+	AutoMode          string     `gorm:"column:auto_mode"`
+	WalletState       int32      `gorm:"column:wallet_state"`
+	WalletClawback    int32      `gorm:"column:wallet_clawback"`
+	AttemptNo         int32      `gorm:"column:attempt_no"`
 }
 
 func (r *refundOrderRow) toProto() *ops.RefundOrder {
+	source := normalizeRefundSource(r.Source)
 	out := &ops.RefundOrder{
 		Id: r.ID, OrderNo: r.OrderNo, UserId: r.UserID, Nickname: r.Nickname,
 		RealName: r.RealName, AlipayAccount: r.AlipayAccount, AmountFen: r.AmountFen,
@@ -72,9 +83,20 @@ func (r *refundOrderRow) toProto() *ops.RefundOrder {
 		ThirdPartyOrderId: r.ThirdPartyOrderID, RefundMerchantId: r.RefundMerchantID,
 		Auditor: r.Auditor, FinanceAuditor: r.FinanceAuditor, AuditRemark: r.AuditRemark,
 		ErrorMessage: r.ErrorMessage,
+		Source:       source, SourceText: refundSourceText(source),
+		ApplyReason: r.ApplyReason, AutoApproved: r.AutoApproved != 0,
+		AutoMode: r.AutoMode, AutoModeText: refundAutoModeText(r.AutoMode),
+		BusinessType: r.BusinessType, BusinessTypeText: refundBusinessTypeText(r.BusinessType),
+		WalletState: r.WalletState, WalletClawback: r.WalletClawback != 0,
 	}
 	if r.CompletedAt != nil {
 		out.CompletedAtUnixMillis = r.CompletedAt.UnixMilli()
+	}
+	if r.AutoApprovedAt != nil {
+		out.AutoApprovedAtUnixMillis = r.AutoApprovedAt.UnixMilli()
+	}
+	if r.AutoApproveAt != nil {
+		out.AutoApproveAtUnixMillis = r.AutoApproveAt.UnixMilli()
 	}
 	return out
 }

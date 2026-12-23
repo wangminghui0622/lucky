@@ -38,7 +38,7 @@ func (l *RefundLogic) Refund(in *assets.RefundRequest) (*assets.RefundResponse, 
 	if original.Status != store.PaymentOrderPaid {
 		return nil, status.Error(codes.FailedPrecondition, "payment is not refundable")
 	}
-	provider := l.svcCtx.PaymentProviders[original.Method]
+	provider := providerForStoredPayment(l.svcCtx, original.Method, original.Provider)
 	if provider == nil {
 		return nil, status.Error(codes.FailedPrecondition, "payment provider not configured")
 	}

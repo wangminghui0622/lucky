@@ -1129,6 +1129,10 @@ message StoredRefundReconciliationSummary {
     int64 payment_settled_count = 7;
     int64 payment_settled_amount_fen = 8;
     int64 mismatch_count = 9;
+    int64 task_count = 10;
+    int64 wallet_debit_amount_fen = 11;
+    int64 wallet_revert_amount_fen = 12;
+    int64 wallet_net_amount_fen = 13;
 }
 
 message ReconcileStoredValueRefundsRequest {
@@ -1199,6 +1203,18 @@ message RefundOrder {
     string finance_auditor = 14;
     string audit_remark = 15;
     string error_message = 16;
+    string source = 17;
+    string source_text = 18;
+    string apply_reason = 19;
+    bool auto_approved = 20;
+    int64 auto_approved_at_unix_millis = 21;
+    int64 auto_approve_at_unix_millis = 22;
+    string auto_mode = 23;
+    string auto_mode_text = 24;
+    string business_type = 25;
+    string business_type_text = 26;
+    int32 wallet_state = 27;
+    bool wallet_clawback = 28;
 }
 message ListRefundOrdersRequest {
     uint64 tenant_id = 1;
@@ -1530,6 +1546,10 @@ message UserAfterSaleRequest {
     int64 created_at_unix_millis = 7;
     int64 updated_at_unix_millis = 8;
     string error_message = 9;
+    bool auto_approved = 10;
+    int64 auto_approve_at_unix_millis = 11;
+    int64 auto_approved_at_unix_millis = 12;
+    string source = 13;
 }
 message UserAfterSaleOrder {
     string order_no = 1;

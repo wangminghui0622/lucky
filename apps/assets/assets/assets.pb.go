@@ -1017,6 +1017,8 @@ type CreatePaymentRequest struct {
 	Subject       string                 `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
 	ExpireAt      int64                  `protobuf:"varint,6,opt,name=expire_at,json=expireAt,proto3" json:"expire_at,omitempty"`
 	Metadata      string                 `protobuf:"bytes,7,opt,name=metadata,proto3" json:"metadata,omitempty"` // 业务扩展 JSON（对碰等玩法用于支付成功后恢复购买上下文）
+	Channel       int32                  `protobuf:"varint,8,opt,name=channel,proto3" json:"channel,omitempty"`  // 支付通道：1 微信 2 支付宝；0=按 method 推断
+	Scene         int32                  `protobuf:"varint,9,opt,name=scene,proto3" json:"scene,omitempty"`      // 支付场景：1 APP 2 小程序 3 H5；0=默认 H5
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1098,6 +1100,20 @@ func (x *CreatePaymentRequest) GetMetadata() string {
 		return x.Metadata
 	}
 	return ""
+}
+
+func (x *CreatePaymentRequest) GetChannel() int32 {
+	if x != nil {
+		return x.Channel
+	}
+	return 0
+}
+
+func (x *CreatePaymentRequest) GetScene() int32 {
+	if x != nil {
+		return x.Scene
+	}
+	return 0
 }
 
 type PaymentOrder struct {
@@ -3363,7 +3379,7 @@ const file_assets_proto_rawDesc = "" +
 	"\x06remark\x18\a \x01(\tR\x06remark\"R\n" +
 	"\x0eCreditResponse\x12\x1b\n" +
 	"\tledger_no\x18\x01 \x01(\tR\bledgerNo\x12#\n" +
-	"\ravailable_fen\x18\x02 \x01(\x03R\favailableFen\"\xef\x01\n" +
+	"\ravailable_fen\x18\x02 \x01(\x03R\favailableFen\"\x9f\x02\n" +
 	"\x14CreatePaymentRequest\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +
@@ -3373,7 +3389,9 @@ const file_assets_proto_rawDesc = "" +
 	"\x06method\x18\x04 \x01(\x0e2\x15.assets.PaymentMethodR\x06method\x12\x18\n" +
 	"\asubject\x18\x05 \x01(\tR\asubject\x12\x1b\n" +
 	"\texpire_at\x18\x06 \x01(\x03R\bexpireAt\x12\x1a\n" +
-	"\bmetadata\x18\a \x01(\tR\bmetadata\"\xb4\x03\n" +
+	"\bmetadata\x18\a \x01(\tR\bmetadata\x12\x18\n" +
+	"\achannel\x18\b \x01(\x05R\achannel\x12\x14\n" +
+	"\x05scene\x18\t \x01(\x05R\x05scene\"\xb4\x03\n" +
 	"\fPaymentOrder\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12\x17\n" +

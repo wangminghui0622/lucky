@@ -112,6 +112,8 @@ func (l *RechargeOrderLogic) Create(req *types.CreateRechargeOrderReq) (*types.R
 		Subject:   "账户充值",
 		ExpireAt:  time.Now().Add(rechargeExpireDuration).Unix(),
 		Metadata:  string(rawMeta),
+		Channel:   2,
+		Scene:     3,
 	})
 	if err != nil {
 		return nil, err

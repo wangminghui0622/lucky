@@ -39,8 +39,8 @@ func (l *ListRefundOrdersLogic) ListRefundOrders(in *ops.ListRefundOrdersRequest
 		}
 	}
 	if in.AuditRemark != "" {
-		where = append(where, "r.audit_remark LIKE ?")
-		args = append(args, "%"+in.AuditRemark+"%")
+		where = append(where, "(r.audit_remark LIKE ? OR r.error_message LIKE ?)")
+		args = append(args, "%"+in.AuditRemark+"%", "%"+in.AuditRemark+"%")
 	}
 	if in.Status != StatusUnspecified {
 		where = append(where, "r.status=?")
@@ -88,9 +88,14 @@ func (l *ListRefundOrdersLogic) ListRefundOrders(in *ops.ListRefundOrdersRequest
 		return nil, err
 	}
 	var rows []refundOrderRow
-	query := `SELECT r.id, r.order_no, r.user_id, COALESCE(u.nickname, '') AS nickname, r.real_name,
+	query := `SELECT r.id, r.order_no, COALESCE(r.business_type, '') AS business_type,
+		r.user_id, COALESCE(u.nickname, '') AS nickname, r.real_name,
 		r.alipay_account, r.amount_fen, r.status, r.created_at, r.completed_at, r.third_party_order_id,
-		r.refund_merchant_id, r.auditor, r.finance_auditor, r.audit_remark, r.error_message` + base +
+		r.refund_merchant_id, r.auditor, r.finance_auditor, r.audit_remark,
+		COALESCE(r.apply_reason, '') AS apply_reason, r.error_message,
+		COALESCE(NULLIF(r.source, ''), 'user') AS source, r.auto_approved,
+		r.auto_approved_at, r.auto_approve_at, COALESCE(r.auto_mode, '') AS auto_mode,
+		r.wallet_state, r.wallet_clawback, r.attempt_no` + base +
 		` ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?`
 	queryArgs := append(append([]any{}, args...), pageSize, (page-1)*pageSize)
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(query, queryArgs...).Scan(&rows).Error; err != nil {

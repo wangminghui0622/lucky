@@ -39,8 +39,11 @@ func (l *StoredRefundReconciliationLogic) Get() (*types.StoredRefundReconciliati
 			StoredCount: s.StoredCount, StoredAmountFen: s.StoredAmountFen,
 			SuccessCount: s.SuccessCount, SuccessAmountFen: s.SuccessAmountFen,
 			ProcessingCount: s.ProcessingCount, FailedCount: s.FailedCount,
+			TaskCount: s.TaskCount,
 			PaymentSettledCount: s.PaymentSettledCount, PaymentSettledAmountFen: s.PaymentSettledAmountFen,
-			MismatchCount: s.MismatchCount,
+			WalletDebitAmountFen: s.WalletDebitAmountFen, WalletRevertAmountFen: s.WalletRevertAmountFen,
+			WalletNetAmountFen: s.WalletNetAmountFen,
+			MismatchCount:      s.MismatchCount,
 		}
 	}
 	for _, item := range reply.Mismatches {

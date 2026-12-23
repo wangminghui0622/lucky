@@ -38,7 +38,7 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 		if err != nil {
 			return nil, mapError(l.ctx, err)
 		}
-		provider = l.svcCtx.PaymentProviders[current.Method]
+		provider = providerForStoredPayment(l.svcCtx, current.Method, current.Provider)
 		if provider == nil {
 			return nil, status.Error(codes.FailedPrecondition, "payment provider not configured")
 		}
@@ -72,7 +72,7 @@ func (l *HandlePaymentCallbackLogic) HandlePaymentCallback(in *assets.PaymentCal
 		if err != nil {
 			return nil, mapError(l.ctx, err)
 		}
-		expected := l.svcCtx.PaymentProviders[current.Method]
+		expected := providerForStoredPayment(l.svcCtx, current.Method, current.Provider)
 		if expected == nil || expected.Name() != provider.Name() {
 			return nil, status.Error(codes.InvalidArgument, "callback provider mismatch")
 		}

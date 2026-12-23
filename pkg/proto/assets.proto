@@ -132,6 +132,8 @@ message CreatePaymentRequest {
   string        subject    = 5;
   int64         expire_at  = 6;
   string        metadata   = 7; // 业务扩展 JSON（对碰等玩法用于支付成功后恢复购买上下文）
+  int32         channel    = 8; // 支付通道：1 微信 2 支付宝；0=按 method 推断
+  int32         scene      = 9; // 支付场景：1 APP 2 小程序 3 H5；0=默认 H5
 }
 
 message PaymentOrder {

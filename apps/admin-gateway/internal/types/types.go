@@ -1608,22 +1608,34 @@ type RefundAutoConfigResp struct {
 }
 
 type RefundOrderResp struct {
-	DbId                  string `json:"dbId"`
-	OrderNo               string `json:"orderNo"`
-	UserId                string `json:"userId"`
-	UserNickname          string `json:"userNickname"`
-	RealName              string `json:"realName"`
-	AlipayAccount         string `json:"alipayAccount"`
-	AmountFen             int64  `json:"amountFen"`
-	Status                string `json:"status"`
-	CreatedAtUnixMillis   string `json:"createdAtUnixMillis"`
-	CompletedAtUnixMillis string `json:"completedAtUnixMillis"`
-	ThirdPartyOrderId     string `json:"thirdPartyOrderId"`
-	RefundMerchantId      string `json:"refundMerchantId"`
-	Auditor               string `json:"auditor"`
-	FinanceAuditor        string `json:"financeAuditor"`
-	AuditRemark           string `json:"auditRemark"`
-	ErrorMessage          string `json:"errorMessage"`
+	DbId                     string `json:"dbId"`
+	OrderNo                  string `json:"orderNo"`
+	UserId                   string `json:"userId"`
+	UserNickname             string `json:"userNickname"`
+	RealName                 string `json:"realName"`
+	AlipayAccount            string `json:"alipayAccount"`
+	AmountFen                int64  `json:"amountFen"`
+	Status                   string `json:"status"`
+	CreatedAtUnixMillis      string `json:"createdAtUnixMillis"`
+	CompletedAtUnixMillis    string `json:"completedAtUnixMillis"`
+	ThirdPartyOrderId        string `json:"thirdPartyOrderId"`
+	RefundMerchantId         string `json:"refundMerchantId"`
+	Auditor                  string `json:"auditor"`
+	FinanceAuditor           string `json:"financeAuditor"`
+	AuditRemark              string `json:"auditRemark"`
+	ErrorMessage             string `json:"errorMessage"`
+	Source                   string `json:"source"`
+	SourceText               string `json:"sourceText"`
+	ApplyReason              string `json:"applyReason"`
+	AutoApproved             bool   `json:"autoApproved"`
+	AutoApprovedAtUnixMillis string `json:"autoApprovedAtUnixMillis"`
+	AutoApproveAtUnixMillis  string `json:"autoApproveAtUnixMillis"`
+	AutoMode                 string `json:"autoMode"`
+	AutoModeText             string `json:"autoModeText"`
+	BusinessType             string `json:"businessType"`
+	BusinessTypeText         string `json:"businessTypeText"`
+	WalletState              int32  `json:"walletState"`
+	WalletClawback           bool   `json:"walletClawback"`
 }
 
 type RefundRechargeOrdersReq struct {

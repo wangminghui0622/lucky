@@ -41,7 +41,7 @@ func (l *GetPaymentLogic) syncFromProvider(p *store.Payment) *store.Payment {
 	if p == nil || (p.Status != store.PaymentOrderCreated && p.Status != store.PaymentOrderPaying) {
 		return p
 	}
-	provider := l.svcCtx.PaymentProviders[p.Method]
+	provider := providerForStoredPayment(l.svcCtx, p.Method, p.Provider)
 	if provider == nil || p.RequestID == "" {
 		return p
 	}

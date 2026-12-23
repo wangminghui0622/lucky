@@ -27,6 +27,7 @@ func main() {
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
 	ctx := svc.NewServiceContext(c)
 	logic.StartBoxRevenueCacheWarmer(context.Background(), ctx)
+	logic.StartUserAfterSaleAutoWorker(context.Background(), ctx)
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		ops.RegisterOpsServer(grpcServer, server.NewOpsServer(ctx))

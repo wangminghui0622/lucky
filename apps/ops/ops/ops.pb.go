@@ -10095,6 +10095,10 @@ type StoredRefundReconciliationSummary struct {
 	PaymentSettledCount     int64                  `protobuf:"varint,7,opt,name=payment_settled_count,json=paymentSettledCount,proto3" json:"payment_settled_count,omitempty"`
 	PaymentSettledAmountFen int64                  `protobuf:"varint,8,opt,name=payment_settled_amount_fen,json=paymentSettledAmountFen,proto3" json:"payment_settled_amount_fen,omitempty"`
 	MismatchCount           int64                  `protobuf:"varint,9,opt,name=mismatch_count,json=mismatchCount,proto3" json:"mismatch_count,omitempty"`
+	TaskCount               int64                  `protobuf:"varint,10,opt,name=task_count,json=taskCount,proto3" json:"task_count,omitempty"`
+	WalletDebitAmountFen    int64                  `protobuf:"varint,11,opt,name=wallet_debit_amount_fen,json=walletDebitAmountFen,proto3" json:"wallet_debit_amount_fen,omitempty"`
+	WalletRevertAmountFen   int64                  `protobuf:"varint,12,opt,name=wallet_revert_amount_fen,json=walletRevertAmountFen,proto3" json:"wallet_revert_amount_fen,omitempty"`
+	WalletNetAmountFen      int64                  `protobuf:"varint,13,opt,name=wallet_net_amount_fen,json=walletNetAmountFen,proto3" json:"wallet_net_amount_fen,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -10188,6 +10192,34 @@ func (x *StoredRefundReconciliationSummary) GetPaymentSettledAmountFen() int64 {
 func (x *StoredRefundReconciliationSummary) GetMismatchCount() int64 {
 	if x != nil {
 		return x.MismatchCount
+	}
+	return 0
+}
+
+func (x *StoredRefundReconciliationSummary) GetTaskCount() int64 {
+	if x != nil {
+		return x.TaskCount
+	}
+	return 0
+}
+
+func (x *StoredRefundReconciliationSummary) GetWalletDebitAmountFen() int64 {
+	if x != nil {
+		return x.WalletDebitAmountFen
+	}
+	return 0
+}
+
+func (x *StoredRefundReconciliationSummary) GetWalletRevertAmountFen() int64 {
+	if x != nil {
+		return x.WalletRevertAmountFen
+	}
+	return 0
+}
+
+func (x *StoredRefundReconciliationSummary) GetWalletNetAmountFen() int64 {
+	if x != nil {
+		return x.WalletNetAmountFen
 	}
 	return 0
 }
@@ -10775,25 +10807,37 @@ func (x *RefundRechargeOrdersReply) GetFailedOrderNos() []string {
 
 // ── 退款订单 ──
 type RefundOrder struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	Id                    uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	OrderNo               string                 `protobuf:"bytes,2,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
-	UserId                uint64                 `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Nickname              string                 `protobuf:"bytes,4,opt,name=nickname,proto3" json:"nickname,omitempty"`
-	RealName              string                 `protobuf:"bytes,5,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
-	AlipayAccount         string                 `protobuf:"bytes,6,opt,name=alipay_account,json=alipayAccount,proto3" json:"alipay_account,omitempty"`
-	AmountFen             int64                  `protobuf:"varint,7,opt,name=amount_fen,json=amountFen,proto3" json:"amount_fen,omitempty"`
-	Status                int32                  `protobuf:"varint,8,opt,name=status,proto3" json:"status,omitempty"`
-	CreatedAtUnixMillis   int64                  `protobuf:"varint,9,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
-	CompletedAtUnixMillis int64                  `protobuf:"varint,10,opt,name=completed_at_unix_millis,json=completedAtUnixMillis,proto3" json:"completed_at_unix_millis,omitempty"`
-	ThirdPartyOrderId     string                 `protobuf:"bytes,11,opt,name=third_party_order_id,json=thirdPartyOrderId,proto3" json:"third_party_order_id,omitempty"`
-	RefundMerchantId      string                 `protobuf:"bytes,12,opt,name=refund_merchant_id,json=refundMerchantId,proto3" json:"refund_merchant_id,omitempty"`
-	Auditor               string                 `protobuf:"bytes,13,opt,name=auditor,proto3" json:"auditor,omitempty"`
-	FinanceAuditor        string                 `protobuf:"bytes,14,opt,name=finance_auditor,json=financeAuditor,proto3" json:"finance_auditor,omitempty"`
-	AuditRemark           string                 `protobuf:"bytes,15,opt,name=audit_remark,json=auditRemark,proto3" json:"audit_remark,omitempty"`
-	ErrorMessage          string                 `protobuf:"bytes,16,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	Id                       uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	OrderNo                  string                 `protobuf:"bytes,2,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
+	UserId                   uint64                 `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Nickname                 string                 `protobuf:"bytes,4,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	RealName                 string                 `protobuf:"bytes,5,opt,name=real_name,json=realName,proto3" json:"real_name,omitempty"`
+	AlipayAccount            string                 `protobuf:"bytes,6,opt,name=alipay_account,json=alipayAccount,proto3" json:"alipay_account,omitempty"`
+	AmountFen                int64                  `protobuf:"varint,7,opt,name=amount_fen,json=amountFen,proto3" json:"amount_fen,omitempty"`
+	Status                   int32                  `protobuf:"varint,8,opt,name=status,proto3" json:"status,omitempty"`
+	CreatedAtUnixMillis      int64                  `protobuf:"varint,9,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	CompletedAtUnixMillis    int64                  `protobuf:"varint,10,opt,name=completed_at_unix_millis,json=completedAtUnixMillis,proto3" json:"completed_at_unix_millis,omitempty"`
+	ThirdPartyOrderId        string                 `protobuf:"bytes,11,opt,name=third_party_order_id,json=thirdPartyOrderId,proto3" json:"third_party_order_id,omitempty"`
+	RefundMerchantId         string                 `protobuf:"bytes,12,opt,name=refund_merchant_id,json=refundMerchantId,proto3" json:"refund_merchant_id,omitempty"`
+	Auditor                  string                 `protobuf:"bytes,13,opt,name=auditor,proto3" json:"auditor,omitempty"`
+	FinanceAuditor           string                 `protobuf:"bytes,14,opt,name=finance_auditor,json=financeAuditor,proto3" json:"finance_auditor,omitempty"`
+	AuditRemark              string                 `protobuf:"bytes,15,opt,name=audit_remark,json=auditRemark,proto3" json:"audit_remark,omitempty"`
+	ErrorMessage             string                 `protobuf:"bytes,16,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	Source                   string                 `protobuf:"bytes,17,opt,name=source,proto3" json:"source,omitempty"`
+	SourceText               string                 `protobuf:"bytes,18,opt,name=source_text,json=sourceText,proto3" json:"source_text,omitempty"`
+	ApplyReason              string                 `protobuf:"bytes,19,opt,name=apply_reason,json=applyReason,proto3" json:"apply_reason,omitempty"`
+	AutoApproved             bool                   `protobuf:"varint,20,opt,name=auto_approved,json=autoApproved,proto3" json:"auto_approved,omitempty"`
+	AutoApprovedAtUnixMillis int64                  `protobuf:"varint,21,opt,name=auto_approved_at_unix_millis,json=autoApprovedAtUnixMillis,proto3" json:"auto_approved_at_unix_millis,omitempty"`
+	AutoApproveAtUnixMillis  int64                  `protobuf:"varint,22,opt,name=auto_approve_at_unix_millis,json=autoApproveAtUnixMillis,proto3" json:"auto_approve_at_unix_millis,omitempty"`
+	AutoMode                 string                 `protobuf:"bytes,23,opt,name=auto_mode,json=autoMode,proto3" json:"auto_mode,omitempty"`
+	AutoModeText             string                 `protobuf:"bytes,24,opt,name=auto_mode_text,json=autoModeText,proto3" json:"auto_mode_text,omitempty"`
+	BusinessType             string                 `protobuf:"bytes,25,opt,name=business_type,json=businessType,proto3" json:"business_type,omitempty"`
+	BusinessTypeText         string                 `protobuf:"bytes,26,opt,name=business_type_text,json=businessTypeText,proto3" json:"business_type_text,omitempty"`
+	WalletState              int32                  `protobuf:"varint,27,opt,name=wallet_state,json=walletState,proto3" json:"wallet_state,omitempty"`
+	WalletClawback           bool                   `protobuf:"varint,28,opt,name=wallet_clawback,json=walletClawback,proto3" json:"wallet_clawback,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *RefundOrder) Reset() {
@@ -10936,6 +10980,90 @@ func (x *RefundOrder) GetErrorMessage() string {
 		return x.ErrorMessage
 	}
 	return ""
+}
+
+func (x *RefundOrder) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *RefundOrder) GetSourceText() string {
+	if x != nil {
+		return x.SourceText
+	}
+	return ""
+}
+
+func (x *RefundOrder) GetApplyReason() string {
+	if x != nil {
+		return x.ApplyReason
+	}
+	return ""
+}
+
+func (x *RefundOrder) GetAutoApproved() bool {
+	if x != nil {
+		return x.AutoApproved
+	}
+	return false
+}
+
+func (x *RefundOrder) GetAutoApprovedAtUnixMillis() int64 {
+	if x != nil {
+		return x.AutoApprovedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *RefundOrder) GetAutoApproveAtUnixMillis() int64 {
+	if x != nil {
+		return x.AutoApproveAtUnixMillis
+	}
+	return 0
+}
+
+func (x *RefundOrder) GetAutoMode() string {
+	if x != nil {
+		return x.AutoMode
+	}
+	return ""
+}
+
+func (x *RefundOrder) GetAutoModeText() string {
+	if x != nil {
+		return x.AutoModeText
+	}
+	return ""
+}
+
+func (x *RefundOrder) GetBusinessType() string {
+	if x != nil {
+		return x.BusinessType
+	}
+	return ""
+}
+
+func (x *RefundOrder) GetBusinessTypeText() string {
+	if x != nil {
+		return x.BusinessTypeText
+	}
+	return ""
+}
+
+func (x *RefundOrder) GetWalletState() int32 {
+	if x != nil {
+		return x.WalletState
+	}
+	return 0
+}
+
+func (x *RefundOrder) GetWalletClawback() bool {
+	if x != nil {
+		return x.WalletClawback
+	}
+	return false
 }
 
 type ListRefundOrdersRequest struct {
@@ -14747,18 +14875,22 @@ func (x *UserAfterSaleLimits) GetRemainingCount() int64 {
 }
 
 type UserAfterSaleRequest struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	Id                  uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	OrderNo             string                 `protobuf:"bytes,2,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
-	AmountFen           int64                  `protobuf:"varint,3,opt,name=amount_fen,json=amountFen,proto3" json:"amount_fen,omitempty"`
-	Status              int32                  `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`
-	ApplyReason         string                 `protobuf:"bytes,5,opt,name=apply_reason,json=applyReason,proto3" json:"apply_reason,omitempty"`
-	AuditRemark         string                 `protobuf:"bytes,6,opt,name=audit_remark,json=auditRemark,proto3" json:"audit_remark,omitempty"`
-	CreatedAtUnixMillis int64                  `protobuf:"varint,7,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
-	UpdatedAtUnixMillis int64                  `protobuf:"varint,8,opt,name=updated_at_unix_millis,json=updatedAtUnixMillis,proto3" json:"updated_at_unix_millis,omitempty"`
-	ErrorMessage        string                 `protobuf:"bytes,9,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	Id                       uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	OrderNo                  string                 `protobuf:"bytes,2,opt,name=order_no,json=orderNo,proto3" json:"order_no,omitempty"`
+	AmountFen                int64                  `protobuf:"varint,3,opt,name=amount_fen,json=amountFen,proto3" json:"amount_fen,omitempty"`
+	Status                   int32                  `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`
+	ApplyReason              string                 `protobuf:"bytes,5,opt,name=apply_reason,json=applyReason,proto3" json:"apply_reason,omitempty"`
+	AuditRemark              string                 `protobuf:"bytes,6,opt,name=audit_remark,json=auditRemark,proto3" json:"audit_remark,omitempty"`
+	CreatedAtUnixMillis      int64                  `protobuf:"varint,7,opt,name=created_at_unix_millis,json=createdAtUnixMillis,proto3" json:"created_at_unix_millis,omitempty"`
+	UpdatedAtUnixMillis      int64                  `protobuf:"varint,8,opt,name=updated_at_unix_millis,json=updatedAtUnixMillis,proto3" json:"updated_at_unix_millis,omitempty"`
+	ErrorMessage             string                 `protobuf:"bytes,9,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	AutoApproved             bool                   `protobuf:"varint,10,opt,name=auto_approved,json=autoApproved,proto3" json:"auto_approved,omitempty"`
+	AutoApproveAtUnixMillis  int64                  `protobuf:"varint,11,opt,name=auto_approve_at_unix_millis,json=autoApproveAtUnixMillis,proto3" json:"auto_approve_at_unix_millis,omitempty"`
+	AutoApprovedAtUnixMillis int64                  `protobuf:"varint,12,opt,name=auto_approved_at_unix_millis,json=autoApprovedAtUnixMillis,proto3" json:"auto_approved_at_unix_millis,omitempty"`
+	Source                   string                 `protobuf:"bytes,13,opt,name=source,proto3" json:"source,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *UserAfterSaleRequest) Reset() {
@@ -14850,6 +14982,34 @@ func (x *UserAfterSaleRequest) GetUpdatedAtUnixMillis() int64 {
 func (x *UserAfterSaleRequest) GetErrorMessage() string {
 	if x != nil {
 		return x.ErrorMessage
+	}
+	return ""
+}
+
+func (x *UserAfterSaleRequest) GetAutoApproved() bool {
+	if x != nil {
+		return x.AutoApproved
+	}
+	return false
+}
+
+func (x *UserAfterSaleRequest) GetAutoApproveAtUnixMillis() int64 {
+	if x != nil {
+		return x.AutoApproveAtUnixMillis
+	}
+	return 0
+}
+
+func (x *UserAfterSaleRequest) GetAutoApprovedAtUnixMillis() int64 {
+	if x != nil {
+		return x.AutoApprovedAtUnixMillis
+	}
+	return 0
+}
+
+func (x *UserAfterSaleRequest) GetSource() string {
+	if x != nil {
+		return x.Source
 	}
 	return ""
 }
@@ -15986,7 +16146,7 @@ const file_ops_proto_rawDesc = "" +
 	"\x0ewallet_net_fen\x18\x06 \x01(\x03R\fwalletNetFen\x12\x1f\n" +
 	"\vissue_codes\x18\a \x03(\tR\n" +
 	"issueCodes\x12\x16\n" +
-	"\x06issues\x18\b \x03(\tR\x06issues\"\xab\x03\n" +
+	"\x06issues\x18\b \x03(\tR\x06issues\"\xed\x04\n" +
 	"!StoredRefundReconciliationSummary\x12!\n" +
 	"\fstored_count\x18\x01 \x01(\x03R\vstoredCount\x12*\n" +
 	"\x11stored_amount_fen\x18\x02 \x01(\x03R\x0fstoredAmountFen\x12#\n" +
@@ -15996,7 +16156,13 @@ const file_ops_proto_rawDesc = "" +
 	"\ffailed_count\x18\x06 \x01(\x03R\vfailedCount\x122\n" +
 	"\x15payment_settled_count\x18\a \x01(\x03R\x13paymentSettledCount\x12;\n" +
 	"\x1apayment_settled_amount_fen\x18\b \x01(\x03R\x17paymentSettledAmountFen\x12%\n" +
-	"\x0emismatch_count\x18\t \x01(\x03R\rmismatchCount\"A\n" +
+	"\x0emismatch_count\x18\t \x01(\x03R\rmismatchCount\x12\x1d\n" +
+	"\n" +
+	"task_count\x18\n" +
+	" \x01(\x03R\ttaskCount\x125\n" +
+	"\x17wallet_debit_amount_fen\x18\v \x01(\x03R\x14walletDebitAmountFen\x127\n" +
+	"\x18wallet_revert_amount_fen\x18\f \x01(\x03R\x15walletRevertAmountFen\x121\n" +
+	"\x15wallet_net_amount_fen\x18\r \x01(\x03R\x12walletNetAmountFen\"A\n" +
 	"\"ReconcileStoredValueRefundsRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\"\xd8\x01\n" +
 	" ReconcileStoredValueRefundsReply\x123\n" +
@@ -16051,7 +16217,7 @@ const file_ops_proto_rawDesc = "" +
 	"\x03ids\x18\x02 \x03(\x04R\x03ids\"a\n" +
 	"\x19RefundRechargeOrdersReply\x12\x1a\n" +
 	"\brefunded\x18\x01 \x01(\rR\brefunded\x12(\n" +
-	"\x10failed_order_nos\x18\x02 \x03(\tR\x0efailedOrderNos\"\xc0\x04\n" +
+	"\x10failed_order_nos\x18\x02 \x03(\tR\x0efailedOrderNos\"\xa1\b\n" +
 	"\vRefundOrder\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x19\n" +
 	"\border_no\x18\x02 \x01(\tR\aorderNo\x12\x17\n" +
@@ -16070,7 +16236,20 @@ const file_ops_proto_rawDesc = "" +
 	"\aauditor\x18\r \x01(\tR\aauditor\x12'\n" +
 	"\x0ffinance_auditor\x18\x0e \x01(\tR\x0efinanceAuditor\x12!\n" +
 	"\faudit_remark\x18\x0f \x01(\tR\vauditRemark\x12#\n" +
-	"\rerror_message\x18\x10 \x01(\tR\ferrorMessage\"\x85\x03\n" +
+	"\rerror_message\x18\x10 \x01(\tR\ferrorMessage\x12\x16\n" +
+	"\x06source\x18\x11 \x01(\tR\x06source\x12\x1f\n" +
+	"\vsource_text\x18\x12 \x01(\tR\n" +
+	"sourceText\x12!\n" +
+	"\fapply_reason\x18\x13 \x01(\tR\vapplyReason\x12#\n" +
+	"\rauto_approved\x18\x14 \x01(\bR\fautoApproved\x12>\n" +
+	"\x1cauto_approved_at_unix_millis\x18\x15 \x01(\x03R\x18autoApprovedAtUnixMillis\x12<\n" +
+	"\x1bauto_approve_at_unix_millis\x18\x16 \x01(\x03R\x17autoApproveAtUnixMillis\x12\x1b\n" +
+	"\tauto_mode\x18\x17 \x01(\tR\bautoMode\x12$\n" +
+	"\x0eauto_mode_text\x18\x18 \x01(\tR\fautoModeText\x12#\n" +
+	"\rbusiness_type\x18\x19 \x01(\tR\fbusinessType\x12,\n" +
+	"\x12business_type_text\x18\x1a \x01(\tR\x10businessTypeText\x12!\n" +
+	"\fwallet_state\x18\x1b \x01(\x05R\vwalletState\x12'\n" +
+	"\x0fwallet_clawback\x18\x1c \x01(\bR\x0ewalletClawback\"\x85\x03\n" +
 	"\x17ListRefundOrdersRequest\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\x04R\btenantId\x12\x18\n" +
 	"\akeyword\x18\x02 \x01(\tR\akeyword\x12!\n" +
@@ -16432,7 +16611,7 @@ const file_ops_proto_rawDesc = "" +
 	"\n" +
 	"used_count\x18\x06 \x01(\x03R\tusedCount\x120\n" +
 	"\x14remaining_amount_fen\x18\a \x01(\x03R\x12remainingAmountFen\x12'\n" +
-	"\x0fremaining_count\x18\b \x01(\x03R\x0eremainingCount\"\xcd\x02\n" +
+	"\x0fremaining_count\x18\b \x01(\x03R\x0eremainingCount\"\x88\x04\n" +
 	"\x14UserAfterSaleRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x19\n" +
 	"\border_no\x18\x02 \x01(\tR\aorderNo\x12\x1d\n" +
@@ -16443,7 +16622,12 @@ const file_ops_proto_rawDesc = "" +
 	"\faudit_remark\x18\x06 \x01(\tR\vauditRemark\x123\n" +
 	"\x16created_at_unix_millis\x18\a \x01(\x03R\x13createdAtUnixMillis\x123\n" +
 	"\x16updated_at_unix_millis\x18\b \x01(\x03R\x13updatedAtUnixMillis\x12#\n" +
-	"\rerror_message\x18\t \x01(\tR\ferrorMessage\"\xca\x01\n" +
+	"\rerror_message\x18\t \x01(\tR\ferrorMessage\x12#\n" +
+	"\rauto_approved\x18\n" +
+	" \x01(\bR\fautoApproved\x12<\n" +
+	"\x1bauto_approve_at_unix_millis\x18\v \x01(\x03R\x17autoApproveAtUnixMillis\x12>\n" +
+	"\x1cauto_approved_at_unix_millis\x18\f \x01(\x03R\x18autoApprovedAtUnixMillis\x12\x16\n" +
+	"\x06source\x18\r \x01(\tR\x06source\"\xca\x01\n" +
 	"\x12UserAfterSaleOrder\x12\x19\n" +
 	"\border_no\x18\x01 \x01(\tR\aorderNo\x12\x1d\n" +
 	"\n" +

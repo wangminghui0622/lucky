@@ -41,12 +41,13 @@ func (l *CreateUserAfterSaleLogic) CreateUserAfterSale(in *ops.CreateUserAfterSa
 		return nil, status.Error(codes.InvalidArgument, "售后原因不能超过200字")
 	}
 	var ledger userAfterSaleLedgerRow
-	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT request_id, amount_fen, created_at
-		FROM gacha_assets.wallet_ledgers
-		WHERE tenant_id = ? AND user_id = ? AND direction = 1
-		  AND biz_type IN ('mock_recharge','miniapp_recharge','recharge','wallet_recharge')
-		  AND request_id = ?
-		ORDER BY id LIMIT 1`, in.TenantId, in.UserId, orderNo).Scan(&ledger)
+	res := l.svcCtx.DB.WithContext(l.ctx).Raw(`SELECT request_id, amount_fen, business_type, created_at
+		FROM (SELECT request_id, amount_fen, biz_type AS business_type, created_at
+			FROM gacha_assets.wallet_ledgers
+			WHERE tenant_id = ? AND user_id = ? AND direction = 1
+			  AND biz_type IN ('mock_recharge','miniapp_recharge','recharge','wallet_recharge')
+			  AND request_id = ?
+			ORDER BY id LIMIT 1) AS ledger`, in.TenantId, in.UserId, orderNo).Scan(&ledger)
 	if res.Error != nil {
 		return nil, status.Error(codes.Internal, "读取充值订单失败")
 	}
@@ -72,12 +73,25 @@ func (l *CreateUserAfterSaleLogic) CreateUserAfterSale(in *ops.CreateUserAfterSa
 		return nil, status.Error(codes.FailedPrecondition, "超过售后金额上限")
 	}
 	now := time.Now().UTC()
+	cfg, err := loadRefundAutoConfig(l.ctx, l.svcCtx.DB, in.TenantId)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "读取自动退款配置失败")
+	}
+	var autoApproveAtArg any
+	var autoApproveAtMillis int64
+	if at := refundAutoApproveAt(cfg, ledger.AmountFen, now); at != nil {
+		autoApproveAtArg = *at
+		autoApproveAtMillis = at.UnixMilli()
+	}
 	var id uint64
 	err = l.svcCtx.DB.WithContext(l.ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec(`INSERT INTO admin_refund_orders
-			(tenant_id, order_no, user_id, amount_fen, status, created_at, apply_reason, audit_remark)
-			VALUES (?, ?, ?, ?, ?, ?, ?, '')`,
-			in.TenantId, orderNo, in.UserId, ledger.AmountFen, RefundOrderStatusPending, now, reason).Error; err != nil {
+			(tenant_id, order_no, business_type, user_id, amount_fen, status, created_at, updated_at,
+			 apply_reason, audit_remark, source, auto_approved, auto_approve_at,
+			 wallet_clawback, wallet_state, attempt_no)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 'user', 0, ?, 0, 0, 1)`,
+			in.TenantId, orderNo, ledger.BusinessType, in.UserId, ledger.AmountFen,
+			RefundOrderStatusPending, now, now, reason, autoApproveAtArg).Error; err != nil {
 			if strings.Contains(strings.ToLower(err.Error()), "duplicate") {
 				return status.Error(codes.AlreadyExists, "该订单已有售后申请")
 			}
@@ -87,7 +101,8 @@ func (l *CreateUserAfterSaleLogic) CreateUserAfterSale(in *ops.CreateUserAfterSa
 			in.TenantId, orderNo).Scan(&id).Error; err != nil {
 			return err
 		}
-		return nil
+		return syncStoredRefundRow(l.ctx, tx, in.TenantId, orderNo, in.UserId,
+			ledger.AmountFen, 1, reason, &now, nil)
 	})
 	if err != nil {
 		if _, ok := status.FromError(err); ok {
@@ -99,5 +114,6 @@ func (l *CreateUserAfterSaleLogic) CreateUserAfterSale(in *ops.CreateUserAfterSa
 		Id: id, OrderNo: orderNo, AmountFen: ledger.AmountFen, Status: RefundOrderStatusPending,
 		ApplyReason: reason, AuditRemark: "",
 		CreatedAtUnixMillis: now.UnixMilli(), UpdatedAtUnixMillis: now.UnixMilli(),
+		Source: RefundSourceUser, AutoApproveAtUnixMillis: autoApproveAtMillis,
 	}}, nil
 }
