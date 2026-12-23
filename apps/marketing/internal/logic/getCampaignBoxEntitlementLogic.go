@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"strconv"
 	"strings"
 
 	"lucky/apps/marketing/internal/svc"
@@ -42,6 +43,17 @@ func (l *GetCampaignBoxEntitlementLogic) GetCampaignBoxEntitlement(in *marketing
 		Limit(1).Scan(&row)
 	if res.Error != nil {
 		return nil, status.Error(codes.Internal, res.Error.Error())
+	}
+	if row.EntitlementNo == "" {
+		if id, parseErr := strconv.ParseInt(entitlementNo, 10, 64); parseErr == nil && id > 0 {
+			res = l.svcCtx.DB.WithContext(l.ctx).Table("campaign_box_entitlements").
+				Select("entitlement_no, box_id, status").
+				Where("tenant_id = ? AND user_id = ? AND id = ?", tenant, in.UserId, id).
+				Limit(1).Scan(&row)
+			if res.Error != nil {
+				return nil, status.Error(codes.Internal, res.Error.Error())
+			}
+		}
 	}
 	if row.EntitlementNo == "" {
 		return nil, status.Error(codes.NotFound, "campaign box entitlement not found")

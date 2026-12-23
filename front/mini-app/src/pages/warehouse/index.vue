@@ -19,8 +19,8 @@ interface GradeMeta {
 
 interface WarehouseGroup {
   key: string
-  itemId: number
-  itemIds: number[]
+  itemId: string
+  itemIds: string[]
   itemName: string
   itemType: number
   boxTemplateId: number

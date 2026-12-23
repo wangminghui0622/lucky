@@ -21,7 +21,7 @@ func InviteInfoHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		// 邀请信息本身包含 code 字段（邀请码），小程序请求层会把它误判为
 		// 统一响应信封的 code。这里显式套一层统一信封，避免前端把邀请码
 		// 当成业务错误码。
-		httpx.OkJsonCtx(r.Context(), w, map[string]any{"code": 0, "msg": "", "data": resp})
+		httpx.OkJsonCtx(r.Context(), w, resp)
 	}
 }
 

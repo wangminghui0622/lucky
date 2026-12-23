@@ -39,8 +39,9 @@ type BuyReq struct {
 	IdempotencyKey      string                     `header:"Idempotency-Key,optional" validate:"omitempty,min=1,max=64"`
 	PoolId              int64                      `json:"poolId" validate:"required,gte=1"`
 	Count               int32                      `json:"count" validate:"required,gte=1,lte=200"`
-	PaymentMethod       string                     `json:"paymentMethod" validate:"required,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
-	EngineSeed          string                     `json:"engineSeed" validate:"required,len=64,hexadecimal"`
+	PaymentMethod       string                     `json:"paymentMethod,optional" validate:"omitempty,oneof=WALLET ALIPAY WECHAT BANK_CARD"`
+	PaymentScene        string                     `json:"paymentScene,optional"`
+	EngineSeed          string                     `json:"engineSeed,optional"`
 	UserCouponId        int64                      `json:"userCouponId,optional" validate:"omitempty,gte=0"`
 	UseLoyaltyOffset    bool                       `json:"useLoyaltyOffset,optional"`
 	EligibilityFacts    map[string]EligibilityFact `json:"eligibilityFacts,optional"`
@@ -68,8 +69,9 @@ type BuyResp struct {
 	TicketStart        int64         `json:"ticketStart"`
 	TicketEnd          int64         `json:"ticketEnd"`
 	RemainingTickets   int32         `json:"remainingTickets"`
-	Prizes             []PrizeResult `json:"prizes"`
-	Payment            *PaymentInfo  `json:"payment,optional"`
+	Prizes             []PrizeResult `json:"prizes,omitempty"`
+	Payment            *PaymentInfo  `json:"payment,omitempty"`
+	PayParams          string        `json:"payParams,omitempty"`
 	ExpireAt           int64         `json:"expireAt"`
 	RetryAfterMs       int64         `json:"retryAfterMs"`
 	CreatedAt          int64         `json:"createdAt"`
@@ -209,13 +211,13 @@ type InfiniteRecordItem struct {
 	RequestId     string        `json:"requestId"`
 	PoolId        int64         `json:"poolId"`
 	PoolName      string        `json:"poolName"`
-	UserId        int64         `json:"-"`
-	UserNickname  string        `json:"userNickname,optional"`
-	UserAvatar    string        `json:"userAvatar,optional"`
-	DrawNo        int64         `json:"drawNo,optional"`
+	UserId        int64         `json:"userId,omitempty"`
+	UserNickname  string        `json:"userNickname,omitempty"`
+	UserAvatar    string        `json:"userAvatar,omitempty"`
+	DrawNo        int64         `json:"drawNo,omitempty"`
 	Count         int32         `json:"count"`
 	AmountFen     int64         `json:"amountFen"`
-	PaymentMethod string        `json:"paymentMethod"`
+	PaymentMethod string        `json:"paymentMethod,omitempty"`
 	Status        string        `json:"status"`
 	CreatedAt     int64         `json:"createdAt"`
 	Awards        []PrizeResult `json:"awards"`
@@ -252,9 +254,13 @@ type LoginReq struct {
 }
 
 type LoginResp struct {
-	UserId       int64  `json:"userId"`
-	Token        string `json:"token"`
-	PublicUserId string `json:"publicUserId,optional"`
+	UserId           int64  `json:"userId"`
+	Token            string `json:"token"`
+	PublicUserId     string `json:"publicUserId,omitempty"`
+	RefreshToken     string `json:"refreshToken,omitempty"`
+	AccessExpiresAt  int64  `json:"accessExpiresAt,omitempty"`
+	RefreshExpiresAt int64  `json:"refreshExpiresAt,omitempty"`
+	SessionId        string `json:"sessionId,omitempty"`
 }
 
 type MemberTierItemResp struct {
@@ -325,11 +331,11 @@ type PaymentCallbackResp struct {
 }
 
 type PaymentInfo struct {
-	Method    string `json:"method"`
-	Provider  string `json:"provider"`
-	PayUrl    string `json:"payUrl"`
+	Method    string `json:"method,omitempty"`
+	Provider  string `json:"provider,omitempty"`
+	PayUrl    string `json:"payUrl,omitempty"`
 	PayParams string `json:"payParams,omitempty"`
-	ExpireAt  int64  `json:"expireAt"`
+	ExpireAt  int64  `json:"expireAt,omitempty"`
 }
 
 type PhoneCodeReq struct {
@@ -369,6 +375,7 @@ type PoolDetailResp struct {
 	PriceFen         int64       `json:"priceFen"`
 	BucketCount      int32       `json:"bucketCount"`
 	RemainingTickets int32       `json:"remainingTickets"`
+	SoldOut          bool        `json:"soldOut"`
 	Version          int32       `json:"version"`
 	PublishedAt      int64       `json:"publishedAt"`
 	Prizes           []PrizeItem `json:"prizes"`
@@ -390,7 +397,8 @@ type PoolItem struct {
 }
 
 type PoolListResp struct {
-	List []PoolItem `json:"list"`
+	List  []PoolItem `json:"list"`
+	Total int64      `json:"total"`
 }
 
 type PrizeItem struct {
@@ -400,16 +408,21 @@ type PrizeItem struct {
 	Weight           int32  `json:"weight"`
 	Quantity         int32  `json:"quantity"`
 	Remaining        int32  `json:"remaining"`
+	IsPrize          bool   `json:"isPrize"`
 	PrizeKind        string `json:"prizeKind"`
 	CashFen          int64  `json:"cashFen"`
 	PointsAmount     int64  `json:"pointsAmount"`
 	CouponTemplateNo string `json:"couponTemplateNo"`
 	SkuId            int64  `json:"skuId"`
+	BoxTemplateId    int64  `json:"boxTemplateId"`
 	ImageUrl         string `json:"imageUrl,omitempty"`
-	SpecialKind      string `json:"specialKind"`
-	StageOrder       int32  `json:"stageOrder"`
-	TargetValue      string `json:"targetValue"`
-	Probability      string `json:"probability"`
+	SpecialKind      string `json:"specialKind,omitempty"`
+	StageOrder       int32  `json:"stageOrder,omitempty"`
+	StockMode        int64  `json:"stockMode,omitempty"`
+	GroupCode        string `json:"groupCode,omitempty"`
+	Probability      string `json:"probability,omitempty"`
+	GroupProbability string `json:"groupProbability,omitempty"`
+	TargetValue      string `json:"targetValue,omitempty"`
 }
 
 type PrizeResult struct {
@@ -417,16 +430,18 @@ type PrizeResult struct {
 	Unit             int32  `json:"unit"`
 	Name             string `json:"name"`
 	Grade            string `json:"grade"`
-	SpecialKind      string `json:"specialKind"`
+	SpecialKind      string `json:"specialKind,omitempty"`
 	PrizeKind        string `json:"prizeKind"`
 	CashFen          int64  `json:"cashFen"`
 	PointsAmount     int64  `json:"pointsAmount"`
 	CouponTemplateNo string `json:"couponTemplateNo"`
 	SkuId            int64  `json:"skuId"`
+	ImageUrl         string `json:"imageUrl,omitempty"`
 }
 
 type RechargeReq struct {
-	AmountFen int64 `json:"amountFen" validate:"required,gt=0"`
+	AmountFen      int64  `json:"amountFen" validate:"required,gt=0"`
+	IdempotencyKey string `header:"Idempotency-Key,optional"`
 }
 
 type RechargeResp struct {
@@ -456,19 +471,20 @@ type RechargeOrderResp struct {
 }
 
 type RecordItem struct {
-	RequestId    string        `json:"requestId"`
-	PoolId       int64         `json:"poolId"`
-	PoolName     string        `json:"poolName"`
-	UserId       int64         `json:"-"`
-	UserNickname string        `json:"userNickname,optional"`
-	UserAvatar   string        `json:"userAvatar,optional"`
-	Count        int32         `json:"count"`
-	AmountFen    int64         `json:"amountFen"`
-	BucketNo     int32         `json:"bucketNo"`
-	TicketStart  int64         `json:"ticketStart"`
-	TicketEnd    int64         `json:"ticketEnd"`
-	Prizes       []PrizeResult `json:"prizes"`
-	CreatedAt    int64         `json:"createdAt"`
+	RequestId     string        `json:"requestId"`
+	PoolId        int64         `json:"poolId"`
+	PoolName      string        `json:"poolName,omitempty"`
+	UserId        int64         `json:"userId,omitempty"`
+	UserNickname  string        `json:"userNickname,omitempty"`
+	UserAvatar    string        `json:"userAvatar,omitempty"`
+	Count         int32         `json:"count"`
+	AmountFen     int64         `json:"amountFen"`
+	PaymentMethod string        `json:"paymentMethod,omitempty"`
+	BucketNo      int32         `json:"bucketNo"`
+	TicketStart   int64         `json:"ticketStart"`
+	TicketEnd     int64         `json:"ticketEnd"`
+	Prizes        []PrizeResult `json:"prizes"`
+	CreatedAt     int64         `json:"createdAt"`
 }
 
 type RecordListResp struct {
@@ -528,28 +544,25 @@ type UserProfile struct {
 	PublicUserId string `json:"publicUserId,omitempty"`
 	Username     string `json:"username"`
 	Nickname     string `json:"nickname"`
-	AvatarUrl    string `json:"avatarUrl,omitempty"`
+	AvatarUrl    string `json:"avatarUrl"`
 	BalanceFen   int64  `json:"balanceFen"`
 }
 
 type WarehouseItem struct {
-	Id              int64         `json:"id"`
-	UserId          int64         `json:"userId"`
-	ItemType        int32         `json:"itemType"`
-	SourceType      string        `json:"sourceType"`
-	SourceRequestId string        `json:"sourceRequestId"`
-	PoolId          int64         `json:"poolId"`
-	PrizeIndex      int32         `json:"prizeIndex"`
-	BoxTemplateId   int64         `json:"boxTemplateId"`
-	SkuId           int64         `json:"skuId"`
-	Name            string        `json:"name"`
-	ImageUrl        string        `json:"imageUrl"`
-	Quantity        int32         `json:"quantity"`
-	Status          int32         `json:"status"`
-	ExpiresAt       int64         `json:"expiresAt"`
-	CreatedAt       int64         `json:"createdAt"`
-	OpenedAt        int64         `json:"openedAt"`
-	DropItems       []BoxDropItem `json:"dropItems"`
+	Id            string        `json:"id"`
+	AssetId       string        `json:"assetId,omitempty"`
+	UserId        int64         `json:"userId,omitempty"`
+	Channel       int32         `json:"channel,omitempty"`
+	ItemType      int32         `json:"itemType"`
+	PoolId        int64         `json:"poolId"`
+	BoxTemplateId int64         `json:"boxTemplateId"`
+	Name          string        `json:"name"`
+	ImageUrl      string        `json:"imageUrl,omitempty"`
+	Quantity      int32         `json:"quantity"`
+	Status        int32         `json:"status"`
+	ExpiresAt     int64         `json:"expiresAt"`
+	CreatedAt     int64         `json:"createdAt"`
+	DropItems     []BoxDropItem `json:"dropItems"`
 }
 
 type WarehouseItemReq struct {
@@ -594,6 +607,11 @@ type WarehouseShipOrder struct {
 	PaidAtUnixMillis      int64                    `json:"paidAtUnixMillis,omitempty"`
 	ShippedAtUnixMillis   int64                    `json:"shippedAtUnixMillis,omitempty"`
 	CompletedAtUnixMillis int64                    `json:"completedAtUnixMillis,omitempty"`
+	ClosedAtUnixMillis    int64                    `json:"closedAtUnixMillis,omitempty"`
+	ClosedBy              string                   `json:"closedBy,omitempty"`
+	CloseReason           string                   `json:"closeReason,omitempty"`
+	AssetsReleased        bool                     `json:"assetsReleased"`
+	AfterSaleStatus       string                   `json:"afterSaleStatus,omitempty"`
 	CanCancel             bool                     `json:"canCancel"`
 	ReceiverName          string                   `json:"receiverName,omitempty"`
 	ReceiverPhone         string                   `json:"receiverPhone,omitempty"`

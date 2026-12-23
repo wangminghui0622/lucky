@@ -463,7 +463,7 @@ function resumeAllowed(): boolean {
   return config.value?.config.resumeEnabled !== false
 }
 
-function saveSessionId(sessionId: number) {
+function saveSessionId(sessionId: number | string) {
   if (!resumeAllowed()) return
   try {
     uni.setStorageSync(storageKey(), String(sessionId))
@@ -480,7 +480,7 @@ function clearSessionId() {
   }
 }
 
-async function loadSession(sessionId: number): Promise<boolean> {
+async function loadSession(sessionId: number | string): Promise<boolean> {
   try {
     const s = await memoryMatchApi.getMemoryMatchSession(sessionId)
     if (s.state === STATE_COMPLETED) {
@@ -511,7 +511,7 @@ async function loadSession(sessionId: number): Promise<boolean> {
   }
 }
 
-async function loadRound(sessionId: number, roundNo: number) {
+async function loadRound(sessionId: number | string, roundNo: number) {
   try {
     round.value = await memoryMatchApi.getMemoryMatchRound(sessionId, roundNo)
   } catch (err) {
@@ -605,7 +605,7 @@ function stopPaymentPoll() {
   }
 }
 
-async function finishPurchase(res: { sessionId: number }) {
+async function finishPurchase(res: { sessionId: number | string }) {
   selectedCouponId.value = 0
   useLoyaltyOffset.value = false
   quote.value = null
@@ -626,7 +626,7 @@ function startPaymentPoll(requestId: string) {
     tries += 1
     try {
       const res = await memoryMatchApi.getMemoryMatchPayment(requestId)
-      if (res.status === 'success' && res.sessionId > 0) {
+      if (res.status === 'success' && Number(res.sessionId) > 0) {
         stopPaymentPoll()
         await finishPurchase(res)
         return
@@ -653,7 +653,7 @@ async function refreshPaymentStatus() {
   if (!pendingRequestId) return
   try {
     const res = await memoryMatchApi.getMemoryMatchPayment(pendingRequestId)
-    if (res.status === 'success' && res.sessionId > 0) {
+    if (res.status === 'success' && Number(res.sessionId) > 0) {
       stopPaymentPoll()
       await finishPurchase(res)
       return

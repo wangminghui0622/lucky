@@ -30,7 +30,10 @@ func (l *InfinitePoolListLogic) InfinitePoolList(req *types.PageReq) (*types.Inf
 		return nil, err
 	}
 	userID, _ := userctx.FromContext(l.ctx)
-	out := &types.InfinitePoolListResp{NextPageToken: resp.NextPageToken}
+	out := &types.InfinitePoolListResp{
+		List:          make([]types.InfinitePoolItem, 0, len(resp.Pools)),
+		NextPageToken: resp.NextPageToken,
+	}
 	for _, pool := range resp.Pools {
 		allowed, err := evaluatePoolBindings(l.ctx, l.svcCtx, userID, pool.Id, "DISCOVER", infiniteEligibilityChecks(pool.EligibilityBindings))
 		if err != nil {

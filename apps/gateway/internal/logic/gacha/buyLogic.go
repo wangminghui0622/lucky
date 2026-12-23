@@ -2,14 +2,17 @@ package gacha
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 	"lucky/apps/trade/trade"
 
-	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type BuyLogic struct {
@@ -34,11 +37,25 @@ func (l *BuyLogic) Buy(req *types.BuyReq) (*types.BuyResp, error) {
 	}
 	idempotencyKey := strings.TrimSpace(req.IdempotencyKey)
 	if idempotencyKey == "" {
-		idempotencyKey = uuid.NewString()
+		return nil, status.Error(codes.InvalidArgument, "Idempotency-Key is required")
 	}
-	requestID := strings.TrimSpace(req.RequestId)
-	if requestID == "" {
-		requestID = idempotencyKey
+	requestID := idempotencyKey
+	seed := strings.TrimSpace(req.EngineSeed)
+	if seed == "" {
+		sum := sha256.Sum256([]byte(requestID))
+		seed = hex.EncodeToString(sum[:])
+	} else {
+		decoded, decodeErr := hex.DecodeString(seed)
+		if len(seed) != 64 || decodeErr != nil || len(decoded) != 32 {
+			return nil, status.Error(codes.InvalidArgument, "engineSeed must be 64 hex characters")
+		}
+	}
+	method := strings.ToUpper(strings.TrimSpace(req.PaymentMethod))
+	if method == "" {
+		method = "WALLET"
+	}
+	if method == "BANK_CARD" {
+		return nil, status.Error(codes.InvalidArgument, "unsupported payment method")
 	}
 	resp, err := l.svcCtx.TradeRpc.Buy(l.ctx, &trade.BuyRequest{
 		RequestId:           requestID,
@@ -46,8 +63,8 @@ func (l *BuyLogic) Buy(req *types.BuyReq) (*types.BuyResp, error) {
 		UserId:              userID,
 		PoolId:              req.PoolId,
 		Count:               req.Count,
-		PaymentMethod:       paymentMethod(req.PaymentMethod),
-		EngineSeed:          req.EngineSeed,
+		PaymentMethod:       paymentMethod(method),
+		EngineSeed:          seed,
 		UserCouponId:        req.UserCouponId,
 		UseLoyaltyOffset:    req.UseLoyaltyOffset,
 		EligibilityFacts:    eligibilityFacts(req.EligibilityFacts),

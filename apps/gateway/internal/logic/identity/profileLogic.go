@@ -75,11 +75,3 @@ func (l *ProfileLogic) UpdateAvatar(avatarURL string) (*types.UserProfile, error
 	}
 	return profileResp(l.ctx, l.svcCtx, profile)
 }
-
-func (l *ProfileLogic) RefreshToken(token string) (*types.LoginResp, error) {
-	resp, err := l.svcCtx.IdentityRpc.RefreshToken(l.ctx, &identity.RefreshTokenReq{Token: token})
-	if err != nil {
-		return nil, err
-	}
-	return &types.LoginResp{UserId: resp.UserId, Token: resp.Token, PublicUserId: resp.PublicUserId}, nil
-}

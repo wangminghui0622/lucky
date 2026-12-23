@@ -58,9 +58,9 @@ func (l *BuyLogic) buyInfiniteWallet(in *trade.BuyRequest, idempotencyKey, facts
 	}
 
 	expireAt := time.Now().Add(5 * time.Minute)
-	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, idempotencyKey, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
+	order, err := l.svcCtx.Store.CreateWithEntitlement(l.ctx, in.RequestId, idempotencyKey, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
 		in.UserId, in.PoolId, store.ModeInfinite, in.Count, 0, int32(in.PaymentMethod),
-		in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, expireAt)
+		in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, in.EntitlementNo, expireAt)
 	if err != nil {
 		if existing, e := l.svcCtx.Store.Get(l.ctx, in.RequestId); e == nil {
 			if verr := validateBuyRequest(existing, in); verr != nil {

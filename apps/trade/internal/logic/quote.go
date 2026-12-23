@@ -66,6 +66,7 @@ func ensureMarketingQuote(ctx context.Context, svcCtx *svc.ServiceContext, order
 		UserCouponId:     order.UserCouponID,
 		UseLoyaltyOffset: order.UseLoyaltyOffset,
 		GrossFen:         grossFen,
+		EntitlementNo:    order.EntitlementNo,
 	})
 	if err != nil {
 		return nil, err
@@ -94,6 +95,7 @@ func ensureMarketingQuote(ctx context.Context, svcCtx *svc.ServiceContext, order
 		UserCouponID:       order.UserCouponID,
 		CouponNo:           quote.CouponNo,
 		CouponDiscountFen:  quote.CouponDiscountFen,
+		EntitlementNo:      order.EntitlementNo,
 		UseLoyaltyOffset:   order.UseLoyaltyOffset,
 		LoyaltyPointsDebit: quote.LoyaltyPointsDebit,
 		LoyaltyFen:         quote.LoyaltyFen,
@@ -131,6 +133,7 @@ func quoteFromOrder(order *store.Order) *store.QuoteContext {
 		UserCouponID:       order.UserCouponID,
 		CouponNo:           order.CouponNo,
 		CouponDiscountFen:  order.CouponDiscountFen,
+		EntitlementNo:      order.EntitlementNo,
 		UseLoyaltyOffset:   order.UseLoyaltyOffset,
 		LoyaltyPointsDebit: order.LoyaltyPointsDebit,
 		LoyaltyFen:         order.LoyaltyFen,
@@ -152,8 +155,14 @@ func validateQuoteContext(quote *store.QuoteContext, grossFen int64, order *stor
 	if quote.UserCouponID > 0 && quote.CouponNo == "" {
 		return status.Error(codes.FailedPrecondition, "promotion quote did not apply the coupon")
 	}
-	if quote.UserCouponID == 0 && (quote.CouponNo != "" || quote.CouponDiscountFen != 0) {
+	if quote.UserCouponID == 0 && quote.EntitlementNo == "" && (quote.CouponNo != "" || quote.CouponDiscountFen != 0) {
 		return status.Error(codes.FailedPrecondition, "promotion quote applied an unexpected coupon")
+	}
+	if quote.EntitlementNo != "" {
+		if quote.UserCouponID != 0 || quote.CouponNo != "" || quote.UseLoyaltyOffset || quote.LoyaltyPointsDebit != 0 ||
+			quote.LoyaltyFen != 0 || quote.CouponDiscountFen != quote.GrossFen || quote.CashFen != 0 || quote.PayableFen != 0 {
+			return status.Error(codes.FailedPrecondition, "promotion quote applied an invalid entitlement")
+		}
 	}
 	if !quote.UseLoyaltyOffset && quote.LoyaltyPointsDebit != 0 {
 		return status.Error(codes.FailedPrecondition, "promotion quote applied an unexpected loyalty offset")

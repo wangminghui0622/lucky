@@ -42,11 +42,11 @@ func (l *WeChatLoginLogic) WeChatLogin(req *types.WeChatLoginReq) (*types.LoginR
 	}
 	resp, err := l.svcCtx.IdentityRpc.LoginWithWeChatCode(l.ctx, &identity.LoginWithWeChatCodeReq{
 		TenantId: tenantID, Code: code,
-		Scene: identity.WeChatOAuthScene(scene),
+		Scene:    identity.WeChatOAuthScene(scene),
 		DeviceId: req.DeviceId, ClientFingerprint: req.ClientFingerprint,
 	})
 	if err != nil {
 		return nil, err
 	}
-	return &types.LoginResp{UserId: resp.UserId, Token: resp.Token, PublicUserId: resp.PublicUserId}, nil
+	return enrichLoginResp(l.svcCtx, resp, req.ClientFingerprint)
 }

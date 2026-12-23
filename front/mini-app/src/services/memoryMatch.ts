@@ -21,7 +21,7 @@ import type {
   MemoryMatchSkipResponse,
 } from './types'
 
-// M15b 记忆翻牌：services/ 唯一 API 层（规范 05-api-layer）
+// M15b 对对碰：services/ 唯一 API 层（规范 05-api-layer）
 
 export function listMemoryMatchConfigs(): Promise<MemoryMatchConfigListResponse> {
   return get('/memory-match/configs')
@@ -101,7 +101,7 @@ export function setMemoryMatchAppearance(
   return put('/memory-match/appearance', { configId, facePresetId, backPresetId })
 }
 
-export function getMemoryMatchSession(sessionId: number): Promise<MemoryMatchSessionResponse> {
+export function getMemoryMatchSession(sessionId: number | string): Promise<MemoryMatchSessionResponse> {
   return get(`/memory-match/sessions/${sessionId}`)
 }
 
@@ -111,7 +111,7 @@ export function getMemoryMatchPayment(requestId: string): Promise<MemoryMatchPur
 }
 
 export function selectMemoryMatchDestiny(
-  sessionId: number,
+  sessionId: number | string,
   patternId: number,
   buffChoice = 0,
 ): Promise<MemoryMatchActionResponse> {
@@ -119,21 +119,21 @@ export function selectMemoryMatchDestiny(
 }
 
 export function selectMemoryMatchSecondDestiny(
-  sessionId: number,
+  sessionId: number | string,
   patternId: number,
 ): Promise<MemoryMatchActionResponse> {
   return post(`/memory-match/sessions/${sessionId}/second-destiny`, { patternId })
 }
 
 export function getMemoryMatchRound(
-  sessionId: number,
+  sessionId: number | string,
   roundNo: number,
 ): Promise<MemoryMatchRoundResponse> {
   return get(`/memory-match/sessions/${sessionId}/rounds/${roundNo}`)
 }
 
 export function applyMemoryMatchPair(
-  sessionId: number,
+  sessionId: number | string,
   roundNo: number,
   cards: number[],
 ): Promise<MemoryMatchRoundActionResponse> {
@@ -145,20 +145,20 @@ export function applyMemoryMatchPair(
 }
 
 export function applyMemoryMatchDestinyDraw(
-  sessionId: number,
+  sessionId: number | string,
   roundNo: number,
 ): Promise<MemoryMatchRoundActionResponse> {
   return post(`/memory-match/sessions/${sessionId}/rounds/${roundNo}/destiny-draw`)
 }
 
 export function completeMemoryMatchRound(
-  sessionId: number,
+  sessionId: number | string,
   roundNo: number,
 ): Promise<MemoryMatchCompleteResponse> {
   return post(`/memory-match/sessions/${sessionId}/rounds/${roundNo}/complete`)
 }
 
-export function skipMemoryMatch(sessionId: number): Promise<MemoryMatchSkipResponse> {
+export function skipMemoryMatch(sessionId: number | string): Promise<MemoryMatchSkipResponse> {
   return post(`/memory-match/sessions/${sessionId}/skip`)
 }
 

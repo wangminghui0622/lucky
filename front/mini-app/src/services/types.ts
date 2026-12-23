@@ -27,6 +27,10 @@ export interface AuthResponse {
   userId: number
   publicUserId?: string
   token: string
+  refreshToken?: string
+  accessExpiresAt?: number
+  refreshExpiresAt?: number
+  sessionId?: string
 }
 
 // M15a 手机号/微信登录（与后端 PhoneCodeReq / PhoneLoginReq / WeChatLoginReq 对齐）
@@ -170,9 +174,19 @@ export interface BuyBoxResponse {
     method?: string
     provider?: string
     payUrl?: string
-    payParams?: string
     expireAt?: number
   }
+}
+
+export interface DrawRecordReward {
+  name: string
+  isPrize: boolean
+  grade?: string
+  prizeIndex?: number
+  imageUrl?: string
+  prizeKind?: string | number
+  cashFen?: number
+  pointsAmount?: number
 }
 
 // 与后端 DrawRecordItem 对齐
@@ -196,13 +210,14 @@ export interface DrawRecordItem {
   userNickname?: string
   userAvatar?: string
   drawNo?: number
-  rewards?: Array<{ name: string; isPrize: boolean; grade?: string; prizeIndex?: number }>
+  rewards?: DrawRecordReward[]
 }
 
 // 与后端 RecordsListResp 对齐（分页固定结构 list/total）
 export interface RecordsListResponse {
   list: DrawRecordItem[]
   total: number
+  hasMore?: boolean
 }
 
 // 与后端 WarehouseItem 对齐
@@ -218,7 +233,9 @@ export interface WarehouseDropItem {
 }
 
 export interface WarehouseItem {
-  itemId: number
+  itemId: string
+  assetId?: string
+  channel?: number
   recordId: number
   boxId: number
   boxName: string
@@ -580,7 +597,6 @@ export interface GashaponBuyResponse {
     method?: string
     provider?: string
     payUrl?: string
-    payParams?: string
     expireAt?: number
   }
 }
@@ -722,7 +738,7 @@ export interface GroupBuyRecordsResponse {
   total: number
 }
 
-// ── M15b 记忆翻牌 memory_match（与后端 MemoryMatch* 对齐）──
+// ── M15b 对对碰 memory_match（与后端 MemoryMatch* 对齐）──
 
 // 正面图案（patternId 1..9）
 export interface MemoryMatchFaceItem {
@@ -835,12 +851,28 @@ export interface MemoryMatchConfigDetail {
   destinyReplenishCost: number
   resumeEnabled: boolean
   hostModeEnabled: boolean
+  buffChanceBps?: number
 }
 
 export interface MemoryMatchConfigResponse {
   config: MemoryMatchConfigDetail
   king: MemoryMatchKingStatus
   appearance: MemoryMatchAppearanceView
+}
+
+// 对对碰主题摘要（玩家端主题列表）
+export interface MemoryMatchConfigSummary {
+  configId: number
+  name: string
+  purchasePrice: string
+  roundsPerPurchase: number
+  maxPairCount: number
+  status: number
+  coverImage?: string
+}
+
+export interface MemoryMatchConfigListResponse {
+  configs: MemoryMatchConfigSummary[]
 }
 
 export interface MemoryMatchFaceGalleryItem {
@@ -889,21 +921,6 @@ export interface MemoryMatchBackPresetsResponse {
   total: number
 }
 
-// 对对碰主题摘要（玩家端主题列表）
-export interface MemoryMatchConfigSummary {
-  configId: number
-  name: string
-  purchasePrice: string
-  roundsPerPurchase: number
-  maxPairCount: number
-  status: number
-  coverImage?: string
-}
-
-export interface MemoryMatchConfigListResponse {
-  configs: MemoryMatchConfigSummary[]
-}
-
 // 购买报价（余额 + 券/吉祥值抵扣；金额单位分）
 export interface MemoryMatchQuoteResponse {
   requestId: string
@@ -922,7 +939,8 @@ export interface MemoryMatchQuoteResponse {
 
 // 购买响应（网关轮询 SAGA 至会话建立后返回；state 2=待选命运 3=待选第二命运 4=游玩中 6=已完成）
 export interface MemoryMatchPurchaseResponse {
-  sessionId: number
+  requestId?: string
+  sessionId: number | string
   purchasedRounds: number
   paidMinor: number
   grossFen: number
@@ -960,7 +978,7 @@ export interface MemoryMatchSettlementView {
 
 // 会话进度（state 见购买响应注释；settlement 终局后出现）
 export interface MemoryMatchSessionResponse {
-  sessionId: number
+  sessionId: number | string
   configId: number
   state: number
   purchasedRounds: number
@@ -1018,7 +1036,7 @@ export interface MemoryMatchCompleteResponse {
 
 // 跳过响应
 export interface MemoryMatchSkipResponse {
-  sessionId: number
+  sessionId: number | string
   sessionState: number
   settlement?: MemoryMatchSettlementView
 }
@@ -1046,6 +1064,7 @@ export interface MemoryMatchRecordItem {
   totalPairCount: number
   status: string
   amountFen: number
+  paymentMethod?: string
   createdAt: number
   awards: MemoryMatchRecordAward[]
 }

@@ -32,5 +32,5 @@ func (l *PhoneLoginLogic) PhoneLogin(req *types.PhoneLoginReq) (*types.LoginResp
 	if err != nil {
 		return nil, err
 	}
-	return &types.LoginResp{UserId: resp.UserId, Token: resp.Token, PublicUserId: resp.PublicUserId}, nil
+	return enrichLoginResp(l.svcCtx, resp, req.ClientFingerprint)
 }

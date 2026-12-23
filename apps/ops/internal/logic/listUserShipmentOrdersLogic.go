@@ -51,8 +51,9 @@ func (l *ListUserShipmentOrdersLogic) ListUserShipmentOrders(in *ops.ListUserShi
 		return nil, err
 	}
 	var rows []shipmentOrderRow
-	query := `SELECT id, order_no, user_id, status, created_at, paid_at, submitted_days, shipped_at,
-		completed_at, remark, receiver_name, receiver_phone, receiver_address, logistics_company, tracking_no` +
+	query := `SELECT id, order_no, user_id, reservation_id, status, created_at, paid_at, submitted_days, shipped_at,
+		completed_at, closed_at, closed_by, close_reason, assets_released, remark, receiver_name, receiver_phone,
+		receiver_address, logistics_company, tracking_no` +
 		base + ` ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`
 	queryArgs := append(append([]any{}, args...), pageSize, (page-1)*pageSize)
 	if err := l.svcCtx.DB.WithContext(l.ctx).Raw(query, queryArgs...).Scan(&rows).Error; err != nil {

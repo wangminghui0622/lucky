@@ -25,17 +25,28 @@ func (l *WarehouseLogic) Warehouse(req *types.WarehouseListReq) (*types.Warehous
 	if err != nil {
 		return nil, err
 	}
+	page := req.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := req.PageSize
+	if pageSize <= 0 {
+		pageSize = 100
+	}
 	resp, err := l.svcCtx.GachaRpc.ListWarehouse(l.ctx, &gacha.ListWarehouseRequest{
 		UserId:    userID,
 		ItemType:  gacha.WarehouseItemType(req.ItemType),
 		Status:    gacha.WarehouseStatus(req.Status),
-		PageSize:  int32(req.PageSize),
-		PageToken: pageToken(req.Page, req.PageSize),
+		PageSize:  int32(pageSize),
+		PageToken: pageToken(page, pageSize),
 	})
 	if err != nil {
 		return nil, err
 	}
-	out := &types.WarehouseListResp{NextPageToken: resp.NextPageToken}
+	out := &types.WarehouseListResp{
+		List:          make([]types.WarehouseItem, 0, len(resp.Items)),
+		NextPageToken: resp.NextPageToken,
+	}
 	for _, item := range resp.Items {
 		out.List = append(out.List, toWarehouseItem(item))
 	}

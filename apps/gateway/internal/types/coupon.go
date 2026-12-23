@@ -7,7 +7,7 @@ type CouponItem struct {
 	Name       string `json:"name"`
 	Kind       int64  `json:"kind"`
 	Value      int64  `json:"value"`
-	MinGross   int64  `json:"minGross"`
+	MinGross   string `json:"minGross"`
 	Status     int64  `json:"status"`
 	ExpiresAt  string `json:"expiresAt"`
 	Usable     bool   `json:"usable"`
@@ -23,7 +23,7 @@ type CouponTemplateItem struct {
 	Name       string `json:"name"`
 	Kind       int64  `json:"kind"`
 	Value      int64  `json:"value"`
-	MinGross   int64  `json:"minGross"`
+	MinGross   string `json:"minGross"`
 	Claimed    bool   `json:"claimed"`
 }
 

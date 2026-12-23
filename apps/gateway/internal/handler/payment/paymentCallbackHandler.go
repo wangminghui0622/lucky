@@ -25,6 +25,9 @@ import (
 func PaymentCallbackHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		provider := strings.ToLower(strings.TrimSpace(pathvar.Vars(r)["provider"]))
+		if provider == "" {
+			provider = "alipay"
+		}
 		if provider != "alipay" && provider != "wechat" && provider != "bank" {
 			httpx.ErrorCtx(r.Context(), w, errors.New("invalid payment provider"))
 			return

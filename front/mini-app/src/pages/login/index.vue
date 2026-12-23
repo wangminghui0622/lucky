@@ -6,7 +6,9 @@ import { useI18n } from 'vue-i18n'
 import * as userApi from '@/services/user'
 import { useAuthStore } from '@/store/authStore'
 import { openAfterLogin, resolveLoginRedirect } from '@/utils/auth'
-import { tokenStorage } from '@/utils/storage'
+import { refreshTokenStorage, tokenStorage } from '@/utils/storage'
+
+import type { AuthResponse } from '@/services/types'
 
 // 登录页 = 启动页（设计 M16 D4）：token 有效直接进首页。
 // 当前阶段只提供手机号 + 验证码登录，验证码固定 888888（测试用）。
@@ -26,8 +28,12 @@ onLoad((options?: Record<string, string | undefined>) => {
 const phoneForm = reactive({ tenantId: 1, phone: '', code: '888888' })
 
 // 登录成功：写令牌 → 拉资料入 store → 进首页（reLaunch 清栈，登录页出栈）
-async function afterAuth(token: string) {
-  auth.setAuth(token)
+async function afterAuth(res: AuthResponse) {
+  auth.setAuth(res.token, null, {
+    refreshToken: res.refreshToken,
+    accessExpiresAt: res.accessExpiresAt,
+    refreshExpiresAt: res.refreshExpiresAt,
+  })
   try {
     auth.setUser(await userApi.getProfile())
   } catch {
@@ -43,7 +49,7 @@ function showErr(err: unknown) {
 
 // 启动检查：已有 token 且资料可拉 → 免登录直接进首页
 onShow(async () => {
-  if (!tokenStorage.get()) return
+  if (!tokenStorage.get() && !refreshTokenStorage.get()) return
   try {
     auth.setUser(await userApi.getProfile())
     openAfterLogin(redirect.value)
@@ -64,7 +70,7 @@ async function onWeChatLogin() {
       throw new Error(t('auth.wechatUnavailable'))
     }
     const res = await userApi.wechatLogin({ tenantId: 1, code: loginRes.code, scene: 2 })
-    await afterAuth(res.token)
+    await afterAuth(res)
   } catch (err) {
     showErr(err)
   } finally {
@@ -80,7 +86,7 @@ async function onPhoneLogin() {
   loading.value = true
   try {
     const res = await userApi.phoneLogin(phoneForm)
-    await afterAuth(res.token)
+    await afterAuth(res)
   } catch (err) {
     showErr(err)
   } finally {

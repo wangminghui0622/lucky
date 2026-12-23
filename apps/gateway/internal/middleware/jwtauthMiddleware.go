@@ -12,9 +12,12 @@ import (
 )
 
 type jwtClaims struct {
-	UserId   int64  `json:"uid"`
-	TenantId int64  `json:"tid"`
-	Username string `json:"username"`
+	UserId          int64  `json:"uid"`
+	TenantId        int64  `json:"tid"`
+	Username        string `json:"username"`
+	TokenType       string `json:"typ,omitempty"`
+	SessionId       string `json:"sid,omitempty"`
+	FingerprintHash string `json:"fph,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -41,7 +44,8 @@ func (m *JwtAuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFunc {
 			}
 			return []byte(m.secret), nil
 		})
-		if err != nil || !parsed.Valid || claims.UserId <= 0 || claims.TenantId <= 0 {
+		if err != nil || !parsed.Valid || claims.UserId <= 0 || claims.TenantId <= 0 ||
+			(claims.TokenType != "" && claims.TokenType != "access") {
 			httpx.WriteJson(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			return
 		}

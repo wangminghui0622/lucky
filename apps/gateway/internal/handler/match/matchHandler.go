@@ -103,6 +103,9 @@ func PurchaseHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
+		if resp != nil && resp.RequestId == "" {
+			resp.RequestId = req.RequestId
+		}
 		httpx.OkJsonCtx(r.Context(), w, resp)
 	}
 }
@@ -119,6 +122,9 @@ func PaymentStatusHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
+		}
+		if resp != nil && resp.RequestId == "" {
+			resp.RequestId = req.RequestId
 		}
 		httpx.OkJsonCtx(r.Context(), w, resp)
 	}
@@ -294,7 +300,9 @@ func RecordsHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 
 func GetAppearanceHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req types.MatchPoolReq
+		var req struct {
+			ConfigId int64 `form:"configId" validate:"gte=1"`
+		}
 		if err := httpx.Parse(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return

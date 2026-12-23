@@ -36,7 +36,7 @@ func (l *PoolListLogic) PoolList(req *types.PageReq) (*types.PoolListResp, error
 		return nil, err
 	}
 	userID, _ := userctx.FromContext(l.ctx)
-	out := &types.PoolListResp{}
+	out := &types.PoolListResp{List: make([]types.PoolItem, 0, len(resp.Pools))}
 	for _, pool := range resp.Pools {
 		allowed, err := evaluatePoolBindings(l.ctx, l.svcCtx, userID, pool.Id, "DISCOVER", gachaEligibilityChecks(pool.EligibilityBindings))
 		if err != nil {
@@ -47,5 +47,6 @@ func (l *PoolListLogic) PoolList(req *types.PageReq) (*types.PoolListResp, error
 		}
 		out.List = append(out.List, poolItem(pool))
 	}
+	out.Total = int64(len(out.List))
 	return out, nil
 }

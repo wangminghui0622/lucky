@@ -44,6 +44,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/campaigns/participate",
 					Handler: campaign.ParticipateHandler(serverCtx),
 				},
+				{
+					Method:  http.MethodPost,
+					Path:    "/campaign-boxes/:entitlementNo/open",
+					Handler: campaign.OpenCampaignBoxHandler(serverCtx),
+				},
 			}...,
 		),
 		rest.WithPrefix("/gacha/api/v1"),
@@ -131,11 +136,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Path:    "/orders/:requestId",
 					Handler: gacha.OrderHandler(serverCtx),
 				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/records",
-					Handler: gacha.RecordsHandler(serverCtx),
-				},
 			}...,
 		),
 		rest.WithPrefix("/gacha/api/v1"),
@@ -145,11 +145,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.JwtAuth},
 			[]rest.Route{
-				{
-					Method:  http.MethodGet,
-					Path:    "/infinite/records",
-					Handler: gacha.InfiniteRecordsHandler(serverCtx),
-				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/warehouse",
@@ -326,16 +321,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				},
 				{
 					Method:  http.MethodGet,
-					Path:    "/memory-match/configs/:configId/king",
-					Handler: match.KingHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/memory-match/configs/:configId/king/history",
-					Handler: match.KingHistoryHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
 					Path:    "/memory-match/face-gallery",
 					Handler: match.FaceGalleryHandler(serverCtx),
 				},
@@ -348,6 +333,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		rest.WithMiddlewares(
 			[]rest.Middleware{serverCtx.JwtAuth},
 			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/configs/:configId/king",
+					Handler: match.KingHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/memory-match/configs/:configId/king/history",
+					Handler: match.KingHistoryHandler(serverCtx),
+				},
 				{
 					Method:  http.MethodGet,
 					Path:    "/memory-match/appearance",
@@ -457,6 +452,16 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodPost,
+				Path:    "/payment/callback/alipay",
+				Handler: payment.PaymentCallbackHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/payment/callback/alipay/:merchant",
+				Handler: payment.PaymentCallbackHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
 				Path:    "/payment/callback/:provider",
 				Handler: payment.PaymentCallbackHandler(serverCtx),
 			},
@@ -472,11 +477,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/membership/claim",
 					Handler: task.ClaimMemberRewardHandler(serverCtx),
-				},
-				{
-					Method:  http.MethodGet,
-					Path:    "/tasks",
-					Handler: task.ListTasksHandler(serverCtx),
 				},
 				{
 					Method:  http.MethodPost,
@@ -585,6 +585,30 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodPost,
 					Path:    "/trade/returns/:id/review",
 					Handler: trade.ReviewReturnHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/gacha/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.OptionalJwtAuth},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/records",
+					Handler: gacha.RecordsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/infinite/records",
+					Handler: gacha.InfiniteRecordsHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/tasks",
+					Handler: task.ListTasksHandler(serverCtx),
 				},
 			}...,
 		),

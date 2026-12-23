@@ -107,6 +107,7 @@ func toBuyResp(order *trade.Order, payment *trade.PaymentInfo) *types.BuyResp {
 		RemainingTickets:   order.RemainingTickets,
 		ExpireAt:           order.ExpireAt,
 		CreatedAt:          order.CreatedAt,
+		Prizes:             make([]types.PrizeResult, 0, len(order.Prizes)),
 	}
 	if resp.Status == "pending" {
 		resp.RetryAfterMs = 1000
@@ -122,6 +123,7 @@ func toBuyResp(order *trade.Order, payment *trade.PaymentInfo) *types.BuyResp {
 			PayParams: payment.PayParams,
 			ExpireAt:  payment.ExpireAt,
 		}
+		resp.PayParams = payment.PayParams
 	}
 	return resp
 }
@@ -228,11 +230,14 @@ func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
 		PriceFen:         pool.PriceFen,
 		BucketCount:      pool.BucketCount,
 		RemainingTickets: pool.RemainingTickets,
+		SoldOut:          pool.RemainingTickets <= 0,
 		Version:          pool.Version,
 		PublishedAt:      pool.PublishedAt,
 		CoverImage:       poolCoverImage(pool.ConfigJson),
+		Prizes:           make([]types.PrizeItem, 0, len(pool.Prizes)),
 	}
 	for _, prize := range pool.Prizes {
+		kind := prizeKindName(int32(prize.PrizeKind))
 		resp.Prizes = append(resp.Prizes, types.PrizeItem{
 			PrizeIndex:       prize.PrizeIndex,
 			Name:             prize.Name,
@@ -240,7 +245,8 @@ func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
 			Weight:           prize.Weight,
 			Quantity:         prize.Quantity,
 			Remaining:        prize.Remaining,
-			PrizeKind:        prizeKindName(int32(prize.PrizeKind)),
+			IsPrize:          kind != "",
+			PrizeKind:        kind,
 			CashFen:          prize.CashFen,
 			PointsAmount:     prize.PointsAmount,
 			CouponTemplateNo: prize.CouponTemplateNo,
@@ -256,14 +262,15 @@ func toPoolDetail(pool *gacha.Pool) *types.PoolDetailResp {
 
 func toWarehouseItem(item *gacha.WarehouseItem) types.WarehouseItem {
 	if item == nil {
-		return types.WarehouseItem{}
+		return types.WarehouseItem{DropItems: []types.BoxDropItem{}}
 	}
+	id := strconv.FormatInt(item.Id, 10)
 	out := types.WarehouseItem{
-		Id: item.Id, UserId: item.UserId, ItemType: int32(item.ItemType),
-		SourceType: item.SourceType, SourceRequestId: item.SourceRequestId,
-		PoolId: item.PoolId, PrizeIndex: item.PrizeIndex, BoxTemplateId: item.BoxTemplateId,
-		SkuId: item.SkuId, Name: item.Name, ImageUrl: item.ImageUrl, Quantity: item.Quantity,
-		Status: int32(item.Status), ExpiresAt: item.ExpiresAt, CreatedAt: item.CreatedAt, OpenedAt: item.OpenedAt,
+		Id: id, AssetId: id, UserId: item.UserId, ItemType: int32(item.ItemType),
+		PoolId: item.PoolId, BoxTemplateId: item.BoxTemplateId,
+		Name: item.Name, ImageUrl: item.ImageUrl, Quantity: item.Quantity,
+		Status: int32(item.Status), ExpiresAt: item.ExpiresAt, CreatedAt: item.CreatedAt,
+		DropItems: make([]types.BoxDropItem, 0, len(item.DropItems)),
 	}
 	for _, d := range item.DropItems {
 		out.DropItems = append(out.DropItems, types.BoxDropItem{
@@ -283,15 +290,16 @@ func toBoxOpenRecord(r *gacha.BoxOpenRecord) types.BoxOpenRecord {
 
 func toRecord(o *gacha.Order) types.RecordItem {
 	item := types.RecordItem{
-		RequestId:   o.RequestId,
-		PoolId:      o.PoolId,
-		UserId:      o.UserId,
-		Count:       o.Count,
-		AmountFen:   o.AmountFen,
-		BucketNo:    o.BucketNo,
-		TicketStart: o.TicketStart,
-		TicketEnd:   o.TicketEnd,
-		CreatedAt:   o.CreatedAt,
+		RequestId:     o.RequestId,
+		PoolId:        o.PoolId,
+		UserId:        o.UserId,
+		Count:         o.Count,
+		AmountFen:     o.AmountFen,
+		PaymentMethod: paymentMethodName(trade.PaymentMethod(o.PaymentMethod)),
+		BucketNo:      o.BucketNo,
+		TicketStart:   o.TicketStart,
+		TicketEnd:     o.TicketEnd,
+		CreatedAt:     o.CreatedAt,
 	}
 	for _, prize := range o.Awards {
 		item.Prizes = append(item.Prizes, types.PrizeResult{
@@ -358,6 +366,8 @@ func toInfinitePoolDetail(pool *infinitepb.Pool) *types.InfinitePoolDetailResp {
 		PoolId: pool.Id, Name: pool.Name, Status: infinitePoolStatus(pool.Status),
 		PriceFen: pool.PriceFen, ConfigJson: pool.ConfigJson, Version: pool.Version,
 		PublishedAt: pool.PublishedAt,
+		Groups:      make([]types.InfinitePrizeGroup, 0, len(pool.Groups)),
+		Prizes:      make([]types.InfinitePrize, 0, len(pool.Prizes)),
 	}
 	var totalWeight int64
 	for _, prize := range pool.Prizes {

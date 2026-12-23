@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 
-import { tokenStorage } from '@/utils/storage'
+import { clearAuthTokens, saveAuthTokens, tokenStorage } from '@/utils/storage'
 
 import type { UserProfile } from '@/services/types'
 
@@ -15,8 +15,13 @@ export const useAuthStore = defineStore('auth', {
   },
   actions: {
     /** 登录/注册成功：写入令牌并缓存用户资料（资料可在随后异步补入） */
-    setAuth(token: string, user: UserProfile | null = null) {
+    setAuth(
+      token: string,
+      user: UserProfile | null = null,
+      session?: { refreshToken?: string; accessExpiresAt?: number; refreshExpiresAt?: number },
+    ) {
       tokenStorage.set(token)
+      if (session) saveAuthTokens(session)
       this.user = user
     },
     /** 刷新用户资料（余额变动后同步） */
@@ -25,7 +30,7 @@ export const useAuthStore = defineStore('auth', {
     },
     /** 清除登录态（退出/令牌失效） */
     clearAuth() {
-      tokenStorage.remove()
+      clearAuthTokens()
       this.user = null
     },
   },

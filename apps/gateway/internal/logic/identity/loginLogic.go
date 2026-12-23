@@ -33,5 +33,5 @@ func (l *LoginLogic) Login(req *types.LoginReq) (*types.LoginResp, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &types.LoginResp{UserId: resp.UserId, Token: resp.Token}, nil
+	return enrichLoginResp(l.svcCtx, resp, "")
 }

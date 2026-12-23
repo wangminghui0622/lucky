@@ -117,6 +117,7 @@ message BuyRequest {
   map<string, int64> risk_numeric_features = 11; // 数值型风控特征
   map<string, string> risk_context = 12; // 风控上下文
   string idempotency_key = 13; // 幂等键（与 request_id 分离）
+  string entitlement_no = 14; // 活动盲盒资格单号，非空时由营销报价全额抵扣
 }
 
 message BuyResponse {

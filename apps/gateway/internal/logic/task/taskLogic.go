@@ -2,7 +2,9 @@ package task
 
 import (
 	"context"
+	"strings"
 
+	"github.com/google/uuid"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 	"lucky/apps/task/task"
@@ -111,8 +113,12 @@ func (l *TaskLogic) Claim(taskID int64, req *types.ClaimTaskReq) (*types.ClaimTa
 	if err != nil {
 		return nil, err
 	}
+	requestID := strings.TrimSpace(req.RequestId)
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
 	reply, err := l.svcCtx.TaskRpc.ClaimTask(l.ctx, &task.ClaimTaskReq{
-		UserId: userID, TaskId: taskID, Version: req.Version, RequestId: req.RequestId,
+		UserId: userID, TaskId: taskID, Version: req.Version, RequestId: requestID,
 	})
 	if err != nil {
 		return nil, err
@@ -127,8 +133,12 @@ func (l *TaskLogic) ClaimPass(passID int64, req *types.ClaimPassRewardReq) (*typ
 	if err != nil {
 		return nil, err
 	}
+	requestID := strings.TrimSpace(req.RequestId)
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
 	reply, err := l.svcCtx.TaskRpc.ClaimPassReward(l.ctx, &task.ClaimPassRewardReq{
-		UserId: userID, PassId: passID, Level: req.Level, Track: task.PassTrack(req.Track), RequestId: req.RequestId,
+		UserId: userID, PassId: passID, Level: req.Level, Track: task.PassTrack(req.Track), RequestId: requestID,
 	})
 	if err != nil {
 		return nil, err
@@ -144,8 +154,12 @@ func (l *TaskLogic) ClaimMember(req *types.ClaimMemberRewardReq) (*types.ClaimMe
 	if err != nil {
 		return nil, err
 	}
+	requestID := strings.TrimSpace(req.RequestId)
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
 	reply, err := l.svcCtx.TaskRpc.ClaimMemberReward(l.ctx, &task.ClaimMemberRewardReq{
-		UserId: userID, Level: req.Level, RequestId: req.RequestId,
+		UserId: userID, Level: req.Level, RequestId: requestID,
 	})
 	if err != nil {
 		return nil, err

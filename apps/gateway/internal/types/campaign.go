@@ -80,3 +80,15 @@ type CampaignEntitlementItem struct {
 type CampaignBoxListResp struct {
 	List []CampaignEntitlementItem `json:"list"`
 }
+
+type OpenCampaignBoxReq struct {
+	EntitlementNo  string `path:"entitlementNo" validate:"required,min=1,max=96"`
+	IdempotencyKey string `header:"Idempotency-Key,optional"`
+}
+
+type OpenCampaignBoxResp struct {
+	RequestId string `json:"requestId"`
+	OrderId   string `json:"orderId"`
+	OrderNo   string `json:"orderNo"`
+	Status    string `json:"status"`
+}

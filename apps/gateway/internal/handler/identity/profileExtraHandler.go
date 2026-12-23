@@ -35,21 +35,7 @@ func RefreshTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
-		token := strings.TrimSpace(req.Token)
-		if token == "" {
-			token = strings.TrimSpace(req.RefreshToken)
-		}
-		if token == "" {
-			raw := strings.TrimSpace(req.Authorization)
-			if strings.HasPrefix(strings.ToLower(raw), "bearer ") {
-				token = strings.TrimSpace(raw[len("Bearer "):])
-			}
-		}
-		if token == "" {
-			httpx.ErrorCtx(r.Context(), w, status.Error(codes.Unauthenticated, "token required"))
-			return
-		}
-		resp, err := identitylogic.NewProfileLogic(r.Context(), svcCtx).RefreshToken(token)
+		resp, err := identitylogic.NewSessionLogic(r.Context(), svcCtx).Refresh(&req)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return

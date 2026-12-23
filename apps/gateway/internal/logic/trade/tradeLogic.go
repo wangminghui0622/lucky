@@ -196,9 +196,17 @@ func (l *TradeLogic) ListListings(req *types.TradeListingListReq) (*types.TradeL
 			return nil, status.Error(codes.Unauthenticated, "user session required")
 		}
 	}
+	page := req.Page
+	if page <= 0 {
+		page = 1
+	}
+	pageSize := req.PageSize
+	if pageSize <= 0 || pageSize > 100 {
+		pageSize = 20
+	}
 	reply, err := l.svcCtx.TradeRpc.ListListings(l.ctx, &tradepb.ListListingsRequest{
 		Scope: scope, ViewerUserId: viewerID, Keyword: strings.TrimSpace(req.Keyword),
-		Sort: strings.TrimSpace(req.Sort), Page: int32(req.Page), PageSize: int32(req.PageSize),
+		Sort: strings.TrimSpace(req.Sort), Page: int32(page), PageSize: int32(pageSize),
 	})
 	if err != nil {
 		return nil, err

@@ -2,8 +2,10 @@ package gacha
 
 import (
 	"context"
+	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"lucky/apps/gacha/gacha"
 	"lucky/apps/gateway/internal/svc"
@@ -25,6 +27,8 @@ type ShipOrderLogic struct {
 func NewShipOrderLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ShipOrderLogic {
 	return &ShipOrderLogic{Logger: logx.WithContext(ctx), ctx: ctx, svcCtx: svcCtx}
 }
+
+var shipPhonePattern = regexp.MustCompile(`^1[3-9]\d{9}$`)
 
 func shipOrderStatusText(value int32) string {
 	switch value {
@@ -49,18 +53,49 @@ func shipOrderStatusText(value int32) string {
 	}
 }
 
+func shipAfterSaleStatus(status int32, released bool) string {
+	switch status {
+	case 7:
+		if released {
+			return "USER_CANCELED_RETURNED"
+		}
+		return "USER_CANCELED"
+	case 6:
+		if released {
+			return "CLOSED_RETURNED"
+		}
+		return "CLOSED"
+	default:
+		return "NONE"
+	}
+}
+
+func shipFreightFen(itemCount int) int64 {
+	if itemCount >= 5 {
+		return 0
+	}
+	return 1000
+}
+
 func toShipOrder(item *ops.ShipmentOrder) types.WarehouseShipOrder {
 	if item == nil {
 		return types.WarehouseShipOrder{}
 	}
+	itemCount := len(item.Items)
+	if itemCount == 0 {
+		itemCount = int(item.ItemCount)
+	}
 	out := types.WarehouseShipOrder{
 		OrderId: strconv.FormatUint(item.Id, 10), OrderNo: item.OrderNo,
 		Status: item.Status, StatusText: shipOrderStatusText(item.Status),
-		ItemCount: int32(item.ItemCount), FreightFen: 0,
+		ItemCount: int32(itemCount), FreightFen: shipFreightFen(itemCount),
 		CreatedAt: item.CreatedAtUnixMillis / 1000, CreatedAtUnixMillis: item.CreatedAtUnixMillis,
 		PaidAtUnixMillis: item.PaidAtUnixMillis, ShippedAtUnixMillis: item.ShippedAtUnixMillis,
-		CompletedAtUnixMillis: item.CompletedAtUnixMillis, CanCancel: item.Status == 3,
-		ReceiverName: item.ReceiverName, ReceiverPhone: item.ReceiverPhone,
+		CompletedAtUnixMillis: item.CompletedAtUnixMillis, ClosedAtUnixMillis: item.ClosedAtUnixMillis,
+		ClosedBy: item.ClosedBy, CloseReason: item.CloseReason, AssetsReleased: item.AssetsReleased,
+		AfterSaleStatus: shipAfterSaleStatus(item.Status, item.AssetsReleased),
+		CanCancel:       item.Status == 3,
+		ReceiverName:    item.ReceiverName, ReceiverPhone: item.ReceiverPhone,
 		ReceiverAddress: item.ReceiverAddress, LogisticsCompany: item.LogisticsCompany,
 		TrackingNo: item.TrackingNo, Remark: item.Remark,
 		Items: make([]types.WarehouseShipOrderItem, 0, len(item.Items)),
@@ -100,7 +135,10 @@ func (l *ShipOrderLogic) List(req *types.WarehouseShipOrderListReq) (*types.Ware
 	}
 	pageSize := req.PageSize
 	if pageSize <= 0 {
-		pageSize = 50
+		pageSize = 100
+	}
+	if pageSize > 100 {
+		pageSize = 100
 	}
 	reply, err := l.svcCtx.OpsRpc.ListUserShipmentOrders(l.ctx, &ops.ListUserShipmentOrdersRequest{
 		TenantId: uint64(tenant), UserId: uint64(userID), Status: req.Status,
@@ -131,6 +169,9 @@ func (l *ShipOrderLogic) Get(req *types.WarehouseShipOrderNoReq) (*types.Warehou
 		return nil, err
 	}
 	out := toShipOrder(item)
+	if out.Status <= 3 {
+		return nil, status.Error(codes.NotFound, "shipment order not found")
+	}
 	return &out, nil
 }
 
@@ -139,6 +180,7 @@ func (l *ShipOrderLogic) Cancel(req *types.WarehouseShipOrderNoReq) (*types.Ware
 	if err != nil {
 		return nil, err
 	}
+	// CancelUserShipmentOrder keeps status 3 orders cancellable; no hidden check here.
 	item, err := l.svcCtx.OpsRpc.CancelUserShipmentOrder(l.ctx, &ops.CancelUserShipmentOrderRequest{
 		TenantId: uint64(tenant), UserId: uint64(userID), OrderNo: req.OrderNo,
 	})
@@ -153,6 +195,11 @@ func (l *ShipOrderLogic) Receive(req *types.WarehouseShipOrderNoReq) (*types.War
 	tenant, userID, err := l.currentIDs()
 	if err != nil {
 		return nil, err
+	}
+	if existing, getErr := l.svcCtx.OpsRpc.GetUserShipmentOrder(l.ctx, &ops.GetUserShipmentOrderRequest{
+		TenantId: uint64(tenant), UserId: uint64(userID), OrderNo: req.OrderNo,
+	}); getErr == nil && existing != nil && existing.Status <= 3 {
+		return nil, status.Error(codes.NotFound, "shipment order not found")
 	}
 	item, err := l.svcCtx.OpsRpc.ReceiveUserShipmentOrder(l.ctx, &ops.ReceiveUserShipmentOrderRequest{
 		TenantId: uint64(tenant), UserId: uint64(userID), OrderNo: req.OrderNo,
@@ -172,8 +219,18 @@ func (l *ShipOrderLogic) Create(req *types.CreateWarehouseShipOrderReq) (*types.
 	name := strings.TrimSpace(req.ReceiverName)
 	phone := strings.TrimSpace(req.ReceiverPhone)
 	address := strings.TrimSpace(req.ReceiverAddress)
-	if name == "" || phone == "" || address == "" {
-		return nil, status.Error(codes.InvalidArgument, "receiver name, phone and address are required")
+	remark := strings.TrimSpace(req.Remark)
+	if name == "" || utf8.RuneCountInString(name) > 64 {
+		return nil, status.Error(codes.InvalidArgument, "receiver name is invalid")
+	}
+	if !shipPhonePattern.MatchString(phone) {
+		return nil, status.Error(codes.InvalidArgument, "receiver phone is invalid")
+	}
+	if address == "" || utf8.RuneCountInString(address) > 300 {
+		return nil, status.Error(codes.InvalidArgument, "receiver address is invalid")
+	}
+	if utf8.RuneCountInString(remark) > 50 {
+		return nil, status.Error(codes.InvalidArgument, "remark is too long")
 	}
 	ids := make([]int64, 0, len(req.ItemIds)+len(req.AssetIds))
 	seen := make(map[int64]struct{})
@@ -228,7 +285,7 @@ func (l *ShipOrderLogic) Create(req *types.CreateWarehouseShipOrderReq) (*types.
 	item, err := l.svcCtx.OpsRpc.CreateUserShipmentOrder(l.ctx, &ops.CreateUserShipmentOrderRequest{
 		TenantId: uint64(tenant), UserId: uint64(userID),
 		ReceiverName: name, ReceiverPhone: phone, ReceiverAddress: address,
-		Remark: strings.TrimSpace(req.Remark), Items: items,
+		Remark: remark, Items: items,
 	})
 	if err != nil {
 		return nil, err

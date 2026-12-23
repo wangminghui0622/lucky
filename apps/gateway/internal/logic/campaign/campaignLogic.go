@@ -2,7 +2,11 @@ package campaign
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -10,6 +14,7 @@ import (
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
 	"lucky/apps/marketing/marketing"
+	"lucky/apps/trade/trade"
 	"lucky/pkg/utils/userctx"
 )
 
@@ -117,8 +122,12 @@ func (l *CampaignLogic) Participate(req *types.CampaignParticipateReq) (*types.C
 	if err != nil {
 		return nil, err
 	}
+	requestID := strings.TrimSpace(req.RequestId)
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
 	resp, err := l.svcCtx.MarketingRpc.CampaignParticipate(l.ctx, &marketing.CampaignParticipateReq{
-		UserId: userID, RequestId: req.RequestId, CampaignKey: req.CampaignKey, Code: req.Code,
+		UserId: userID, RequestId: requestID, CampaignKey: req.CampaignKey, Code: req.Code,
 	})
 	if err != nil {
 		return nil, err
@@ -126,6 +135,68 @@ func (l *CampaignLogic) Participate(req *types.CampaignParticipateReq) (*types.C
 	return &types.CampaignParticipateResp{
 		RequestId: resp.RequestId, Replayed: resp.Replayed, Streak: resp.Streak,
 		SpinsLeft: resp.SpinsLeft, Prizes: campaignPrizes(resp.Prizes),
+	}, nil
+}
+
+func (l *CampaignLogic) OpenBox(req *types.OpenCampaignBoxReq) (*types.OpenCampaignBoxResp, error) {
+	userID, err := campaignUser(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	entitlementRef := strings.TrimSpace(req.EntitlementNo)
+	if entitlementRef == "" {
+		return nil, status.Error(codes.InvalidArgument, "entitlementNo is required")
+	}
+	key := strings.TrimSpace(req.IdempotencyKey)
+	if key == "" {
+		key = uuid.NewString()
+	}
+	if len(key) > 64 {
+		return nil, status.Error(codes.InvalidArgument, "Idempotency-Key is too long")
+	}
+	entitlement, err := l.svcCtx.MarketingRpc.GetCampaignBoxEntitlement(l.ctx, &marketing.GetCampaignBoxEntitlementReq{
+		UserId: userID, EntitlementNo: entitlementRef,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if entitlement == nil || entitlement.BoxId <= 0 {
+		return nil, status.Error(codes.FailedPrecondition, "campaign box entitlement is invalid")
+	}
+	sum := sha256.Sum256([]byte("campaign-open:" + key))
+	seed := hex.EncodeToString(sum[:])
+	resp, err := l.svcCtx.TradeRpc.Buy(l.ctx, &trade.BuyRequest{
+		RequestId:      key,
+		IdempotencyKey: key,
+		UserId:         userID,
+		PoolId:         entitlement.BoxId,
+		Count:          1,
+		PaymentMethod:  trade.PaymentMethod_PAYMENT_METHOD_WALLET,
+		EngineSeed:     seed,
+		EntitlementNo:  entitlement.EntitlementNo,
+	})
+	if err != nil {
+		return nil, err
+	}
+	order := resp.GetOrder()
+	if order == nil {
+		return nil, status.Error(codes.Internal, "campaign box open returned empty order")
+	}
+	openStatus := "pending"
+	switch order.OrderStatus {
+	case trade.OrderStatus_ORDER_STATUS_GRANTED:
+		openStatus = "success"
+	case trade.OrderStatus_ORDER_STATUS_FAILED,
+		trade.OrderStatus_ORDER_STATUS_CLOSED,
+		trade.OrderStatus_ORDER_STATUS_EXPIRED,
+		trade.OrderStatus_ORDER_STATUS_REFUNDED:
+		return nil, status.Error(codes.FailedPrecondition, "campaign box open failed")
+	}
+	return &types.OpenCampaignBoxResp{
+		RequestId: key,
+		OrderId:   "",
+		OrderNo:   "",
+		Status:    openStatus,
 	}, nil
 }
 

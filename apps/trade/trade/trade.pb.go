@@ -804,6 +804,7 @@ type BuyRequest struct {
 	RiskNumericFeatures map[string]int64            `protobuf:"bytes,11,rep,name=risk_numeric_features,json=riskNumericFeatures,proto3" json:"risk_numeric_features,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"` // 数值型风控特征
 	RiskContext         map[string]string           `protobuf:"bytes,12,rep,name=risk_context,json=riskContext,proto3" json:"risk_context,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`                            // 风控上下文
 	IdempotencyKey      string                      `protobuf:"bytes,13,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`                                                                                             // 幂等键（与 request_id 分离）
+	EntitlementNo       string                      `protobuf:"bytes,14,opt,name=entitlement_no,json=entitlementNo,proto3" json:"entitlement_no,omitempty"`                                                                                                // 活动盲盒资格单号，非空时由营销报价全额抵扣
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -925,6 +926,13 @@ func (x *BuyRequest) GetRiskContext() map[string]string {
 func (x *BuyRequest) GetIdempotencyKey() string {
 	if x != nil {
 		return x.IdempotencyKey
+	}
+	return ""
+}
+
+func (x *BuyRequest) GetEntitlementNo() string {
+	if x != nil {
+		return x.EntitlementNo
 	}
 	return ""
 }
@@ -4450,7 +4458,7 @@ const file_trade_proto_rawDesc = "" +
 	"bool_value\x18\x03 \x01(\bH\x00R\tboolValue\x12?\n" +
 	"\vstring_list\x18\x04 \x01(\v2\x1c.trade.EligibilityStringListH\x00R\n" +
 	"stringListB\a\n" +
-	"\x05value\"\xcd\x06\n" +
+	"\x05value\"\xf4\x06\n" +
 	"\n" +
 	"BuyRequest\x12\x1d\n" +
 	"\n" +
@@ -4468,7 +4476,8 @@ const file_trade_proto_rawDesc = "" +
 	" \x01(\x03R\bdeviceId\x12^\n" +
 	"\x15risk_numeric_features\x18\v \x03(\v2*.trade.BuyRequest.RiskNumericFeaturesEntryR\x13riskNumericFeatures\x12E\n" +
 	"\frisk_context\x18\f \x03(\v2\".trade.BuyRequest.RiskContextEntryR\vriskContext\x12'\n" +
-	"\x0fidempotency_key\x18\r \x01(\tR\x0eidempotencyKey\x1a[\n" +
+	"\x0fidempotency_key\x18\r \x01(\tR\x0eidempotencyKey\x12%\n" +
+	"\x0eentitlement_no\x18\x0e \x01(\tR\rentitlementNo\x1a[\n" +
 	"\x15EligibilityFactsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
 	"\x05value\x18\x02 \x01(\v2\x16.trade.EligibilityFactR\x05value:\x028\x01\x1aF\n" +

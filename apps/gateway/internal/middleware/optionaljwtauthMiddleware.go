@@ -34,7 +34,8 @@ func (m *OptionalJwtAuthMiddleware) Handle(next http.HandlerFunc) http.HandlerFu
 			}
 			return []byte(m.secret), nil
 		})
-		if err != nil || !parsed.Valid || claims.UserId <= 0 || claims.TenantId <= 0 {
+		if err != nil || !parsed.Valid || claims.UserId <= 0 || claims.TenantId <= 0 ||
+			(claims.TokenType != "" && claims.TokenType != "access") {
 			next(w, r)
 			return
 		}

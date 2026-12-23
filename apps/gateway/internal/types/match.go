@@ -70,6 +70,7 @@ type MatchConfig struct {
 	DestinyReplenishCost    int32             `json:"destinyReplenishCost"`
 	ResumeEnabled           bool              `json:"resumeEnabled"`
 	HostModeEnabled         bool              `json:"hostModeEnabled"`
+	BuffChanceBps           int64             `json:"buffChanceBps"`
 }
 
 type MatchKingStatus struct {
@@ -162,6 +163,7 @@ type MatchPurchaseReq struct {
 }
 
 type MatchPurchaseResp struct {
+	RequestId          string `json:"requestId,omitempty"`
 	SessionId          int64  `json:"sessionId"`
 	PurchasedRounds    int32  `json:"purchasedRounds"`
 	PaidMinor          int64  `json:"paidMinor"`
@@ -327,6 +329,7 @@ type MatchRecordItem struct {
 	TotalPairCount int32            `json:"totalPairCount"`
 	Status         string           `json:"status"`
 	AmountFen      int64            `json:"amountFen"`
+	PaymentMethod  string           `json:"paymentMethod,omitempty"`
 	CreatedAt      int64            `json:"createdAt"`
 	Awards         []MatchAwardItem `json:"awards"`
 }

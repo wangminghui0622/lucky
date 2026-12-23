@@ -6,6 +6,7 @@ import type {
   BoxListResponse,
   BuyBoxResponse,
   DrawRecordItem,
+  DrawRecordReward,
   OpenBoxResponse,
   RecordsListResponse,
   WarehouseItem,
@@ -92,6 +93,7 @@ interface ApiPrizeResult {
   pointsAmount: number
   couponTemplateNo: string
   skuId: number
+  imageUrl?: string
 }
 
 interface ApiBuyResp {
@@ -105,7 +107,6 @@ interface ApiBuyResp {
     method?: string
     provider?: string
     payUrl?: string
-    payParams?: string
     expireAt?: number
   }
 }
@@ -116,6 +117,7 @@ interface ApiDrawRecord {
   poolName: string
   count: number
   amountFen: number
+  paymentMethod?: string
   ticketStart: number
   prizes: ApiPrizeResult[]
   createdAt: number
@@ -159,7 +161,9 @@ interface ApiWarehouseDropItem {
 }
 
 interface ApiWarehouseItem {
-  id: number
+  id: string | number
+  assetId?: string
+  channel?: number
   itemType: number
   poolId: number
   boxTemplateId: number
@@ -198,14 +202,16 @@ function hasPrize(awards: ApiPrizeResult[]): boolean {
   return awards.some((award) => prizeKindIsWin(award.prizeKind))
 }
 
-function prizeRewards(
-  awards: ApiPrizeResult[],
-): Array<{ name: string; isPrize: boolean; grade?: string; prizeIndex?: number }> {
+function prizeRewards(awards: ApiPrizeResult[]): DrawRecordReward[] {
   return awards.map((award) => ({
     name: award.name && award.name !== 'NONE' ? award.name : '',
     isPrize: prizeKindIsWin(award.prizeKind),
     grade: award.grade,
     prizeIndex: award.prizeIndex,
+    imageUrl: award.imageUrl ?? '',
+    prizeKind: award.prizeKind,
+    cashFen: award.cashFen,
+    pointsAmount: award.pointsAmount,
   }))
 }
 
@@ -222,6 +228,7 @@ function mapDrawRecord(record: ApiDrawRecord): DrawRecordItem {
     orderNo: record.requestId,
     mode: 'gashapon',
     status: 'success',
+    paymentMethod: record.paymentMethod,
     count: record.count,
     rewards: prizeRewards(record.prizes ?? []),
   }
@@ -374,6 +381,24 @@ export function getRecordByRequestId(requestId: string): Promise<RecordsListResp
   })
 }
 
+/** 吉祥赏抽赏记录（按页） */
+export function listGashaponRecords(page: number, pageSize: number): Promise<RecordsListResponse> {
+  return get<ApiRecordList>('/records', { page, pageSize }).then((res) => {
+    const list = (res.list ?? []).map(mapDrawRecord)
+    const total = Math.max(0, Number(res.total ?? 0))
+    return { list, total, hasMore: list.length > 0 && page * pageSize < total }
+  })
+}
+
+/** 当前用户无限赏抽赏记录（按页） */
+export function listUserInfiniteRecords(page: number, pageSize: number): Promise<RecordsListResponse> {
+  return get<ApiInfiniteRecordList>('/infinite/records', { page, pageSize }).then((res) => {
+    const list = (res.list ?? []).map(mapInfiniteRecord)
+    const hasMore = !!res.nextPageToken
+    return { list, total: list.length + (hasMore ? 1 : 0), hasMore }
+  })
+}
+
 /** 抽赏记录：吉祥赏 + 无限赏合并，按时间倒序 */
 export function listRecords(page: number, pageSize: number): Promise<RecordsListResponse> {
   return Promise.all([
@@ -406,8 +431,11 @@ export function listInfiniteRecords(
 }
 
 function mapWarehouseItem(item: ApiWarehouseItem): WarehouseItem {
+  const itemId = String(item.id ?? item.assetId ?? '')
   return {
-    itemId: item.id,
+    itemId,
+    assetId: item.assetId || itemId,
+    channel: item.channel,
     recordId: 0,
     boxId: item.boxTemplateId || item.poolId,
     boxName: item.name,
@@ -438,13 +466,15 @@ export function listWarehouse(): Promise<WarehouseListResponse> {
   }))
 }
 
-export function getWarehouseItem(itemId: number): Promise<WarehouseItem> {
-  return get<{ item: ApiWarehouseItem }>(`/warehouse/${itemId}`).then((res) => mapWarehouseItem(res.item))
+export function getWarehouseItem(itemId: string | number): Promise<WarehouseItem> {
+  return get<{ item: ApiWarehouseItem }>(`/warehouse/${encodeURIComponent(String(itemId))}`).then((res) =>
+    mapWarehouseItem(res.item),
+  )
 }
 
-export function openWarehouseItem(itemId: number, idempotencyKey: string): Promise<OpenBoxResponse> {
+export function openWarehouseItem(itemId: string | number, idempotencyKey: string): Promise<OpenBoxResponse> {
   return post<{ box: ApiWarehouseItem; item: ApiWarehouseItem }>(
-    `/warehouse/${itemId}/open`,
+    `/warehouse/${encodeURIComponent(String(itemId))}/open`,
     {},
     { headers: { 'Idempotency-Key': idempotencyKey } },
   ).then((res) => ({ box: mapWarehouseItem(res.box), item: mapWarehouseItem(res.item) }))
@@ -482,7 +512,7 @@ export function saveShipAddresses(list: ShipAddress[]): void {
   try {
     uni.setStorageSync(SHIP_ADDRESS_LIST_KEY, list)
   } catch {
-    // 忽略本地存储异常
+    // 存储不可用时忽略
   }
 }
 
@@ -498,7 +528,7 @@ export function saveSelectedShipAddressId(id: string): void {
   try {
     uni.setStorageSync(SHIP_SELECTED_ADDRESS_KEY, id)
   } catch {
-    // 忽略本地存储异常
+    // 存储不可用时忽略
   }
 }
 

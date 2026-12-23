@@ -2,6 +2,7 @@ package coupon
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -45,7 +46,7 @@ func (l *CouponLogic) List() (*types.CouponListResp, error) {
 	for _, item := range resp.Items {
 		out.List = append(out.List, types.CouponItem{
 			Id: item.Id, CouponNo: item.CouponNo, TemplateNo: item.TemplateNo,
-			Name: item.Name, Kind: item.Kind, Value: item.Value, MinGross: item.MinGross,
+			Name: item.Name, Kind: item.Kind, Value: item.Value, MinGross: strconv.FormatInt(item.MinGross, 10),
 			Status: item.Status, ExpiresAt: item.ExpiresAt, Usable: item.Usable,
 		})
 	}
@@ -65,7 +66,7 @@ func (l *CouponLogic) ListTemplates() (*types.CouponTemplateListResp, error) {
 	for _, item := range resp.Items {
 		out.List = append(out.List, types.CouponTemplateItem{
 			Id: item.Id, TemplateNo: item.TemplateNo, Name: item.Name,
-			Kind: item.Kind, Value: item.Value, MinGross: item.MinGross, Claimed: item.Claimed,
+			Kind: item.Kind, Value: item.Value, MinGross: strconv.FormatInt(item.MinGross, 10), Claimed: item.Claimed,
 		})
 	}
 	return out, nil

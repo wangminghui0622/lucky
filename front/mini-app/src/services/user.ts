@@ -1,5 +1,5 @@
-import { apiAssetUrl, get, post, put } from './api'
-import { tokenStorage } from '@/utils/storage'
+import { ApiError, apiUrl, get, post, put } from './api'
+import { getClientFingerprint, tokenStorage } from '@/utils/storage'
 import type {
   AuthResponse,
   LoginRequest,
@@ -45,11 +45,6 @@ function mapProfile(profile: ApiProfile): UserProfile {
   }
 }
 
-/** Refresh an access token using the current token. */
-export function refreshToken(token: string): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/refresh', { token })
-}
-
 /** 用户注册（公开） */
 export function register(data: RegisterRequest): Promise<{ userId: number; publicUserId?: string }> {
   return post<{ userId: number; publicUserId?: string }>('/user/register', data)
@@ -67,12 +62,18 @@ export function requestPhoneCode(data: PhoneCodeRequest): Promise<PhoneCodeRespo
 
 /** 手机号验证码登录（公开，M15a） */
 export function phoneLogin(data: PhoneLoginRequest): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/phone/login', data)
+  return post<AuthResponse>('/auth/phone/login', {
+    ...data,
+    clientFingerprint: data.clientFingerprint || getClientFingerprint(),
+  })
 }
 
 /** 微信登录（公开，M15a；生产由小程序/App 取 code，web 调试用） */
 export function wechatLogin(data: WeChatLoginRequest): Promise<AuthResponse> {
-  return post<AuthResponse>('/auth/wechat/login', data)
+  return post<AuthResponse>('/auth/wechat/login', {
+    ...data,
+    clientFingerprint: data.clientFingerprint || getClientFingerprint(),
+  })
 }
 
 /** 当前用户信息（含余额） */
@@ -80,7 +81,7 @@ export function getProfile(): Promise<UserProfile> {
   return get<ApiProfile>('/user/profile').then(mapProfile)
 }
 
-/** Update the current user's nickname. */
+/** 修改昵称 */
 export function updateNickname(nickname: string): Promise<UserProfile> {
   return put<ApiProfile>('/user/profile', { nickname }).then(mapProfile)
 }
@@ -95,7 +96,7 @@ function parseUploadProfile(statusCode: number, raw: unknown): UserProfile {
     }
   }
   if (statusCode === 401) {
-    throw new Error('unauthorized')
+    throw new ApiError('未登录或登录已过期', { statusCode: 401 })
   }
   if (body && typeof body === 'object' && 'code' in body && typeof (body as { code?: unknown }).code === 'number') {
     const envelope = body as { code: number; msg?: string; message?: string; data?: ApiProfile }
@@ -103,24 +104,29 @@ function parseUploadProfile(statusCode: number, raw: unknown): UserProfile {
       return mapProfile(envelope.data)
     }
     if (envelope.code === 401) {
-      throw new Error('unauthorized')
+      throw new ApiError('未登录或登录已过期', { code: 401, statusCode: 401 })
     }
-    throw new Error(envelope.msg || envelope.message || 'avatar upload failed')
+    throw new ApiError(envelope.msg || envelope.message || '头像上传失败', { code: envelope.code })
   }
   if (statusCode < 200 || statusCode >= 300) {
-    const data = body as { message?: string; error?: string } | string | undefined
-    const message = typeof data === 'string' ? data : data?.message || data?.error || ''
-    throw new Error(message || 'avatar upload failed')
+    const message =
+      body && typeof body === 'object'
+        ? (body as { msg?: string; message?: string; error?: string }).msg ||
+          (body as { message?: string }).message ||
+          (body as { error?: string }).error ||
+          ''
+        : ''
+    throw new ApiError(message || '头像上传失败', { statusCode })
   }
   return mapProfile(body as ApiProfile)
 }
 
-/** Upload a new avatar image and return the updated profile. */
+/** 上传头像并更新资料 */
 export function uploadAvatar(filePath: string): Promise<UserProfile> {
   return new Promise<UserProfile>((resolve, reject) => {
     const token = tokenStorage.get()
     uni.uploadFile({
-      url: apiAssetUrl('/user/avatar'),
+      url: apiUrl('/user/avatar'),
       filePath,
       name: 'file',
       header: token ? { Authorization: `Bearer ${token}` } : {},
@@ -131,7 +137,9 @@ export function uploadAvatar(filePath: string): Promise<UserProfile> {
           reject(err)
         }
       },
-      fail: () => reject(new Error('network error')),
+      fail: () => {
+        reject(new ApiError('网络异常，请检查网络连接', { network: true }))
+      },
     })
   })
 }
@@ -141,7 +149,7 @@ export function getBalance(): Promise<string> {
   return get<ApiBalance>('/user/balance').then((r) => yuan(r.balanceFen))
 }
 
-/** 旧版充值（mock，直接加款）；保留兼容，页面使用支付宝充值订单 */
+/** 充值（mock，直接加款）；金额从元转分提交 */
 export function recharge(amount: string, idempotencyKey: string): Promise<RechargeResponse> {
   return post<ApiBalance>('/user/recharge', { amountFen: Math.round(Number(amount) * 100) }, {
     headers: { 'Idempotency-Key': idempotencyKey },
@@ -169,7 +177,7 @@ export function createRechargeOrder(amount: string, idempotencyKey: string): Pro
   )
 }
 
-/** 查询充值订单支付状态；支付成功后后端会幂等到账 */
+/** 查询充值订单支付状态（支付成功后自动完成钱包入账） */
 export function getRechargeOrder(orderNo: string): Promise<RechargePaymentOrder> {
   return get<RechargePaymentOrder>(`/user/recharge/orders/${encodeURIComponent(orderNo)}`)
 }

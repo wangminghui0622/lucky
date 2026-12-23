@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"lucky/pkg/utils/kernel"
@@ -79,6 +80,7 @@ type Order struct {
 	UserCouponID         int64     `gorm:"column:user_coupon_id"`
 	CouponNo             string    `gorm:"column:coupon_no"`
 	CouponDiscountFen    int64     `gorm:"column:coupon_discount_fen"`
+	EntitlementNo        string    `gorm:"column:entitlement_no"`
 	UseLoyaltyOffset     bool      `gorm:"column:use_loyalty_offset"`
 	LoyaltyPointsDebit   int64     `gorm:"column:loyalty_points_debit"`
 	LoyaltyFen           int64     `gorm:"column:loyalty_fen"`
@@ -147,6 +149,7 @@ type QuoteContext struct {
 	UserCouponID       int64
 	CouponNo           string
 	CouponDiscountFen  int64
+	EntitlementNo      string
 	UseLoyaltyOffset   bool
 	LoyaltyPointsDebit int64
 	LoyaltyFen         int64
@@ -170,6 +173,7 @@ func (s *Store) SaveQuote(ctx context.Context, requestID string, quote QuoteCont
 			"user_coupon_id":       quote.UserCouponID,
 			"coupon_no":            quote.CouponNo,
 			"coupon_discount_fen":  quote.CouponDiscountFen,
+			"entitlement_no":       quote.EntitlementNo,
 			"use_loyalty_offset":   quote.UseLoyaltyOffset,
 			"loyalty_points_debit": quote.LoyaltyPointsDebit,
 			"loyalty_fen":          quote.LoyaltyFen,
@@ -180,6 +184,14 @@ func (s *Store) SaveQuote(ctx context.Context, requestID string, quote QuoteCont
 }
 
 func (s *Store) Create(ctx context.Context, requestID, idempotencyKey, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, userCouponID int64, useLoyaltyOffset bool, eligibilityFactsJSON, riskInputJSON, engineSeed string, expireAt time.Time) (*Order, error) {
+	return s.create(ctx, requestID, idempotencyKey, hash, userID, poolID, mode, count, amount, method, userCouponID, useLoyaltyOffset, eligibilityFactsJSON, riskInputJSON, engineSeed, "", expireAt)
+}
+
+func (s *Store) CreateWithEntitlement(ctx context.Context, requestID, idempotencyKey, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, userCouponID int64, useLoyaltyOffset bool, eligibilityFactsJSON, riskInputJSON, engineSeed, entitlementNo string, expireAt time.Time) (*Order, error) {
+	return s.create(ctx, requestID, idempotencyKey, hash, userID, poolID, mode, count, amount, method, userCouponID, useLoyaltyOffset, eligibilityFactsJSON, riskInputJSON, engineSeed, strings.TrimSpace(entitlementNo), expireAt)
+}
+
+func (s *Store) create(ctx context.Context, requestID, idempotencyKey, hash string, userID, poolID int64, mode, count int32, amount int64, method int32, userCouponID int64, useLoyaltyOffset bool, eligibilityFactsJSON, riskInputJSON, engineSeed, entitlementNo string, expireAt time.Time) (*Order, error) {
 	tenant, err := tenantID(ctx)
 	if err != nil {
 		return nil, err
@@ -195,6 +207,7 @@ func (s *Store) Create(ctx context.Context, requestID, idempotencyKey, hash stri
 		Count:                count,
 		AmountFen:            amount,
 		UserCouponID:         userCouponID,
+		EntitlementNo:        entitlementNo,
 		UseLoyaltyOffset:     useLoyaltyOffset,
 		EligibilityFactsJSON: eligibilityFactsJSON,
 		RiskInputJSON:        riskInputJSON,

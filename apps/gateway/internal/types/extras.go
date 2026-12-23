@@ -5,10 +5,19 @@ type UpdateProfileReq struct {
 }
 
 type RefreshTokenReq struct {
-	Token         string `json:"token,optional"`
-	RefreshToken  string `json:"refreshToken,optional"`
-	TenantId      int64  `json:"tenantId,optional"`
-	Authorization string `header:"Authorization,optional"`
+	Token             string `json:"token,optional"`
+	RefreshToken      string `json:"refreshToken,optional"`
+	ClientFingerprint string `json:"clientFingerprint,optional"`
+	TenantId          int64  `json:"tenantId,optional"`
+	Authorization     string `header:"Authorization,optional"`
+}
+
+type RefreshTokenResp struct {
+	Token            string `json:"token"`
+	RefreshToken     string `json:"refreshToken,omitempty"`
+	AccessExpiresAt  int64  `json:"accessExpiresAt,omitempty"`
+	RefreshExpiresAt int64  `json:"refreshExpiresAt,omitempty"`
+	SessionId        string `json:"sessionId,omitempty"`
 }
 
 type HomeBannerItem struct {

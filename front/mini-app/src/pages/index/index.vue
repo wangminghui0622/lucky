@@ -342,10 +342,26 @@ function onBannerChange(event: { detail: { current: number } }) {
   bannerIndex.value = event.detail.current
 }
 
+const unavailableQuickPaths = [
+  '/pages/dig/index',
+  '/pages/full-car/index',
+  '/pages/combo-chain/index',
+  '/pages/group-buy/index',
+]
+
+function isUnavailableQuickPath(path: string): boolean {
+  const base = path.split('?')[0] || ''
+  return unavailableQuickPaths.includes(base)
+}
+
 function onQuickTap(entry: bannerApi.HomeQuickEntry | string) {
   const key = typeof entry === 'string' ? entry : entry.action || entry.key
   const path = typeof entry === 'string' ? '' : String(entry.path || '').trim()
   if (path.startsWith('/')) {
+    if (isUnavailableQuickPath(path)) {
+      uni.showToast({ title: t('common.comingSoon'), icon: 'none' })
+      return
+    }
     uni.navigateTo({
       url: path,
       fail: () => uni.reLaunch({ url: path }),
@@ -356,8 +372,8 @@ function onQuickTap(entry: bannerApi.HomeQuickEntry | string) {
     uni.navigateTo({ url: '/pages/memory-match/list' })
     return
   }
-  if (key === 'dig') {
-    uni.navigateTo({ url: '/pages/dig/index' })
+  if (key === 'dig' || key === 'full-car' || key === 'combo-chain' || key === 'group-buy') {
+    uni.showToast({ title: t('common.comingSoon'), icon: 'none' })
     return
   }
   if (key === 'exchange') {

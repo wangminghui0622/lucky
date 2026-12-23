@@ -142,8 +142,8 @@ func (l *BuyLogic) buyWithExternalPayment(in *trade.BuyRequest) (*trade.BuyRespo
 // createGashaponOrder 创建吉祥赏钱包订单；并发插入同一 request_id 时读回已有订单。
 func (l *BuyLogic) createGashaponOrder(in *trade.BuyRequest, idempotencyKey, factsJSON, riskJSON string) (*store.Order, error) {
 	expireAt := time.Now().Add(5 * time.Minute)
-	order, err := l.svcCtx.Store.Create(l.ctx, in.RequestId, idempotencyKey, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
-		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, expireAt)
+	order, err := l.svcCtx.Store.CreateWithEntitlement(l.ctx, in.RequestId, idempotencyKey, requestHash(in.UserId, in.PoolId, in.Count, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset),
+		in.UserId, in.PoolId, store.ModeGashapon, in.Count, 0, int32(in.PaymentMethod), in.UserCouponId, in.UseLoyaltyOffset, factsJSON, riskJSON, in.EngineSeed, in.EntitlementNo, expireAt)
 	if err == nil {
 		return order, nil
 	}
@@ -179,7 +179,13 @@ func (l *BuyLogic) resumeExisting(order *store.Order) (*trade.BuyResponse, error
 
 // validateBuyRequest 统一校验同一个幂等键的参数一致性。
 func validateBuyRequest(order *store.Order, in *trade.BuyRequest) error {
-	return validateOrderParams(order, in.UserId, in.PoolId, in.Count, in.PaymentMethod, in.UserCouponId, in.UseLoyaltyOffset)
+	if err := validateOrderParams(order, in.UserId, in.PoolId, in.Count, in.PaymentMethod, in.UserCouponId, in.UseLoyaltyOffset); err != nil {
+		return err
+	}
+	if order.EntitlementNo != strings.TrimSpace(in.EntitlementNo) {
+		return status.Error(codes.FailedPrecondition, "request_id already used with a different entitlement")
+	}
+	return nil
 }
 
 func validateSeed(order *store.Order, seed string) error {

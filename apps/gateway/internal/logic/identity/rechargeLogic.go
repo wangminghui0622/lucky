@@ -55,15 +55,18 @@ func (l *RechargeLogic) Recharge(req *types.RechargeReq) (*types.RechargeResp, e
 	if err != nil {
 		return nil, err
 	}
-	requestID := uuid.NewString()
+	requestID := strings.TrimSpace(req.IdempotencyKey)
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
 	resp, err := l.svcCtx.AssetsRpc.Credit(l.ctx, &assets.CreditRequest{
 		RequestId:  requestID,
 		UserId:     userID,
 		WalletKind: assets.WalletKind_WALLET_KIND_CASH,
 		AmountFen:  req.AmountFen,
-		BizType:    "mock_recharge",
+		BizType:    "miniapp_recharge",
 		BizId:      requestID,
-		Remark:     "mock recharge",
+		Remark:     "miniapp recharge",
 	})
 	if err != nil {
 		return nil, err
