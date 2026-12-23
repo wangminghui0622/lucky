@@ -58,6 +58,10 @@ func (l *LoginWithPhoneCodeLogic) LoginWithPhoneCode(in *identity.LoginWithPhone
 		}
 	}
 
+	if err := setUserPhoneRecord(l.ctx, l.svcCtx, uint64(user.TenantID), uint64(user.ID), phone); err != nil {
+		l.Logger.Errorf("bind phone login user tenant=%d user_id=%d: %v", user.TenantID, user.ID, err)
+	}
+
 	token, err := issueToken(l.svcCtx.Config.JwtSecret, user.TenantID, user.ID, user.Username, l.svcCtx.Config.JwtExpire())
 	if err != nil {
 		return nil, status.Error(codes.Internal, "签发令牌失败")

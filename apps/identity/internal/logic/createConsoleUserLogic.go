@@ -39,6 +39,11 @@ func (l *CreateConsoleUserLogic) CreateConsoleUser(in *identity.CreateConsoleUse
 	if err != nil {
 		return nil, err
 	}
+	if in.Phone != "" {
+		if bindErr := setUserPhoneRecord(l.ctx, l.svcCtx, uint64(user.TenantID), uint64(user.ID), in.Phone); bindErr != nil {
+			l.Logger.Errorf("bind console user phone user_id=%d: %v", user.ID, bindErr)
+		}
+	}
 	return &identity.ConsoleUser{
 		UserId: user.ID, Username: user.Username, Nickname: user.Nickname, Phone: in.Phone,
 		Status: consoleUserStatusNormal, Identity: "user", PublicUserId: user.PublicID.String,

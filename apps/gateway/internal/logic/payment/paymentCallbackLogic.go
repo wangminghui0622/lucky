@@ -2,6 +2,9 @@ package payment
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"strings"
 
 	"lucky/apps/assets/assets"
@@ -9,6 +12,7 @@ import (
 	matchlogic "lucky/apps/gateway/internal/logic/match"
 	"lucky/apps/gateway/internal/svc"
 	"lucky/apps/gateway/internal/types"
+	"lucky/apps/task/task"
 	"lucky/apps/trade/trade"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -71,6 +75,7 @@ func (l *PaymentCallbackLogic) PaymentCallback(req *types.PaymentCallbackReq) (*
 			l.Logger.Errorf("match payment handler not found after callback request_id=%s", requestID)
 			return nil, status.Error(codes.Internal, "match payment not found")
 		}
+		l.applyTaskProgress(resp, requestID)
 	case biz == "gacha" || biz == "infinite" || biz == "trade":
 		if _, err := l.svcCtx.TradeRpc.ConfirmPayment(l.ctx, &trade.ConfirmPaymentRequest{
 			RequestId: requestID,
@@ -79,6 +84,7 @@ func (l *PaymentCallbackLogic) PaymentCallback(req *types.PaymentCallbackReq) (*
 			l.Logger.Errorf("confirm payment after callback failed request_id=%s: %v", requestID, err)
 			return nil, err
 		}
+		l.applyTaskProgress(resp, requestID)
 	default:
 		// Legacy payments without a biz marker: preserve the old match-then-trade
 		// dispatch order.
@@ -96,6 +102,48 @@ func (l *PaymentCallbackLogic) PaymentCallback(req *types.PaymentCallbackReq) (*
 				return nil, err
 			}
 		}
+		l.applyTaskProgress(resp, requestID)
 	}
 	return &types.PaymentCallbackResp{Status: "success"}, nil
+}
+
+func paymentTaskSpend(metadata string, fallback int64) int64 {
+	var meta struct {
+		PayableFen int64 `json:"payableFen"`
+	}
+	if json.Unmarshal([]byte(metadata), &meta) == nil && meta.PayableFen > 0 {
+		return meta.PayableFen
+	}
+	if fallback > 0 {
+		return fallback
+	}
+	return 0
+}
+
+func paymentTaskEventID(requestID string) string {
+	requestID = strings.TrimSpace(requestID)
+	eventID := "pay:" + requestID
+	if len(eventID) <= 64 {
+		return eventID
+	}
+	sum := sha256.Sum256([]byte(requestID))
+	return "pay:" + hex.EncodeToString(sum[:16])
+}
+
+// applyTaskProgress advances spend tasks and pass XP once a purchase payment
+// has been confirmed. The event id makes retries idempotent.
+func (l *PaymentCallbackLogic) applyTaskProgress(resp *assets.PaymentCallbackResponse, requestID string) {
+	if l.svcCtx.TaskRpc == nil || resp == nil || resp.UserId <= 0 || requestID == "" {
+		return
+	}
+	amount := paymentTaskSpend(resp.Metadata, resp.AmountFen)
+	if amount <= 0 {
+		return
+	}
+	if _, err := l.svcCtx.TaskRpc.ApplyTaskProgress(l.ctx, &task.ApplyTaskProgressReq{
+		UserId: resp.UserId, EventId: paymentTaskEventID(requestID),
+		Metric: task.TaskMetric_TASK_METRIC_DRAW_SPEND_MINOR, Amount: amount,
+	}); err != nil {
+		l.Logger.Errorf("apply task progress after callback failed request_id=%s: %v", requestID, err)
+	}
 }
