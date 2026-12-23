@@ -9,6 +9,13 @@ Etcd:
     - ${ETCD_ENDPOINTS}
   Key: identity.rpc
 
+IntegrationRpc:
+  Timeout: 10000
+  Etcd:
+    Hosts:
+      - ${ETCD_ENDPOINTS}
+    Key: integration.rpc
+
 MySQL:
   DataSource: ${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(${MYSQL_HOST}:${MYSQL_PORT})/gacha_identity?charset=utf8mb4&parseTime=True&loc=Local
   MaxOpenConns: 100

@@ -349,6 +349,14 @@ type PhoneLoginReq struct {
 	ClientFingerprint string `json:"clientFingerprint,optional"`
 }
 
+type WeChatLoginReq struct {
+	TenantId          int64  `json:"tenantId,optional"`
+	Code              string `json:"code" validate:"required"`
+	Scene             int32  `json:"scene,optional"`
+	DeviceId          int64  `json:"deviceId,optional"`
+	ClientFingerprint string `json:"clientFingerprint,optional"`
+}
+
 type PoolDetailReq struct {
 	PoolId int64 `path:"poolId" validate:"gte=1"`
 }

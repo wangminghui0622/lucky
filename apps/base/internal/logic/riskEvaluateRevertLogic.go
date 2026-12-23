@@ -23,8 +23,8 @@ func NewRiskEvaluateRevertLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 	}
 }
 
+// RiskEvaluateRevert keeps the legacy compatibility RPC wired to the same
+// persisted risk decision path as RiskEvaluate.
 func (l *RiskEvaluateRevertLogic) RiskEvaluateRevert(in *base.RiskEvaluateReq) (*base.RiskEvaluateResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &base.RiskEvaluateResp{}, nil
+	return NewRiskEvaluateLogic(l.ctx, l.svcCtx).RiskEvaluate(in)
 }

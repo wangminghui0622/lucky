@@ -16,15 +16,16 @@ type GenerateWeChatMiniProgramUrlLinkLogic struct {
 }
 
 func NewGenerateWeChatMiniProgramUrlLinkLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GenerateWeChatMiniProgramUrlLinkLogic {
-	return &GenerateWeChatMiniProgramUrlLinkLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GenerateWeChatMiniProgramUrlLinkLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GenerateWeChatMiniProgramUrlLinkLogic) GenerateWeChatMiniProgramUrlLink(in *integration.GenerateWeChatMiniProgramUrlLinkReq) (*integration.GenerateWeChatMiniProgramUrlLinkResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &integration.GenerateWeChatMiniProgramUrlLinkResp{}, nil
+	if in == nil {
+		return nil, mapWeChatError(errWeChatInvalid)
+	}
+	link, err := wechatMiniUrlLink(l.ctx, l.svcCtx, in.Path, in.Query)
+	if err != nil {
+		return nil, mapWeChatError(err)
+	}
+	return &integration.GenerateWeChatMiniProgramUrlLinkResp{UrlLink: link}, nil
 }

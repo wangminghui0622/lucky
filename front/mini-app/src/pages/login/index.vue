@@ -15,6 +15,7 @@ const { t } = useI18n()
 const auth = useAuthStore()
 
 const loading = ref(false)
+const wechatLoading = ref(false)
 const redirect = ref('')
 
 onLoad((options?: Record<string, string | undefined>) => {
@@ -52,6 +53,25 @@ onShow(async () => {
 })
 
 // ── 手机号验证码登录（当前验证码固定 888888）──
+async function onWeChatLogin() {
+  if (wechatLoading.value) return
+  wechatLoading.value = true
+  try {
+    const loginRes = await new Promise<any>((resolve, reject) => {
+      uni.login({ provider: 'weixin', success: resolve, fail: reject })
+    })
+    if (!loginRes?.code) {
+      throw new Error(t('auth.wechatUnavailable'))
+    }
+    const res = await userApi.wechatLogin({ tenantId: 1, code: loginRes.code, scene: 2 })
+    await afterAuth(res.token)
+  } catch (err) {
+    showErr(err)
+  } finally {
+    wechatLoading.value = false
+  }
+}
+
 async function onPhoneLogin() {
   if (!/^1[3-9]\d{9}$/.test(phoneForm.phone) || phoneForm.code.length !== 6) {
     uni.showToast({ title: t('auth.codePlaceholder'), icon: 'none' })
@@ -100,6 +120,15 @@ async function onPhoneLogin() {
         {{ t('auth.loginSubmit') }}
       </view>
     </view>
+
+    <!-- #ifdef MP-WEIXIN -->
+    <view class="gacha-card form-card wechat-card">
+      <view class="btn-wechat" :class="{ disabled: wechatLoading }" @click="onWeChatLogin">
+        {{ t('auth.wechatOneTap') }}
+      </view>
+      <view class="form-hint">{{ t('auth.wechatHint') }}</view>
+    </view>
+    <!-- #endif -->
   </view>
 </template>
 
@@ -144,6 +173,23 @@ async function onPhoneLogin() {
       color: var(--color-text-secondary);
       font-size: 24rpx;
     }
+  }
+
+  .wechat-card {
+    margin-top: 24rpx;
+    padding-top: 24rpx;
+    padding-bottom: 24rpx;
+  }
+
+  .btn-wechat {
+    height: 84rpx;
+    line-height: 84rpx;
+    border-radius: 999rpx;
+    text-align: center;
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #fff;
+    background: #07c160;
   }
 }
 </style>

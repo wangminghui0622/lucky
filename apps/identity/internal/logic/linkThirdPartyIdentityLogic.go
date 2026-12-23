@@ -7,6 +7,8 @@ import (
 	"lucky/apps/identity/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type LinkThirdPartyIdentityLogic struct {
@@ -16,16 +18,19 @@ type LinkThirdPartyIdentityLogic struct {
 }
 
 func NewLinkThirdPartyIdentityLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LinkThirdPartyIdentityLogic {
-	return &LinkThirdPartyIdentityLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &LinkThirdPartyIdentityLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-// ── 第三方身份（Link 为内部 RPC，无网关路由；登录靠 Resolve）──
 func (l *LinkThirdPartyIdentityLogic) LinkThirdPartyIdentity(in *identity.LinkThirdPartyIdentityReq) (*identity.LinkThirdPartyIdentityResp, error) {
-	// todo: add your logic here and delete this line
-
+	if in == nil {
+		return nil, status.Error(codes.InvalidArgument, "request required")
+	}
+	kind, err := thirdPartyKindFromProto(in.Kind)
+	if err != nil {
+		return nil, err
+	}
+	if err := thirdPartyLink(l.ctx, l.svcCtx, uint64(in.TenantId), uint64(in.UserId), kind, in.OpenId, in.UnionId); err != nil {
+		return nil, err
+	}
 	return &identity.LinkThirdPartyIdentityResp{}, nil
 }

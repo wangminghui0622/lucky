@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package catalog
 
 import (
@@ -18,7 +15,7 @@ type CreateProductLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 创建商品（catalog.product:create；DRAFT）
+// 创建商品（catalog.product:create，DRAFT）
 func NewCreateProductLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CreateProductLogic {
 	return &CreateProductLogic{
 		Logger: logx.WithContext(ctx),
@@ -28,7 +25,9 @@ func NewCreateProductLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Cre
 }
 
 func (l *CreateProductLogic) CreateProduct(req *types.CreateProductReq) (resp *types.ProductResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+	reply, err := l.svcCtx.CatalogRpc.CreateProduct(l.ctx, createProductRequestToProto(req))
+	if err != nil {
+		return nil, err
+	}
+	return productToType(reply), nil
 }

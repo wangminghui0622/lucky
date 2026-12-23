@@ -23,8 +23,8 @@ func NewEvaluatePolicyRevertLogic(ctx context.Context, svcCtx *svc.ServiceContex
 	}
 }
 
+// EvaluatePolicyRevert keeps the legacy compatibility RPC wired to the same
+// persisted eligibility evaluation path as EvaluatePolicy.
 func (l *EvaluatePolicyRevertLogic) EvaluatePolicyRevert(in *base.EvaluatePolicyReq) (*base.EvaluatePolicyResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &base.EvaluatePolicyResp{}, nil
+	return NewEvaluatePolicyLogic(l.ctx, l.svcCtx).EvaluatePolicy(in)
 }

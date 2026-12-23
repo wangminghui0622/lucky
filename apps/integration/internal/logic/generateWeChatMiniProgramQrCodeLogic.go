@@ -16,15 +16,16 @@ type GenerateWeChatMiniProgramQrCodeLogic struct {
 }
 
 func NewGenerateWeChatMiniProgramQrCodeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GenerateWeChatMiniProgramQrCodeLogic {
-	return &GenerateWeChatMiniProgramQrCodeLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GenerateWeChatMiniProgramQrCodeLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GenerateWeChatMiniProgramQrCodeLogic) GenerateWeChatMiniProgramQrCode(in *integration.GenerateWeChatMiniProgramQrCodeReq) (*integration.GenerateWeChatMiniProgramQrCodeResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &integration.GenerateWeChatMiniProgramQrCodeResp{}, nil
+	if in == nil {
+		return nil, mapWeChatError(errWeChatInvalid)
+	}
+	img, err := wechatMiniQrCode(l.ctx, l.svcCtx, in.Scene, in.Page, in.Width, in.CheckPath)
+	if err != nil {
+		return nil, mapWeChatError(err)
+	}
+	return &integration.GenerateWeChatMiniProgramQrCodeResp{ImagePng: img}, nil
 }

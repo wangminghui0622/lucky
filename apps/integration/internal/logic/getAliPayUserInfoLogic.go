@@ -16,15 +16,16 @@ type GetAliPayUserInfoLogic struct {
 }
 
 func NewGetAliPayUserInfoLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetAliPayUserInfoLogic {
-	return &GetAliPayUserInfoLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetAliPayUserInfoLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GetAliPayUserInfoLogic) GetAliPayUserInfo(in *integration.GetAliPayUserInfoReq) (*integration.GetAliPayUserInfoResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &integration.GetAliPayUserInfoResp{}, nil
+	if in == nil {
+		return nil, mapAlipayOAuthError(errAlipayOAuthInvalid)
+	}
+	resp, err := alipayUserInfo(l.ctx, l.svcCtx.Alipay, in.AccessToken)
+	if err != nil {
+		return nil, mapAlipayOAuthError(err)
+	}
+	return resp, nil
 }

@@ -16,15 +16,13 @@ type GetWeChatMiniProgramAccessTokenLogic struct {
 }
 
 func NewGetWeChatMiniProgramAccessTokenLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetWeChatMiniProgramAccessTokenLogic {
-	return &GetWeChatMiniProgramAccessTokenLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetWeChatMiniProgramAccessTokenLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GetWeChatMiniProgramAccessTokenLogic) GetWeChatMiniProgramAccessToken(in *integration.GetWeChatMiniProgramAccessTokenReq) (*integration.GetWeChatMiniProgramAccessTokenResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &integration.GetWeChatMiniProgramAccessTokenResp{}, nil
+	token, err := wechatMiniAccessToken(l.ctx, l.svcCtx)
+	if err != nil {
+		return nil, mapWeChatError(err)
+	}
+	return &integration.GetWeChatMiniProgramAccessTokenResp{AccessToken: token}, nil
 }

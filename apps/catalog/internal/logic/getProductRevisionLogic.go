@@ -25,7 +25,12 @@ func NewGetProductRevisionLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 
 // 读取修订草稿
 func (l *GetProductRevisionLogic) GetProductRevision(in *catalog.GetProductRevisionRequest) (*catalog.Product, error) {
-	// todo: add your logic here and delete this line
-
-	return &catalog.Product{}, nil
+	if in == nil || in.ProductId == 0 {
+		return nil, productInvalid("product_id is required")
+	}
+	product, err := l.svcCtx.Store.GetProductRevision(l.ctx, currentTenant(l.ctx), in.ProductId)
+	if err != nil {
+		return nil, mapProductError(err)
+	}
+	return mapProduct(product), nil
 }

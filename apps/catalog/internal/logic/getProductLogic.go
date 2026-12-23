@@ -23,9 +23,14 @@ func NewGetProductLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetPro
 	}
 }
 
-// 查看商品（ACTIVE 读已发布快照，否则读 live 草稿表）
+// 查看商品（ACTIVE 读已发布快照，草稿读 live 数据）
 func (l *GetProductLogic) GetProduct(in *catalog.GetProductRequest) (*catalog.Product, error) {
-	// todo: add your logic here and delete this line
-
-	return &catalog.Product{}, nil
+	if in == nil || in.ProductId == 0 {
+		return nil, productInvalid("product_id is required")
+	}
+	product, err := l.svcCtx.Store.GetProduct(l.ctx, currentTenant(l.ctx), in.ProductId)
+	if err != nil {
+		return nil, mapProductError(err)
+	}
+	return mapProduct(product), nil
 }

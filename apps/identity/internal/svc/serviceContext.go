@@ -1,19 +1,23 @@
 package svc
 
 import (
-	"gorm.io/gorm"
-
 	"lucky/apps/identity/internal/config"
 	"lucky/apps/identity/internal/phonecrypto"
 	"lucky/apps/identity/internal/store"
+	integrationclient "lucky/apps/integration/integrationClient"
 	"lucky/pkg/utils/dbx"
+	"lucky/pkg/utils/tenantctx"
+
+	"github.com/zeromicro/go-zero/zrpc"
+	"gorm.io/gorm"
 )
 
 type ServiceContext struct {
-	Config     config.Config
-	DB         *gorm.DB
-	Store      *store.Store
-	PhoneCodec *phonecrypto.Codec
+	Config         config.Config
+	DB             *gorm.DB
+	Store          *store.Store
+	PhoneCodec     *phonecrypto.Codec
+	IntegrationRpc integrationclient.Integration
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -28,10 +32,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err != nil {
 		panic(err)
 	}
+	interceptor := zrpc.WithUnaryClientInterceptor(tenantctx.UnaryClientInterceptor())
 	return &ServiceContext{
-		Config:     c,
-		DB:         db,
-		Store:      store.New(db),
-		PhoneCodec: phoneCodec,
+		Config:         c,
+		DB:             db,
+		Store:          store.New(db),
+		PhoneCodec:     phoneCodec,
+		IntegrationRpc: integrationclient.NewIntegration(zrpc.MustNewClient(c.IntegrationRpc, interceptor)),
 	}
 }

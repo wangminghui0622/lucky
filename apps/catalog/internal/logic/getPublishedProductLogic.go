@@ -23,9 +23,14 @@ func NewGetPublishedProductLogic(ctx context.Context, svcCtx *svc.ServiceContext
 	}
 }
 
-// 读取已发布快照（任意历史版本）
+// 获取已发布快照，不含草稿与历史版本
 func (l *GetPublishedProductLogic) GetPublishedProduct(in *catalog.GetPublishedProductRequest) (*catalog.Product, error) {
-	// todo: add your logic here and delete this line
-
-	return &catalog.Product{}, nil
+	if in == nil || in.ProductId == 0 || in.Version == 0 {
+		return nil, productInvalid("product_id and version are required")
+	}
+	product, err := l.svcCtx.Store.GetPublishedProduct(l.ctx, currentTenant(l.ctx), in.ProductId, in.Version)
+	if err != nil {
+		return nil, mapProductError(err)
+	}
+	return mapProduct(product), nil
 }

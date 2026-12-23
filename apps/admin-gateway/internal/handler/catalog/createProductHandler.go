@@ -16,7 +16,7 @@ import (
 func CreateProductHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req types.CreateProductReq
-		if err := httpx.Parse(r, &req); err != nil {
+		if err := decodeCatalogBody(r, &req); err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}

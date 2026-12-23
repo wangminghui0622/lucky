@@ -428,7 +428,7 @@ type CreateRoleReq struct {
 type CreateSKUReq struct {
 	SkuCode         string         `json:"skuCode"`
 	Title           string         `json:"title"`
-	FulfillmentMode string         `json:"fulfillmentMode"`
+	FulfillmentMode FlexString     `json:"fulfillmentMode"`
 	SalePrice       MoneyReq       `json:"salePrice"`
 	ReferencePrice  MoneyReq       `json:"referencePrice"`
 	Selections      []SelectionReq `json:"selections"`
@@ -950,7 +950,16 @@ type ListProductsReq struct {
 }
 
 type ListProductsResp struct {
-	Products []string `json:"products"`
+	Products           []ProductSummaryResp `json:"products"`
+	NextAfterProductId string               `json:"nextAfterProductId,omitempty"`
+}
+
+type ProductSummaryResp struct {
+	ProductId   string `json:"productId"`
+	ProductCode string `json:"productCode"`
+	Title       string `json:"title"`
+	Status      string `json:"status"`
+	Version     string `json:"version"`
 }
 
 type ListRechargeOrdersReq struct {
@@ -1228,7 +1237,12 @@ type MetricDefinitionResp struct {
 }
 
 type MoneyReq struct {
-	AmountMinor int64  `json:"amountMinor"`
+	AmountMinor FlexInt64 `json:"amountMinor"`
+	Currency    string    `json:"currency"`
+}
+
+type MoneyResp struct {
+	AmountMinor string `json:"amountMinor"`
 	Currency    string `json:"currency"`
 }
 
@@ -1414,7 +1428,45 @@ type PrincipalRoles struct {
 }
 
 type ProductResp struct {
-	ProductId int64 `json:"productId"`
+	ProductId   string              `json:"productId"`
+	ProductCode string              `json:"productCode"`
+	Title       string              `json:"title"`
+	Status      string              `json:"status"`
+	Options     []ProductOptionResp `json:"options"`
+	Skus        []ProductSKUResp    `json:"skus"`
+	Version     string              `json:"version"`
+}
+
+type ProductOptionResp struct {
+	OptionId  string            `json:"optionId"`
+	Name      string            `json:"name"`
+	SortOrder int32             `json:"sortOrder"`
+	Values    []OptionValueResp `json:"values"`
+}
+
+type OptionValueResp struct {
+	OptionValueId string `json:"optionValueId"`
+	OptionId      string `json:"optionId"`
+	Value         string `json:"value"`
+	SortOrder     int32  `json:"sortOrder"`
+}
+
+type ProductSKUResp struct {
+	SkuId           string             `json:"skuId"`
+	ProductId       string             `json:"productId"`
+	SkuCode         string             `json:"skuCode"`
+	Title           string             `json:"title"`
+	Status          string             `json:"status"`
+	FulfillmentMode string             `json:"fulfillmentMode"`
+	SalePrice       MoneyResp          `json:"salePrice"`
+	ReferencePrice  MoneyResp          `json:"referencePrice"`
+	Selections      []SKUSelectionResp `json:"selections"`
+	ExternalCode    string             `json:"externalCode"`
+}
+
+type SKUSelectionResp struct {
+	OptionId      string `json:"optionId"`
+	OptionValueId string `json:"optionValueId"`
 }
 
 type PromotionResp struct {
@@ -1461,13 +1513,13 @@ type PublishPolicyReq struct {
 }
 
 type PublishProductReq struct {
-	ProductId       int64 `path:"productId"`
-	ExpectedVersion int64 `json:"expectedVersion"`
+	ProductId       int64     `path:"productId"`
+	ExpectedVersion FlexInt64 `json:"expectedVersion"`
 }
 
 type PublishProductRevisionReq struct {
-	ProductId       int64 `path:"productId"`
-	ExpectedVersion int64 `json:"expectedVersion"`
+	ProductId       int64     `path:"productId"`
+	ExpectedVersion FlexInt64 `json:"expectedVersion"`
 }
 
 type PublishRiskPolicyReq struct {
@@ -1775,12 +1827,12 @@ type RevenueReportRow struct {
 }
 
 type ReviseSKUReq struct {
-	SkuId           int64    `json:"skuId"`
-	Title           string   `json:"title"`
-	ExternalCode    string   `json:"externalCode,optional"`
-	FulfillmentMode string   `json:"fulfillmentMode"`
-	SalePrice       MoneyReq `json:"salePrice"`
-	ReferencePrice  MoneyReq `json:"referencePrice"`
+	SkuId           FlexInt64  `json:"skuId"`
+	Title           string     `json:"title"`
+	ExternalCode    string     `json:"externalCode,optional"`
+	FulfillmentMode FlexString `json:"fulfillmentMode"`
+	SalePrice       MoneyReq   `json:"salePrice"`
+	ReferencePrice  MoneyReq   `json:"referencePrice"`
 }
 
 type RiskCanaryConfigItem struct {
@@ -1917,14 +1969,14 @@ type SaveDashboardReq struct {
 
 type SaveProductRevisionReq struct {
 	ProductId       int64          `path:"productId"`
-	ExpectedVersion int64          `json:"expectedVersion"`
+	ExpectedVersion FlexInt64      `json:"expectedVersion"`
 	Title           string         `json:"title"`
 	Skus            []ReviseSKUReq `json:"skus"`
 }
 
 type SaveProductVariantRevisionReq struct {
 	ProductId       int64            `path:"productId"`
-	ExpectedVersion int64            `json:"expectedVersion"`
+	ExpectedVersion FlexInt64        `json:"expectedVersion"`
 	Product         CreateProductReq `json:"product"`
 }
 
@@ -1941,8 +1993,8 @@ type SaveRiskRuleReq struct {
 }
 
 type SelectionReq struct {
-	OptionIndex int64 `json:"optionIndex"`
-	ValueIndex  int64 `json:"valueIndex"`
+	OptionIndex FlexInt64 `json:"optionIndex"`
+	ValueIndex  FlexInt64 `json:"valueIndex"`
 }
 
 type SetRiskCanaryConfigReq struct {

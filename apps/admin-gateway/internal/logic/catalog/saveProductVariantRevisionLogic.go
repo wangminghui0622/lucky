@@ -1,6 +1,3 @@
-// Code scaffolded by goctl. Safe to edit.
-// goctl 1.10.2
-
 package catalog
 
 import (
@@ -8,6 +5,7 @@ import (
 
 	"lucky/apps/admin-gateway/internal/svc"
 	"lucky/apps/admin-gateway/internal/types"
+	catalogpb "lucky/apps/catalog/catalog"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -18,7 +16,7 @@ type SaveProductVariantRevisionLogic struct {
 	svcCtx *svc.ServiceContext
 }
 
-// 保存 SKU 变体修订（catalog.product:write）
+// 保存 SKU 规格修订（catalog.product:write）
 func NewSaveProductVariantRevisionLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SaveProductVariantRevisionLogic {
 	return &SaveProductVariantRevisionLogic{
 		Logger: logx.WithContext(ctx),
@@ -28,7 +26,13 @@ func NewSaveProductVariantRevisionLogic(ctx context.Context, svcCtx *svc.Service
 }
 
 func (l *SaveProductVariantRevisionLogic) SaveProductVariantRevision(req *types.SaveProductVariantRevisionReq) (resp *types.ProductResp, err error) {
-	// todo: add your logic here and delete this line
-
-	return
+	reply, err := l.svcCtx.CatalogRpc.SaveProductVariantRevision(l.ctx, &catalogpb.SaveProductVariantRevisionRequest{
+		ProductId:       productIDValue(req.ProductId),
+		ExpectedVersion: productVersionValue(req.ExpectedVersion),
+		Product:         createProductRequestToProto(&req.Product),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return productToType(reply), nil
 }

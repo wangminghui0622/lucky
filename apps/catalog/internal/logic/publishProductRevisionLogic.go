@@ -23,9 +23,14 @@ func NewPublishProductRevisionLogic(ctx context.Context, svcCtx *svc.ServiceCont
 	}
 }
 
-// 发布修订（版本前进 expected+1；已发布幂等重放）
+// 发布修订（版本前移至 expected+1，已发布重试幂等）
 func (l *PublishProductRevisionLogic) PublishProductRevision(in *catalog.PublishProductRevisionRequest) (*catalog.Product, error) {
-	// todo: add your logic here and delete this line
-
-	return &catalog.Product{}, nil
+	if in == nil || in.ProductId == 0 || in.ExpectedVersion < 2 {
+		return nil, productInvalid("product_id and expected_version are required")
+	}
+	product, err := l.svcCtx.Store.PublishRevision(l.ctx, currentTenant(l.ctx), in.ProductId, in.ExpectedVersion)
+	if err != nil {
+		return nil, mapProductError(err)
+	}
+	return mapProduct(product), nil
 }

@@ -224,6 +224,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodPost,
+				Path:    "/auth/wechat/login",
+				Handler: identity.WeChatLoginHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
 				Path:    "/user/login",
 				Handler: identity.LoginHandler(serverCtx),
 			},

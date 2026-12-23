@@ -16,15 +16,16 @@ type GetWeChatMiniProgramPhoneNumberLogic struct {
 }
 
 func NewGetWeChatMiniProgramPhoneNumberLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetWeChatMiniProgramPhoneNumberLogic {
-	return &GetWeChatMiniProgramPhoneNumberLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
-		Logger: logx.WithContext(ctx),
-	}
+	return &GetWeChatMiniProgramPhoneNumberLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
 func (l *GetWeChatMiniProgramPhoneNumberLogic) GetWeChatMiniProgramPhoneNumber(in *integration.GetWeChatMiniProgramPhoneNumberReq) (*integration.GetWeChatMiniProgramPhoneNumberResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &integration.GetWeChatMiniProgramPhoneNumberResp{}, nil
+	if in == nil {
+		return nil, mapWeChatError(errWeChatInvalid)
+	}
+	phone, country, err := wechatMiniPhoneNumber(l.ctx, l.svcCtx, in.PhoneCode)
+	if err != nil {
+		return nil, mapWeChatError(err)
+	}
+	return &integration.GetWeChatMiniProgramPhoneNumberResp{PhoneNumber: phone, CountryCode: country}, nil
 }
