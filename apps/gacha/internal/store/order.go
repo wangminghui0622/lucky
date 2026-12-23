@@ -166,14 +166,7 @@ func (s *Store) reserveSingleBucket(
 	return nil, errBucketFull
 }
 
-func (s *Store) reserveAcrossBuckets(
-	ctx context.Context,
-	tenant int64,
-	pool *Pool,
-	in ReserveInput,
-	hash string,
-	expireAt time.Time,
-) (*Order, error) {
+func (s *Store) reserveAcrossBuckets(ctx context.Context, tenant int64, pool *Pool, in ReserveInput, hash string, expireAt time.Time) (*Order, error) {
 	var out *Order
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		p, err := s.loadPool(ctx, tx, tenant, in.PoolID, false)
@@ -256,16 +249,7 @@ func (s *Store) reserveAcrossBuckets(
 	return out, err
 }
 
-func insertOrder(
-	ctx context.Context,
-	tx *gorm.DB,
-	tenant int64,
-	in ReserveInput,
-	hash string,
-	amountFen int64,
-	bucketNo int32,
-	expireAt time.Time,
-) (*Order, error) {
+func insertOrder(ctx context.Context, tx *gorm.DB, tenant int64, in ReserveInput, hash string, amountFen int64, bucketNo int32, expireAt time.Time) (*Order, error) {
 	order := Order{
 		RequestID:     in.RequestID,
 		RequestHash:   hash,

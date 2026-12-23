@@ -539,6 +539,7 @@ func (l *MatchLogic) KingHistory(configID int64, page, pageSize int32) (*types.M
 	return out, nil
 }
 
+// 对对碰购买入口
 func (l *MatchLogic) Quote(req *types.MatchQuoteReq) (*types.MatchQuoteResp, error) {
 	if req.UseLoyaltyOffset {
 		return nil, status.Error(codes.FailedPrecondition, "memory match does not accept loyalty offset")

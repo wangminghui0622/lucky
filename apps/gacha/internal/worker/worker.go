@@ -174,6 +174,7 @@ func grantPlayCoupon(svcCtx *svc.ServiceContext, tenantID int64, requestID strin
 	return err
 }
 
+// 吉祥赏的发奖函数
 func fulfill(svcCtx *svc.ServiceContext, tenantID int64, award *store.Award) error {
 	if award.RequestID == "" || award.Unit <= 0 {
 		return fmt.Errorf("invalid award")
@@ -189,9 +190,7 @@ func fulfill(svcCtx *svc.ServiceContext, tenantID int64, award *store.Award) err
 	case store.PrizeKindPoints:
 		walletKind, amount = assets.WalletKind_WALLET_KIND_POINTS, award.PointsAmount
 	case store.PrizeKindCoupon:
-		return grantPlayCoupon(svcCtx, tenantID,
-			fmt.Sprintf("gashapon:%s:%d", award.RequestID, award.Unit),
-			award.UserID, award.CouponTemplateNo)
+		return grantPlayCoupon(svcCtx, tenantID, fmt.Sprintf("gashapon:%s:%d", award.RequestID, award.Unit), award.UserID, award.CouponTemplateNo)
 	case store.PrizeKindGoods:
 		ctx := tenantctx.WithTenant(context.Background(), tenantID)
 		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{
@@ -265,6 +264,7 @@ func processInfinite(svcCtx *svc.ServiceContext, tenantID int64, event *store.In
 	return ops.complete(context.Background(), tenantID, event.ID)
 }
 
+// 无限赏 发奖函数
 func fulfillInfinite(svcCtx *svc.ServiceContext, tenantID int64, award *infiniteGrant) error {
 	if award.RequestID == "" || award.Unit <= 0 {
 		return fmt.Errorf("invalid infinite award")

@@ -133,7 +133,7 @@ func processMatchEvent(svcCtx *svc.ServiceContext, tenantID int64, event *matchO
 	return ops.complete(ctx, tenantID, event.ID)
 }
 
-// processMatchKingReward 发放吉王任期收益到吉祥值钱包。
+// processMatchKingReward 发放吉王任期收益到吉祥值钱包。 （吉王收益）
 func processMatchKingReward(svcCtx *svc.ServiceContext, tenantID int64, event *matchOutboxEvent, ops outboxOps) error {
 	var reward matchKingReward
 	if err := json.Unmarshal([]byte(event.Payload), &reward); err != nil {
@@ -185,6 +185,7 @@ func markMatchSettlementFailed(ctx context.Context, svcCtx *svc.ServiceContext, 
 		matchAwardFailed, tenantID, requestID, matchAwardPending).Error
 }
 
+// 对对碰发奖
 func fulfillMatchAward(svcCtx *svc.ServiceContext, tenantID int64, award *matchAward) error {
 	switch award.PrizeKind {
 	case store.PrizeKindNone:
@@ -210,9 +211,7 @@ func fulfillMatchAward(svcCtx *svc.ServiceContext, tenantID int64, award *matchA
 		})
 		return err
 	case store.PrizeKindCoupon:
-		return grantPlayCoupon(svcCtx, tenantID,
-			fmt.Sprintf("match:%s:%d", award.RequestID, award.PrizeIndex),
-			award.UserID, award.CouponTemplateNo)
+		return grantPlayCoupon(svcCtx, tenantID, fmt.Sprintf("match:%s:%d", award.RequestID, award.PrizeIndex), award.UserID, award.CouponTemplateNo)
 	case store.PrizeKindGoods:
 		ctx := tenantctx.WithTenant(context.Background(), tenantID)
 		_, err := svcCtx.Store.AddWarehouseItem(ctx, store.AddWarehouseItemInput{

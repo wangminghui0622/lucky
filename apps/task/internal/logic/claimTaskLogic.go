@@ -79,8 +79,7 @@ func (l *ClaimTaskLogic) ClaimTask(in *task.ClaimTaskReq) (*task.ClaimTaskResp, 
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Table("task_progress").
 			Select("amount, claimed_count").
-			Where("tenant_id = ? AND user_id = ? AND task_id = ? AND period_key = ?",
-				tenant, in.UserId, in.TaskId, periodKey).
+			Where("tenant_id = ? AND user_id = ? AND task_id = ? AND period_key = ?", tenant, in.UserId, in.TaskId, periodKey).
 			Limit(1).
 			Find(&progress).Error; err != nil {
 			return err
@@ -93,8 +92,7 @@ func (l *ClaimTaskLogic) ClaimTask(in *task.ClaimTaskReq) (*task.ClaimTaskResp, 
 		}
 		claimed := progress.Claimed + 1
 		if err := tx.Table("task_progress").
-			Where("tenant_id = ? AND user_id = ? AND task_id = ? AND period_key = ?",
-				tenant, in.UserId, in.TaskId, periodKey).
+			Where("tenant_id = ? AND user_id = ? AND task_id = ? AND period_key = ?", tenant, in.UserId, in.TaskId, periodKey).
 			Updates(map[string]any{"claimed_count": claimed, "updated_at": gorm.Expr("NOW()")}).Error; err != nil {
 			return err
 		}
